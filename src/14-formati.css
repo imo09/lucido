@@ -1,0 +1,14 @@
+/* FORMATI E STAMPA: la finestra della stampa, il rapporto di importazione e il foglio che va alla stampante.
+   Il foglio (#stampa-carta) è un SVG in millimetri veri preparato da 65-formati.js: a schermo non si vede mai, sulla carta c'è solo lui.
+   La misura della pagina (regola @page) la aggiunge il codice al momento della stampa, secondo il foglio scelto. */
+.finestra-testa { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stampa-scelte { display: grid; gap: 10px; }
+.stampa-scelte .errore:empty { display: none; }
+.esp-rapporto { margin: 0; padding: 0 0 0 20px; display: grid; gap: 6px; max-height: 50vh; overflow-y: auto; }
+#stampa-carta { display: none; }
+@media print {
+  body > *:not(#stampa-carta) { display: none !important; }
+  html, body, body[data-vista="lavoro"] { display: block; height: auto; margin: 0; padding: 0; overflow: visible; background: none; }
+  #stampa-carta { display: block; color: var(--ink-nero); break-inside: avoid; }
+  #stampa-carta svg { display: block; }
+}

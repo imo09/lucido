@@ -74,8 +74,10 @@ test('niente dalla rete: nessun indirizzo esterno e regola CSP nella pagina', ()
   assert.deepEqual(esterni, []);
   const csp = leggi('index.html').match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
   assert.match(csp, /default-src 'none'/);
-  assert.deepEqual((csp.match(/connect-src ([^;]+)/) || ['', ''])[1].split(' '), ['https://api.anthropic.com'], 'la sola destinazione: il servizio dell\'assistente');
-  assert.equal(/unsafe-inline|unsafe-eval|\*/.test(csp), false, 'la regola non ha aperture generiche');
+  // 'self' e 'wasm-unsafe-eval' in script-src e connect-src 'self' servono ai convertitori caricati a richiesta da lib/ (contratti, H7):
+  // WebAssembly sì, eval no. Fuori dalla propria cartella la rete ha una sola destinazione: il servizio dell'assistente.
+  assert.deepEqual((csp.match(/connect-src ([^;]+)/) || ['', ''])[1].split(' '), ["'self'", 'https://api.anthropic.com'], 'la sola destinazione esterna: il servizio dell\'assistente');
+  assert.equal(/unsafe-inline|unsafe-eval|\*/.test(csp.replace("'wasm-unsafe-eval'", '')), false, 'la regola non ha aperture generiche');
   assert.equal((csp.match(/'sha256-/g) || []).length, 3, 'due script e uno stile, riconosciuti dalla loro impronta');
 });
 
