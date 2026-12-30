@@ -11,8 +11,8 @@ const ASS_VERSIONE = '2026-10-21';                 // la versione dell'interfacc
 const ASS_POSTO = '{{NOME}}-assistente';           // { chiave, acceso, modello, richieste, entrati, usciti, spesa }
 // Prezzi in dollari per milione di gettoni (letti, letti dalla memoria del servizio, scritti): servono solo alla stima a schermo
 const ASS_MODELLI = [
-  { id: 'claude-opus-5-6', nome: 'Opus', lungo: 'Opus 5.6, consigliato', entra: 4, memoria: 0.2, esce: 20 },
-  { id: 'claude-sonnet-5-6', nome: 'Sonnet', lungo: 'Sonnet 5.6, costa la metà', entra: 2, memoria: 0.1, esce: 10 },
+  { id: 'claude-sonnet-5-6', nome: 'Sonnet', lungo: 'Sonnet 5.6, consigliato', entra: 2, memoria: 0.1, esce: 10 },
+  { id: 'claude-opus-5-6', nome: 'Opus', lungo: 'Opus 5.6, più capace, costa il doppio', entra: 4, memoria: 0.2, esce: 20 },
   { id: 'claude-haiku-5-5', nome: 'Haiku', lungo: 'Haiku 5.5, il più economico', entra: 0.1, memoria: 0.01, esce: 0.5 },
   { id: 'claude-fable-5-2', nome: 'Fable', lungo: 'Fable 5.2, il più capace e il più caro', entra: 8, memoria: 0.2, esce: 40 }
 ];

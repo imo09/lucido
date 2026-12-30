@@ -61,7 +61,7 @@ test('la richiesta: indirizzo, intestazioni, forma del corpo; la chiave esce sol
   assert.equal(indirizzo, 'https://api.anthropic.com/v1/messages');
   assert.deepEqual(intestazioni, { 'x-api-key': CHIAVE, 'anthropic-version': '2026-10-21', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' });
   assert.deepEqual(Object.keys(corpo).sort(), ['cache_control', 'max_tokens', 'messages', 'model', 'output_config', 'stream', 'system', 'tools']);
-  assert.deepEqual([corpo.model, corpo.stream, corpo.output_config, corpo.cache_control], ['claude-opus-5-6', true, { effort: 'medium' }, { type: 'ephemeral' }]);
+  assert.deepEqual([corpo.model, corpo.stream, corpo.output_config, corpo.cache_control], ['claude-sonnet-5-6', true, { effort: 'medium' }, { type: 'ephemeral' }]);
   assert.ok(!('temperature' in corpo) && !('thinking' in corpo) && !('tool_choice' in corpo), 'niente di ciò che questa versione rifiuta');
   assert.match(corpo.system, /proposta/i);
   assert.equal(corpo.messages.length, 1);
@@ -250,14 +250,14 @@ test('spesa: la stima viene dai gettoni dichiarati e si somma sul dispositivo', 
   assert.equal(b.m('assSpesa')('sconosciuto', { input_tokens: 5 }), null);
   b.s.risposte.push({ messaggio: b.s.messaggio([b.s.uso('leggi_lucidi', {})], 'tool_use', { input_tokens: 3000, cache_read_input_tokens: 500, output_tokens: 100 }) }, { messaggio: b.s.messaggio([b.s.testo('Nove lucidi.')], 'end_turn', { input_tokens: 4000, output_tokens: 50 }) });
   const esito = await b.chiedi('quanti lucidi?');
-  assert.deepEqual([semplice(esito.uso), Math.round(esito.spesa * 1e6)], [{ input_tokens: 7500, output_tokens: 150 }, 3000 * 4 + 500 * 0.2 + 100 * 20 + 4000 * 4 + 50 * 20]);
+  assert.deepEqual([semplice(esito.uso), Math.round(esito.spesa * 1e6)], [{ input_tokens: 7500, output_tokens: 150 }, 3000 * 2 + 500 * 0.1 + 100 * 10 + 4000 * 2 + 50 * 10]);
   const s = b.m('assStato')();
-  assert.deepEqual([s.richieste, s.entrati, s.usciti, Math.round(s.spesa * 1e6)], [2, 7500, 150, 31100]);
+  assert.deepEqual([s.richieste, s.entrati, s.usciti, Math.round(s.spesa * 1e6)], [2, 7500, 150, 15550]);
   // la prova della chiave: una richiesta minima, che parte anche da spento
   const spento = banco({ acceso: false });
   spento.s.risposte.push({ intero: spento.s.messaggio([], 'max_tokens', { input_tokens: 8, output_tokens: 16 }) });
   assert.equal(await spento.m('assProva')(), true);
-  assert.deepEqual(spento.s.partite[0].corpo, { model: 'claude-opus-5-6', max_tokens: 16, messages: [{ role: 'user', content: 'ok' }] });
+  assert.deepEqual(spento.s.partite[0].corpo, { model: 'claude-sonnet-5-6', max_tokens: 16, messages: [{ role: 'user', content: 'ok' }] });
   assert.deepEqual([spento.stato().acceso, spento.stato().richieste], [false, 1], 'provare non accende');
   spento.s.risposte.push({ stato: 401, corpo: { error: { type: 'authentication_error' } } });
   await assert.rejects(spento.m('assProva')(), e => e.codice === 'chiave');

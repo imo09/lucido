@@ -21,7 +21,7 @@ Object.assign(AIUTO, {
   assModello: {
     titolo: 'Modello',
     breve: 'Quale modello di Claude risponde. I più capaci leggono meglio schizzi difficili e disegni fitti, e costano di più.',
-    opzioni: 'Opus: consigliato per le modifiche. Sonnet: costa circa la metà, va bene per domande e modifiche semplici. Haiku: il più economico, per misure e conteggi. Fable: il più capace e il più caro.',
+    opzioni: 'Sonnet: consigliato, è quello di partenza. Opus: più capace per le modifiche difficili, costa circa il doppio. Haiku: il più economico, per misure e conteggi. Fable: il più capace e il più caro.',
     attenzione: 'I prezzi usati per la stima sono quelli noti quando l\'app è stata pubblicata: quelli veri sono sul sito di Anthropic. Con Opus e Fable il servizio conserva le richieste per trenta giorni; le organizzazioni che hanno chiesto di non conservare nulla ricevono un rifiuto.'
   },
   assUso: {
