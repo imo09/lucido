@@ -1,0 +1,22 @@
+/* SELEZIONE E PROPRIETÀ: il filtro della selezione e i valori modificabili del pannello Proprietà. Solo ruoli dei temi. */
+
+/* ---------- filtro: conteggio, una riga per tipo e per lucido, una riga per proprietà ---------- */
+.filtro-conteggio { padding: 0 12px 6px; font: 12px/18px "Space Mono", ui-monospace, monospace; color: var(--testo); }
+.filtro { padding: 0 8px 6px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.filtro h3 { margin-top: 4px; font-size: 11px; line-height: 16px; font-weight: 400; color: var(--testo-2); }
+.filtro-riga { min-height: 28px; display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.filtro-nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--testo); }
+.filtro-riga .bo { flex: none; }
+.filtro-scelta, .filtro-valore { height: 26px; min-width: 0; padding: 0 4px; border: 1px solid var(--contorno); border-radius: 4px; background: var(--rialzo); color: var(--testo); font-size: 12px; }
+.filtro-scelta { flex: 1.3; }
+.filtro-valore { flex: 1; width: 40px; }
+.filtro-valore::placeholder { color: var(--testo-2); opacity: 1; }
+
+/* ---------- proprietà: il valore è un pulsante; un clic lo apre per scriverci, o apre l'elenco delle scelte ---------- */
+.prop-valore { display: block; width: 100%; height: 24px; padding: 0 4px; margin-left: -4px; border: 1px solid transparent; border-radius: 4px; background: none; color: var(--testo); font: inherit; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: text; }
+.prop-valore[aria-haspopup] { cursor: pointer; }
+.prop-valore:hover, .prop-valore:focus-visible { border-color: var(--contorno); background: var(--rialzo); }
+.prop-valore:disabled { color: var(--testo-2); cursor: default; border-color: transparent; background: none; }
+.prop-campo { display: block; width: 100%; height: 24px; padding: 0 4px; margin-left: -4px; border: 1px solid var(--accento-testo); border-radius: 4px; background: var(--rialzo); color: var(--testo); font: inherit; }
+.prop-campo::placeholder { color: var(--testo-2); opacity: 1; }
+.prop-campo[aria-invalid="true"] { border-color: var(--no); }
