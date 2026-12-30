@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-d4XmRMSX0bX4rWhGZmxkKeac3fyCzYR7ywLZn5Pg2WE=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-JgJkfBykAtg3z/YCvNHciWaKOG4o4uP4AzMsayiLqGQ='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-IcbYpMxFZrAXPLRP3OA49spKjvxbJpnAkncI47g/znc=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-JgJkfBykAtg3z/YCvNHciWaKOG4o4uP4AzMsayiLqGQ='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -5182,8 +5182,8 @@ const ASS_VERSIONE = '2026-10-21';                 // la versione dell'interfacc
 const ASS_POSTO = 'lucido-assistente';           // { chiave, acceso, modello, richieste, entrati, usciti, spesa }
 // Prezzi in dollari per milione di gettoni (letti, letti dalla memoria del servizio, scritti): servono solo alla stima a schermo
 const ASS_MODELLI = [
-  { id: 'claude-opus-5-6', nome: 'Opus', lungo: 'Opus 5.6, consigliato', entra: 4, memoria: 0.2, esce: 20 },
-  { id: 'claude-sonnet-5-6', nome: 'Sonnet', lungo: 'Sonnet 5.6, costa la metà', entra: 2, memoria: 0.1, esce: 10 },
+  { id: 'claude-sonnet-5-6', nome: 'Sonnet', lungo: 'Sonnet 5.6, consigliato', entra: 2, memoria: 0.1, esce: 10 },
+  { id: 'claude-opus-5-6', nome: 'Opus', lungo: 'Opus 5.6, più capace, costa il doppio', entra: 4, memoria: 0.2, esce: 20 },
   { id: 'claude-haiku-5-5', nome: 'Haiku', lungo: 'Haiku 5.5, il più economico', entra: 0.1, memoria: 0.01, esce: 0.5 },
   { id: 'claude-fable-5-2', nome: 'Fable', lungo: 'Fable 5.2, il più capace e il più caro', entra: 8, memoria: 0.2, esce: 40 }
 ];
@@ -6351,7 +6351,7 @@ Object.assign(AIUTO, {
   assModello: {
     titolo: 'Modello',
     breve: 'Quale modello di Claude risponde. I più capaci leggono meglio schizzi difficili e disegni fitti, e costano di più.',
-    opzioni: 'Opus: consigliato per le modifiche. Sonnet: costa circa la metà, va bene per domande e modifiche semplici. Haiku: il più economico, per misure e conteggi. Fable: il più capace e il più caro.',
+    opzioni: 'Sonnet: consigliato, è quello di partenza. Opus: più capace per le modifiche difficili, costa circa il doppio. Haiku: il più economico, per misure e conteggi. Fable: il più capace e il più caro.',
     attenzione: 'I prezzi usati per la stima sono quelli noti quando l\'app è stata pubblicata: quelli veri sono sul sito di Anthropic. Con Opus e Fable il servizio conserva le richieste per trenta giorni; le organizzazioni che hanno chiesto di non conservare nulla ricevono un rifiuto.'
   },
   assUso: {

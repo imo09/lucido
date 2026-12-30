@@ -63,9 +63,10 @@ Regole e buone prassi da cui l'app si scosta, con il motivo. Tutto il resto dell
 | Versione | Che cosa |
 |---|---|
 | 0.1 | fondazione (guscio, nucleo, area di lavoro, contratti) e i sette moduli, uniti: disegno e modifica, selezione e proprietà, formati DXF e DWG con esportazioni e stampa, Guida, assistente, libreria edilizia, riferimenti e sottofondi. Resta da fare, prima di chiamarla chiusa: le prove a mano elencate nei punti aperti 1, 2 e 3 |
-| 0.2 | tavole: impaginazione, cartiglio, stampa in PDF |
+| 0.2 | tavole: impaginazione, cartiglio, finestre, stampa in PDF |
 | 0.3 | revisione da tablet e telefono: misura, nuvole, note, commenti |
-| 0.4 | sincronizzazione con Dropbox, facoltativa |
+| 0.4 | geometria e maniglie: maniglie trascinabili, polilinee con archi, muri curvi, tratteggi con isole, altri tipi di quota |
+| 0.5 | sincronizzazione con Dropbox, facoltativa |
 | 1.0 | dopo la prova fisica su computer, tablet e telefono e la revisione indipendente prevista dal Metodo di fabbrica |
 
 ## F. Punti aperti
@@ -80,7 +81,7 @@ Raccolti dai moduli dopo l'unione. I dettagli di ognuno sono nel file del modulo
 
 ### Da decidere con l'autore
 
-4. **Modello predefinito dell'assistente**: oggi è Opus 5.6, con Sonnet 5.6, Haiku 5.5 e Fable 5.2 a scelta. Va confermato dall'autore, insieme ai prezzi usati per la stima della spesa.
+4. **Modello predefinito dell'assistente**: scelto dall'autore: Sonnet 5.6, con Opus 5.6, Haiku 5.5 e Fable 5.2 a scelta nelle Impostazioni. Restano da confermare i prezzi usati per la stima della spesa.
 5. **Marchio**: quello di adesso è provvisorio. Va rifatto, insieme alle icone in `icone/`.
 6. **Indirizzo proprio**: come ogni app con una chiave in localStorage, va pubblicata su un sottodominio suo prima di accendere l'assistente. La sezione della chiave lo dice se l'app sta in una cartella di un indirizzo condiviso.
 7. **Allegati e copia di sicurezza**: la copia non li porta; il rimedio di oggi è "Scarica con allegati", un disegno alla volta. Da decidere se la copia debba poterli includere.
