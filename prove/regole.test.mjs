@@ -66,12 +66,15 @@ test('il risultato è quello dei sorgenti di adesso', () => {
   assert.ok(leggi('sw.js').includes(`-${attesa}'`), 'rifai la build: node build.mjs');
 });
 
+// Le sole eccezioni: l'indirizzo del servizio dell'assistente (facoltativo, con la chiave di chi usa l'app) e il legame alla sua Console.
+const AMMESSI = ['http://www.w3.org/', 'https://api.anthropic.com', "href: 'https://platform.claude.com'"];
 test('niente dalla rete: nessun indirizzo esterno e regola CSP nella pagina', () => {
   const esterni = [...elenco('src'), 'index.html', 'sw.js', 'manifest.webmanifest'].flatMap(righe)
-    .filter(r => /https?:\/\/|\/\/[a-z0-9-]+\.[a-z]{2,}\//i.test(r.riga.replaceAll('http://www.w3.org/', ''))).map(r => r.dove);
+    .filter(r => /https?:\/\/|\/\/[a-z0-9-]+\.[a-z]{2,}\//i.test(AMMESSI.reduce((riga, a) => riga.replaceAll(a, ''), r.riga))).map(r => r.dove);
   assert.deepEqual(esterni, []);
   const csp = leggi('index.html').match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
   assert.match(csp, /default-src 'none'/);
+  assert.deepEqual((csp.match(/connect-src ([^;]+)/) || ['', ''])[1].split(' '), ['https://api.anthropic.com'], 'la sola destinazione: il servizio dell\'assistente');
   assert.equal(/unsafe-inline|unsafe-eval|\*/.test(csp), false, 'la regola non ha aperture generiche');
   assert.equal((csp.match(/'sha256-/g) || []).length, 3, 'due script e uno stile, riconosciuti dalla loro impronta');
 });
@@ -118,8 +121,8 @@ test('l\'app si presenta da sola: nei testi non si parla di chi o che cosa ha sc
   // Dentro l'app l'assistente si chiama solo "assistente". I nomi dei servizi a cui l'assistente si collegherà potranno comparire
   // soltanto nei file del modulo dell'assistente (intervalli 38, 46, 68 e docs/assistente.md), come indirizzi e nomi di servizio.
   const parole = new RegExp('\\b(' + ['clau' + 'de', 'anthro' + 'pic', 'open' + 'ai', 'chat' + 'gpt', 'copi' + 'lot', 'gemi' + 'ni'].join('|') + ')\\b|intelligenza artificiale|generat[oa] (da|con) un', 'i');
-  const delModulo = f => /^src\/(38|46|68)-|^docs\/assistente\.md$|^prove\/assistente/.test(f.replaceAll(path.sep, '/'));
-  const trovati = [...SORGENTE, ...PROVE, ...RISULTATO, 'versione.json'].filter(f => !delModulo(f) && f !== 'index.html' && !f.endsWith('regole.test.mjs')).flatMap(righe).filter(r => parole.test(r.riga.replace(/CLAUDE\.md/g, ''))).map(r => r.dove);
+  const delModulo = f => /^src\/(38|46|68)-|^docs\/(moduli\/)?assistente\.md$|^prove\/assistente/.test(f.replaceAll(path.sep, '/'));
+  const trovati = [...SORGENTE, ...PROVE, ...RISULTATO, 'versione.json'].filter(f => !delModulo(f) && f !== 'index.html' && !f.endsWith('regole.test.mjs')).flatMap(righe).filter(r => parole.test(r.riga.replace(/CLAUDE\.md/g, '').replaceAll('connect-src https://api.anthropic.com', ''))).map(r => r.dove);
   assert.deepEqual(trovati, []);
 });
 
