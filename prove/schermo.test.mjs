@@ -88,7 +88,9 @@ giri('dotazione comune', async ({ t, p, contesto, ascolta, largo, alto, tema, sc
     assert.deepEqual(firme, [['nautargo', 600], ['nautargo', 600]]);
     await vai(p, 'impostazioni');
     await composta(p, 'impostazioni');
-    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.sezione-riassunto')].map(r => [r.textContent, r.scrollWidth <= r.clientWidth])), [['Tema automatico', true], ['Icone accese', true], [await p.textContent('#dati .sezione-riassunto'), true]], 'i riassunti stanno nella riga');
+    const riassunti = await p.evaluate(() => [...document.querySelectorAll('.sezione-riassunto')].map(r => [r.textContent, r.scrollWidth <= r.clientWidth]));   // dopo le tre della dotazione vengono le sezioni dei moduli
+    assert.deepEqual(riassunti.slice(0, 3), [['Tema automatico', true], ['Icone accese', true], [await p.textContent('#dati .sezione-riassunto'), true]], 'i riassunti stanno nella riga');
+    assert.ok(riassunti.every(r => r[1]), 'anche quelli delle sezioni dei moduli');
     assert.match(await p.textContent('#dati .sezione-riassunto'), /^1 disegno(, salvato \d\d:\d\d)?$/);
     if (largo === 390 && tema === 'scuro') { await pausa(300); await immagine('impostazioni'); }
     await p.click('#indietro');
@@ -253,7 +255,7 @@ giri('dotazione comune', async ({ t, p, contesto, ascolta, largo, alto, tema, sc
   await t.test('icone di aiuto: si spengono dalle Impostazioni, la Guida resta raggiungibile', async () => {
     const visibili = () => p.evaluate(() => [...document.querySelectorAll('.i')].filter(e => e.getBoundingClientRect().width).length);
     await vai(p, 'impostazioni');
-    assert.equal(await visibili(), 4);
+    assert.ok(await visibili() >= 4, 'le quattro "i" della dotazione, più quelle delle sezioni dei moduli');
     await p.click('#aiuti');
     assert.deepEqual([await p.getAttribute('#aiuti', 'aria-checked'), await visibili(), await p.textContent('#aiuto .sezione-riassunto')], ['false', 0, 'Icone spente']);
     await composta(p, 'impostazioni senza icone');
@@ -265,7 +267,7 @@ giri('dotazione comune', async ({ t, p, contesto, ascolta, largo, alto, tema, sc
     await finche(p, () => location.hash === '#guida' && document.getElementById('guida-tema'));
     await vai(p, 'impostazioni');
     await p.click('#aiuti');
-    assert.equal(await visibili(), 4);
+    assert.ok(await visibili() >= 4);
   });
 
   await t.test('avvisi: su una riga, al massimo due; uno con un\'azione non viene mai spinto fuori; il Tab porta sull\'azione e riporta indietro', async () => {
