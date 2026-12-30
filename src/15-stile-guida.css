@@ -1,0 +1,91 @@
+/* GUIDA, CATALOGO DEI COMANDI, SUGGERIMENTI, SCORCIATOIE (modulo 4). Solo ruoli dei temi: nessun colore scritto qui. */
+
+/* ---------- Guida: su schermo largo indice a sinistra e contenuto a destra; su schermo stretto una colonna ---------- */
+body[data-vista="guida"] #vista, body[data-vista="catalogo"] #vista { max-width: 1120px; }
+body[data-vista="guida"] .barra, body[data-vista="catalogo"] .barra { max-width: 1120px; }
+.gd { display: grid; gap: 16px; min-width: 0; }
+.gd-contenuto { display: grid; gap: 28px; min-width: 0; align-content: start; }
+.gd-capitolo { display: grid; gap: 10px; min-width: 0; scroll-margin-top: 64px; }
+.gd-capitolo > h2 { font-size: 20px; }
+.gd-capitolo h3 { font-size: 16px; margin-top: 6px; }
+.gd-intro { color: var(--testo-2); }
+.gd-gruppo { display: grid; gap: 10px; min-width: 0; }
+.gd-al-catalogo { justify-self: start; }
+
+.gd-cerca { display: grid; gap: 4px; }
+.gd-cerca label { font-weight: 600; }
+.gd-esito:empty { display: none; }
+
+.gd-indice { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.gd-indice ol, .gd-indice ul, .gd-catalogo ul { list-style: none; margin: 0; padding: 0; }
+.gd-indice ol { display: flex; flex-wrap: wrap; gap: 6px; }
+.gd-indice a { display: flex; align-items: center; min-height: 44px; min-width: 44px; padding: 4px 12px; border-radius: 10px; color: var(--testo); text-decoration: none; }
+.gd-indice ol > li > a { border: 1px solid var(--linea); background: var(--carta); font-weight: 600; }
+.gd-indice a[aria-current] { border-color: var(--accento-testo); background: var(--accento-fondo); }
+.gd-indice ul { display: none; }
+@media (min-width: 900px) {
+  .gd { grid-template-columns: 264px minmax(0, 1fr); gap: 32px; align-items: start; }
+  .gd-indice { position: sticky; top: 68px; max-height: calc(100dvh - 80px); overflow-y: auto; padding: 2px 6px 12px 2px; }
+  .gd-indice ol { display: grid; gap: 2px; }
+  .gd-indice ol > li > a { border-color: transparent; background: none; }
+  .gd-indice ul { display: grid; margin: 0 0 6px 12px; border-left: 1px solid var(--linea); }
+  .gd-indice ul a { font-size: 15px; color: var(--testo-2); border-radius: 0 10px 10px 0; }
+  .gd-indice ul a[aria-current] { color: var(--testo); }
+}
+
+/* una voce: passi, scheda del comando, parametri */
+.gd-passi, .gd-parametri { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+.gd-scheda { margin: 4px 0 0; display: grid; border: 1px solid var(--linea); border-radius: 10px; }
+.gd-scheda > div { display: grid; grid-template-columns: minmax(96px, 34%) 1fr; gap: 10px; padding: 6px 12px; }
+.gd-scheda > div + div { border-top: 1px solid var(--linea); }
+.gd-scheda dt, .gd-tasti dt { color: var(--testo-2); }
+.gd-scheda dd, .gd-tasti dd { margin: 0; min-width: 0; }
+.gd-parametri code, .gd-sigla, .gd-strumento { font-family: "Space Mono", ui-monospace, monospace; font-size: 14px; }
+.gd-parametri code { font-weight: 600; }
+
+/* tasti e gesti: la tabella delle scorciatoie e quella degli interruttori */
+.gd-tasti { margin: 0; display: grid; border: 1px solid var(--linea); border-radius: 14px; background: var(--carta); }
+.gd-tasti > div { display: grid; grid-template-columns: minmax(120px, 30%) 1fr; gap: 12px; align-items: baseline; padding: 8px 14px; scroll-margin-top: 64px; }
+.gd-tasti > div + div { border-top: 1px solid var(--linea); }
+.gd-tasti dt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; color: var(--testo); }
+.gd-tasti dd { display: grid; gap: 2px; }
+.gd-combinazione { white-space: nowrap; }
+.gd-gesto { font-weight: 600; }
+.gd kbd, .scorc-finestra kbd, .sugg kbd { display: inline-block; min-width: 24px; padding: 1px 6px; border: 1px solid var(--contorno); border-bottom-width: 2px; border-radius: 6px; background: var(--rialzo); color: var(--testo);
+  font: 13px/1.4 "Space Mono", ui-monospace, monospace; text-align: center; }
+@media (max-width: 479px) { .gd-tasti > div, .gd-scheda > div { grid-template-columns: 1fr; gap: 2px; } }
+
+/* ---------- catalogo dei comandi ---------- */
+.gd-catalogo { display: grid; gap: 14px; min-width: 0; }
+.gd-gruppo-comandi { display: grid; min-width: 0; overflow: hidden; }
+.gd-gruppo-comandi > h2 { font-size: 17px; padding: 12px 16px 8px; }
+.gd-comando { display: grid; grid-template-columns: 64px minmax(0, 1.4fr) minmax(0, 1fr) 48px; gap: 12px; align-items: center; min-height: 48px; padding: 6px 16px; border-top: 1px solid var(--linea); color: var(--testo); text-decoration: none; }
+a.gd-comando:hover, a.gd-comando:focus-visible { background: var(--rialzo); }
+.gd-intestazione { min-height: 32px; color: var(--testo-2); font-size: 13px; }
+.gd-nome { display: grid; min-width: 0; }
+.gd-sigla { font-weight: 600; }
+.gd-strumento { color: var(--testo-2); }
+.gd-ingressi .rimando { margin-bottom: -8px; }
+@media (max-width: 699px) {
+  .gd-comando { grid-template-columns: 56px minmax(0, 1fr) 40px; }
+  .gd-comando .gd-strumento { grid-column: 2 / 4; grid-row: 2; }
+  .gd-intestazione span:nth-child(3) { display: none; }
+}
+
+/* ---------- finestra rapida delle scorciatoie ---------- */
+.scorc-finestra { width: min(720px, calc(100vw - 24px)); }
+.scorc-elenco { display: grid; gap: 14px; max-height: min(64dvh, 620px); overflow-y: auto; padding: 2px; }
+.scorc-elenco h3 { font-size: 15px; }
+.scorc-elenco .gd-tasti { background: var(--rialzo); font-size: 14px; }
+.scorc-elenco .gd-tasti > div { padding: 5px 12px; }
+
+/* ---------- suggerimento al passaggio ---------- */
+/* La scheda non riceve il puntatore: ciò che sta sotto resta raggiungibile. Solo il rimando alla Guida si può toccare. */
+.sugg { position: fixed; z-index: 30; left: 8px; top: 8px; width: max-content; max-width: min(300px, calc(100vw - 16px)); padding: 10px 12px 4px; display: grid; gap: 4px; pointer-events: none;
+  background: var(--rialzo); color: var(--testo); border: 1px solid var(--contorno); border-radius: 10px; box-shadow: 0 8px 28px rgb(0 0 0 / .2); font-size: 13px; }
+.sugg-titolo { font-size: 14px; }
+.sugg-comando { color: var(--testo-2); }
+.sugg-tasti { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--testo-2); }
+.sugg kbd { font-size: 12px; }
+.sugg-guida { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; justify-self: start; min-height: 28px; color: var(--accento-testo); font-weight: 600; text-underline-offset: 3px; }
+body:not([data-vista="lavoro"]) .sugg-guida, body:not([data-modo="desktop"]) .sugg-guida { min-height: 44px; }
