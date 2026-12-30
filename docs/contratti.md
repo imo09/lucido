@@ -1,0 +1,492 @@
+# lucido - contratti di lavoro
+
+Versione 0.1. Questo file è il patto fra i pezzi dell'app: chi scrive un modulo lo rispetta, chi ne usa un altro si fida di ciò che è scritto qui. Se un contratto non basta non lo si aggira: lo si cambia qui, prima del codice, e lo si dice nell'handoff.
+
+Ogni cosa descritta qui esiste nel codice ed è coperta da una prova, salvo dove è scritto "previsto". I nomi fra accenti gravi sono nomi veri: si cercano nel sorgente.
+
+## A. Regole per tutti
+
+1. **Un solo script**. I file di `src/` sono script comuni che la build mette in fila per nome: tutto ciò che un file dichiara in testa è globale. Due file non dichiarano mai lo stesso nome (una prova lo controlla). Ogni modulo usa il suo prefisso (sezione B).
+2. **File propri**. Ogni modulo lavora solo nei file del suo intervallo. Per aggiungere qualcosa a un pezzo altrui si usa un registro (sezioni C, D, G, H): si registra dal proprio file, non si modifica il file dell'altro. Se il registro che serve non c'è, si chiede qui.
+3. **Nucleo senza pagina**. I file da 20 a 39 non toccano la pagina (`document`, `window`) mentre vengono letti, e le loro funzioni si provano con node. Lo stesso vale per i file di comandi (da 60 a 69) che dichiarano nelle prime righe "si provano con node": `prove/carica.mjs` li prende da soli.
+4. **Il disegno si cambia solo con le transazioni** (sezione E). Mai scrivere dentro `doc.oggetti` a mano; mai modificare sul posto un oggetto del documento: un oggetto cambiato è un oggetto nuovo.
+5. **Tutto ciò che cambia il disegno è un comando** (sezione D): anche il gesto di un pannello chiama `comandoEsegui`. Così tavolozza, riga di comando e assistente restano una cosa sola, con un solo registro di annulla e ripeti.
+6. **Testi**: italiano, parole comuni, frasi brevi. Mai lineetta lunga né punto mediano: si usa " - ". Il nome dello studio sempre minuscolo e in grassetto. Nei testi dell'app chi aiuta si chiama solo "assistente"; nessun file nomina chi o che cosa ha scritto il codice. Nessuna chiave nel codice.
+7. **Numeri**: a schermo virgola decimale e due decimali, senza punto delle migliaia: `misura(4.4)` dà `4,40`, `coppia(p)` dà `6,60; 2,60`, `gradi(45)`. In ingresso `leggiMisura` accetta virgola o punto e le unità `m`, `cm`, `mm`. Unità di disegno: metri. Angoli: gradi, antiorari dall'asse X.
+8. **Colori**: nel codice e nello stile non si scrive mai un colore. Ogni colore è un ruolo dei due temi in `src/10-stile.css`; chi ne aggiunge uno lo aggiunge lì, in tutti e due i temi, e dichiara le sue coppie in `prove/contrasti.test.mjs`. Sulla tela i ruoli si leggono con `colore('--ruolo')` e gli inchiostri dei lucidi con `inchiostro(nome)`.
+9. **Stile da pagina**: la regola di sicurezza della pagina non ammette l'attributo `style`. Con `el()` si usa `stile: { width: '200px' }`.
+10. **Guidabile senza mouse**: ogni azione ha una via da tastiera o da riga di comando; i controlli sono `button`, `input`, `a` veri, con un nome accessibile; lo stato si legge a schermo (`#invito`, `#coordinate`, `#lavoro[data-comando][data-richiesta]`, `#disegno-esito`).
+11. **Prove**: ogni modulo porta le sue, `prove/<modulo>.test.mjs` senza browser e `prove/<modulo>-schermo.test.mjs` con il browser. `node prove/tutte.mjs` deve restare verde. Aiuti: sezione L.
+12. **Deroghe**: ogni scostamento da una regola di fabbrica si scrive in `docs/progetto.md`, con il motivo.
+
+## B. Mappa dei file
+
+La build ordina i file per nome. Il numero dice di chi è il file; un modulo può avere più file con lo stesso numero e un suffisso (`62-disegno-polilinea.js`, `62-disegno-arco.js`).
+
+| Numeri | Di chi | Contenuto |
+|---|---|---|
+| 00, 10, 11 | fondazione | pagina, stile comune e temi, stile dell'area di lavoro |
+| 12 - 19 (css) | un numero per modulo, vedi sotto | stile dei moduli |
+| 20 - 31 | fondazione | nucleo: formati, geometria, documento, transazioni, selezione, comandi, coordinate, formati di file, vista, lavoro, archivio delle preferenze, magazzino dei disegni |
+| 32 - 39 | motori dei moduli, vedi sotto | logica senza pagina |
+| 40, 41 | fondazione | testi di aiuto comuni |
+| 42 - 49 | testi di aiuto dei moduli, vedi sotto | `Object.assign(AIUTO, {...})` |
+| 50 - 61 | fondazione | interfaccia comune, icone, registri, stato, area di disegno, riga di comando, pannelli, area di lavoro, comandi di base, elenco dei disegni |
+| 62 - 69 | schermo e comandi dei moduli, vedi sotto | |
+| 70, 71 | fondazione | Impostazioni, Guida di base, copia di sicurezza |
+| 72, 73 | sincronizzazione, tablet e telefono | |
+| 80, 90 | fondazione | aggiornamento, avvio |
+
+Gli intervalli dei moduli:
+
+| Modulo | Stile | Motore | Aiuto | Schermo e comandi | Prefissi dei nomi | Prove |
+|---|---|---|---|---|---|---|
+| 1. disegno, modifica, agganci | 12 | 32, 33 | 42 | 62, 63 | `dis`, `mod`, `agg` | `disegno*` |
+| 2. selezione a riquadri, filtro, proprietà modificabili | 13 | 34 | 43 | 64 | `filtro`, `prop`, `riq` | `selezione*` |
+| 3. formati DXF e DWG, esportazioni, stampa | 14 | 35 | 44 | 65 | `dxf`, `dwg`, `esp`, `stampa` | `formati*` |
+| 4. Guida, suggerimenti al passaggio, scorciatoie | 15 | - | 45 | 66 | `gd`, `sugg`, `scorc` | `guida*` |
+| 5. assistente | 16 | 38 | 46 | 68 | `ass` | `assistente*` |
+| 6. libreria edilizia | 17 | 37 | 47 | 67 | `edil`, `lib` | `libreria*` |
+| 7. riferimenti e sottofondi (xref, immagini, PDF) | 18 | 36 | 48 | 69 | `rif`, `sotto` | `riferimenti*` |
+| tablet e telefono (lettura e revisione) | 19 | - | 49 | 73 | `rev` | `revisione*` |
+| sincronizzazione (Dropbox) | 19 | 39 | 49 | 72 | `sinc` | `sincronizza*` |
+
+Nomi già presi dal nucleo che cominciano come un prefisso: `guidaVoci`, `guidaDaParametri`, `guidaSubito`, `selezioneNuova`. Per questo i moduli 2 e 4 non usano `sel` e `guida`.
+
+Documenti: `docs/<modulo>.md` è del modulo. `docs/contratti.md`, `docs/progetto.md`, `docs/handoff.md`, `LEGGIMI.md` e `CLAUDE.md` sono comuni: un modulo vi aggiunge righe nella sua parte, non riscrive quelle degli altri.
+
+File comuni che un modulo può dover toccare, e come: `prove/contrasti.test.mjs` (solo aggiungere coppie), `src/00-pagina.html` (solo la riga della regola di sicurezza, per un indirizzo esterno: vedi H7), `versione.json` (solo chi chiude una versione).
+
+## C. Il documento
+
+### C1. Forma
+
+```js
+doc = {
+  formato: 'lucido', versione: 1,        // VERSIONE_DOC: sale quando cambia la forma; docControlla converte le versioni di prima
+  id: 'dmy9g39akdwols',                  // non cambia mai
+  nome: 'Palazzina B - Pianta piano primo',
+  creato: 1798593430988, modificato: 1798593430990,   // millisecondi; modificato lo scrive il magazzino a ogni salvataggio
+  unita: 'm', scala: 100,                // scala di riferimento del modello: 100 = 1:100 (penne e altezze dei testi sulla carta)
+  lucidi: [ { id: 'l2', nome: 'MURI', colore: 'nero', tipoLinea: 'continua', penna: 0.5, visibile: true, bloccato: false } ],
+  corrente: 'l2',                        // id del lucido su cui si disegna
+  oggetti: [ { id: 'o17', tipo: 'linea', lucido: 'l2', da: [0, 0], a: [4.4, 0] } ],   // nell'ordine in cui si disegnano
+  sottofondi: [],                        // C5
+  blocchi: { 'PORTA-80': { nome: 'PORTA-80', base: [0, 0], oggetti: [...], descrizione: '', categoria: '' } },
+  tavole: [ { id: 't31', nome: 'Tavola 1', formato: 'A3', orientamento: 'orizzontale', scala: 100, centro: null } ],
+  vista: { cx, cy, zoom },               // l'ultima vista: non è un passo di annulla, la scrive il salvataggio
+  prossimo: 42                           // contatore degli id: va solo avanti, un id non si ripete mai nemmeno dopo un annulla
+}
+```
+
+1. `docNuovo(nome)` crea un disegno con i lucidi di partenza (`LUCIDI_DI_PARTENZA`: 0, MURI, MURI-TRAMEZZI, APERTURE, QUOTE, ARREDI, IMPIANTI, TESTI, REVISIONE). `docControlla(dati)` completa e rifiuta; conserva i campi e i tipi che non conosce; lancia un errore con `piuNuovo: true` se il file è di una versione più nuova.
+2. **Id**: oggetti `o<n>`, lucidi `l<n>`, tavole `t<n>`, sottofondi `s<n>`, tutti dallo stesso contatore `doc.prossimo`. Sono corti apposta: si scrivono nella riga di comando e l'assistente li usa nei suoi argomenti.
+3. **Stile di un oggetto**: `colore`, `tipoLinea`, `penna` sono facoltativi sull'oggetto; se mancano o sono `null` vale il lucido. `oggettoStile(doc, o)` dà quelli che valgono.
+4. **Inchiostri** (`INCHIOSTRI`): `nero grigio piombo rosso arancio giallo verde acqua azzurro blu magenta marrone`. Sono nomi, non valori: ogni tema ha il suo valore (`--ink-nome`). `nero` è l'inchiostro di base, chiaro sul tavolo scuro e scuro sul foglio chiaro. Un colore `#rrggbb` è ammesso solo come dato arrivato da un file: la tela lo usa com'è, salvo quando sul tavolo non si vedrebbe.
+5. **Tipi di linea** (`TIPI_LINEA`): `continua tratteggiata puntinata tratto-punto`. **Penne** (`PENNE`): millimetri sulla carta.
+6. **Blocchi**: gli oggetti dentro un blocco hanno la stessa forma degli altri, in coordinate proprie del blocco; `base` è il punto che finisce sulla posizione dell'inserimento.
+7. **Tavole**: per ora solo la forma qui sopra e il contorno del foglio sul disegno (`tavolaRiquadro(doc, tavola)`, `FOGLI`). Finestre, cartiglio e stampa li aggiunge il modulo 3 come campi nuovi della tavola: `docControlla` li conserva.
+
+### C2. Tipi di oggetto
+
+Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli altri hanno la forma fissata qui e li registra il modulo indicato, con `tipoOggetto` dal proprio file.
+
+| Tipo | Campi | Chi lo registra |
+|---|---|---|
+| `linea` | `da`, `a` (punti) | nucleo |
+| `polilinea` | `punti`, `chiusa` (falso) | nucleo |
+| `cerchio` | `centro`, `raggio` | nucleo |
+| `arco` | `centro`, `raggio`, `da`, `a` (angoli; va da `da` ad `a` in senso antiorario) | nucleo |
+| `testo` | `pos`, `testo`, `altezza` (0,20 m: altezza delle maiuscole nel disegno), `angolo` (0), `all` (`sx`, `centro`, `dx`) | nucleo |
+| `inserimento` | `blocco` (nome), `pos`, `angolo` (0), `scala` (1) | nucleo |
+| `quota` | `da`, `a` (i due punti misurati), `linea` (punto per cui passa la linea di quota), `modo` (`allineata`, `orizzontale`, `verticale`), `altezza` (del testo), `testo` (`''` = la misura calcolata) | modulo 1 |
+| `tratteggio` | `contorno` (punti, chiuso), `motivo` (`linee`, `incrociato`, `pieno`), `passo`, `angolo` | modulo 1 |
+| `muro` | `da`, `a`, `spessore`, `filo` (`asse`, `sinistra`, `destra`) | modulo 6 |
+| `porta` | `pos` (cardine), `larghezza`, `angolo` (direzione del muro), `mano` (`sx`, `dx`), `verso` (1 o -1: da che parte apre), `muro` (id o `null`) | modulo 6 |
+| `finestra` | `pos`, `larghezza`, `angolo`, `spessore`, `muro` (id o `null`) | modulo 6 |
+| `nuvola` | `punti` (contorno), `nota` | tablet e telefono |
+
+Un oggetto di un tipo non registrato resta nel documento, non si disegna e non si perde.
+
+### C3. Registrare un tipo
+
+```js
+tipoOggetto({
+  nome: 'muro', titolo: 'Muro',
+  campi: {                                   // tipo: punto | punti | lunghezza | angolo | numero | testo | booleano | scelta | rif | blocco
+    da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' },
+    spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 },            // senza predefinito il campo è dovuto
+    filo: { tipo: 'scelta', titolo: 'Filo', valori: ['asse', 'sinistra', 'destra'], predefinito: 'asse' }
+  },
+  primitive: (o, doc) => [{ p: 'linea', chiusa: true, riempi: 'campitura', punti: edilContorno(o) }],
+  misure: (o, doc) => [{ titolo: 'Lunghezza', valore: pDist(o.da, o.a), unita: 'm' }],                 // facoltativa
+  agganci: (o, doc) => [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }],                    // facoltativa
+  dopoSpecchio: o => ({ filo: { asse: 'asse', sinistra: 'destra', destra: 'sinistra' }[o.filo] })      // facoltativa
+});
+```
+
+Con campi e primitive un tipo ha già, senza altro codice: resa a schermo, ingombro, clic e riquadri di selezione, pannello Proprietà, `oggettoTrasformato` (sposta, ruota, scala, specchia), controllo in `docControlla`. Non serve altro per comparire nel disegno.
+
+### C4. Primitive e geometria
+
+Le primitive sono i quattro pezzi in cui si scompone ogni oggetto (`21-geometria.js`):
+
+```js
+{ p: 'linea',   punti: [[x,y], ...], chiusa: false, riempi: null | 'campitura' | 'pieno' }
+{ p: 'arco',    c: [x,y], r, da, a }
+{ p: 'cerchio', c: [x,y], r }
+{ p: 'testo',   pos: [x,y], testo, h, angolo, all }
+// su ognuna, facoltativi: tipoLinea ('tratteggiata', ...) e tenue: true (linee di costruzione)
+```
+
+| Che cosa serve | Funzione |
+|---|---|
+| punti | `pSomma pMeno pPer pDist pMedio pUguali pAngolo pPolare ePunto aNorma` |
+| riquadri `{ x1, y1, x2, y2 }` | `rqDaPunti rqUnisci rqAllarga rqContienePunto rqContiene rqSiToccano rqAngoli rqCentro rqVuoto rqEVuoto` |
+| segmenti, cerchi, archi | `segVicino segDistanza segIncrocio segToccaRq cerchioSegmento cerchioCerchio angoloNellArco arcoAmpiezza arcoSpezzata poligonoContiene` |
+| matrici `[a,b,c,d,e,f]` | `matIdentita matTrasla matRuota matScala matSpecchia matComponi matPunto matRibalta matFattore matAngolo` |
+| una primitiva | `primIngombro primDistanza primDentro primTocca primIncroci primSpezzata` |
+| un oggetto | `oggettoPrimitive oggettoIngombro oggettoDistanza oggettoDentro oggettoTocca oggettoStile oggettoTrasformato oggettoProprieta oggettoDescrivi oggettoControlla` |
+| il documento | `docOggetto docLucido docIngombro docRevisione docRiassunto oggettiNelPunto oggettiNelRiquadro lucidoUsabile` |
+
+`oggettoPrimitive` e `oggettoIngombro` tengono il conto fatto finché il documento non cambia (`docRevisione`).
+
+### C5. Sottofondi: riferimenti esterni sotto il modello
+
+Un sottofondo è un disegno esterno collegato (xref), un'immagine o una pagina di PDF messa SOTTO il modello, da leggere o da ricalcare, a mano o con l'assistente. Non sta fra gli oggetti: sta in `doc.sottofondi`, si disegna prima di tutto il resto e non entra nella selezione degli oggetti.
+
+```js
+sottofondo = {
+  id: 's12',
+  genere: 'disegno' | 'immagine' | 'pdf',      // GENERI_SOTTOFONDO
+  nome: 'rilievo.jpg',
+  lucido: 'l1',                                // ne segue la visibilità
+  pos: [0, 0], scala: 1, angolo: 0,            // dove sta l'angolo in basso a sinistra del contenuto, quanto è ingrandito, quanto è ruotato
+  larghezza: 12.4, altezza: 8.6,               // misure del contenuto a scala 1, in metri
+  opacita: 0.5, visibile: true, bloccato: true,
+  ritaglio: null | [[x,y], ...],               // contorno, nelle misure proprie del contenuto
+  allegato: 'amy9...' | null,                  // id dell'allegato in archivio (H5): immagine, PDF, o disegno esterno tenuto in copia
+  disegno: 'dmy9...' | null,                   // oppure l'id di un altro disegno dell'archivio (xref vivo)
+  pagina: 1                                    // per i PDF
+}
+```
+
+1. Gesti: `t.sottofondo.aggiungi(dati)` dà l'id, `t.sottofondo.cambia(id, campi)`, `t.sottofondo.togli(id)`. Sono passi di annulla come gli altri. `sottofondoControlla`, `sottofondoMatrice(s)`, `sottofondoAngoli(s)`.
+2. Resa: `resaSottofondo({ genere, disegna(c, sottofondo, aiuti) })`. Il nucleo rende `immagine` quando l'allegato è un'immagine (compreso opacità, rotazione e ritaglio). `disegno` e `pdf`, il caricamento dei file, i comandi e i pannelli sono del modulo 7.
+3. Un sottofondo `bloccato` non si sposta con i comandi di modifica; uno non bloccato si seleziona solo con i gesti che il modulo 7 gli dedica.
+4. La copia di sicurezza non porta gli allegati (limite dichiarato): il modulo 7 decide come esportarli.
+
+## D. Comandi
+
+### D1. Registrare un comando
+
+```js
+comando({
+  nome: 'offset',                       // parola minuscola: è il nome per il codice e per l'assistente
+  sigla: 'O', alias: ['OFFSET'],        // ciò che si scrive nella riga di comando; vale anche il nome. Nessuna parola può essere di due comandi
+  titolo: 'Offset', gruppo: 'modifica', // gruppi: disegna modifica annota lucidi blocchi interroga vista tavole file (gruppoComandi ne aggiunge)
+  icona: 'offset', ordine: 50,          // con un'icona di ICONE compare nella tavolozza, se il gruppo la prevede; tavolozza: false lo esclude
+  solaLettura: false,                   // true: non cambia il disegno, niente passo, passa sopra a un comando in corso (zoom, misure)
+  tocco: false,                         // true: si può usare a mano anche da tablet e telefono
+  parametri: {
+    oggetto: { tipo: 'oggetto', descrizione: 'L\'oggetto da cui partire' },
+    distanza: { tipo: 'distanza', descrizione: 'Di quanto spostare la copia', predefinito: 0.1 },
+    lato: { tipo: 'punto', descrizione: 'Un punto dalla parte in cui metterla' }
+  },
+  aiuto: {                              // breve, passi ed esempio sono dovuti: senza, la registrazione fallisce
+    breve: 'Crea una copia parallela di un oggetto, a una distanza data.',     // una o due frasi: riquadro del suggerimento e descrizione per l'assistente
+    passi: ['Scrivi la distanza.', 'Fai clic sull\'oggetto.', 'Fai clic dalla parte in cui vuoi la copia.'],
+    opzioni: 'Punto: la copia passa per il punto indicato.',
+    esempio: 'O 0,10 Invio',            // comincia con la sigla
+    attenzione: 'Vale per linee, polilinee, cerchi e archi.'
+  },
+  esegui(ctx, { oggetto, distanza, lato }) { ... return { creati: [id], messaggio: 'Copia a 0,10 m' }; },
+  *guida(ctx) { ... }                   // facoltativa
+});
+```
+
+1. **Tipi di parametro**: `punto punti distanza numero angolo testo scelta booleano oggetti oggetto lucido`. Ognuno: `{ tipo, descrizione, facoltativo, predefinito, valori (scelta), min, invito }`. `argomentiControlla` li mette in ordine: un punto può arrivare come `[x, y]`, `{ x, y }` o `"4,40;2"`; un numero anche come testo all'italiana; un lucido per nome o per id (diventa id).
+2. **`esegui` è l'unico punto in cui il comando scrive**, con `ctx.t` (sezione E). Riceve argomenti già controllati. Per un errore che dipende da chi usa l'app lancia `erroreUtente('frase da mostrare', 'codice')`: il disegno torna com'era. Restituisce un oggetto di soli dati: `messaggio` (una riga per la storia dei comandi), `creati`, `cambiati`, `tolti` (elenchi di id), più ciò che serve a chi chiama.
+3. **`ctx`**: `{ doc, t, registro, lavoro, selezione, vista, comando, fonte, proposta, di(testo) }`. `ctx.doc` è il documento su cui si lavora: quello vero, oppure la copia di una proposta. Un comando non usa mai `W`: così funziona anche in proposta e nelle prove.
+4. Altri campi: `subito: true` (dalla riga parte senza chiedere nulla, con i predefiniti), `senzaPasso: true` (agisce sul registro stesso: `annulla`, `ripeti`; `ctx.t` non c'è, c'è `ctx.registro`).
+
+### D2. Il comando guidato
+
+`guida` è una funzione generatrice: chiede con `yield chiedi.qualcosa(...)` e riceve la risposta, da tastiera o da mouse non importa.
+
+```js
+*guida(ctx) {
+  const distanza = yield chiedi.distanza('Distanza', { predefinito: 0.1 });
+  const scelto = yield chiedi.oggetto('Oggetto da copiare');                       // { id, punto }
+  const lato = yield chiedi.punto('Da che parte', { anteprima: p => disAnteprimaOffset(ctx.doc, scelto.id, distanza, p) });
+  ctx.esegui({ oggetto: scelto.id, distanza, lato });
+}
+```
+
+| Richiesta | Risposta |
+|---|---|
+| `chiedi.punto(messaggio, opz)` | `[x, y]` |
+| `chiedi.distanza` `chiedi.numero` `chiedi.angolo` | un numero. Con `da`, distanza e angolo si danno anche con un clic |
+| `chiedi.testo` | la riga intera |
+| `chiedi.opzione(messaggio, ['Sì', 'No'], opz)` | la parola scelta |
+| `chiedi.selezione(messaggio, opz)` | elenco di id: la selezione al momento di Invio |
+| `chiedi.oggetto(messaggio, opz)` | `{ id, punto }` (punto `null` se l'id è stato scritto) |
+
+Opzioni comuni: `da` (punto di partenza: coordinate relative, elastico, ORTO, distanza con un clic), `opzioni` (parole al posto del valore: la risposta è `{ opzione: 'Chiudi' }`), `predefinito` (valore di Invio a vuoto), `facoltativo` (Invio a vuoto risponde `null`), `anteprima` (`p => [oggetti]`, ciò che si vedrebbe con il cursore in `p`; non entra nel disegno), `min`.
+
+1. `ctx.esegui(argomenti, { zitto })` chiama la stessa `esegui` del comando in un colpo, dentro il passo del comando guidato. Se gli argomenti non vanno o il lucido è bloccato lo scrive nella riga di comando, non scrive nulla nel disegno e risponde `null`: il dialogo continua.
+2. **Un comando guidato, un passo**: la transazione si apre alla prima scrittura e si chiude quando il comando finisce o viene interrotto con Esc (ciò che ha già scritto resta). Per togliere l'ultimo pezzo dentro il comando: `const segno = ctx.t.ops.length` prima, `ctx.t.tornaA(segno)` dopo (vedi `LINEA`, opzione Indietro).
+3. Senza `guida` le richieste nascono dai parametri, nell'ordine in cui sono scritti (`guidaDaParametri`).
+4. Esempi completi in `src/60-comandi-base.js`: LINEA (richieste in fila, opzioni, Indietro), CERCHIO (distanza legata a un punto, anteprima), CANCELLA (selezione), ZOOM (sola lettura), LUCIDO (opzioni e testo), ANNULLA.
+
+### D3. In un colpo, e in proposta
+
+```js
+comandoEsegui(lavoro, 'linea', { punti: [[0, 0], [4.4, 0]] }, { fonte: 'assistente', proposta })
+// -> { ok: true, comando: 'linea', messaggio: '1 linea disegnata', esito: { creati: ['o12'], messaggio }, passo: 3 }
+// -> { ok: false, comando: 'linea', errore: 'Linea: manca "punti" (...)', codice: 'argomento' }
+```
+
+1. Non lancia errori per ciò che dipende da chi chiama: li restituisce a parole. Codici: `sconosciuto`, `vietato`, `argomento`, `bloccato`, `vuoto`, `no`.
+2. Il nome può essere il nome, la sigla, il nome dello strumento (`disegna_linea`) o quello esteso (`disegna.linea`).
+3. `fonte`: `riga`, `tavolozza`, `menu`, `tasto`, `pannello`, `tocco`, `assistente`, `codice`. Conta per chi può fare che cosa (`comandoAmmesso`): da tablet e telefono (`lavoro.lettura`) a mano passano solo i comandi `tocco` e quelli di sola lettura; con una proposta in attesa il disegno vero non si cambia.
+4. Dalla pagina: `faiComando(nome, argomenti, fonte)` (un colpo, con avviso se non riesce) e `avviaComando(nome, fonte)` (guidato, porta il fuoco nella riga di comando).
+
+### D4. Descrizioni leggibili da una macchina
+
+| Funzione | Che cosa dà |
+|---|---|
+| `comandiElenco()` | tutti i comandi, nell'ordine di gruppi e strumenti |
+| `comandoTrova(parola)` | il comando, da sigla, nome o alias |
+| `comandoDescrizione(def)` | `{ nome, sigla, alias, titolo, gruppo, gruppoTitolo, esteso, strumento, icona, solaLettura, tocco, parametri, schema, aiuto, guida }`, soli dati |
+| `comandoSchema(def)` | lo schema JSON degli argomenti (`type: 'object'`, `properties`, `required`, `additionalProperties: false`) |
+| `comandiStrumenti(filtro)` | `[{ name, description, input_schema }]`: l'elenco degli strumenti per l'assistente. `filtro` è `def => true o false` |
+| `comandoDaStrumento(nome)` | il comando da `disegna_linea` o `disegna.linea` |
+| `aiutoComando(def)` | la voce della Guida del comando, nella forma di `AIUTO` |
+| `argomentiTesto(def, argomenti)` | gli argomenti come si scriverebbero nella riga di comando |
+
+Elenco strumenti, Guida, catalogo e suggerimenti si generano da qui: non si tiene mai un secondo elenco dei comandi.
+
+### D5. La sessione
+
+`W.sessione` è lo stato della riga di comando (`sessioneNuova`): `avvia(nome, { fonte })`, `riga(testo)`, `invio()`, `punto(p, idOggetto)`, `opzione(nome)`, `interrompi()`, `termina()`, `attiva()` (`{ comando, richiesta }` o `null`), `invito()`, `anteprima(cursore)`, `storia` (`{ tipo, testo }` con tipo `comando risposta esito errore nota assistente`), `scrivi(tipo, testo)`, `cursore`.
+
+Come si legge una riga: le parole separate da spazi si danno una alla volta; ognuna è, nell'ordine, un'opzione della richiesta (anche solo il suo inizio), un valore del tipo richiesto, il nome di un altro comando. Un punto: `4,40;2`, `@1,50;0`, `@3<45` (`leggiPunto`, `scriviPunto`). Una misura sola dopo un punto di partenza vale nella direzione del cursore.
+
+## E. Transazioni, registro, proposte
+
+### E1. Scrivere nel disegno
+
+Dentro un comando si usa `ctx.t`; fuori da un comando (raro: rinominare il disegno) `W.registro.esegui('Nome del passo', t => { ... })`.
+
+```js
+t.aggiungi({ tipo: 'linea', da, a, lucido })   // -> id. Senza lucido, quello corrente. Il lucido si indica per id o per nome
+t.cambia(id, { a: [4, 0], colore: 'rosso' })   // id e tipo non si cambiano; un campo a undefined viene tolto
+t.togli(id)
+t.lucido.aggiungi({ nome, colore })  -> id      t.lucido.cambia(id, campi)      t.lucido.togli(id)
+t.blocco.aggiungi({ nome, base, oggetti })      t.blocco.togli(nome)
+t.tavola.aggiungi(dati) -> id        t.tavola.cambia(id, campi)      t.tavola.togli(id)
+t.sottofondo.aggiungi(dati) -> id    t.sottofondo.cambia(id, campi)  t.sottofondo.togli(id)
+t.documento({ corrente, nome, scala })
+t.op({ su, fa, ... })                           // l'operazione nuda: solo per ciò che i gesti non coprono
+```
+
+1. I gesti controllano e spiegano: lucido bloccato, oggetto che non esiste, nome di lucido doppio, lucido corrente o pieno che non si elimina, blocco in uso. L'errore è un `erroreUtente`.
+2. Se la funzione lancia un errore il disegno torna com'era e non resta nessun passo. Una transazione senza operazioni non lascia passi.
+3. Operazioni (`opApplica(doc, op)` dà l'inversa): `{ su: 'oggetti' | 'lucidi' | 'tavole' | 'sottofondi' | 'blocchi', fa: 'aggiungi' | 'togli' | 'cambia', ... }` e `{ su: 'doc', fa: 'cambia', campi }`. Una raccolta nuova nel documento (un elenco di voci con `id`) funziona senza toccare questo file.
+
+### E2. Il registro
+
+`W.registro` (`registroNuovo(doc)`): `esegui(nome, fn, { fonte })`, `apri(nome)` e `chiudi(t)` e `abbandona(t)`, `annulla()`, `ripeti()`, `fatti`, `rifare` (passi `{ n, nome, fonte, quando, ops, inverse }`), `aperta`, `proposta`, `ascolta(fn)`. Tiene gli ultimi 200 passi. Annulla e ripeti sono anche comandi (`annulla`, `ripeti`): dalla pagina si chiamano quelli.
+
+### E3. Proposte
+
+L'assistente non cambia mai il disegno: prova i suoi comandi su una copia. Ciò che propone si vede sul disegno (aggiunte tratteggiate nel colore `--proposta`, ciò che toglie o cambia nel colore `--rimozione`) e diventa vero solo con Accetta.
+
+```js
+const p = propostaApri(W.registro, { titolo: 'Dividi la camera 2', fonte: 'assistente' });
+const esito = comandoEsegui(W, 'linea', { punti: [[2, 0], [2, 3]] }, { fonte: 'assistente', proposta: p });   // lavora su p.doc
+p.operazioni()        // quante operazioni
+p.differenze()        // { aggiunti: [oggetti], tolti: [oggetti], cambiati: [{ prima, dopo }], altro: { lucidi, blocchi, tavole, sottofondi, doc } }
+p.registro.annulla()  // toglie l'ultimo comando della proposta
+p.accetta()           // -> il passo: UN solo passo di annulla, con il titolo della proposta
+p.rifiuta()           // il disegno non è mai cambiato
+p.stato               // 'aperta' | 'accettata' | 'rifiutata'        p.superata() -> il disegno è cambiato dopo l'apertura
+```
+
+1. Una proposta alla volta per disegno: `W.registro.proposta`. Aprirne una seconda è un `erroreUtente` con codice `proposta`.
+2. Con una proposta in attesa i comandi che scrivono sono rifiutati (`vietato`); quelli di sola lettura no.
+3. Se il disegno è cambiato lo stesso (un'altra scheda), `accetta()` lancia `erroreUtente` con codice `superata` e non applica nulla: la proposta va preparata di nuovo.
+4. La proposta vive in memoria: ricaricando la pagina si perde. Il modulo dell'assistente tiene la conversazione e può riproporre.
+5. A schermo: la striscia `#proposta` sopra il disegno con `#proposta-accetta` e `#proposta-rifiuta`; da tastiera Invio accetta ed Esc rifiuta quando nessun comando è in corso. Il pannello dell'assistente chiama le stesse funzioni: `propostaAccetta()`, `propostaRifiuta()`.
+6. I comandi dell'assistente finiscono nella storia dei comandi come righe `assistente`.
+
+## F. Selezione, puntatore, aiuto
+
+### F1. Selezione
+
+`W.selezione` (`selezioneNuova`): `elenco()`, `quanti()`, `ha(id)`, `solo(ids)`, `aggiungi(ids)`, `togli(ids)`, `inverti(ids)`, `svuota()`, `pulisci(doc)`, `ascolta(fn)`. Tiene solo id.
+
+Il nucleo fa: clic su un oggetto (quello solo), Maiusc più clic (aggiunge o toglie), clic nel vuoto ed Esc (svuota), Ctrl+A (tutto ciò che è visibile e non bloccato); mentre un comando chiede una selezione, ogni clic aggiunge o toglie.
+
+Per il modulo 2: i test sono `oggettiNelPunto(doc, p, tolleranza, { ancheBloccati })` e `oggettiNelRiquadro(doc, riquadro, 'finestra' | 'interseca', { ancheBloccati })`. Finestra (trascinando da sinistra a destra): solo gli oggetti tutti dentro. Interseca (da destra a sinistra): tutti quelli toccati. Il filtro lavora sugli id della selezione con `docOggetto`, `oggettoStile`, `oggettoProprieta`.
+
+### F2. Eventi del puntatore sul disegno
+
+```js
+puntatore(e => {
+  if (e.tipo === 'giu' && e.tasto === 0 && !W.sessione.attiva() && !e.sotto()) { riqInizio = e.mondo; return true; }   // l'evento è mio
+  ...
+}, 50);   // il nucleo ascolta con ordine 100: chi vuole venire prima usa un numero più basso
+```
+
+`e = { tipo, schermo, mondo, punto, tasto, maiusc, ctrl, alt, tocco, sotto(), originale, delta, dx, dy }`. `tipo`: `giu`, `muovi`, `su`, `clic` (giù e su senza trascinare, tasto sinistro), `doppio`, `destro`, `rotella`, `fuori`. `mondo` è il punto nel disegno così com'è, `punto` lo stesso dopo SNAP, ORTO e agganci; `sotto()` è l'id dell'oggetto sotto il puntatore. Chi risponde `true` tiene l'evento per sé.
+
+Il nucleo, con ordine 100: rotella (zoom sul cursore), tasto centrale o Spazio più trascinamento (pan), due dita (pan e zoom), tasto destro (Invio), clic (risposta alla richiesta in corso, oppure selezione).
+
+1. `aggiustaPunto(fn, ordine)`: `fn(punto, { da, vista, lavoro, schermo })` risponde il punto corretto, oppure `{ p, fermo: true }` per fermare la fila (un aggancio vince su ORTO e SNAP). Il nucleo registra SNAP (50) e ORTO (60).
+2. `sovrapposizione(fn, ordine)`: `fn(c, { vista, schermo(p), colore(ruolo), cursore, lavoro })` disegna sulla tela di sopra a ogni movimento (riquadri di selezione, segni di aggancio). `ridisegnaSopra()` la fa ridisegnare, `ridisegna()` rifà anche il disegno.
+3. Vista: `W.vista = { cx, cy, zoom, largo, alto }`, `vistaSchermo`, `vistaMondo`, `vistaRiquadro`, `vistaZooma`, `vistaSposta`, `vistaInquadra`. Chi la cambia chiama `notizia('vista')`.
+4. Costanti: `PRESA` (pixel entro cui un clic prende un oggetto), `PASSO_SNAP`, `PASSO_GRIGLIA`.
+
+### F3. Aiuto: il formato dei dati
+
+1. **Voci scritte**: `AIUTO.chiave = { titolo, breve, serve, come, opzioni, esempio, attenzione }`. `titolo` al massimo 30 caratteri, `breve` una o due frasi, almeno un paragrafo. Un modulo aggiunge le sue con `Object.assign(AIUTO, {...})` dal suo file di aiuto.
+2. **"i"**: `info('chiave')` dà il pulsante con il riquadro e il rimando `#guida/chiave`. La chiave si scrive per esteso (una prova controlla che esista).
+3. **Comandi**: i testi stanno nella registrazione (`aiuto`). `guidaVoci()` dà tutte le voci della Guida: quelle di `AIUTO` e, dopo, una per comando con chiave `comando-<nome>` (`aiutoComando`).
+4. **Suggerimenti al passaggio** (modulo 4): ogni pulsante che avvia un comando porta `data-comando="nome"`, oltre a `aria-label` e `title` con titolo e sigla. Da lì si legge tutto: `comandoDescrizione(comandoTrova(nome))` per titolo, sigla e testo breve, `scorciatoieDi(nome)` per i tasti, `#guida/comando-nome` per il rimando. Gli interruttori della barra di stato sono `#stato-<id>` e leggono `STATI[id]` (`titolo`, `descrizione`, `tasto`, `aiuto`).
+5. La schermata `guida` del nucleo è l'elenco semplice del guscio. Il modulo 4 la sostituisce registrando di nuovo `schermata({ nome: 'guida', ... })`.
+
+## G. Registri dell'interfaccia
+
+Tutti in `src/54-registri.js`. Registrare due volte lo stesso id sostituisce la voce di prima.
+
+```js
+// un pannello nella colonna di destra (zona 'destra') o una colonna sua a destra di tutto (zona 'laterale')
+pannello({ id: 'filtro', titolo: 'Filtro', zona: 'destra', ordine: 30, aiuto: 'filtro', ascolta: ['selezione', 'documento'],
+  disegna: () => [el('p.pannello-nota', { testo: '...' })], azioni: () => el('button.bq', {...}) });
+pannello({ id: 'assistente', titolo: 'Assistente', zona: 'laterale', larghezza: 304, ascolta: ['proposta'], disegna: assPannello });
+
+// una voce di menu: File, Modifica, Vista, Inserisci, Formato, Strumenti, Aiuto (un menu compare se ha almeno una voce)
+voceMenu({ menu: 'File', id: 'esporta-dxf', titolo: 'Esporta in DXF', ordine: 70, fai: () => scaricaDisegno('dxf') });
+voceMenu({ menu: 'Modifica', comando: 'sposta', ordine: 60 });        // titolo e sigla vengono dal registro dei comandi
+voceMenu({ menu: 'File', id: 'sep-2', separatore: true, ordine: 65 });
+
+// un pulsante in barra alta, accanto ad Annulla e Ripeti
+azioneBarra({ id: 'assistente', titolo: 'Assistente', icona: 'assistente', ordine: 30, fai: assApriChiudi, premuto: () => assAperto });
+
+// un interruttore della barra di stato: il valore resta nelle preferenze
+interruttoreStato({ id: 'aggancio', titolo: 'AGGANCIO', tasto: 'F3', ordine: 50, predefinito: true, descrizione: '...' });
+statoAcceso('aggancio')        statoCambia('aggancio')        // la notizia è 'stato'
+
+// una scorciatoia
+scorciatoia({ tasti: 'Ctrl+D', comando: 'copia' });        scorciatoia({ tasti: 'F2', titolo: 'Storia', fai: () => ... });
+scorciatoieDi('annulla')   // -> ['Ctrl+Z']
+
+// una schermata a colonna, raggiunta con #nome o #nome/chiave
+schermata({ nome: 'catalogo', titolo: 'Comandi', vista: chiave => [elementi] });
+
+// un tipo di oggetto: tipoOggetto (C3).   un sottofondo: resaSottofondo (C5).   un formato di file: convertitore (H1)
+// un gruppo di comandi: gruppoComandi({ id: 'edilizia', titolo: 'Edilizia', ordine: 15, tavolozza: true })
+// un'icona: Object.assign(ICONE, { nome: 'tracciato su una griglia di 24, un solo path' })
+```
+
+1. Chi registra un pannello, una voce o un pulsante dopo che la schermata è costruita non deve fare altro per i pannelli; per menu e barra chiama `barraCostruisci()`, per la tavolozza `tavolozzaCostruisci()`. Nei file letti prima dell'avvio (tutti quelli di `src/`) non serve mai.
+2. Tasti: modificatori nell'ordine `Ctrl+Alt+Maiusc+`, poi una lettera, una cifra, `F1`-`F12`, `Canc`, `Esc`, `Invio`. Niente segni di punteggiatura.
+3. POLARE e AGGANCIO sono già registrati dal nucleo con `daCollegare: true`: il modulo 1 li collega con `aggiustaPunto` e li registra di nuovo senza quel campo.
+4. Il pannello `proprieta` del nucleo è di sola lettura: il modulo 2 lo sostituisce registrando lo stesso id.
+5. Pezzi comuni della pagina (`50-interfaccia.js`): `el`, `icona`, `avviso`, `striscia`, `info`, `campo`, `segmenti`, `interruttore`, `sezione`, `finestra`, `scarica`; `menuApri(pulsante, voci)` e `menuChiudi()` (`58-pannelli.js`). Classi pronte: `.bq` (pulsante quadrato), `.bs` (interruttore di stato), `.bo` (opzione), `.pannello-nota`, `.prop` (riga nome e valore), `.btn`, `.casella`.
+
+## H. Formati di file e archivio
+
+### H1. Convertitori
+
+```js
+convertitore({
+  nome: 'dxf', titolo: 'DXF', estensioni: ['.dxf'], mime: 'application/dxf',
+  binario: false,                          // true: leggi riceve un ArrayBuffer e scrivi può dare un Uint8Array
+  copia: false,                            // true: il file aperto si lavora sempre in copia (DWG): l'app lo dice e l'originale non si riscrive
+  carica: async () => { ... },             // facoltativa: prepara una volta sola ciò che serve (una libreria caricata a richiesta)
+  leggi: async (contenuto, { nome }) => ({ doc: { oggetti, lucidi, blocchi }, avvisi: ['3 oggetti non convertiti'] }),
+  scrivi: async (doc, opzioni) => testo
+});
+```
+
+1. `leggi` e `scrivi` possono essere asincrone; ne basta una delle due. `leggi` dà il documento (anche solo `oggetti` e `lucidi`: il resto lo completa `docControlla`) oppure `{ doc, avvisi }`.
+2. Chi usa i formati chiama solo: `formatoLeggi(nomeFile, contenuto)` che dà `{ doc, formato, copia, avvisi }`, `formatoScrivi(nome, doc, opzioni)` che dà `{ nomeFile, contenuto, mime }`, `convertitoreDi(nomeFile)`, `estensioniLeggibili()`, `formatiScrivibili()`.
+3. Un file di un altro formato entra sempre come disegno nuovo, con un id suo. "Apri un file" (`apriFile`) accetta da solo ogni estensione registrata; con `copia: true` avvisa "Aperto in copia: l'originale resta com'è".
+4. Il formato proprio (`lucido`, estensioni `.lucido` e `.json`) è il documento in JSON, con `formato` e `versione` in testa.
+5. **DWG** (modulo 3): con LibreDWG compilata in WebAssembly, caricata a richiesta da `carica`. Sempre `copia: true`. La licenza GPL-3.0 dell'app viene da qui.
+6. **PDF** come sottofondo (modulo 7): il lettore è una libreria di terzi caricata a richiesta, come sopra.
+7. **Librerie di terzi caricate a richiesta**: sono l'unica eccezione alla regola "nessuna libreria" (deroga in `docs/progetto.md`). Stanno in una cartella `lib/` accanto alla pagina, con licenza e provenienza scritte; non entrano in `index.html`. La regola di sicurezza della pagina oggi non le lascia eseguire: chi aggiunge la prima allarga la riga in `src/00-pagina.html` del minimo che serve (`script-src` con `'self'`, `'wasm-unsafe-eval'` per WebAssembly), lo scrive nelle deroghe e aggiorna la prova in `prove/regole.test.mjs`; i file vanno aggiunti all'elenco `FILE` del service worker perché l'app resti usabile senza rete.
+
+### H2. Dove stanno i dati
+
+| Che cosa | Dove | File |
+|---|---|---|
+| preferenze `D = { schema, imp }` | localStorage, voce `lucido-dati` | `30-archivio.js` |
+| disegni | IndexedDB `lucido-magazzino`, negozi `indice` e `disegni` | `31-magazzino.js` |
+| allegati dei sottofondi | IndexedDB, negozio `allegati` | `31-magazzino.js` |
+| ultimo disegno aperto, tema, avvio | localStorage, voci `lucido-ultimo`, `lucido-tema`, `lucido-avvio` | |
+| segreti dei moduli (chiave dell'assistente, gettoni di Dropbox) | localStorage, voci proprie `lucido-assistente`, `lucido-dropbox`; mai in `D`, mai nei disegni, mai nella copia di sicurezza | del modulo |
+
+### H3. Magazzino
+
+Tutte promesse, nessuna lancia: `magazzinoElenco()`, `magazzinoLeggi(id)` (esito `ok`, `assente`, `illeggibile`, `chiuso`), `magazzinoSalva(doc, { tenere })` (vero o falso), `magazzinoElimina(id)`, `magazzinoTutti()`. Un disegno che non si legge resta dov'è e non viene mai sovrascritto. `magazzinoUsa(deposito)` cambia ciò che sta sotto (nelle prove: `magazzinoFinto()`).
+
+### H4. Salvataggio
+
+1. Ogni passo del registro fa partire `daSalvare()`: il disegno si scrive da solo dopo 0,7 secondi. `salvaDisegno()` lo scrive subito e risponde vero o falso. Un modulo che cambia il disegno senza passare dal registro (non dovrebbe) chiama `daSalvare()`.
+2. L'esito è a schermo accanto al nome (`esitoDisegno()`): "Salvato alle 10:42", "Da salvare", "Non salvato", "Non resta salvato". Se non riesce compare la striscia con Esporta e Riprova.
+3. Stato che un modulo può leggere: `disegnoDaSalvare`, `disegnoNonSalvato`, `archivioChiuso`, `altraScheda`, `INDICE` (le voci dell'elenco), `inCorso` (lavori lunghi non finiti: chi ne fa uno lo alza e lo riabbassa, le prove lo aspettano).
+4. Disegni interi: `nuovoDisegno(nome, doc)`, `apriDisegno(id)`, `apriUltimo()`, `rinominaDisegno`, `eliminaDisegno`, `apriFile()`, `scaricaDisegno(formato)`, `aggiornaIndice()`.
+
+### H5. Allegati
+
+`allegatoMetti({ disegno, nome, tipo, dati })` dà l'id (`dati`: Blob o ArrayBuffer), `allegatoLeggi(id)`, `allegatoTogli(id)`, `allegatiDi(idDisegno)`. Eliminare un disegno non toglie i suoi allegati: lo fa il modulo 7, che sa quali sono ancora in uso.
+
+## I. Notizie e stato
+
+Chi cambia qualcosa lo dice con `notizia('nome', dato)`; chi deve ridisegnarsi ascolta con `alla('nome', fn)`.
+
+| Notizia | Quando |
+|---|---|
+| `documento` | un passo, un annulla, un ripeti, un'operazione di un comando in corso |
+| `selezione` | cambia la selezione |
+| `vista` | pan, zoom, misure dell'area |
+| `comando` | riga di comando: richiesta, storia |
+| `proposta` | aperta, cambiata, accettata, rifiutata |
+| `stato` | un interruttore della barra di stato |
+| `salvataggio` `indice` | esito del salvataggio, elenco dei disegni |
+| `aperto` | è stato aperto un altro disegno: `W` è nuovo |
+| `puntatore` | il mouse si è mosso sul disegno (dato: il punto) |
+| `modo` `tema` | computer, tablet o telefono; tema chiaro o scuro |
+
+Globali della pagina: `D` (preferenze), `W` (il disegno aperto: `{ doc, registro, selezione, vista, sessione, lettura, tavola }`), `INDICE`, `AREA` (le due tele). `W` cambia quando si apre un altro disegno: non se ne tiene una copia, si ascolta `aperto`.
+
+## J. Che cosa aspetta ogni modulo
+
+Tutti leggono le sezioni A e B, poi le proprie.
+
+1. **Disegno, modifica, agganci**: C2, C3, C4, D, E1, F2, G3. Comandi di disegno (PL, A, REC, T, DIM, H) e di modifica (M, CO, RO, MI, O, TR, EX, F, scala), tipi `quota` e `tratteggio`, agganci a estremo, medio, centro, intersezione (`agganci` dei tipi, `primIncroci`), POLARE.
+2. **Selezione, filtro, proprietà**: F1, F2, C3 (campi), E1, G4. Riquadri a finestra e a interseca con `puntatore` e `sovrapposizione`, filtro per tipo, lucido e proprietà, pannello Proprietà che scrive con il comando che registra.
+3. **Formati, esportazioni, stampa**: H1, H7, C1, C2, C7. DXF in lettura e scrittura, DWG con LibreDWG in copia, tavole e stampa.
+4. **Guida, suggerimenti, scorciatoie**: F3, D4, G. Schermata della Guida e catalogo dei comandi generati dal registro, riquadro al passaggio su ogni `[data-comando]`.
+5. **Assistente**: D3, D4, E3, C5, H2 (segreti). Pannello laterale, chiave inserita da chi usa l'app con i passi scritti in chiaro, strumenti da `comandiStrumenti`, ogni modifica in proposta, immagini e schizzi in ingresso.
+6. **Libreria edilizia**: C2, C3, C1 punto 6, D. Tipi `muro`, `porta`, `finestra`, blocchi pronti per categoria (impianti, arredi fissi, arredi mobili, sanitari), comando per inserirli.
+7. **Riferimenti e sottofondi**: C5, H5, H1 punti 6 e 7. Caricamento di immagini e PDF, xref, resa dei generi `disegno` e `pdf`, comandi per mettere, scalare su due punti noti, ritagliare, togliere.
+
+## K. Previsti: tablet e telefono, sincronizzazione
+
+1. **Modo**: `modoDi()` dà `desktop`, `tablet` o `telefono`; è in `body[data-modo]` e in `W.lettura`. Su tablet e telefono oggi restano barra, disegno (un dito trascina, due ingrandiscono), linguette, il pulsante `#tutto` e l'elenco dei disegni.
+2. **Revisione da tablet**: misura, nuvole di revisione e note sono comandi con `tocco: true` (tipo `nuvola`, lucido REVISIONE). La barra degli strumenti al tocco si genera da `comandiElenco().filter(c => c.tocco)`. File: 19, 49, 73.
+3. **Assistente su telefono**: la zona `#laterali` su tablet e telefono sta sopra il disegno; il modulo 5 decide come aprirla.
+4. **Sincronizzazione**: un disegno è un record con `id` e `modificato`; l'unione è per disegno intero (`novitaDisegni`, `mettiDisegni`), vince il più recente. Il modulo legge e scrive con `magazzinoTutti`, `magazzinoSalva(doc, { tenere: true })` e ascolta `salvataggio`. File: 39, 72.
+
+## L. Prove
+
+1. `node prove/tutte.mjs` rifà la build ed esegue tutto; `--veloci` salta il browser. Una sola: `node --test prove/nucleo.test.mjs`. Per le prove a schermo: `GIRI=1280` o `SOLO=390-scuro` riducono i giri della dotazione; `IMMAGINI=/cartella` salva alcune schermate.
+2. **Senza browser** (`prove/carica.mjs`): `nucleo()` carica tutto il nucleo; `banchetto()` dà `{ m, lavoro, doc, esegui(nome, argomenti, opzioni), riga(...righe), oggetti(), storia() }`; `magazzinoFinto()`, `depositoFinto()`; `semplice(valore)` per confrontare ciò che viene dal nucleo.
+3. **Con il browser** (`prove/banco.mjs`): `pagina({ largo, alto, tema, tocco })` dà `{ p, contesto, chiudi }` con l'app pronta; `riga(p, 'L 0;0 4;0', '')`, `stato(p)`, `oggetti(p)`, `esegui(p, nome, argomenti, fonte)`, `clicDisegno(p, [x, y], { modifiers })`, `trascinaDisegno(p, da, a)`, `schermoDi(p, punto)`, `tinta(p, punto, ruoli)`, `salvato(p)`, `tela(p)`, `composta(p, dove)`, `vai(p, 'disegni')`, `scarico`, `avvisoIntero`, `finestraAperta`, `quieta`.
+4. `composta(p, dove)` va chiamata in ogni schermata e pannello nuovo: nessuno scorrimento laterale, bersagli di almeno 44 px (24 nell'area di lavoro su computer), testi con contrasto di almeno 4,50 misurato a schermo, nessuna didascalia fissa.
+5. Modelli da cui partire: `prove/nucleo.test.mjs` per un comando o un tipo, `prove/lavoro-schermo.test.mjs` per un gesto a schermo; l'ultima prova di quel file registra un pannello, una voce di menu, un interruttore e un gesto come farebbe un modulo.
