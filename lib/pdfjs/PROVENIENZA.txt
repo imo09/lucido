@@ -1,0 +1,14 @@
+lib/pdfjs - lettore di PDF per i sottofondi di lucido
+
+Che cosa:    pdf.js 6.4.299, build "legacy", di Mozilla.
+Licenza:     Apache License 2.0, testo nel file LICENSE di questa cartella.
+Provenienza: la stessa copia usata da plico, l'altra app dello studio che legge i PDF (cartella lib/pdfjs di quella repo),
+             presa dal pacchetto pubblico pdfjs-dist. I file non sono modificati.
+File tenuti: pdf.min.mjs               la libreria, caricata dalla pagina solo quando si apre un PDF
+             pdf.worker.min.mjs        il suo processo a parte, dove avviene la lettura
+             wasm/                     decodificatori delle immagini JBIG2 e JPEG 2000 e dei profili di colore (scansioni)
+             standard_fonts/           caratteri Liberation Sans, sostituti dei caratteri standard non incorporati nei PDF;
+                                       licenze in LICENSE_LIBERATION e LICENSE_FOXIT
+File lasciati fuori: il visore (pdf_viewer), le sue immagini e le mappe dei caratteri orientali (cmaps), che a un sottofondo
+             da ricalcare non servono. Un PDF con scritte in cinese, giapponese o coreano non incorporate può mostrare quei testi male.
+Chi la usa:  src/69-riferimenti-schermo.js. È una delle due sole librerie di terzi ammesse (docs/progetto.md, deroghe).

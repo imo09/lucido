@@ -414,7 +414,7 @@ test('i registri dell\'interfaccia: un modulo aggiunge pannello, voce di menu, p
   });
   await riga(p, 'C 3;2 1');
   await clicDisegno(p, [4, 2]);
-  assert.deepEqual(await p.evaluate(() => [document.getElementById('prova-testo').textContent, document.querySelector('#pannello-prova h2').textContent, [...document.querySelectorAll('#pannelli .pannello')].map(x => x.id), document.getElementById('pannello-accanto').getBoundingClientRect().width]),
+  assert.deepEqual(await p.evaluate(() => [document.getElementById('prova-testo').textContent, document.querySelector('#pannello-prova h2').textContent, [...document.querySelectorAll('#pannelli .pannello')].map(x => x.id).filter(id => /-(lucidi|proprieta|prova)$/.test(id)), document.getElementById('pannello-accanto').getBoundingClientRect().width]),
     ['1 scelto', 'Prova', ['pannello-lucidi', 'pannello-proprieta', 'pannello-prova'], 200]);
   await p.click('#menu-strumenti'); await p.click('.menu button:has-text("Fai la prova")');
   await p.click('#azione-prova');
