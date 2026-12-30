@@ -1,0 +1,25 @@
+/* SOTTOFONDI: il pannello a destra e la finestra che fa scegliere un disegno da collegare. Solo ruoli dei temi, nessun colore scritto. */
+.sotto { height: 30px; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 10px; }
+.sotto[data-scelto="si"] { background: var(--rialzo); }
+.sotto .nome { flex: 1; min-width: 0; height: 26px; padding: 0 4px; border: 0; background: none; text-align: left; font: 12px "Space Mono", ui-monospace, monospace; color: var(--testo); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sotto[data-visibile="no"] .nome, .sotto[data-stato="no"] .nome { color: var(--testo-2); }
+.sotto .bl, .sotto-pagine .bl, .sotto-lucido .bl { display: grid; place-items: center; width: 26px; height: 26px; flex: none; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--testo-2); }
+.sotto .bl .ic, .sotto-pagine .bl .ic, .sotto-lucido .bl .ic { width: 16px; height: 16px; }
+.sotto .bl[aria-pressed="true"], .sotto-lucido .bl[aria-pressed="true"] { color: var(--accento-testo); }
+.sotto-pagine .bl { color: var(--testo); }
+.sotto-pagine .bl:disabled, .sotto-lucido .bl:disabled, .sotto-azioni .bo:disabled { color: var(--testo-2); cursor: default; }
+.sotto-dettagli { padding: 4px 0 6px; background: var(--rialzo); }
+.sotto-dettagli .pannello-nota { padding-bottom: 4px; }
+.sotto-avviso { color: var(--no); }
+.sotto-opacita, .sotto-pagine { height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 12px; color: var(--testo); }
+.sotto-opacita input { flex: 1; min-width: 0; height: 24px; margin: 0; accent-color: var(--accento); }
+.sotto-opacita span { width: 36px; text-align: right; font-family: "Space Mono", ui-monospace, monospace; }
+.sotto-pagine span { flex: 1; text-align: center; }
+.sotto-azioni { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 12px; }
+.sotto-azioni .bo { background: var(--fondo); }
+.sotto-lucidi { padding-top: 4px; }
+.sotto-lucido { height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 8px 0 22px; font: 12px "Space Mono", ui-monospace, monospace; color: var(--testo); }
+.sotto-lucido .nome { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sotto-lucido[data-visibile="no"] .nome { color: var(--testo-2); }
+.sotto-disegni { max-height: 50vh; overflow-y: auto; }
+.sotto-disegni .apri { flex: 1; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--testo); text-align: left; }

@@ -42,7 +42,7 @@ export const browser = await chromium.launch(process.env.CHROME ? { executablePa
 
 // ---------- banco: copia della cartella, build vera, server locale ----------
 const BANCO = fs.mkdtempSync(path.join(os.tmpdir(), NOME + '-banco-'));
-for (const v of ['src', 'font', 'icone', 'build.mjs', 'versione.json']) fs.cpSync(path.join(RADICE, v), path.join(BANCO, v), { recursive: true });
+for (const v of ['src', 'font', 'icone', 'lib', 'build.mjs', 'versione.json'].filter(v => fs.existsSync(path.join(RADICE, v)))) fs.cpSync(path.join(RADICE, v), path.join(BANCO, v), { recursive: true });
 let versione = CONF.versione, pubblicazioni = 0;
 export const inLinea = () => versione;
 export const prossimaVersione = largo => '9.' + largo + '.' + (++pubblicazioni);
@@ -57,7 +57,7 @@ export function pubblica({ versione: nuova, ritocco, daCapo } = {}) {
 }
 pubblica();
 export const costruito = f => fs.readFileSync(path.join(BANCO, f), 'utf8');
-const TIPI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
+const TIPI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
 const server = http.createServer((richiesta, risposta) => {
   let p = decodeURIComponent(new URL(richiesta.url, 'http://x').pathname);
   if (p.endsWith('/')) p += 'index.html';
