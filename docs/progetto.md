@@ -83,7 +83,7 @@ Raccolti dai moduli dopo l'unione. I dettagli di ognuno sono nel file del modulo
 
 4. **Modello predefinito dell'assistente**: scelto dall'autore: Sonnet 5.6, con Opus 5.6, Haiku 5.5 e Fable 5.2 a scelta nelle Impostazioni. Restano da confermare i prezzi usati per la stima della spesa.
 5. **Marchio**: quello di adesso è provvisorio. Va rifatto, insieme alle icone in `icone/`.
-6. **Indirizzo proprio**: come ogni app con una chiave in localStorage, va pubblicata su un sottodominio suo prima di accendere l'assistente. La sezione della chiave lo dice se l'app sta in una cartella di un indirizzo condiviso.
+6. **Indirizzo proprio**: pubblicata su `test2.nautargo.com` da GitHub Pages, ramo main, cartella radice. Resta da cambiare nome alla repo e al sottodominio in lucido. L'archivio del browser vale per indirizzo: prima del cambio i disegni vanno scaricati e poi riaperti sul nuovo.
 7. **Allegati e copia di sicurezza**: la copia non li porta; il rimedio di oggi è "Scarica con allegati", un disegno alla volta. Da decidere se la copia debba poterli includere.
 8. **Peso delle librerie**: 11,5 MB di LibreDWG nella repo, caricati al primo DWG; 2,9 MB del lettore di PDF all'installazione. Da decidere se anche il lettore di PDF debba entrare solo al primo uso.
 9. **Correzioni a LibreDWG**: le quattro correzioni in `strumenti/libredwg/correzioni.patch` andrebbero proposte al progetto.
@@ -106,3 +106,6 @@ Raccolti dai moduli dopo l'unione. I dettagli di ognuno sono nel file del modulo
 23. **Più schede**: lo stesso disegno aperto in due schede è protetto dal sovrascriversi in silenzio; non c'è un'unione delle modifiche.
 24. **Testi nel disegno**: l'ingombro di un testo è stimato dal numero di caratteri, non misurato sul carattere vero.
 25. **Scorciatoia dell'assistente**: nessun tasto apre il pannello.
+26. **Comandi di un CAD che non ci sono**, dal confronto con l'uso di AutoCAD: disegno (ellisse, poligono, spline, punto, retta di costruzione), modifica (serie rettangolare e polare, stira, cima, spezza, unisci, dividi, copia proprietà, allinea, ordine di visualizzazione), annotazione (testo su più righe, direttrice con nota, tabella), appunti (copia e incolla fra disegni). Priorità proposta: serie, stira, unisci, copia proprietà, testo su più righe, direttrice.
+27. **Lettura su finestre strette**: sotto 1000 px di larghezza o 560 di altezza, o su un dispositivo solo a tocco, tavolozza e menu spariscono e lo dice solo la parola "Lettura" nella barra di stato. L'autore ha creduto che i pulsanti mancassero. Da decidere con lui: una riga che spieghi il perché; un interruttore nelle Impostazioni per avere i comandi comunque; il lavoro completo su tablet con tastiera o penna.
+28. **Computo**: proposta, non richiesta dall'autore. Tabella dei vani con le superfici, conteggio dei blocchi, metri di muro, da esportare in foglio di calcolo.
