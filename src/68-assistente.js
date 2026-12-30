@@ -255,11 +255,16 @@ function assTela(zona, lato = 1024) {
 }
 const assPng = tela => tela.toDataURL('image/png');
 // il gancio dello strumento "guarda" (38-assistente.js): l'immagine e, a parole, come leggerla
+// Senza proposta l'immagine è quella del modulo dei formati (espImmagine: la stessa resa delle esportazioni in PNG);
+// con una proposta in attesa serve assTela, che mette in evidenza ciò che la proposta aggiunge, toglie e cambia.
 async function assGuarda(conv, zona) {
-  const { tela, zona: rq, zoom } = assTela(zona), p = W.registro.proposta;
-  return { immagine: assPng(tela).split(',')[1],
-    testo: `Immagine di ${tela.width} x ${tela.height} punti. Mostra la zona da ${scriviPunto([rq.x1, rq.y1])} (angolo in basso a sinistra) a ${scriviPunto([rq.x2, rq.y2])} (in alto a destra), in metri: 1 metro sono ${misura(zoom, 1)} punti.`
-      + (p ? ' Tratteggiato: ciò che la proposta aggiunge. Nel colore più acceso: ciò che toglie o cambia.' : '') };
+  const p = W.registro.proposta, dire = (largo, alto, rq, zoom) => `Immagine di ${largo} x ${alto} punti. Mostra la zona da ${scriviPunto([rq.x1, rq.y1])} (angolo in basso a sinistra) a ${scriviPunto([rq.x2, rq.y2])} (in alto a destra), in metri: 1 metro sono ${misura(zoom, 1)} punti.`;
+  if (!p && !rqEVuoto(docIngombro(W.doc))) {
+    const f = espImmagine(W.doc, { zona: zona || 'estensioni', largo: 1024 });
+    return { immagine: f.dati, testo: dire(f.largo, f.alto, f.zona, f.pixelPerMetro) };
+  }
+  const { tela, zona: rq, zoom } = assTela(zona);
+  return { immagine: assPng(tela).split(',')[1], testo: dire(tela.width, tela.height, rq, zoom) + (p ? ' Tratteggiato: ciò che la proposta aggiunge. Nel colore più acceso: ciò che toglie o cambia.' : '') };
 }
 // l'anteprima nella carta della proposta: serve su tablet e telefono, dove il pannello copre il disegno
 function assAnteprima() {

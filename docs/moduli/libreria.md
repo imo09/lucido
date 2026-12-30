@@ -62,8 +62,8 @@ Una sola, in `prove/nucleo.test.mjs`: la prova delle descrizioni elencava per es
 
 ## F. Punti aperti
 
-1. Specchio degli inserimenti in DXF e DWG (C2).
-2. Stampa: saltare il tratto delle primitive `'nessuna'` e scegliere il dettaglio dalla scala della tavola (C1, C4).
+1. Specchio degli inserimenti in DXF e DWG (C2): da verificare.
+2. Stampa: il modulo dei formati salta già il tratto delle primitive `'nessuna'`; resta da scegliere il dettaglio dei blocchi dalla scala della tavola (C4).
 3. Proprietà modificabili: `specchio` non è un campo dichiarato; `verso` della porta è un numero, 1 o -1.
 4. Porte scorrevoli, a due ante, portefinestre; muri curvi; pilastri.
-5. Pannello: è una colonna laterale larga 248 px, chiusa in partenza, che si apre dal pulsante Libreria in barra (`#azione-libreria`) o dal menu Inserisci; se è aperta lo ricordano le preferenze (`D.imp.stati.libreria`). Con l'assistente aperto insieme, su uno schermo da 1440 px al disegno restano circa 530 px: da rivedere quando ci saranno tutti e due.
+5. Pannello: è una colonna laterale larga 248 px, chiusa in partenza, che si apre dal pulsante Libreria in barra (`#azione-libreria`) o dal menu Inserisci; se è aperta lo ricordano le preferenze (`D.imp.stati.libreria`). Libreria e assistente non stanno aperti insieme: chi si apre chiude l'altro (notizia `laterale`, contratti G).

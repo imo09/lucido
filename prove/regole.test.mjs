@@ -124,7 +124,7 @@ test('l\'app si presenta da sola: nei testi non si parla di chi o che cosa ha sc
   // soltanto nei file del modulo dell'assistente (intervalli 38, 46, 68 e docs/assistente.md), come indirizzi e nomi di servizio.
   const parole = new RegExp('\\b(' + ['clau' + 'de', 'anthro' + 'pic', 'open' + 'ai', 'chat' + 'gpt', 'copi' + 'lot', 'gemi' + 'ni'].join('|') + ')\\b|intelligenza artificiale|generat[oa] (da|con) un', 'i');
   const delModulo = f => /^src\/(38|46|68)-|^docs\/(moduli\/)?assistente\.md$|^prove\/assistente/.test(f.replaceAll(path.sep, '/'));
-  const trovati = [...SORGENTE, ...PROVE, ...RISULTATO, 'versione.json'].filter(f => !delModulo(f) && f !== 'index.html' && !f.endsWith('regole.test.mjs')).flatMap(righe).filter(r => parole.test(r.riga.replace(/CLAUDE\.md/g, '').replaceAll('connect-src https://api.anthropic.com', ''))).map(r => r.dove);
+  const trovati = [...SORGENTE, ...PROVE, ...RISULTATO, 'versione.json'].filter(f => !delModulo(f) && f !== 'index.html' && !f.endsWith('regole.test.mjs')).flatMap(righe).filter(r => parole.test(r.riga.replace(/CLAUDE\.md/g, '').replace(/connect-src [^;]*https:\/\/api\.anthropic\.com/g, ''))).map(r => r.dove);
   assert.deepEqual(trovati, []);
 });
 

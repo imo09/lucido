@@ -8,24 +8,20 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { RADICE, nucleo, semplice } from './carica.mjs';
+import { RADICE, NUCLEO, carica, nucleo, semplice } from './carica.mjs';
 
 const esempio = nome => fs.readFileSync(path.join(RADICE, 'prove', 'esempi', nome));
 const ambiente = () => nucleo({ TextDecoder });
+// il nucleo senza i file del modulo del disegno (32, 33, 62, 63): i tipi quota e tratteggio non ci sono
+const senzaDisegno = () => carica(NUCLEO.filter(f => !/^(32|33|62|63)-/.test(f)), { console, TextDecoder });
 const tondo = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'number' ? Math.round(x * 1e6) / 1e6 : x));
 const vicino = (a, b, perche = '') => assert.ok(Math.abs(a - b) <= 1e-6, `${a} non è ${b} ${perche}`);
 const senzaId = o => { const { id, ...resto } = o; return resto; };
 const ordinato = o => Object.fromEntries(Object.entries(o).sort((a, b) => a[0].localeCompare(b[0])));
 const perTipo = oggetti => oggetti.reduce((c, o) => { c[o.tipo] = (c[o.tipo] || 0) + 1; return c; }, {});
 
-// I tipi quota e tratteggio sono di un altro modulo: qui se ne registra una copia con la forma del contratto (C2), per provare tutti e due i casi.
-function conTipi(m) {
-  m('tipoOggetto')({ nome: 'quota', titolo: 'Quota', campi: { da: { tipo: 'punto' }, a: { tipo: 'punto' }, linea: { tipo: 'punto' }, modo: { tipo: 'scelta', valori: ['allineata', 'orizzontale', 'verticale'], predefinito: 'allineata' },
-    altezza: { tipo: 'lunghezza', predefinito: 0.2 }, testo: { tipo: 'testo', predefinito: '' } }, primitive: o => m('dxfQuotaDisegno')(o).primitive });
-  m('tipoOggetto')({ nome: 'tratteggio', titolo: 'Tratteggio', campi: { contorno: { tipo: 'punti' }, motivo: { tipo: 'scelta', valori: ['linee', 'incrociato', 'pieno'], predefinito: 'linee' },
-    passo: { tipo: 'lunghezza', predefinito: 0.1 }, angolo: { tipo: 'angolo', predefinito: 45 } }, primitive: o => [{ p: 'linea', punti: o.contorno, chiusa: true, riempi: o.motivo === 'pieno' ? 'pieno' : null }] });
-  return m;
-}
+// I tipi quota e tratteggio sono quelli veri del modulo del disegno, che il nucleo carica: le prove li usano così come sono.
+const conTipi = m => m;
 // un disegno con un oggetto per ogni tipo che il DXF porta, lucidi con stili diversi e un blocco
 function disegnoDiProva(m) {
   const doc = m('docNuovo')('Giro di prova');
@@ -166,13 +162,13 @@ test('dettagli-2010.dxf con i tipi quota e tratteggio: millimetri in metri, test
 });
 
 test('senza i tipi quota e tratteggio nulla si rompe: quote come disegno, tratteggi come contorni, e l\'avviso lo dice', () => {
-  const m = ambiente(), letto = m('dxfLeggi')(new Uint8Array(esempio('dettagli-2010.dxf'))), doc = m('docControlla')({ ...letto.doc });
+  const m = senzaDisegno(), letto = m('dxfLeggi')(new Uint8Array(esempio('dettagli-2010.dxf'))), doc = m('docControlla')({ ...letto.doc });
   assert.equal(doc.oggetti.some(o => o.tipo === 'quota' || o.tipo === 'tratteggio'), false);
   assert.ok(letto.avvisi.includes('3 quote lette come disegno (linee e testo): non si aggiornano da sole.'));
   assert.ok(letto.avvisi.includes('2 tratteggi letti come solo contorno.'));
   assert.ok(doc.oggetti.some(o => o.tipo === 'testo' && o.testo === '4400'), 'il testo della quota com\'era nel file');
   // e un disegno che porta quote e tratteggi si scrive lo stesso: restano nel file come DIMENSION e HATCH
-  const con = conTipi(ambiente()), pieno = disegnoDiProva(con), scritto = m('dxfScrivi')(m('docControlla')(semplice(pieno)));
+  const con = ambiente(), pieno = disegnoDiProva(con), scritto = m('dxfScrivi')(m('docControlla')(semplice(pieno)));
   assert.deepEqual(semplice(scritto.avvisi), []);
   assert.equal((scritto.testo.match(/\r\nDIMENSION\r\n/g) || []).length, 3);
   assert.equal((scritto.testo.match(/\r\nHATCH\r\n/g) || []).length, 3);

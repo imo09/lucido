@@ -25,7 +25,7 @@ Immagini, pagine di PDF e disegni collegati messi sotto il modello, da leggere o
 5. **Resa**: il modulo registra la resa di tutti e tre i generi, anche di `immagine` (sostituisce quella del nucleo, che è stata provata a schermo e funziona: rotazione, opacità e ritaglio corretti; non mostrava però un contenuto mancante). Un contenuto che manca o non si legge ha una cornice tratteggiata con il suo nome e lo stato.
 6. **PDF**: la pagina intera si rende una volta a 2400 pixel di lato lungo. Quando si ingrandisce oltre, la parte visibile viene rifatta alla risoluzione dello schermo dopo 160 millesimi di quiete, entro 12 milioni di pixel e 4096 per lato. I tracciati si leggono dalla lista delle operazioni del lettore subito dopo la prima resa.
 7. **Disegni collegati**: gli oggetti del disegno esterno si trasformano con `oggettoTrasformato` e si disegnano con le loro primitive, nel colore del loro lucido attenuato verso il tavolo. I riferimenti dentro un riferimento si seguono fino a 8 livelli; un giro o un contenuto mancante finisce negli avvisi, mostrati nel pannello.
-8. **Aggancio**: un `aggiustaPunto` con ordine 45, attivo mentre un comando chiede un punto e con AGGANCIO acceso. Ferma la fila su estremi, medi e centri dei disegni collegati e sui vertici dei tracciati dei PDF, entro 10 pixel. Gli agganci agli oggetti del disegno, se registrati con un ordine più basso, vincono.
+8. **Aggancio**: i punti dei sottofondi (estremi, medi e centri dei disegni collegati, vertici dei tracciati dei PDF) sono una fonte degli agganci del modulo del disegno (`aggFonte`, in `36-riferimenti.js`), con il tipo `sottofondo`: stesso interruttore AGGANCIO, stessa presa, stesso segno con il nome. A parità di distanza vince un punto di un oggetto del disegno.
 
 ## C. Comandi
 
@@ -136,17 +136,17 @@ Note per chi scrive il modulo dell'assistente:
 2. **PDF, tracciati**: si leggono solo le forme. Non si leggono spessori, colori, tratteggi, livelli del PDF, ritagli e motivi; le curve diventano polilinee di dodici tratti, anche quando sono archi di cerchio; le scritte si estraggono solo a richiesta, una per pezzo di testo. Oltre 150.000 tracciati per pagina la lettura si ferma e lo dice; un'estrazione oltre 30.000 oggetti chiede una zona.
 3. **PDF, scala**: dalle misure della pagina si deduce il foglio, non la scala. La scala si legge solo se è scritta nel testo; un PDF fatto da una scansione non ha testo né tracciati.
 4. **PDF, lettore**: mancano le mappe dei caratteri orientali. I decodificatori in WebAssembly (JBIG2, JPEG 2000) girano nel processo a parte del lettore: non è stato provato un PDF che li usi. PDF protetti da parola chiave non si aprono.
-5. **Disegni collegati**: i sottofondi di genere immagine o PDF dentro un disegno collegato non si vedono; si vedono solo i disegni annidati. Un file tenuto in copia non si rilegge: va scelto di nuovo ("Collega un altro file"). DXF e DWG passano dallo strato dei formati: funzioneranno quando il loro convertitore sarà registrato, qui è stato provato il formato proprio.
+5. **Disegni collegati**: i sottofondi di genere immagine o PDF dentro un disegno collegato non si vedono; si vedono solo i disegni annidati. Un file tenuto in copia non si rilegge: va scelto di nuovo ("Collega un altro file"). DXF e DWG passano dallo strato dei formati: un DXF scritto dall'app collegato come riferimento è nelle prove d'insieme; un DWG collegato non ha una prova sua.
 6. **Ritaglio**: solo rettangolare. Per un disegno collegato taglia a schermo; l'unione porta comunque tutti gli oggetti dei lucidi accesi.
-7. **Aggancio**: è un aggancio solo, al punto più vicino, con un segno quadrato; non distingue estremo, medio e centro e non compare fra i modi di aggancio del modulo del disegno.
-8. **Allegati**: quelli di un sottofondo tolto restano in archivio finché esiste il loro disegno. La pulizia (una volta per sessione, venti secondi dopo l'avvio) toglie solo gli allegati di disegni eliminati, non usati da nessun altro disegno e vecchi di un giorno; per elencarli tutti legge il negozio `allegati` dal deposito, perché il magazzino non ha ancora una funzione che lo faccia.
+7. **Aggancio**: è un tipo solo (`sottofondo`), al punto più vicino: non distingue estremo, medio e centro del sottofondo.
+8. **Allegati**: quelli di un sottofondo tolto restano in archivio finché esiste il loro disegno. La pulizia (una volta per sessione, venti secondi dopo l'avvio) toglie solo gli allegati di disegni eliminati, non usati da nessun altro disegno e vecchi di un giorno; l'elenco viene da `allegatiTutti()` del magazzino.
 9. **Copia di sicurezza**: continua a non portare gli allegati. Il rimedio è "Scarica con allegati" (formato `lucidopacco`), un disegno alla volta.
 10. **Tablet e telefono**: i sottofondi si vedono; il pannello non c'è e a mano non si mettono né si spostano.
 11. **Selezione con il mouse**: un sottofondo si sceglie dal pannello, non con un clic sul disegno; non si trascina con il mouse, si sposta con SFM.
 
 ## G. Punti aperti
 
-1. Una funzione `allegatiTutti()` nel magazzino, per non leggere il deposito dal modulo.
+1. (chiuso con l'unione) `allegatiTutti()` è nel magazzino.
 2. Mostrare i sottofondi di una proposta in attesa.
 3. Riconoscere archi e cerchi fra i tracciati di un PDF, e offrire l'estrazione per colore o spessore.
 4. Decidere se la copia di sicurezza debba poter includere gli allegati.

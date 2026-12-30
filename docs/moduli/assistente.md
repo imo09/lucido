@@ -8,7 +8,7 @@ Facoltativo e spento in partenza. Motore in `src/38-assistente.js`, pagina in `s
 2. **Domande di sola lettura** (misure, conteggi, verifiche): rispondono subito, senza proposta.
 3. **Modifiche**: ogni comando che scrive lavora su una proposta del nucleo (`propostaApri`, contratti E3). Si vede sul disegno, e nel pannello c'è la carta con che cosa aggiunge, toglie e cambia, più le verifiche che il modello dichiara con lo strumento `proposta_verifiche`. Accetta e Rifiuta chiamano `propostaAccetta()` e `propostaRifiuta()` del nucleo: accettata è un solo passo di annulla, con il titolo della richiesta.
 4. **Allegati**: immagini (fino a 5) e un PDF (fino a 10 MB), scelti, incollati o trascinati. L'immagine parte ridisegnata in JPEG, lato massimo 1568 punti; il PDF così com'è. Il modello legge le misure e ridisegna con i comandi normali; chiede la scala se non c'è una misura leggibile (lo dicono le istruzioni).
-5. **Allegato sotto il disegno**: lo strumento `allegato_sotto` mette un'immagine allegata fra i sottofondi (contratti C5 e H5: `allegatoMetti`, `t.sottofondo.aggiungi` di genere `immagine`), dentro la proposta. Se la proposta viene rifiutata l'allegato si toglie dall'archivio.
+5. **Allegato sotto il disegno**: lo strumento `allegato_sotto` mette un'immagine o un PDF allegato fra i sottofondi, dentro la proposta, con le funzioni del modulo dei riferimenti (`rifAllegatoPronto`, poi il comando SOTTOFONDO). Per un'immagine serve la larghezza vera; per un PDF vale quella dedotta dal foglio e dalla scala scritta, da correggere con `sottofondi_sottofondo_scala`. Se la proposta viene rifiutata l'allegato si toglie dall'archivio. L'immagine di una zona di un sottofondo (`sottofondi_sottofondo_immagine`) torna al modello come immagine, già nitida (`rifImmagineZona`).
 6. **Trasparenza**: i comandi eseguiti compaiono nella storia della riga di comando come righe `assistente` (lo fa `comandoEsegui`) e nel pannello, scritti come nella riga di comando.
 7. **Chiave**: la inserisce chi usa l'app nelle Impostazioni, sezione Assistente, con sei passi scritti; pulsanti Salva la chiave, Prova la chiave, Togli; interruttore Assistente acceso. Gli stessi passi sono nella Guida, voce `assChiave`.
 8. **Dettatura**: se il browser offre il riconoscimento della voce compare il pulsante con il microfono.
@@ -18,7 +18,7 @@ Facoltativo e spento in partenza. Motore in `src/38-assistente.js`, pagina in `s
 | Che cosa | Come |
 |---|---|
 | far arrivare un comando al modello | nulla: gli strumenti si generano da `comandiElenco()` a ogni richiesta (`assStrumenti`) |
-| tenere un comando fuori dagli strumenti | `assistente: false` nella registrazione; i comandi del gruppo `file` sono già esclusi |
+| tenere un comando fuori dagli strumenti | `assistente: false` nella registrazione (contratti, D1); i comandi del gruppo `file` (IMPORTA, ESPORTA, STAMPA) sono già esclusi |
 | sapere se l'assistente è usabile | `assAttivo()`: vero solo con chiave salvata e interruttore acceso |
 | aprire il pannello, mandare una richiesta | `assApriPannello()`, `assManda(testo)`; oppure `comandoEsegui(W, 'assistente', { richiesta })` |
 | rendere una zona in immagine | `assTela(zona, lato)` dà `{ tela, zona, zoom }` |
@@ -52,10 +52,10 @@ Nomi degli strumenti: `gruppo_comando` (`disegna_linea`), cioè `comandoDescrizi
 ## F. Limiti e punti aperti
 
 1. **Mai provato contro il servizio vero**: in questo ambiente non c'è una chiave. Forma della richiesta, intestazioni e lettura del flusso seguono la documentazione dell'interfaccia e l'altra app dello studio che la usa; la prima prova con una chiave vera è da fare a mano.
-2. **Sezione nelle Impostazioni**: non c'è un registro per le sezioni delle Impostazioni. La sezione entra registrando di nuovo la schermata `impostazioni` a pagina letta (`assInnesta`). Un registro delle sezioni in `54-registri.js` sarebbe più pulito: da chiedere alla fondazione.
+2. **Sezione nelle Impostazioni**: entra dal registro `sezioneImpostazioni` di `54-registri.js`, aggiunto con l'unione.
 3. **Conversazione e proposta in attesa** vivono in memoria: ricaricando la pagina si perdono (il disegno no). Risponde al punto aperto 7 di `docs/progetto.md`: per ora non si conservano.
-4. **Resa PNG del modulo formati**: `guarda` e l'anteprima sul telefono rendono dalla tela con `assTela`, che usa `tracciaOggetto` del nucleo. Se il modulo formati offrirà una resa PNG propria, si collega lì: al momento della scrittura il suo nome non era noto.
-5. **Sottofondi**: l'assistente mette sotto solo immagini. Un PDF si ricalca leggendone le misure; metterlo sotto come sottofondo è del modulo 7. Un sottofondo proposto si vede sul disegno solo dopo aver accettato la proposta: la tela del nucleo disegna i sottofondi del disegno vero.
+4. **Resa in immagine**: senza una proposta in attesa `guarda` usa `espImmagine` del modulo dei formati. Con una proposta, e per l'anteprima su tablet e telefono, usa `assTela`, che mette in evidenza ciò che la proposta aggiunge, toglie e cambia e mostra anche i sottofondi che la proposta ha messo.
+5. **Sottofondi**: un sottofondo proposto si vede sul disegno solo dopo aver accettato la proposta (la tela del nucleo disegna i sottofondi del disegno vero); l'assistente lo vede già. Il ricalco di un PDF vero con il servizio vero non è mai stato provato.
 6. **Storia della riga di comando**: le righe `assistente` mostrano il lucido con il suo id (`l2`), perché le scrive `comandoEsegui` con gli argomenti già controllati. Nel pannello c'è il nome.
 7. **Rifiuti del modello**: un rifiuto (`refusal`) è detto a parole. Il passaggio automatico a un altro modello, che il servizio offre in prova, non è acceso.
 8. **Controllo del computer**: far guidare l'app a un agente che usa mouse e tastiera è fuori da questo modulo. L'app resta guidabile (controlli veri, stato a schermo, tutto da tastiera).

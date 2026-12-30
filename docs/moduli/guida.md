@@ -62,7 +62,7 @@ Le parole che i capitoli riconoscono all'inizio di una chiave:
 
 ## Scelte da conoscere
 
-1. **Sostituzione della schermata `guida`**. `70-impostazioni.js` registra la Guida di base dopo i file dei moduli, perché il suo numero è più alto: registrare di nuovo la schermata dal file 66, come dice il contratto (F3, punto 5), non basterebbe. `66-guida.js` rende la voce `VISTE.guida` una proprietà che lascia cadere solo la funzione `vistaGuida` del guscio; chiunque altro la registri di nuovo la sostituisce come sempre. Quando si unisce, la via pulita è togliere da `70-impostazioni.js` la riga `schermata({ nome: 'guida', ... })` e la funzione `vistaGuida`: allora in `66-guida.js` bastano `schermata({ nome: 'guida', titolo: 'Guida', vista: gdVista })`.
+1. **La schermata `guida` è questa**. Dopo l'unione la Guida di base del guscio è stata tolta da `70-impostazioni.js`: `66-guida.js` registra la schermata con `schermata({ nome: 'guida', titolo: 'Guida', vista: gdVista })`.
 2. **Le prove della dotazione restano valide**: `prove/schermo.test.mjs` conta un `details` per ogni voce di `guidaVoci()`, vuole la voce aperta subito sotto la barra e i paragrafi nella forma del guscio. La Guida nuova rispetta quella forma; per questo l'indice non usa `details`.
 3. **La scheda non riceve il puntatore** (`pointer-events: none`), a parte il suo rimando. Così non copre mai un pulsante o un punto del disegno: i clic passano sotto. Resta aperta finché il puntatore sta nel riquadro che contiene pulsante e scheda, per poter raggiungere il rimando.
 4. **Il `title` del pulsante** viene tolto mentre la scheda è aperta e rimesso quando si chiude, per non avere due suggerimenti uno sull'altro.
@@ -71,9 +71,9 @@ Le parole che i capitoli riconoscono all'inizio di una chiave:
 
 ## Limiti
 
-1. I capitoli Selezione (riquadri e filtro), File e formati (DXF, DWG, stampa), Sottofondi, Libreria, Assistente e la voce sugli agganci descrivono ciò che è deciso in `docs/progetto.md`, non i dettagli dei moduli: ogni voce dice che il pezzo arriva con il suo modulo. Vanno rilette dopo l'unione, per togliere quelle frasi e aggiungere i nomi veri di comandi e pulsanti.
-2. La tabella delle scorciatoie elenca i due gesti di trascinamento per finestra e interseca: sono veri solo con il modulo della selezione.
-3. La voce "La propria chiave" dà i tre passi in generale; i passi precisi, con i nomi dei campi, li deve scrivere il modulo dell'assistente nella sua voce.
+1. Dopo l'unione le voci scritte dei capitoli (`45-aiuto-guida.js`) portano i nomi veri di comandi, sigle e voci di menu di tutti i moduli; i dettagli restano nelle voci di ogni modulo. Se un modulo cambia una sigla o una voce di menu, la frase va aggiornata qui: le voci dei comandi invece si aggiornano da sole.
+2. La tabella delle scorciatoie elenca i due gesti di trascinamento per finestra e interseca, che sono del modulo della selezione.
+3. La voce "La propria chiave" riassume i passi e rimanda alla voce `assChiave` del modulo dell'assistente e alla sezione Assistente delle Impostazioni, dove i sei passi sono scritti per esteso.
 4. I gesti descritti con `scorcGesto` sono scritti a mano: se la fondazione cambia un tasto in `56-area.js` o `57-riga.js`, la riga va aggiornata qui.
 5. I suggerimenti valgono per l'area di lavoro, la barra in alto e i menu. Nelle schermate a colonna (Impostazioni, Disegni) restano le "i".
 6. Un pulsante spento può non ricevere il puntatore, secondo il browser: in quel caso la scheda non compare.
@@ -81,9 +81,6 @@ Le parole che i capitoli riconoscono all'inizio di una chiave:
 8. Su Mac il tasto F1 può essere preso dal sistema: resta il menu Aiuto e il comando `GU`.
 9. Nessuna prova fisica su tablet e telefono.
 
-## Punti aperti per chi unisce
+## Dopo l'unione
 
-1. Togliere la Guida di base da `70-impostazioni.js` (vedi Scelte, punto 1).
-2. Aggiornare in `docs/contratti.md` la sezione F3 (schermata `catalogo`, indirizzi `cap-` e `stato-`, `gdVoce`, `gdCapitolo`, `scorcGesto`, campi `descrizione` e `aiuto` di pulsanti in barra e voci di menu) e in `LEGGIMI.md` la tabella dei file e delle prove. Questo modulo non ha toccato documenti comuni.
-3. Sigle nuove: GU, CMD, SCO, con le parole AIUTO, HELP, TASTI. Se un altro modulo ha preso una di queste parole la registrazione si ferma all'avvio dicendo quale.
-4. Tasti nuovi: F1 e Maiusc+F1. Il contratto porta F2 come esempio per la storia dei comandi: qui non è stato usato.
+I punti lasciati a chi univa sono chiusi: la Guida di base è stata tolta, i contratti (F3) e `LEGGIMI.md` sono aggiornati, nessuna sigla si è scontrata (GU, CMD, SCO; AIUTO, HELP, TASTI), F1 e Maiusc+F1 sono rimasti liberi.

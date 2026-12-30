@@ -161,7 +161,8 @@ test('filtro nel pannello Proprietà: conteggio per tipo e per lucido, Tieni e T
   await p.keyboard.press('Escape');
   // dal menu Modifica
   await p.click('#menu-modifica');
-  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.menu button')].map(b => b.textContent).slice(-4)), ['Seleziona con un riquadroSE', 'Filtra la selezioneFI', 'Seleziona similiSS', 'Cambia le proprietàPR']);
+  const voci = await p.evaluate(() => [...document.querySelectorAll('.menu button')].map(b => b.textContent)), prima = voci.indexOf('Seleziona con un riquadroSE');
+  assert.deepEqual(voci.slice(prima, prima + 4), ['Seleziona con un riquadroSE', 'Filtra la selezioneFI', 'Seleziona similiSS', 'Cambia le proprietàPR'], 'le quattro voci del modulo, in fila: dopo ci sono quelle degli altri moduli');
   await p.keyboard.press('Escape');
   await chiudi();
 });

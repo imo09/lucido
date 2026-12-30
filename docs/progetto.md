@@ -1,6 +1,6 @@
 # lucido - progetto
 
-Versione 0.1. Che cosa è l'app, che cosa non è, le scelte prese e i loro motivi, le deroghe a fabbrica, le tappe e i punti aperti. Il patto fra i pezzi è in `contratti.md`.
+Versione 0.1, aggiornato dopo l'unione dei moduli. Che cosa è l'app, che cosa non è, le scelte prese e i loro motivi, le deroghe a fabbrica, le tappe e i punti aperti. Il patto fra i pezzi è in `contratti.md`.
 
 ## A. Che cos'è
 
@@ -53,7 +53,8 @@ Regole e buone prassi da cui l'app si scosta, con il motivo. Tutto il resto dell
 | B24 | nessun CSV | non ci sono dati a tabella; il formato aperto è il JSON del disegno, poi DXF |
 | B27 | l'app non sarà un solo file: i convertitori di formato stanno accanto, in `lib/` | vedi la riga seguente |
 | B28, "nessuna libreria" | i convertitori di formato (LibreDWG in WebAssembly per il DWG, un lettore di PDF per i sottofondi) sono librerie di terzi, caricate solo quando servono | scrivere a mano un lettore di DWG o di PDF non è ragionevole. Sono le uniche eccezioni: stanno nella repo con licenza e provenienza, non arrivano dalla rete, non entrano nella pagina. Chi le aggiunge allarga la regola di sicurezza della pagina del minimo necessario (contratti, H7) |
-| rete | l'assistente, quando ci sarà, chiamerà un servizio esterno con la chiave di chi usa l'app | è facoltativo e spento in partenza; l'app resta completa senza rete |
+| rete | l'assistente chiama un servizio esterno (l'indirizzo è in `docs/moduli/assistente.md`) con la chiave di chi usa l'app: è l'unico indirizzo esterno ammesso dalla regola di sicurezza della pagina | è facoltativo e spento in partenza; l'app resta completa senza rete |
+| B28, file di `lib/` | il lettore di PDF sta nell'elenco del service worker (2,9 MB all'installazione); LibreDWG no (11,5 MB): entra nella memoria dell'app dopo il primo uso, e al primo DWG serve la rete | il peso di LibreDWG non deve gravare su chi non apre mai un DWG |
 | patto sui dati del guscio | `D` tiene solo le preferenze; i disegni stanno in IndexedDB e viaggiano nella copia di sicurezza in un campo a parte (`disegni`) | i disegni sono troppo grandi per localStorage. Le sei funzioni del patto restano, per le preferenze |
 | prove della dotazione | `prove/schermo.test.mjs` e `prove/motore.test.mjs` sono quelle del guscio adattate, non intatte | la schermata principale non è una colonna e l'archivio è doppio. Ogni differenza è nei commenti delle prove |
 
@@ -61,7 +62,7 @@ Regole e buone prassi da cui l'app si scosta, con il motivo. Tutto il resto dell
 
 | Versione | Che cosa |
 |---|---|
-| 0.1 | fondazione: guscio, nucleo, area di lavoro, pochi comandi che provano tutta la catena, contratti. Poi i moduli, ognuno nei suoi file: disegno e modifica, selezione e proprietà, formati, Guida, assistente, libreria edilizia, riferimenti e sottofondi |
+| 0.1 | fondazione (guscio, nucleo, area di lavoro, contratti) e i sette moduli, uniti: disegno e modifica, selezione e proprietà, formati DXF e DWG con esportazioni e stampa, Guida, assistente, libreria edilizia, riferimenti e sottofondi. Resta da fare, prima di chiamarla chiusa: le prove a mano elencate nei punti aperti 1, 2 e 3 |
 | 0.2 | tavole: impaginazione, cartiglio, stampa in PDF |
 | 0.3 | revisione da tablet e telefono: misura, nuvole, note, commenti |
 | 0.4 | sincronizzazione con Dropbox, facoltativa |
@@ -69,14 +70,38 @@ Regole e buone prassi da cui l'app si scosta, con il motivo. Tutto il resto dell
 
 ## F. Punti aperti
 
-1. **DWG**: deciso LibreDWG (GPL-3.0). Da verificare nel modulo dei formati: peso della libreria compilata, versioni di DWG lette e scritte, che cosa si perde (oggetti proxy, stili di quota, riferimenti). Finché non c'è, un file `.dwg` è "formato non riconosciuto".
-2. **Marchio**: quello di adesso è provvisorio (un tratto in diagonale con un angolo). Va rifatto, insieme alle icone in `icone/`.
-3. **Regola di sicurezza della pagina e librerie a richiesta**: oggi la pagina esegue solo il codice della build. La prima libreria caricata a richiesta richiede di allargarla (contratti, H7): va fatto con una prova.
-4. **Allegati e copia di sicurezza**: gli allegati dei sottofondi non entrano nella copia di sicurezza. Da decidere nel modulo dei riferimenti: un file a parte, oppure un pacchetto unico.
-5. **Disegni grandi**: non c'è ancora un indice spaziale; ogni ridisegno passa tutti gli oggetti visibili. Da misurare con un disegno vero di qualche decina di migliaia di oggetti.
-6. **Passi di SNAP e griglia**: sono fissi (5 cm, griglia da 5 cm in su secondo lo zoom). Diventeranno preferenze.
-7. **Proposta in attesa**: vive in memoria, si perde ricaricando la pagina. Il modulo dell'assistente deciderà se conservarla.
-8. **Più schede**: lo stesso disegno aperto in due schede è protetto dal sovrascriversi in silenzio; non c'è un'unione delle modifiche.
-9. **Prova fisica**: tocchi, due dita, tastiera italiana, installazione. Non è automatica e non è stata fatta.
-10. **Testi nel disegno**: l'ingombro di un testo è stimato dal numero di caratteri, non misurato sul carattere vero.
-11. **Indirizzo proprio**: come ogni app con una chiave in localStorage, va pubblicata su un sottodominio suo prima di accendere l'assistente.
+Raccolti dai moduli dopo l'unione. I dettagli di ognuno sono nel file del modulo, in `docs/moduli/`.
+
+### Da provare a mano, prima dell'uso vero
+
+1. **Assistente mai provato contro il servizio vero**: nelle prove risponde un servizio finto. Forma della richiesta, intestazioni e lettura del flusso seguono la documentazione; la prima prova con una chiave vera è da fare a mano, compreso il ricalco di un PDF.
+2. **DXF e DWG mai aperti in AutoCAD vero**: i file scritti sono stati controllati con ezdxf e riletti da LibreDWG, non da AutoCAD. Va fatto con i file dell'autore. Il DWG si scrive solo nel formato 2000.
+3. **Prova fisica**: tocchi, due dita, tastiera italiana, installazione, dettatura. Non è automatica e non è stata fatta.
+
+### Da decidere con l'autore
+
+4. **Modello predefinito dell'assistente**: oggi è Opus 5.6, con Sonnet 5.6, Haiku 5.5 e Fable 5.2 a scelta. Va confermato dall'autore, insieme ai prezzi usati per la stima della spesa.
+5. **Marchio**: quello di adesso è provvisorio. Va rifatto, insieme alle icone in `icone/`.
+6. **Indirizzo proprio**: come ogni app con una chiave in localStorage, va pubblicata su un sottodominio suo prima di accendere l'assistente. La sezione della chiave lo dice se l'app sta in una cartella di un indirizzo condiviso.
+7. **Allegati e copia di sicurezza**: la copia non li porta; il rimedio di oggi è "Scarica con allegati", un disegno alla volta. Da decidere se la copia debba poterli includere.
+8. **Peso delle librerie**: 11,5 MB di LibreDWG nella repo, caricati al primo DWG; 2,9 MB del lettore di PDF all'installazione. Da decidere se anche il lettore di PDF debba entrare solo al primo uso.
+9. **Correzioni a LibreDWG**: le quattro correzioni in `strumenti/libredwg/correzioni.patch` andrebbero proposte al progetto.
+10. **Controllo del computer**: far guidare l'app a un agente che usa mouse e tastiera è fuori dall'assistente di oggi. L'app resta guidabile (controlli veri, stato a schermo, tutto da tastiera).
+
+### Mancanze note
+
+11. **Maniglie**: sugli oggetti scelti si vedono, ma non si trascinano.
+12. **Polilinee con archi**: il tipo `polilinea` ha solo tratti dritti; quelle di un DXF entrano divise in tratti e archi.
+13. **Quote**: solo lineari e allineate, senza stili; niente quote in serie, angolari, di raggio.
+14. **Tratteggi**: niente isole, niente scelta con un clic dentro l'area, non seguono il contorno.
+15. **Agganci**: un interruttore solo, senza scelta dei singoli tipi dalla pagina; niente tangente, parallela, prolungamento.
+16. **Edilizia**: muri curvi, pilastri, porte scorrevoli e a due ante, portefinestre; attributi dei blocchi; lo specchio di un inserimento non è fra le proprietà modificabili e in DXF e DWG il blocco specchiato va verificato.
+17. **Sottofondi**: quelli di una proposta in attesa non si vedono sul disegno finché non la si accetta; archi e cerchi dei PDF diventano spezzate; un sottofondo non si sceglie con un clic sul disegno.
+18. **Tavole**: cartiglio e finestre di impaginazione (versione 0.2). La stampa usa foglio, orientamento e scala della tavola aperta.
+19. **Tablet e telefono**: misura, nuvole di revisione e note (versione 0.3). I comandi MISURA e AREA sono già ammessi al tocco, manca la barra che li avvia.
+20. **Proposta e conversazione in attesa**: vivono in memoria, si perdono ricaricando la pagina.
+21. **Disegni grandi**: non c'è un indice spaziale; ogni ridisegno passa tutti gli oggetti visibili. Da misurare con un disegno vero di qualche decina di migliaia di oggetti.
+22. **Passi di SNAP e griglia, passo polare, presa degli agganci**: sono fissi. Diventeranno preferenze.
+23. **Più schede**: lo stesso disegno aperto in due schede è protetto dal sovrascriversi in silenzio; non c'è un'unione delle modifiche.
+24. **Testi nel disegno**: l'ingombro di un testo è stimato dal numero di caratteri, non misurato sul carattere vero.
+25. **Scorciatoia dell'assistente**: nessun tasto apre il pannello.

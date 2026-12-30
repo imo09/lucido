@@ -16,7 +16,7 @@ Costruita con fabbrica 0.5, a partire dal guscio.
 6. [parziale] Tablet e telefono: lettura con pan e zoom, proposta da accettare. Mancano misura, nuvole e note.
 7. [parziale] Tavole: si creano e mostrano il contorno del foglio. Mancano impaginazione e stampa.
 8. [parziale] Interruttori POLARE e AGGANCIO: ci sono, li collega il modulo del disegno.
-9. [da fare] I sette moduli della sezione B dei contratti.
+9. [fatto dopo] I sette moduli della sezione B dei contratti: vedi la voce seguente.
 
 ### Regole di fabbrica
 
@@ -34,3 +34,45 @@ Scelte nate qui che potrebbero servire ad altre app.
 4. Archivio doppio: preferenze in localStorage per averle prima del primo disegno, contenuti grandi in IndexedDB dietro un deposito che nelle prove è una mappa in memoria.
 5. Registri dell'interfaccia: ogni modulo aggiunge pannelli, voci e gesti dal proprio file, senza toccare quelli degli altri.
 6. Soglia dei bersagli a due misure, 24 px con il mouse e 44 al tocco, misurata dalla stessa prova.
+
+## Versione 0.1 - i sette moduli uniti
+
+I sette moduli della sezione B dei contratti sono stati scritti ognuno nei suoi file e poi uniti, uno alla volta. Il numero di versione non è cambiato: lo cambia chi chiude la versione, dopo le prove a mano.
+
+### Che cosa c'è adesso
+
+1. [fatto] Modulo 1, disegno, modifica, agganci: POLILINEA, ARCO, RETTANGOLO, TESTO, QUOTA, TRATTEGGIO; SPOSTA, COPIA, RUOTA, SPECCHIA, SCALA, OFFSET, TAGLIA, ESTENDI, RACCORDA, ESPLODI; MISURA e AREA; AGGANCIO e POLARE collegati.
+2. [fatto] Modulo 2, selezione: riquadri a finestra e a interseca, filtro per tipo, lucido e proprietà, SELEZIONA-SIMILI, pannello Proprietà che scrive con il comando PROPRIETA.
+3. [fatto] Modulo 3, formati: DXF letto e scritto, DWG con LibreDWG sempre in copia, SVG e PNG, stampa dal browser con foglio e scala.
+4. [fatto] Modulo 4, Guida: indice per capitoli, ricerca, voci dei comandi generate dal registro, catalogo, scheda al passaggio su ogni pulsante, finestra delle scorciatoie.
+5. [fatto, mai provato con il servizio vero] Modulo 5, assistente: pannello, chiave inserita da chi usa l'app con sei passi scritti, strumenti generati dal registro, ogni modifica in proposta, immagini e PDF allegati.
+6. [fatto] Modulo 6, libreria edilizia: muri, porte, finestre, vani, 63 blocchi pronti in tre livelli di dettaglio, pannello Libreria.
+7. [fatto] Modulo 7, riferimenti: immagini, pagine di PDF e disegni collegati sotto il modello; scala su due punti, allineamento, ritaglio, tracciati dei PDF, file con allegati.
+8. [parziale] Tablet e telefono: lettura, proposte, assistente. Mancano misura a mano, nuvole e note.
+9. [parziale] Tavole: contorno del foglio e stampa con le misure della tavola. Mancano cartiglio e finestre.
+
+### Che cosa è cambiato unendo
+
+1. **Nessuna sigla doppia**: il registro non ha rifiutato nulla e nessuna sigla è stata cambiata. `prove/insieme.test.mjs` controlla che nessuna parola sia di due comandi e che le sigle dell'abitudine restino a chi le aspetta.
+2. **Regola di sicurezza della pagina**: somma le aggiunte dei moduli 3, 5 e 7 (contratti, H7 punto 8).
+3. **Guida**: tolta da `70-impostazioni.js` la Guida di base; `66-guida.js` registra la schermata in modo normale. Le voci dei capitoli portano i nomi veri di comandi e voci di tutti i moduli.
+4. **Impostazioni**: registro nuovo `sezioneImpostazioni` in `54-registri.js`; la sezione dell'assistente entra da lì.
+5. **Agganci**: i punti dei sottofondi sono una fonte degli agganci del modulo 1 (`aggFonte`), con il tipo `sottofondo`; il modulo 7 non ha più un suo aggiustatore né un suo segno.
+6. **Magazzino**: `allegatiTutti()`; il modulo 7 non legge più il deposito da sé.
+7. **Assistente e sottofondi**: `allegato_sotto` usa `rifAllegatoPronto` e il comando SOTTOFONDO, e accetta anche i PDF; l'immagine di una zona di un sottofondo torna al modello come immagine nitida; `guarda` usa `espImmagine` del modulo 3 quando non c'è una proposta e mostra i sottofondi della proposta quando c'è; le istruzioni date al modello spiegano il ricalco.
+8. **Incolla e trascina**: un file incollato o trascinato nel pannello dell'assistente è un allegato suo, e non finisce più anche fra i sottofondi.
+9. **Colonne laterali**: Libreria e assistente non stanno aperti insieme (notizia `laterale`).
+10. **Tavolozza**: tre colonne di pulsanti da 32 px, cinque gruppi (Disegna, Edilizia, Modifica, Annota, Interroga): sta in uno schermo alto 800 px senza scorrere.
+11. **Menu**: Inserisci è in ordine (disegno, annotazioni, edilizia, blocchi, sottofondi, con i separatori); Strumenti ha l'assistente in fondo.
+12. **Un solo "tocca"**: `primTocca` del nucleo usa il test esatto del modulo 2.
+13. **Prove**: gli elenchi chiusi che un modulo allunga per forza (comandi di sola lettura e al tocco, voci di un menu, risposte a una ricerca, estensioni leggibili, testo di un interruttore) sono diventati "contiene". Le prove dei formati usano i tipi `quota` e `tratteggio` veri. Nuove: `prove/insieme.test.mjs` e `prove/insieme-schermo.test.mjs`.
+
+### Stato delle prove
+
+`node prove/tutte.mjs`: 431 prove, 430 passate, nessuna fallita, 1 saltata (i DWG di altri programmi, che si provano solo indicando una cartella con `DWG_ESEMPI`). L'app è stata guardata in un browser vero a 1440 x 900 in scuro e in chiaro, a 820 e a 390 px: area di lavoro, menu, Libreria, assistente, stampa, Guida, catalogo, Impostazioni.
+
+### Da fare per primo
+
+1. Le tre prove a mano dei punti aperti 1, 2 e 3 di `progetto.md`: assistente con una chiave vera, DXF e DWG in AutoCAD, tablet e telefono veri.
+2. Confermare con l'autore il modello predefinito dell'assistente (punto aperto 4).
+3. Poi le tappe: tavole (0.2), revisione da tablet (0.3), sincronizzazione (0.4).

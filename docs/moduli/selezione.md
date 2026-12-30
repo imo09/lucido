@@ -64,7 +64,9 @@ Rispetto a `oggettiNelRiquadro` del nucleo cambia solo "tocca" (esatto per i ton
 6. `campi` è un testo che contiene JSON, perché i tipi di parametro del registro non hanno un oggetto libero.
 7. I plurali dei tipi nel conteggio nascono da una regola semplice sul titolo; un tipo con un plurale irregolare lo dichiara con il campo `plurale` della sua registrazione (campo nuovo, facoltativo, letto solo da qui).
 
-## Punti aperti per chi unisce i rami
+## Punti lasciati a chi univa i rami
+
+Chiusi con l'unione: documenti comuni aggiornati, nessuna sigla doppia, `primTocca` del nucleo usa `riqPrimTocca`. Restano qui come memoria.
 
 1. `prove/nucleo.test.mjs`: la prova chiedeva che l'unico comando di sola lettura fosse ZOOM. È stata cambiata in "ZOOM è fra i comandi di sola lettura": una riga, riportata nel resoconto del modulo.
 2. `LEGGIMI.md`, limite 1 ("Le proprietà si leggono soltanto; la selezione è a clic, senza riquadri") e la tabella dei file e delle prove vanno aggiornati; lo stesso per `docs/handoff.md`. Non sono stati toccati.

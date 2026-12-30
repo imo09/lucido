@@ -62,7 +62,7 @@ A schermo l'aggancio vale solo mentre un comando chiede un punto, una distanza o
 5. Estendi: non allunga polilinee chiuse né cerchi; un arco prosegue solo lungo il suo cerchio.
 6. Tratteggio: non è legato al contorno, che viene copiato nel momento in cui nasce; niente isole (un contorno dentro l'altro dà due tratteggi sovrapposti); il contorno preso da cerchi e archi è una spezzata a passi di 5 gradi; non c'è la scelta con un clic dentro l'area.
 7. Quota: solo lineare e allineata; niente quote in serie, angolari o di raggio. Una quota orizzontale o verticale ruotata resta orizzontale o verticale. Il testo non evita le linee quando lo spazio è poco. Nessuno stile di quota: conta solo l'altezza.
-8. Agganci: un interruttore solo per tutti, senza scelta dei singoli tipi dalla pagina (il motore la prevede con `modi`). Niente tangente né parallela. Non c'è il prolungamento degli oggetti. Ai sottofondi non ci si aggancia.
+8. Agganci: un interruttore solo per tutti, senza scelta dei singoli tipi dalla pagina (il motore la prevede con `modi`). Niente tangente né parallela. Non c'è il prolungamento degli oggetti. Ai punti dei sottofondi ci si aggancia da quando i moduli sono uniti: sono una fonte in più (`aggFonte`), con il tipo `sottofondo`.
 9. Guida polare: passo fisso di 45 gradi.
 10. Esplodi: un blocco con oggetti su un lucido bloccato fa fallire tutto il comando, con il motivo.
 11. Le anteprime delle trasformazioni mostrano al massimo 80 oggetti.
@@ -71,6 +71,6 @@ A schermo l'aggancio vale solo mentre un comando chiede un punto, una distanza o
 ## Punti aperti
 
 1. `prove/nucleo.test.mjs` elencava per nome tutti i comandi di sola lettura e tutti quelli ammessi al tocco: con Misura e Area l'elenco non poteva più essere chiuso. Le due righe ora controllano che quelli del nucleo ci siano.
-2. Sigle a rischio di doppione con altri moduli: `scala` e `SC`, `copia` e `CO`, `misura` e `DI`, `area` e `AR`, `X`. Il registro rifiuta i doppioni all'avvio, quindi un conflitto si vede subito.
+2. Sigle: dopo l'unione nessuna si è scontrata con quelle degli altri moduli; lo controlla `prove/insieme.test.mjs`.
 3. Il gruppo Interroga ora sta nella tavolozza: se un altro modulo vi aggiunge comandi con un'icona compaiono lì.
 4. Passo della guida polare, presa degli agganci e scelta dei singoli agganci diventeranno preferenze insieme a SNAP e griglia (progetto, punto F6).

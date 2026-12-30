@@ -79,7 +79,7 @@ test('importa un DXF dal menu File: disegno nuovo, rapporto di ciò che non è e
   await importa(p, 'dettagli.dxf', esempio('dettagli-2010.dxf'), async () => { await p.click('#menu-file'); await voce(p, 'Apri un file'); });
   await avvisoIntero(p, 'Aperto: dettagli');
   assert.ok((await storia(p)).includes('3 oggetti non letti: 2 MULTILEADER, 1 IMAGE.'));
-  assert.equal(await p.evaluate(() => document.getElementById('scelta-disegno') === null && estensioniLeggibili().join(' ')), '.lucido .json .dwg .dxf');
+  assert.equal(await p.evaluate(() => document.getElementById('scelta-disegno') === null && estensioniLeggibili().slice(0, 4).join(' ')), '.lucido .json .dwg .dxf', 'i formati di questo modulo; altri moduli ne aggiungono');
   await chiudi();
 });
 

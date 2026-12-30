@@ -194,12 +194,14 @@ for (const tema of ['dark', 'light']) test('assistente su computer, tema ' + tem
     assert.match(blocchi[2].text, /Allegato 1: schizzo\.png, immagine di 1568 x 784 punti\.\nAllegato 2: pianta\.pdf, documento PDF\.\nricalca questo schizzo/);
     assert.ok(!JSON.stringify(inviate.map(x => x.corpo)).includes(CHIAVE));
     const esiti = inviate.at(-1).corpo.messages.at(-1).content;
-    assert.deepEqual([JSON.parse(esiti[0].content).altezza, esiti[1].is_error, /si mettono le immagini/.test(esiti[1].content)], [6, true, true]);
+    // l'immagine va sotto con il comando SOTTOFONDO del modulo dei riferimenti; il PDF di prova non è un PDF vero e il lettore lo dice
+    const messo = JSON.parse(esiti[0].content);
+    assert.deepEqual([messo.ok, messo.genere, Math.round(messo.larghezza * 1e6) / 1e6, esiti[1].is_error, /non si legge/.test(esiti[1].content)], [true, 'immagine', 12, true, true], esiti[0].content);
     assert.match(await p.textContent('.ass-carta:last-of-type'), /Aggiunge Linea su MURI \(1\).*Inoltre 1 sottofondo/s);
     assert.deepEqual(await p.evaluate(async () => [W.doc.sottofondi.length, (await allegatiDi(W.doc.id)).length]), [0, 1]);
     await composta(p, 'proposta con sottofondo');
     await p.click('#ass-accetta'); await svuotaAvvisi(p); await tela(p);
-    const sotto = await p.evaluate(async () => { const s = W.doc.sottofondi[0], a = await allegatoLeggi(s.allegato); return [W.doc.sottofondi.length, s.genere, s.nome, s.larghezza, s.altezza, docLucido(W.doc, s.lucido).nome, a.tipo, a.disegno === W.doc.id]; });
+    const sotto = await p.evaluate(async () => { const s = W.doc.sottofondi[0], a = await allegatoLeggi(s.allegato), tondo = n => Math.round(n * 1e6) / 1e6; return [W.doc.sottofondi.length, s.genere, s.nome, tondo(s.larghezza * s.scala), tondo(s.altezza * s.scala), docLucido(W.doc, s.lucido).nome, a.tipo, a.disegno === W.doc.id]; });
     assert.deepEqual(sotto, [1, 'immagine', 'schizzo.png', 12, 6, 'MURI', 'image/jpeg', true]);
     // un sottofondo proposto e rifiutato non lascia l'allegato in archivio
     await p.setInputFiles('[data-scelta="ass-allegati"]', [{ name: 'altro.png', mimeType: 'image/png', buffer: png }]);

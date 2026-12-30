@@ -178,6 +178,8 @@ const primDentro = (prim, r) => rqContiene(r, primIngombro(prim));
 // primTocca(primitiva, riquadro) -> true se almeno un punto del segno sta nel riquadro (selezione a interseca).
 // Un cerchio che contiene tutto il riquadro senza toccarlo non conta: conta il segno, non l'area.
 function primTocca(prim, r) {
+  // con il modulo della selezione il test è il suo, esatto per cerchi e archi e per area nelle figure riempite: un solo test per tutti
+  if (typeof riqPrimTocca === 'function') return riqPrimTocca(prim, r);
   if (!rqSiToccano(primIngombro(prim), r)) return false;
   const punti = primSpezzata(prim);
   if (punti.length === 1) return rqContienePunto(r, punti[0]);

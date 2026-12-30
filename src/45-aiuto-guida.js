@@ -1,8 +1,7 @@
 // TESTI DELLA GUIDA (modulo 4): le voci scritte a mano dei capitoli. Solo testo: la forma è quella di 40-aiuto.js.
 // Le chiavi cominciano tutte con "gd-", così non si scontrano con le voci che gli altri moduli aggiungono dai loro file.
 // In quale capitolo finisce ogni voce lo dice 45b-guida-indice.js. I comandi non stanno qui: la Guida li legge dal registro.
-// Dove un modulo non è ancora unito (sottofondi, libreria, assistente, DWG) qui c'è solo ciò che è deciso in docs/progetto.md:
-// i dettagli li aggiunge il modulo, con le sue voci.
+// I dettagli di ogni pezzo stanno nelle voci del suo modulo (file da 42 a 48): qui c'è il quadro d'insieme, con i nomi veri di comandi e voci.
 
 Object.assign(AIUTO, {
   // ----- Primi passi -----
@@ -27,7 +26,7 @@ Object.assign(AIUTO, {
   'gd-area': {
     titolo: 'Le zone dello schermo',
     breve: 'L\'area di lavoro ha sei zone: barra in alto, tavolozza, disegno, pannelli, riga di comando e barra di stato. Ognuna ha la sua voce qui sotto.',
-    come: 'In alto: menu, nome del disegno con l\'esito del salvataggio, Annulla e Ripeti, Disegni e Impostazioni. A sinistra: la tavolozza degli strumenti. Al centro: il disegno, con le linguette del Modello e delle tavole. A destra: i pannelli Lucidi e Proprietà. In basso: la riga di comando con la sua storia, poi la barra di stato.',
+    come: 'In alto: menu, nome del disegno con l\'esito del salvataggio, Annulla e Ripeti, Assistente, Libreria, Guida, Disegni e Impostazioni. A sinistra: la tavolozza degli strumenti. Al centro: il disegno, con le linguette del Modello e delle tavole. A destra: i pannelli Lucidi, Proprietà e Sottofondi. In basso: la riga di comando con la sua storia, poi la barra di stato.',
     attenzione: 'Su tablet e telefono restano la barra, il disegno e le linguette: vedi il capitolo Tablet e telefono.'
   },
   'gd-area-barra': {
@@ -39,7 +38,7 @@ Object.assign(AIUTO, {
   },
   'gd-area-tavolozza': {
     titolo: 'Tavolozza degli strumenti',
-    breve: 'La colonna a sinistra ha un pulsante per ogni comando di disegno, modifica e annotazione. Un clic avvia il comando, che poi si guida dalla riga in basso.',
+    breve: 'La colonna a sinistra ha un pulsante per i comandi di disegno, edilizia, modifica, annotazione e misura. Un clic avvia il comando, che poi si guida dalla riga in basso.',
     come: 'Gli strumenti sono raccolti per gruppo. Quello in uso resta evidenziato finché il comando non finisce. Ogni pulsante dice nome e sigla: la sigla scritta nella riga di comando fa la stessa cosa.',
     attenzione: 'La tavolozza nasce dal registro dei comandi: quando l\'app ne riceve di nuovi compaiono qui da soli. Non tutti i comandi hanno un pulsante: l\'elenco completo è nel Catalogo dei comandi.'
   },
@@ -56,13 +55,13 @@ Object.assign(AIUTO, {
     breve: 'Sotto il disegno ci sono le linguette: il Modello, dove si disegna a grandezza vera, e una linguetta per ogni tavola. Il pulsante con il più crea una tavola nuova.',
     come: 'Il Modello è il disegno in metri. Una tavola è un foglio, per esempio un A3 orizzontale in scala 1:100: scegliendola si vede il contorno del foglio sul disegno.',
     esempio: 'TV Invio crea una tavola nuova dalla riga di comando.',
-    attenzione: 'Impaginazione, cartiglio e stampa delle tavole arrivano con il modulo dei formati: finché non c\'è, la tavola mostra solo il contorno del foglio.'
+    attenzione: 'La stampa prende foglio, orientamento e scala dalla tavola aperta (comando STAMPA, Ctrl+P). Cartiglio e finestre di impaginazione non ci sono ancora: la tavola mostra il contorno del foglio.'
   },
   'gd-area-pannelli': {
     titolo: 'Pannelli',
-    breve: 'A destra del disegno stanno i pannelli: Lucidi, Proprietà e quelli che i moduli aggiungono. Ogni pannello ha una "i" nella testata che lo spiega.',
+    breve: 'A destra del disegno stanno i pannelli Lucidi, Proprietà e Sottofondi. Ogni pannello ha una "i" nella testata che lo spiega.',
     come: 'I pannelli si aggiornano da soli quando cambiano il disegno o la selezione. Ogni gesto fatto in un pannello è un comando come gli altri: si ritrova nella storia e si annulla.',
-    attenzione: 'L\'assistente ha una colonna sua, a destra di tutto, che si apre e si chiude dalla barra in alto.'
+    attenzione: 'L\'assistente e la Libreria hanno una colonna loro, a destra di tutto, che si apre e si chiude dalla barra in alto. Ne resta aperta una alla volta, perché al disegno resti spazio.'
   },
   'gd-area-stato': {
     titolo: 'Barra di stato',
@@ -107,22 +106,22 @@ Object.assign(AIUTO, {
     titolo: 'Selezionare con un clic',
     breve: 'Un clic su un oggetto lo seleziona, da solo. Con Maiusc premuto il clic aggiunge o toglie dalla selezione.',
     come: 'Gli oggetti selezionati cambiano colore e il pannello Proprietà ne mostra i dati. Un clic nel vuoto o Esc svuota la selezione; Ctrl+A seleziona tutto ciò che è visibile e non bloccato. Mentre un comando chiede di selezionare, ogni clic aggiunge o toglie e Invio conferma.',
-    opzioni: 'Si può selezionare prima e dare il comando dopo: Cancella, per esempio, usa subito la selezione che trova.',
+    opzioni: 'Si può selezionare prima e dare il comando dopo: Cancella, Sposta, Copia, Ruota, Specchia e Scala usano subito la selezione che trovano. I valori del pannello Proprietà si cambiano con un clic: è il comando PROPRIETA (PR).',
     attenzione: 'Gli oggetti dei lucidi nascosti o bloccati non si selezionano.'
   },
   'gd-selezione-riquadri': {
     titolo: 'Finestra e interseca',
     breve: 'Trascinando un riquadro sul disegno si selezionano più oggetti insieme. Il verso in cui lo trascini decide quali.',
-    come: 'Da sinistra a destra è una finestra: prende solo gli oggetti che stanno per intero dentro il riquadro. Da destra a sinistra è un\'interseca: prende tutti gli oggetti che il riquadro tocca, anche solo in parte.',
+    come: 'Parti da un punto vuoto del disegno, trascinando oppure con due clic. Da sinistra a destra è una finestra, con il contorno continuo: prende solo gli oggetti che stanno per intero dentro il riquadro. Da destra a sinistra è un\'interseca, con il contorno tratteggiato: prende tutti gli oggetti che il riquadro tocca, anche solo in parte. Con Maiusc i pescati si aggiungono alla selezione, e quelli già scelti escono.',
     esempio: 'Per prendere una stanza con i suoi arredi ma non i muri che proseguono oltre: finestra, da sinistra a destra, intorno alla stanza.',
-    attenzione: 'È il modo dei programmi di disegno tecnico più diffusi. I riquadri arrivano con il modulo della selezione: se trascinando non compare nulla, quel modulo non è ancora in questa versione.'
+    attenzione: 'È il modo dei programmi di disegno tecnico più diffusi. Esc lascia un riquadro aperto a metà. Senza mouse c\'è il comando SELEZIONA (SE), che chiede i due angoli. I dettagli sono nella voce Selezione a riquadro.'
   },
   'gd-selezione-filtro': {
     titolo: 'Filtro della selezione',
     breve: 'Dopo aver pescato molti oggetti si può tenere solo una parte della selezione. Il filtro sceglie per tipo di oggetto, per lucido e per proprietà.',
     serve: 'Prendere con un riquadro largo e poi restringere: per esempio tenere solo le quote, o solo ciò che sta sul lucido ARREDI.',
-    come: 'Il filtro lavora sugli oggetti già selezionati e lascia selezionati solo quelli che passano. Poi si usa il comando che serve, come Cancella o Sposta.',
-    attenzione: 'Il filtro arriva con il modulo della selezione, che porta anche la sua voce di Guida con i dettagli.'
+    come: 'Con più oggetti selezionati il pannello Proprietà mostra quanti sono per tipo e per lucido, con Tieni e Togli accanto a ogni riga, e una riga per filtrare per colore, lunghezza, raggio o scritta. Dalla riga di comando: FILTRO (FI). SELEZIONA-SIMILI (SS) prende tutti gli oggetti dello stesso tipo e lucido di quelli scelti. Poi si usa il comando che serve, come Cancella o Sposta.',
+    attenzione: 'Filtrare cambia la selezione, non il disegno: non è un passo di Annulla. I criteri per esteso sono nella voce Filtro della selezione e nelle voci dei comandi FILTRO e SELEZIONA-SIMILI.'
   },
 
   // ----- Lucidi -----
@@ -176,8 +175,8 @@ Object.assign(AIUTO, {
   'gd-agganci-oggetti': {
     titolo: 'Agganci agli oggetti e polare',
     breve: 'AGGANCIO porta il punto sui punti notevoli degli oggetti già disegnati. POLARE guida il punto lungo gli angoli di 45 gradi.',
-    come: 'I punti notevoli sono estremi, punti medi, centri e intersezioni: avvicinando il cursore compare un segno, e il clic prende quel punto esatto. Un aggancio vince su ORTO e su SNAP. I tasti sono F3 per AGGANCIO e F10 per POLARE.',
-    attenzione: 'Agganci e polare li collega il modulo del disegno: finché non è in questa versione, i due interruttori ci sono ma la barra di stato li segna come non ancora attivi.'
+    come: 'I punti notevoli sono estremi, punti medi, centri, quadranti, punti di inserimento e intersezioni; se non ce n\'è uno a portata valgono il piede della perpendicolare e il punto più vicino sull\'oggetto. Avvicinando il cursore compare un segno con il nome dell\'aggancio, e il clic prende quel punto esatto. Valgono anche i punti dei disegni collegati e i vertici dei PDF messi come sottofondo. Un aggancio vince su ORTO e su SNAP. I tasti sono F3 per AGGANCIO e F10 per POLARE.',
+    attenzione: 'L\'aggancio vale mentre un comando chiede un punto, una distanza o un angolo. C\'è un interruttore solo per tutti i tipi di aggancio. POLARE e ORTO non stanno accesi insieme. Dettagli nelle voci Agganci agli oggetti e Guida polare.'
   },
 
   // ----- File e formati -----
@@ -190,44 +189,44 @@ Object.assign(AIUTO, {
   'gd-file-dxf': {
     titolo: 'DXF',
     breve: 'Il DXF è il formato di scambio fra programmi di disegno tecnico. L\'app lo legge e lo scrive.',
-    come: 'Un file DXF si apre con Apri un file ed entra come disegno nuovo, con i suoi lucidi. Per portare un disegno in un altro programma lo si esporta in DXF dal menu File.',
-    attenzione: 'Lettura e scrittura del DXF arrivano con il modulo dei formati. Ciò che non si converte viene detto all\'apertura, con il numero degli oggetti lasciati fuori.'
+    come: 'Un file DXF si apre con Apri un file o con Importa DXF o DWG (comando IMPORTA, sigla IMP) ed entra come disegno nuovo, con i suoi lucidi, i blocchi, le quote e i tratteggi. Per portare un disegno in un altro programma: menu File, Esporta in DXF, oppure ESPORTA (ESP). Il file scritto è in formato AutoCAD 2004, in metri.',
+    attenzione: 'Ciò che non si converte viene detto all\'apertura, con il numero degli oggetti lasciati fuori per tipo. Le polilinee con archi entrano divise in tratti e archi; muri, porte e finestre escono come il loro disegno, fatto di linee e archi. Con IMP si possono imporre le unità del file (Auto, M, Cm, Mm). Vedi la voce DXF e DWG.'
   },
   'gd-file-dwg': {
     titolo: 'DWG, sempre in copia',
     breve: 'Il DWG è il formato della prassi. L\'app lo apre sempre in copia: l\'originale resta com\'è e non viene mai riscritto.',
     serve: 'Leggere e modificare i disegni che arrivano da altri studi, senza rischiare il file ricevuto.',
-    come: 'Aprendo un DWG l\'app avvisa che lavori su una copia, e la copia diventa un disegno dell\'elenco. Per restituire il lavoro si esporta un file nuovo, in DWG o in DXF.',
-    attenzione: 'La conversione non è garantita senza perdite: ciò che non si converte viene detto. Il DWG arriva con il modulo dei formati; finché non c\'è, un file .dwg è un formato non riconosciuto.'
+    come: 'Un file DWG si apre con Apri un file o con Importa DXF o DWG (IMPORTA, sigla IMP): l\'app avvisa che lavori su una copia, e la copia diventa un disegno dell\'elenco. Per restituire il lavoro si esporta un file nuovo dal menu File, Esporta in DWG o in DXF (ESPORTA, sigla ESP). Si leggono i DWG dalle versioni R13 fino a 2018; si scrive nel formato 2000.',
+    attenzione: 'La conversione non è garantita senza perdite: ciò che non si converte viene detto. Il DWG scritto è nel formato 2000 e va verificato in AutoCAD prima di consegnarlo; per le consegne importanti il DXF è la via più sicura. La prima volta che si apre o si scrive un DWG serve la rete, per caricare il convertitore: poi funziona anche senza.'
   },
   'gd-file-esporta': {
     titolo: 'Esportazioni e stampa',
-    breve: 'Un disegno esce dall\'app come file .lucido, come DXF o DWG, oppure stampato da una tavola. Tutte le uscite stanno nel menu File.',
-    come: 'Scarica il disegno dà il formato proprio. Le esportazioni negli altri formati e la stampa delle tavole le aggiunge il modulo dei formati, con le sue voci di menu e di Guida. Si stampa da una tavola: un foglio con formato, orientamento e scala.',
-    attenzione: 'La stampa in PDF è prevista dopo la prima versione. Se nel menu File non trovi una voce, quel pezzo non è ancora in questa versione.'
+    breve: 'Un disegno esce dall\'app come file .lucido, come DXF o DWG, come immagine SVG o PNG, oppure stampato. Tutte le uscite stanno nel menu File.',
+    come: 'Scarica il disegno dà il formato proprio; Scarica con allegati porta con sé anche i file dei sottofondi. Esporta in DXF, in DWG, in SVG e in PNG sono il comando ESPORTA (ESP). Stampa (comando STAMPA, Ctrl+P) apre una finestra con foglio da A4 ad A0, orientamento, scala (1:50, 1:100, 1:200 o Adatta), che cosa stampare e colori; con una tavola aperta parte dalle sue misure.',
+    attenzione: 'La stampa è quella del browser, da cui si salva anche in PDF: nella sua finestra lascia la scala al 100% e i margini su Nessuno, altrimenti le misure sul foglio non tornano. I sottofondi non si stampano e non entrano in SVG; entrano nel PNG. Vedi la voce Stampa e PDF.'
   },
 
   // ----- Sottofondi e riferimenti esterni -----
   'gd-sottofondi': {
     titolo: 'Sottofondi',
     breve: 'Un sottofondo è qualcosa di esterno messo sotto il modello, da leggere o da ricalcare: un altro disegno, un\'immagine o una pagina di PDF. Non fa parte degli oggetti del disegno.',
-    come: 'Il sottofondo si disegna prima di tutto il resto e non entra nella selezione degli oggetti. Ha posizione, scala, rotazione e opacità, segue la visibilità del suo lucido e di norma è bloccato, così non si sposta per sbaglio.',
-    opzioni: 'Per portarlo in misura lo si scala su due punti di cui si conosce la distanza. Si può ritagliare per tenerne solo una parte.',
-    attenzione: 'I comandi per mettere, scalare, ritagliare e togliere un sottofondo arrivano con il modulo dei riferimenti. I file messi come sottofondo non entrano nella copia di sicurezza.'
+    come: 'Si mette dal pannello Sottofondi con il più, dal menu Inserisci, trascinando un file sul disegno, incollando un\'immagine con Ctrl+V oppure con il comando SOTTOFONDO (SF). Si disegna prima di tutto il resto e non entra nella selezione degli oggetti. Ha posizione, scala, rotazione e opacità e segue la visibilità del suo lucido, che di norma è SOTTOFONDI.',
+    opzioni: 'SFS lo porta in misura su due punti di cui si conosce la distanza; SFA lo allinea su due coppie di punti; SFM lo sposta, SFR lo ruota, SFT lo ritaglia, SFX lo toglie. Dal pannello si regolano opacità e visibilità, e il lucchetto lo blocca perché non si sposti per sbaglio.',
+    attenzione: 'I file messi come sottofondo non entrano nella copia di sicurezza: per portarli con il disegno c\'è Scarica con allegati, nel menu File. Su tablet e telefono i sottofondi si vedono ma non si mettono né si spostano.'
   },
   'gd-sottofondi-collegati': {
     titolo: 'Disegni collegati',
     breve: 'Un disegno collegato è un altro disegno mostrato sotto il modello come riferimento esterno. Quando l\'altro disegno cambia, cambia anche ciò che si vede qui.',
     serve: 'Disegnare gli impianti sopra la pianta architettonica senza copiarla, o tenere allineati i piani di un edificio.',
-    come: 'Il collegamento può puntare a un disegno dell\'elenco, e allora resta vivo, oppure a un file esterno tenuto in copia.',
-    attenzione: 'Gli oggetti del disegno collegato si vedono ma non si modificano da qui.'
+    come: 'Menu Inserisci, Disegno collegato, oppure SF e l\'opzione Disegno. Il collegamento può puntare a un disegno dell\'elenco, e allora resta vivo e si rilegge quando l\'altro cambia (SFC lo rilegge a richiesta), oppure a un file esterno tenuto in copia: .lucido, DXF o DWG. Dal pannello si spengono i singoli lucidi del riferimento.',
+    attenzione: 'Gli oggetti del disegno collegato si vedono, e ci si aggancia ai loro punti, ma non si modificano da qui. SFU (unisci) li fa diventare oggetti veri di questo disegno.'
   },
   'gd-sottofondi-ricalco': {
     titolo: 'Ricalcare immagini e PDF',
     breve: 'Una fotografia di un rilievo, una scansione o una pagina di PDF si mettono sotto il modello e si ricalcano con gli strumenti di disegno, sui lucidi giusti.',
-    come: 'Metti il file come sottofondo, portalo in misura su due punti noti, abbassa l\'opacità e disegna sopra: muri sul lucido MURI, aperture su APERTURE. Alla fine il sottofondo si nasconde o si toglie.',
-    opzioni: 'Il ricalco si può chiedere all\'assistente: prepara linee e muri come proposta, sui lucidi appropriati, e tu la accetti o la rifiuti.',
-    attenzione: 'Un PDF viene mostrato come immagine della pagina: le sue linee non diventano oggetti da sole. Le misure valgono quanto la scala data sui due punti noti.'
+    come: 'Metti il file come sottofondo, portalo in misura con SFS su due punti noti, abbassa l\'opacità dal pannello e disegna sopra: muri sul lucido MURI, aperture su APERTURE, quote su QUOTE. Con AGGANCIO acceso il punto si porta sui vertici dei tracciati di un PDF. Alla fine il sottofondo si nasconde o si toglie.',
+    opzioni: 'Se il PDF è vettoriale, SFV ne estrae i tracciati come linee e polilinee su un lucido a scelta. Il ricalco si può chiedere all\'assistente: allega l\'immagine o il PDF, dai una misura nota, e lui lo mette sotto, lo porta in scala e prepara muri, aperture e quote come proposta, sui lucidi appropriati.',
+    attenzione: 'Un PDF fatto da una scansione non ha tracciati: si ricalca a mano o con l\'assistente. Le misure valgono quanto la scala data sui due punti noti.'
   },
 
   // ----- Libreria edilizia -----
@@ -235,8 +234,8 @@ Object.assign(AIUTO, {
     titolo: 'Libreria edilizia',
     breve: 'La libreria raccoglie gli elementi più usati già pronti da inserire: muri, porte, finestre e blocchi per impianti, arredi fissi, arredi mobili e sanitari.',
     serve: 'Non ridisegnare ogni volta ciò che è sempre uguale, e avere elementi coerenti fra un disegno e l\'altro.',
-    come: 'Muro, porta e finestra sono oggetti veri, con le loro misure: spessore e filo per il muro, larghezza, mano e verso per la porta. Gli altri elementi sono blocchi raccolti per categoria, che si inseriscono con posizione, angolo e scala.',
-    attenzione: 'La libreria arriva con il suo modulo, che porta comandi e voci di Guida. I blocchi inseriti restano nel disegno anche se lo apri altrove.'
+    come: 'Muro (MU), porta (PO), finestra (FIN) e apri muro (AM) sono oggetti veri, con le loro misure: spessore e filo per il muro, larghezza, mano e verso per la porta. Porte e finestre aprono da sole il vano nel muro e lo seguono se il muro si sposta. Gli altri elementi sono blocchi raccolti per categoria: si scelgono dal pannello Libreria, che si apre dal pulsante in barra o dal menu Inserisci, oppure con INSERISCI (I). VANI (VA) elenca le stanze chiuse dai muri con la loro superficie, ed EV la scrive nel disegno.',
+    attenzione: 'I blocchi hanno tre livelli di dettaglio, scelti dalla scala del disegno: 1:50, 1:100 e 1:200. Un blocco inserito resta nel disegno anche se lo apri altrove. BLOCCO (B) salva la selezione come blocco del disegno. Vedi le voci Libreria e Muri, porte e finestre.'
   },
 
   // ----- Assistente -----
@@ -244,21 +243,21 @@ Object.assign(AIUTO, {
     titolo: 'Assistente',
     breve: 'L\'assistente prepara le modifiche al posto tuo a partire da una richiesta scritta. Non cambia mai il disegno direttamente: propone, e decidi tu.',
     serve: 'Fare in fretta le cose ripetitive, ricalcare un rilievo, e modificare il disegno da tablet e telefono, dove a mano non si disegna.',
-    come: 'L\'assistente usa gli stessi comandi della tavolozza e della riga di comando, con gli stessi argomenti. Ciò che prepara compare sul disegno come proposta: vedi la voce Proposte.',
+    come: 'Si apre dal pulsante in barra, dal menu Strumenti o scrivendo ASS. L\'assistente usa gli stessi comandi della tavolozza e della riga di comando, con gli stessi argomenti. Alle domande di sola lettura (misure, conteggi, superfici dei vani) risponde subito. Ciò che modifica compare sul disegno come proposta, da accettare o rifiutare: accettata, è un solo passo di Annulla.',
     opzioni: 'È facoltativo e spento in partenza: senza, l\'app è completa e funziona anche senza rete.',
-    attenzione: 'Quando è acceso, la richiesta e i dati del disegno che servono vengono inviati al servizio esterno a cui l\'assistente si collega. Il pannello dell\'assistente arriva con il suo modulo.'
+    attenzione: 'Quando è acceso, la richiesta, gli allegati e i dati del disegno che servono vengono inviati al servizio esterno a cui l\'assistente si collega, e ogni richiesta si paga a consumo. Che cosa esce è scritto nella voce Che cosa esce da qui.'
   },
   'gd-assistente-allegati': {
     titolo: 'Immagini e schizzi',
-    breve: 'All\'assistente si possono dare immagini: la fotografia di uno schizzo, una planimetria con le misure prese a mano, una bozza. Le legge e prepara il disegno come proposta.',
-    come: 'Allega l\'immagine alla richiesta e scrivi che cosa vuoi: per esempio riportare in pianta le misure dello schizzo. L\'assistente disegna sui lucidi appropriati e tu controlli la proposta prima di accettarla.',
-    attenzione: 'Le misure lette da una fotografia vanno sempre controllate. Per ricalcare con precisione conviene mettere l\'immagine come sottofondo e portarla in misura.'
+    breve: 'All\'assistente si possono dare immagini e PDF: la fotografia di uno schizzo, una planimetria con le misure prese a mano, una pianta da ricalcare. Li legge e prepara il disegno come proposta.',
+    come: 'Nel pannello dell\'assistente scegli il file con il pulsante Allega, incollalo o trascinalo sul pannello: fino a cinque immagini e un PDF. Scrivi che cosa vuoi, per esempio riportare in pianta le misure dello schizzo, e dai almeno una misura nota. L\'assistente può mettere l\'allegato sotto il disegno come sottofondo, portarlo in scala e ricalcarlo sui lucidi appropriati; tu controlli la proposta prima di accettarla.',
+    attenzione: 'Le misure lette da una fotografia vanno sempre controllate. Un sottofondo messo da una proposta si vede sul disegno dopo averla accettata.'
   },
   'gd-assistente-chiave': {
     titolo: 'La propria chiave',
     breve: 'Per usare l\'assistente serve una chiave personale del servizio a cui si collega. La inserisce chi usa l\'app, una volta, su questo dispositivo.',
-    come: 'Primo: crea la chiave nel tuo profilo presso il servizio e copiala. Secondo: apri il pannello dell\'assistente nell\'app e incollala nel campo della chiave. Terzo: conferma. Da quel momento l\'assistente risponde; per smettere basta togliere la chiave dallo stesso punto.',
-    opzioni: 'I passi precisi, con i nomi dei campi, sono scritti nel pannello dell\'assistente e nella sua voce di Guida.',
+    come: 'La chiave si inserisce nelle Impostazioni, sezione Assistente, dove i sei passi sono scritti uno per uno. In breve: si crea un conto nella Console del servizio, si aggiunge un credito, si crea la chiave e la si copia; poi la si incolla nel campo Chiave, si tocca Salva la chiave, poi Prova la chiave, e si accende l\'interruttore Assistente acceso. Per smettere: si spegne l\'interruttore oppure si tocca Togli.',
+    opzioni: 'I passi precisi, con i nomi delle voci della Console, sono nella voce Chiave dell\'assistente di questo capitolo e nelle Impostazioni, sezione Assistente.',
     attenzione: 'La chiave resta solo nel browser di questo dispositivo: non entra nei disegni né nella copia di sicurezza e non passa da altri server. Nel codice dell\'app non c\'è nessuna chiave. Chi ha la chiave può spendere a tuo nome: non condividerla.'
   },
 

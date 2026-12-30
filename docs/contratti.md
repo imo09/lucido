@@ -1,6 +1,6 @@
 # lucido - contratti di lavoro
 
-Versione 0.1. Questo file è il patto fra i pezzi dell'app: chi scrive un modulo lo rispetta, chi ne usa un altro si fida di ciò che è scritto qui. Se un contratto non basta non lo si aggira: lo si cambia qui, prima del codice, e lo si dice nell'handoff.
+Versione 0.1, aggiornato dopo l'unione dei sette moduli. Questo file è il patto fra i pezzi dell'app: chi scrive un modulo lo rispetta, chi ne usa un altro si fida di ciò che è scritto qui. Se un contratto non basta non lo si aggira: lo si cambia qui, prima del codice, e lo si dice nell'handoff.
 
 Ogni cosa descritta qui esiste nel codice ed è coperta da una prova, salvo dove è scritto "previsto". I nomi fra accenti gravi sono nomi veri: si cercano nel sorgente.
 
@@ -53,9 +53,11 @@ Gli intervalli dei moduli:
 
 Nomi già presi dal nucleo che cominciano come un prefisso: `guidaVoci`, `guidaDaParametri`, `guidaSubito`, `selezioneNuova`. Per questo i moduli 2 e 4 non usano `sel` e `guida`.
 
-Documenti: `docs/<modulo>.md` è del modulo. `docs/contratti.md`, `docs/progetto.md`, `docs/handoff.md`, `LEGGIMI.md` e `CLAUDE.md` sono comuni: un modulo vi aggiunge righe nella sua parte, non riscrive quelle degli altri.
+Documenti: `docs/moduli/<modulo>.md` è del modulo (`disegno`, `selezione`, `formati`, `guida`, `assistente`, `libreria`, `riferimenti`). `docs/contratti.md`, `docs/progetto.md`, `docs/handoff.md`, `LEGGIMI.md` e `CLAUDE.md` sono comuni: un modulo vi aggiunge righe nella sua parte, non riscrive quelle degli altri.
 
 File comuni che un modulo può dover toccare, e come: `prove/contrasti.test.mjs` (solo aggiungere coppie), `src/00-pagina.html` (solo la riga della regola di sicurezza, per un indirizzo esterno: vedi H7), `versione.json` (solo chi chiude una versione).
+
+Le prove che attraversano più moduli stanno in `prove/insieme.test.mjs` e `prove/insieme-schermo.test.mjs`: sono comuni, come i documenti.
 
 ## C. Il documento
 
@@ -98,7 +100,7 @@ Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli 
 | `cerchio` | `centro`, `raggio` | nucleo |
 | `arco` | `centro`, `raggio`, `da`, `a` (angoli; va da `da` ad `a` in senso antiorario) | nucleo |
 | `testo` | `pos`, `testo`, `altezza` (0,20 m: altezza delle maiuscole nel disegno), `angolo` (0), `all` (`sx`, `centro`, `dx`) | nucleo |
-| `inserimento` | `blocco` (nome), `pos`, `angolo` (0), `scala` (1) | nucleo |
+| `inserimento` | `blocco` (nome), `pos`, `angolo` (0), `scala` (1), `specchio` (facoltativo, fuori dai campi dichiarati: `true` ribalta il blocco da destra a sinistra prima della rotazione) | nucleo; il modulo 6 lo registra di nuovo, con gli stessi campi, per lo specchio e per il livello di dettaglio dei blocchi della libreria |
 | `quota` | `da`, `a` (i due punti misurati), `linea` (punto per cui passa la linea di quota), `modo` (`allineata`, `orizzontale`, `verticale`), `altezza` (del testo), `testo` (`''` = la misura calcolata) | modulo 1 |
 | `tratteggio` | `contorno` (punti, chiuso), `motivo` (`linee`, `incrociato`, `pieno`), `passo`, `angolo` | modulo 1 |
 | `muro` | `da`, `a`, `spessore`, `filo` (`asse`, `sinistra`, `destra`) | modulo 6 |
@@ -137,6 +139,8 @@ Le primitive sono i quattro pezzi in cui si scompone ogni oggetto (`21-geometria
 { p: 'cerchio', c: [x,y], r }
 { p: 'testo',   pos: [x,y], testo, h, angolo, all }
 // su ognuna, facoltativi: tipoLinea ('tratteggiata', ...) e tenue: true (linee di costruzione)
+// tipoLinea: 'nessuna' su una primitiva riempita vuol dire solo campitura, niente tratto (i corpi dei muri): chi rende per conto suo
+// (stampa, SVG, DXF) salta il tratto di queste primitive
 ```
 
 | Che cosa serve | Funzione |
@@ -174,7 +178,8 @@ sottofondo = {
 1. Gesti: `t.sottofondo.aggiungi(dati)` dà l'id, `t.sottofondo.cambia(id, campi)`, `t.sottofondo.togli(id)`. Sono passi di annulla come gli altri. `sottofondoControlla`, `sottofondoMatrice(s)`, `sottofondoAngoli(s)`.
 2. Resa: `resaSottofondo({ genere, disegna(c, sottofondo, aiuti) })`. Il nucleo rende `immagine` quando l'allegato è un'immagine (compreso opacità, rotazione e ritaglio). `disegno` e `pdf`, il caricamento dei file, i comandi e i pannelli sono del modulo 7.
 3. Un sottofondo `bloccato` non si sposta con i comandi di modifica; uno non bloccato si seleziona solo con i gesti che il modulo 7 gli dedica.
-4. La copia di sicurezza non porta gli allegati (limite dichiarato): il modulo 7 decide come esportarli.
+4. La copia di sicurezza non porta gli allegati (limite dichiarato): il modulo 7 li esporta con il formato `lucidopacco` ("Scarica con allegati"), un disegno alla volta.
+5. Aggiunte del modulo 7. Sui sottofondi di genere `disegno`: `origine` (il punto del disegno esterno che finisce su `pos`) e `spenti` (nomi dei lucidi del riferimento spenti da qui). I sottofondi nascono sul lucido `SOTTOFONDI`, creato la prima volta, e non bloccati. Il modulo registra la resa di tutti e tre i generi, anche di `immagine`. I contenuti letti stanno in `RIF_CONTENUTI`; un comando che trova un contenuto non ancora letto risponde con il codice `non-pronto` e avvia la lettura. Per chi ha un file fra le mani: `rifAllegatoPronto({ nome, tipo, dati })`, `rifPrepara(chiave, pagina, { vettori })`, `rifImmagineZona({ sottofondo, da, a, lato, disegno })` (dettagli in `docs/moduli/riferimenti.md`).
 
 ## D. Comandi
 
@@ -208,7 +213,8 @@ comando({
 1. **Tipi di parametro**: `punto punti distanza numero angolo testo scelta booleano oggetti oggetto lucido`. Ognuno: `{ tipo, descrizione, facoltativo, predefinito, valori (scelta), min, invito }`. `argomentiControlla` li mette in ordine: un punto può arrivare come `[x, y]`, `{ x, y }` o `"4,40;2"`; un numero anche come testo all'italiana; un lucido per nome o per id (diventa id).
 2. **`esegui` è l'unico punto in cui il comando scrive**, con `ctx.t` (sezione E). Riceve argomenti già controllati. Per un errore che dipende da chi usa l'app lancia `erroreUtente('frase da mostrare', 'codice')`: il disegno torna com'era. Restituisce un oggetto di soli dati: `messaggio` (una riga per la storia dei comandi), `creati`, `cambiati`, `tolti` (elenchi di id), più ciò che serve a chi chiama.
 3. **`ctx`**: `{ doc, t, registro, lavoro, selezione, vista, comando, fonte, proposta, di(testo) }`. `ctx.doc` è il documento su cui si lavora: quello vero, oppure la copia di una proposta. Un comando non usa mai `W`: così funziona anche in proposta e nelle prove.
-4. Altri campi: `subito: true` (dalla riga parte senza chiedere nulla, con i predefiniti), `senzaPasso: true` (agisce sul registro stesso: `annulla`, `ripeti`; `ctx.t` non c'è, c'è `ctx.registro`).
+4. Altri campi: `subito: true` (dalla riga parte senza chiedere nulla, con i predefiniti), `senzaPasso: true` (agisce sul registro stesso: `annulla`, `ripeti`; `ctx.t` non c'è, c'è `ctx.registro`), `assistente: false` (il comando non entra fra gli strumenti dati all'assistente; quelli del gruppo `file` ne restano fuori comunque).
+5. Un esito che porta un'immagine la mette nel campo `immagine` come indirizzo `data:image/...;base64,`: all'assistente torna come immagine, non come testo.
 
 ### D2. Il comando guidato
 
@@ -329,7 +335,7 @@ p.stato               // 'aperta' | 'accettata' | 'rifiutata'        p.superata(
 
 Il nucleo fa: clic su un oggetto (quello solo), Maiusc più clic (aggiunge o toglie), clic nel vuoto ed Esc (svuota), Ctrl+A (tutto ciò che è visibile e non bloccato); mentre un comando chiede una selezione, ogni clic aggiunge o toglie.
 
-Per il modulo 2: i test sono `oggettiNelPunto(doc, p, tolleranza, { ancheBloccati })` e `oggettiNelRiquadro(doc, riquadro, 'finestra' | 'interseca', { ancheBloccati })`. Finestra (trascinando da sinistra a destra): solo gli oggetti tutti dentro. Interseca (da destra a sinistra): tutti quelli toccati. Il filtro lavora sugli id della selezione con `docOggetto`, `oggettoStile`, `oggettoProprieta`.
+I test sono `oggettiNelPunto(doc, p, tolleranza, { ancheBloccati })` e `oggettiNelRiquadro(doc, riquadro, 'finestra' | 'interseca', { ancheBloccati })`; il modulo 2 ha i suoi `riqPesca`, `riqOggettoDentro`, `riqOggettoTocca`. "Tocca" è uno solo per tutti: `primTocca` del nucleo usa `riqPrimTocca` del modulo 2 (esatto per cerchi e archi; un testo e una figura riempita valgono per tutta la loro area). Finestra (trascinando da sinistra a destra): solo gli oggetti tutti dentro. Interseca (da destra a sinistra): tutti quelli toccati. Il filtro lavora sugli id della selezione con `docOggetto`, `oggettoStile`, `oggettoProprieta`.
 
 ### F2. Eventi del puntatore sul disegno
 
@@ -348,6 +354,7 @@ Il nucleo, con ordine 100: rotella (zoom sul cursore), tasto centrale o Spazio p
 2. `sovrapposizione(fn, ordine)`: `fn(c, { vista, schermo(p), colore(ruolo), cursore, lavoro })` disegna sulla tela di sopra a ogni movimento (riquadri di selezione, segni di aggancio). `ridisegnaSopra()` la fa ridisegnare, `ridisegna()` rifà anche il disegno.
 3. Vista: `W.vista = { cx, cy, zoom, largo, alto }`, `vistaSchermo`, `vistaMondo`, `vistaRiquadro`, `vistaZooma`, `vistaSposta`, `vistaInquadra`. Chi la cambia chiama `notizia('vista')`.
 4. Costanti: `PRESA` (pixel entro cui un clic prende un oggetto), `PASSO_SNAP`, `PASSO_GRIGLIA`.
+5. Agganci (modulo 1): `aggTrova(doc, p, tolleranza, { da, modi })` dà `{ tipo, titolo, p, id }`; a schermo ha ordine 20 fra gli aggiustatori, POLARE 55; il tipo preso si legge in `#lavoro[data-aggancio]`. Un modulo aggiunge una fonte di punti notevoli con `aggFonte((doc, p, tolleranza) => [{ tipo, p }])`: lo fa il modulo 7 per i punti dei disegni collegati e i vertici dei PDF (tipo `sottofondo`). Non si registra un secondo aggiustatore per gli agganci.
 
 ### F3. Aiuto: il formato dei dati
 
@@ -355,7 +362,8 @@ Il nucleo, con ordine 100: rotella (zoom sul cursore), tasto centrale o Spazio p
 2. **"i"**: `info('chiave')` dà il pulsante con il riquadro e il rimando `#guida/chiave`. La chiave si scrive per esteso (una prova controlla che esista).
 3. **Comandi**: i testi stanno nella registrazione (`aiuto`). `guidaVoci()` dà tutte le voci della Guida: quelle di `AIUTO` e, dopo, una per comando con chiave `comando-<nome>` (`aiutoComando`).
 4. **Suggerimenti al passaggio** (modulo 4): ogni pulsante che avvia un comando porta `data-comando="nome"`, oltre a `aria-label` e `title` con titolo e sigla. Da lì si legge tutto: `comandoDescrizione(comandoTrova(nome))` per titolo, sigla e testo breve, `scorciatoieDi(nome)` per i tasti, `#guida/comando-nome` per il rimando. Gli interruttori della barra di stato sono `#stato-<id>` e leggono `STATI[id]` (`titolo`, `descrizione`, `tasto`, `aiuto`).
-5. La schermata `guida` del nucleo è l'elenco semplice del guscio. Il modulo 4 la sostituisce registrando di nuovo `schermata({ nome: 'guida', ... })`.
+5. La schermata `guida` è del modulo 4 (`66-guida.js`): indice per capitoli, ricerca, voci generate dal registro. Indirizzi: `#guida/chiave` (una voce), `#guida/cap-id` (un capitolo), `#guida/stato-id` (un interruttore della barra di stato), `#catalogo` (la tabella dei comandi). Ogni voce resta un `details` con id `guida-chiave`.
+6. Un modulo mette una voce nel capitolo giusto con `gdVoce('chiave', 'capitolo', ordine)`, aggiunge un capitolo con `gdCapitolo({ id, titolo, intro, ordine, voci, parole })`, descrive un gesto che non passa da `scorciatoia()` con `scorcGesto({ tasti, titolo, gruppo, guida })`. Senza altro, una voce va nel capitolo che riconosce l'inizio della sua chiave (tabella in `docs/moduli/guida.md`). Pulsanti in barra, voci di menu e interruttori possono dare `descrizione` e `aiuto` (una chiave della Guida) nella registrazione: li legge la scheda del suggerimento.
 
 ## G. Registri dell'interfaccia
 
@@ -386,6 +394,9 @@ scorciatoieDi('annulla')   // -> ['Ctrl+Z']
 // una schermata a colonna, raggiunta con #nome o #nome/chiave
 schermata({ nome: 'catalogo', titolo: 'Comandi', vista: chiave => [elementi] });
 
+// una sezione in più nelle Impostazioni, fra Dati e il piede
+sezioneImpostazioni({ id: 'assistente', ordine: 50, vista: () => sezione('assistente', 'Assistente', 'Spento', ...) });
+
 // un tipo di oggetto: tipoOggetto (C3).   un sottofondo: resaSottofondo (C5).   un formato di file: convertitore (H1)
 // un gruppo di comandi: gruppoComandi({ id: 'edilizia', titolo: 'Edilizia', ordine: 15, tavolozza: true })
 // un'icona: Object.assign(ICONE, { nome: 'tracciato su una griglia di 24, un solo path' })
@@ -395,7 +406,8 @@ schermata({ nome: 'catalogo', titolo: 'Comandi', vista: chiave => [elementi] });
 2. Tasti: modificatori nell'ordine `Ctrl+Alt+Maiusc+`, poi una lettera, una cifra, `F1`-`F12`, `Canc`, `Esc`, `Invio`. Niente segni di punteggiatura.
 3. POLARE e AGGANCIO sono già registrati dal nucleo con `daCollegare: true`: il modulo 1 li collega con `aggiustaPunto` e li registra di nuovo senza quel campo.
 4. Il pannello `proprieta` del nucleo è di sola lettura: il modulo 2 lo sostituisce registrando lo stesso id.
-5. Pezzi comuni della pagina (`50-interfaccia.js`): `el`, `icona`, `avviso`, `striscia`, `info`, `campo`, `segmenti`, `interruttore`, `sezione`, `finestra`, `scarica`; `menuApri(pulsante, voci)` e `menuChiudi()` (`58-pannelli.js`). Classi pronte: `.bq` (pulsante quadrato), `.bs` (interruttore di stato), `.bo` (opzione), `.pannello-nota`, `.prop` (riga nome e valore), `.btn`, `.casella`.
+5. **Colonne laterali**: ne resta aperta una alla volta. Chi apre la sua lo dice con `notizia('laterale', id)`; chi ne ha una ascolta `alla('laterale', ...)` e chiude la propria se l'id è un altro. Lo fanno l'assistente e la Libreria.
+6. Pezzi comuni della pagina (`50-interfaccia.js`): `el`, `icona`, `avviso`, `striscia`, `info`, `campo`, `segmenti`, `interruttore`, `sezione`, `finestra`, `scarica`; `menuApri(pulsante, voci)` e `menuChiudi()` (`58-pannelli.js`). Classi pronte: `.bq` (pulsante quadrato), `.bs` (interruttore di stato), `.bo` (opzione), `.pannello-nota`, `.prop` (riga nome e valore), `.btn`, `.casella`.
 
 ## H. Formati di file e archivio
 
@@ -419,6 +431,8 @@ convertitore({
 5. **DWG** (modulo 3): con LibreDWG compilata in WebAssembly, caricata a richiesta da `carica`. Sempre `copia: true`. La licenza GPL-3.0 dell'app viene da qui.
 6. **PDF** come sottofondo (modulo 7): il lettore è una libreria di terzi caricata a richiesta, come sopra.
 7. **Librerie di terzi caricate a richiesta**: sono l'unica eccezione alla regola "nessuna libreria" (deroga in `docs/progetto.md`). Stanno in una cartella `lib/` accanto alla pagina, con licenza e provenienza scritte; non entrano in `index.html`. La regola di sicurezza della pagina oggi non le lascia eseguire: chi aggiunge la prima allarga la riga in `src/00-pagina.html` del minimo che serve (`script-src` con `'self'`, `'wasm-unsafe-eval'` per WebAssembly), lo scrive nelle deroghe e aggiorna la prova in `prove/regole.test.mjs`; i file vanno aggiunti all'elenco `FILE` del service worker perché l'app resti usabile senza rete.
+8. **La regola com'è adesso**: `script-src` con le impronte della build, `'self'` (lettore di PDF, modulo 7) e `'wasm-unsafe-eval'` (LibreDWG, modulo 3); `connect-src` con `'self'` (il file wasm dalla cartella dell'app) e l'indirizzo del servizio dell'assistente (modulo 5), l'unico esterno; `worker-src 'self'`. La controlla `prove/regole.test.mjs`. I nove file di `lib/pdfjs/` stanno in `FILE`; quelli di `lib/libredwg/` no, per il peso (11,5 MB): entrano nella memoria dell'app dopo il primo uso, e al primo DWG serve la rete.
+9. **Chi usa i formati da un altro modulo**: `dxfLeggi`, `dxfScrivi`, `dwgLeggi`, `dwgScrivi`, `espSvg`, `espImmagine(doc, { zona, largo, alto })` (PNG in base64, la usa `guarda` dell'assistente quando non c'è una proposta), `stampaFinestra()`: tabella in `docs/moduli/formati.md`, sezione E.
 
 ### H2. Dove stanno i dati
 
@@ -443,7 +457,7 @@ Tutte promesse, nessuna lancia: `magazzinoElenco()`, `magazzinoLeggi(id)` (esito
 
 ### H5. Allegati
 
-`allegatoMetti({ disegno, nome, tipo, dati })` dà l'id (`dati`: Blob o ArrayBuffer), `allegatoLeggi(id)`, `allegatoTogli(id)`, `allegatiDi(idDisegno)`. Eliminare un disegno non toglie i suoi allegati: lo fa il modulo 7, che sa quali sono ancora in uso.
+`allegatoMetti({ disegno, nome, tipo, dati })` dà l'id (`dati`: Blob o ArrayBuffer), `allegatoLeggi(id)`, `allegatoTogli(id)`, `allegatiDi(idDisegno)`, `allegatiTutti()` (tutti, senza i dati). Eliminare un disegno non toglie i suoi allegati: lo fa il modulo 7, che sa quali sono ancora in uso.
 
 ## I. Notizie e stato
 
@@ -461,6 +475,7 @@ Chi cambia qualcosa lo dice con `notizia('nome', dato)`; chi deve ridisegnarsi a
 | `aperto` | è stato aperto un altro disegno: `W` è nuovo |
 | `puntatore` | il mouse si è mosso sul disegno (dato: il punto) |
 | `modo` `tema` | computer, tablet o telefono; tema chiaro o scuro |
+| `laterale` | si è aperta una colonna laterale (dato: il suo id): le altre si chiudono |
 
 Globali della pagina: `D` (preferenze), `W` (il disegno aperto: `{ doc, registro, selezione, vista, sessione, lettura, tavola }`), `INDICE`, `AREA` (le due tele). `W` cambia quando si apre un altro disegno: non se ne tiene una copia, si ascolta `aperto`.
 
@@ -487,6 +502,6 @@ Tutti leggono le sezioni A e B, poi le proprie.
 
 1. `node prove/tutte.mjs` rifà la build ed esegue tutto; `--veloci` salta il browser. Una sola: `node --test prove/nucleo.test.mjs`. Per le prove a schermo: `GIRI=1280` o `SOLO=390-scuro` riducono i giri della dotazione; `IMMAGINI=/cartella` salva alcune schermate.
 2. **Senza browser** (`prove/carica.mjs`): `nucleo()` carica tutto il nucleo; `banchetto()` dà `{ m, lavoro, doc, esegui(nome, argomenti, opzioni), riga(...righe), oggetti(), storia() }`; `magazzinoFinto()`, `depositoFinto()`; `semplice(valore)` per confrontare ciò che viene dal nucleo.
-3. **Con il browser** (`prove/banco.mjs`): `pagina({ largo, alto, tema, tocco })` dà `{ p, contesto, chiudi }` con l'app pronta; `riga(p, 'L 0;0 4;0', '')`, `stato(p)`, `oggetti(p)`, `esegui(p, nome, argomenti, fonte)`, `clicDisegno(p, [x, y], { modifiers })`, `trascinaDisegno(p, da, a)`, `schermoDi(p, punto)`, `tinta(p, punto, ruoli)`, `salvato(p)`, `tela(p)`, `composta(p, dove)`, `vai(p, 'disegni')`, `scarico`, `avvisoIntero`, `finestraAperta`, `quieta`.
+3. **Con il browser** (`prove/banco.mjs`): `pagina({ largo, alto, tema, tocco })` dà `{ p, contesto, chiudi }` con l'app pronta; `riga(p, 'L 0;0 4;0', '')`, `stato(p)`, `oggetti(p)`, `esegui(p, nome, argomenti, fonte)`, `clicDisegno(p, [x, y], { modifiers })`, `trascinaDisegno(p, da, a)`, `schermoDi(p, punto)`, `tinta(p, punto, ruoli)`, `salvato(p)`, `tela(p)`, `composta(p, dove)`, `vai(p, 'disegni')`, `scarico`, `avvisoIntero`, `finestraAperta`, `quieta`. Il banco copia anche la cartella `lib/`. Il servizio finto dell'assistente è `servizioFinto()` in `prove/assistente-banco.mjs`: nessuna prova fa richieste vere.
 4. `composta(p, dove)` va chiamata in ogni schermata e pannello nuovo: nessuno scorrimento laterale, bersagli di almeno 44 px (24 nell'area di lavoro su computer), testi con contrasto di almeno 4,50 misurato a schermo, nessuna didascalia fissa.
 5. Modelli da cui partire: `prove/nucleo.test.mjs` per un comando o un tipo, `prove/lavoro-schermo.test.mjs` per un gesto a schermo; l'ultima prova di quel file registra un pannello, una voce di menu, un interruttore e un gesto come farebbe un modulo.
