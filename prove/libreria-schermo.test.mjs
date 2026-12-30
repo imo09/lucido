@@ -1,0 +1,148 @@
+// Prove a schermo della LIBRERIA EDILIZIA, in un browser vero: muri con la campitura unita, porta con due clic, pannello Libreria
+// con categorie, ricerca e miniature, inserimento con anteprima e appoggio al muro, aperture che seguono il muro, blocco dalla selezione.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { pagina, riga, stato, oggetti, schermoDi, clicDisegno, tinta, esegui, tela, finche, composta, salvato } from './banco.mjs';
+
+const tondo = v => JSON.parse(JSON.stringify(v), (k, x) => typeof x === 'number' ? Math.round(x * 100) / 100 : x);
+const IMMAGINI = process.env.IMMAGINI;
+// colore(p, [x, y], ruoli) -> a quale ruolo somiglia di più il punto esatto del disegno. Serve per la campitura dei muri, che tinta() di banco.mjs
+// non distingue: è un colore tenue, vicino a quello dei puntini della griglia, che tinta() salta apposta.
+const colore = (p, punto, ruoli) => p.evaluate(([q, ruoli]) => {
+  const s = vistaSchermo(W.vista, q), px = [...AREA.c.getImageData(Math.round(s[0] * AREA.dpr), Math.round(s[1] * AREA.dpr), 1, 1).data].slice(0, 3);
+  const rgb = esa => [1, 3, 5].map(i => parseInt(esa.slice(i, i + 2), 16)), dista = r => Math.hypot(...rgb(window.colore('--' + r)).map((v, i) => v - px[i]));
+  return ruoli.map(r => [dista(r), r]).sort((a, b) => a[0] - b[0])[0][1];
+}, [punto, ruoli]);
+
+test('muri, porta e vani a schermo: tavolozza, riga di comando, due clic, campitura unita agli angoli', async () => {
+  const { p, chiudi } = await pagina();
+  // la tavolozza ha il gruppo Edilizia, nato dal registro; il menu Inserisci porta gli stessi comandi
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.gruppo-strumenti')].find(g => g.querySelector('h2').textContent === 'Edilizia') && [...document.querySelectorAll('.strumento')].filter(b => ['muro', 'porta', 'finestra', 'aprimuro'].includes(b.dataset.comando)).map(b => b.getAttribute('aria-label'))),
+    ['Muro (MU)', 'Porta (PO)', 'Finestra (FIN)', 'Apri muro (AM)']);
+  await p.click('#menu-inserisci');
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.menu button')].map(b => b.textContent.trim())), ['MuroMU', 'PortaPO', 'FinestraFIN', 'Apri muroAM', 'Inserisci bloccoI', 'Crea bloccoB', 'Libreria dei blocchi']);
+  await p.keyboard.press('Escape');
+  // una stanza dalla riga di comando
+  await riga(p, 'MU 1;1 6;1 6;5 1;5 C');
+  let s = await stato(p);
+  assert.deepEqual([s.oggetti, s.passi, s.comando], [4, ['Muro'], '']);
+  await tela(p);
+  // dentro lo spessore c'è la campitura; sulla faccia il tratto; all'angolo nessuna linea in mezzo; nella stanza il tavolo
+  const ruoli = ['campitura', 'tavolo', 'ink-nero'];
+  assert.deepEqual([await colore(p, [3, 1], ruoli), await tinta(p, [3, 1.15], ['ink-nero', 'tavolo']), await colore(p, [6, 1], ruoli), await colore(p, [6.1, 0.9], ruoli), await colore(p, [3.2, 3.2], ruoli)],
+    ['campitura', 'ink-nero', 'campitura', 'campitura', 'tavolo']);
+  // la porta: strumento, un clic sul muro per il cardine, un clic dalla parte in cui apre
+  await p.click('#strumento-porta');
+  assert.deepEqual((({ comando, richiesta, invito }) => [comando, richiesta, invito])(await stato(p)), ['porta', 'oggetto', 'PORTA  Muro, nel punto del cardine (larghezza 0,80) [Larghezza]:']);
+  await clicDisegno(p, [3, 1.05]);
+  assert.equal((await stato(p)).invito, 'PORTA  Da che parte apre:');
+  await clicDisegno(p, [3.5, 2]);
+  s = await stato(p);
+  const porta = (await oggetti(p)).at(-1);
+  assert.deepEqual([s.comando, s.oggetti, tondo(porta.pos), porta.mano, porta.verso, porta.larghezza], ['', 5, [3, 1], 'sx', 1, 0.8]);
+  await tela(p);
+  assert.deepEqual([await colore(p, [3.4, 1], ruoli), await colore(p, [4.4, 1], ruoli), await tinta(p, [3, 1.5], ['ink-azzurro', 'tavolo'])], ['tavolo', 'campitura', 'ink-azzurro'], 'il vano è aperto e l\'anta è sul lucido APERTURE');
+  // finestra con un clic; il vano si legge con VA
+  await riga(p, 'FIN');
+  await clicDisegno(p, [6, 3]);
+  assert.deepEqual(tondo((({ tipo, pos, angolo, larghezza }) => [tipo, pos, angolo, larghezza])((await oggetti(p)).at(-1))), ['finestra', [6, 2.4], 90, 1.2]);
+  await riga(p, 'VA');
+  assert.equal((await stato(p)).storia.at(-1), '1 vano. Vano 1: 17,39 m² (4,70 x 3,70 m)');
+  // qualcuno sposta il muro a sud: la porta lo segue e il disegno si ridisegna; cancellandolo, la riga di comando lo dice
+  const sud = (await oggetti(p))[0].id;
+  await p.evaluate(id => W.registro.esegui('Sposta', t => t.cambia(id, { da: [1, 0.5], a: [6, 0.5] })), sud);
+  assert.deepEqual(tondo((await oggetti(p)).find(o => o.tipo === 'porta').pos), [3, 0.5]);
+  await tela(p);
+  assert.deepEqual([await colore(p, [3.4, 0.5], ruoli), await colore(p, [4.4, 0.5], ruoli)], ['tavolo', 'campitura'], 'il vano si è spostato con il muro');
+  await p.evaluate(() => comandoEsegui(W, 'annulla'));
+  assert.deepEqual(tondo((await oggetti(p)).find(o => o.tipo === 'porta').pos), [3, 1], 'un solo Annulla');
+  await esegui(p, 'cancella', { oggetti: [sud] });
+  assert.match((await stato(p)).storia.join('\n'), /1 apertura è rimasta senza muro/);
+  await p.evaluate(() => comandoEsegui(W, 'annulla'));
+  await composta(p, 'area di lavoro con muri e aperture');
+  await salvato(p);
+  if (IMMAGINI) await p.screenshot({ path: IMMAGINI + '/libreria-muri.png' });
+  await chiudi();
+});
+
+for (const tema of ['dark', 'light']) test('pannello Libreria in tema ' + tema + ': categorie, ricerca, miniature, inserimento con anteprima e appoggio al muro, blocco dalla selezione', async () => {
+  const { p, chiudi } = await pagina({ tema });
+  await esegui(p, 'muro', { punti: [[1, 1], [6, 1], [6, 5], [1, 5]], chiudi: true });
+  // il pannello è chiuso finché non lo si apre dal pulsante in barra; le preferenze lo ricordano
+  assert.deepEqual(await p.evaluate(() => [getComputedStyle(document.getElementById('pannello-libreria')).display, document.getElementById('azione-libreria').getAttribute('aria-pressed'), document.getElementById('azione-libreria').getAttribute('aria-label')]), ['none', 'false', 'Libreria']);
+  const largo = await p.evaluate(() => W.vista.largo);
+  await p.click('#azione-libreria');
+  await finche(p, v => W.vista.largo === v - 248, largo);
+  assert.deepEqual(await p.evaluate(() => [document.body.dataset.libreria, document.getElementById('azione-libreria').getAttribute('aria-pressed'), D.imp.stati.libreria, Math.round(document.getElementById('pannello-libreria').getBoundingClientRect().height) > 600]), ['aperta', 'true', true, true]);
+  // il pannello: testata con la "i", ricerca, sette categorie, miniature della prima
+  assert.deepEqual(await p.evaluate(() => [document.querySelector('#pannello-libreria h2').textContent, !!document.querySelector('#pannello-libreria [data-i="libreria"]'), [...document.querySelectorAll('.lib-cat')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')),
+    document.querySelectorAll('.lib-voce').length, document.querySelector('#lib-voce-WC').getAttribute('aria-label'), document.querySelector('#lib-voce-WC svg path').getAttribute('d').length > 50]),
+    ['Libreria', true, ['Sanitari*', 'Cucina', 'Arredi', 'Elettrico', 'Idrico', 'Simboli', 'Disegno'], 10, 'Inserisci Vaso con cassetta, 0,38 x 0,57 m', true]);
+  await composta(p, 'pannello Libreria, sanitari, ' + tema);
+  // la ricerca vale su tutte le categorie e lascia il fuoco nella casella
+  await p.fill('#lib-cerca', 'letto');
+  assert.deepEqual(await p.evaluate(() => [[...document.querySelectorAll('.lib-voce')].map(b => b.dataset.blocco), document.activeElement.id, document.querySelectorAll('.lib-cat[aria-pressed="true"]').length]), [['LETTO-SINGOLO', 'LETTO-PIAZZA-E-MEZZA', 'LETTO-MATRIMONIALE'], 'lib-cerca', 0]);
+  await p.fill('#lib-cerca', 'zzz');
+  assert.equal(await p.textContent('#lib-vuoto'), 'Nessun blocco con questo nome');
+  await composta(p, 'pannello Libreria, ricerca senza esito, ' + tema);
+  // ogni categoria ha le sue miniature, tutte disegnate
+  for (const [categoria, quanti] of [['cucina', 9], ['arredi', 17], ['elettrico', 11], ['idrico', 10], ['simboli', 6]]) {
+    await p.click('#lib-cat-' + categoria);
+    assert.deepEqual(await p.evaluate(() => [document.querySelectorAll('.lib-voce').length, [...document.querySelectorAll('.lib-voce svg')].every(s => s.getBoundingClientRect().width > 30 && s.querySelector('path').getAttribute('d').length > 20), document.getElementById('lib-cerca').value]), [quanti, true, ''], categoria);
+  }
+  await composta(p, 'pannello Libreria, simboli, ' + tema);
+  // inserimento: un tocco sulla miniatura avvia il comando; vicino al muro l'anteprima si appoggia; un clic posa il blocco
+  await p.click('#lib-cat-sanitari');
+  await p.click('#lib-voce-LAVABO');
+  assert.deepEqual((({ comando, richiesta, invito }) => [comando, richiesta, invito])(await stato(p)), ['inserisci', 'punto', 'INSERISCI BLOCCO  Punto d\'inserimento di LAVABO [Ruota/Specchia/Angolo/Fattore/Libero]:']);
+  const [x, y] = await schermoDi(p, [5.7, 3]);
+  await p.mouse.move(x - 5, y); await p.mouse.move(x, y);
+  assert.deepEqual(tondo(await p.evaluate(() => W.sessione.anteprima(AREA.punto).map(o => [o.blocco, o.pos, o.angolo]))), [['LAVABO', [5.85, 3], 90]], 'l\'anteprima sta sulla faccia del muro a est');
+  await composta(p, 'inserimento in corso, ' + tema);
+  if (IMMAGINI) await p.screenshot({ path: IMMAGINI + '/libreria-inserimento-' + tema + '.png' });
+  await p.mouse.click(x, y);
+  let ultimo = (await oggetti(p)).at(-1);
+  assert.deepEqual([ultimo.tipo, ultimo.blocco, tondo(ultimo.pos), ultimo.angolo, await p.evaluate(id => docLucido(W.doc, docOggetto(W.doc, id).lucido).nome, ultimo.id), (await stato(p)).comando], ['inserimento', 'LAVABO', [5.85, 3], 90, 'ARREDI', '']);
+  await tela(p);
+  assert.equal(await tinta(p, [5.37, 3], ['ink-piombo', 'tavolo']), 'ink-piombo', 'il bordo del lavabo si vede, verso la stanza');
+  // con Ruota dai pulsanti delle opzioni, lontano dai muri
+  await p.click('#lib-cat-arredi');
+  await p.click('#lib-voce-TAVOLO-4-POSTI');
+  await p.click('#opzioni button:has-text("Ruota")');
+  await clicDisegno(p, [3, 3]);
+  ultimo = (await oggetti(p)).at(-1);
+  assert.deepEqual([ultimo.blocco, tondo(ultimo.pos), ultimo.angolo], ['TAVOLO-4-POSTI', [3, 3], 90]);
+  // la scala del disegno cambia il dettaglio a schermo: a 1:50 il lavabo ha più segni
+  const segni = () => p.evaluate(() => oggettoPrimitive(W.doc, W.doc.oggetti.find(o => o.blocco === 'LAVABO')).length);
+  const medio = await segni();
+  await p.evaluate(() => W.registro.esegui('Scala', t => t.documento({ scala: 50 })));
+  assert.ok(await segni() > medio);
+  await p.evaluate(() => comandoEsegui(W, 'annulla'));
+  // un blocco dalla selezione: finisce nella categoria Disegno e si inserisce come gli altri
+  await riga(p, 'C 9;3 0,40', 'L 8,60;3 9,40;3', '');
+  const [cerchio, linea] = (await oggetti(p)).slice(-2).map(o => o.id);
+  await p.evaluate(ids => W.selezione.solo(ids), [cerchio, linea]);
+  await p.click('#lib-nuovo');
+  assert.equal((await stato(p)).invito, 'CREA BLOCCO  Nome del nuovo blocco:');
+  await riga(p, 'POZZETTO', '9;3');
+  assert.deepEqual(await p.evaluate(() => [Object.keys(W.doc.blocchi).includes('POZZETTO'), W.doc.oggetti.at(-1).blocco, W.doc.oggetti.length]), [true, 'POZZETTO', 7]);
+  await p.click('#lib-cat-disegno');
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.lib-voce')].map(b => [b.dataset.blocco, b.querySelector('svg path').getAttribute('d').length > 20])), [['POZZETTO', true]]);
+  await p.click('#lib-voce-POZZETTO');
+  await clicDisegno(p, [9, 5]);
+  assert.deepEqual(tondo((({ blocco, pos }) => [blocco, pos])((await oggetti(p)).at(-1))), ['POZZETTO', [9, 5]]);
+  await composta(p, 'pannello Libreria, blocchi del disegno, ' + tema);
+  // il disegno salvato si riapre con blocchi e muri
+  await salvato(p);
+  await p.reload();
+  await finche(p, () => typeof W !== 'undefined' && W && W.doc.oggetti.length === 8 && document.querySelector('#lib-cat-sanitari'));
+  assert.deepEqual(await p.evaluate(() => [Object.keys(W.doc.blocchi).sort(), W.doc.oggetti.filter(o => o.tipo === 'muro').length]), [['LAVABO', 'POZZETTO', 'TAVOLO-4-POSTI'], 4]);
+  assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('pannello-libreria')).display), 'flex', 'riaperta l\'app, il pannello è ancora aperto');
+  // si chiude dal suo pulsante, e dal menu Inserisci si riapre
+  await p.click('#lib-chiudi');
+  assert.deepEqual(await p.evaluate(() => [getComputedStyle(document.getElementById('pannello-libreria')).display, document.getElementById('azione-libreria').getAttribute('aria-pressed')]), ['none', 'false']);
+  await p.click('#menu-inserisci'); await p.click('.menu button:has-text("Libreria dei blocchi")');
+  assert.equal(await p.evaluate(() => document.body.dataset.libreria), 'aperta');
+  await composta(p, 'pannello Libreria riaperto, ' + tema);
+  await chiudi();
+});
