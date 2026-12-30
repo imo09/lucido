@@ -76,3 +76,19 @@ I sette moduli della sezione B dei contratti sono stati scritti ognuno nei suoi 
 1. Le tre prove a mano dei punti aperti 1, 2 e 3 di `progetto.md`: assistente con una chiave vera, DXF e DWG in AutoCAD, tablet e telefono veri.
 2. Confermare con l'autore il modello predefinito dell'assistente (punto aperto 4).
 3. Poi le tappe: tavole (0.2), revisione da tablet (0.3), sincronizzazione (0.4).
+
+## Dopo l'unione - pubblicazione e ripresa
+
+### Stato
+
+1. [fatto] In linea su `test2.nautargo.com`, dal ramo main: ciò che si unisce su main va in linea da solo.
+2. [fatto] Modello di partenza dell'assistente: Sonnet 5.6, scelto dall'autore; gli altri si scelgono nelle Impostazioni.
+3. [fatto] Tappe riviste in `progetto.md`, sezione E: valgono quelle, non l'elenco "Da fare per primo" della voce precedente.
+
+### Da dove riprendere
+
+1. Decidere la lettura su finestre strette (punto aperto 27): è il primo ostacolo che l'autore ha incontrato.
+2. Le tre prove a mano (punti aperti 1, 2 e 3): servono la chiave, AutoCAD con file veri e i dispositivi dell'autore.
+3. Maniglie e comandi mancanti più usati (punti aperti 11 e 26): da valutare se anticiparli alle tavole della 0.2, perché pesano sull'uso di ogni giorno.
+4. Poi le tappe: tavole (0.2), revisione da tablet e telefono (0.3), geometria (0.4), Dropbox (0.5).
+5. Marchio e cambio di nome della repo e del sottodominio (punti aperti 5 e 6).
