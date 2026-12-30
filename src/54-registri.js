@@ -64,6 +64,11 @@ function tastiDi(e) {
 // titolo può essere una funzione della chiave. Le schermate del nucleo: '' (area di lavoro), disegni, impostazioni, guida.
 const VISTE = {};
 function schermata(def) { return VISTE[def.nome] = def; }
+// sezioneImpostazioni({ id, ordine, vista }): una sezione in più nella schermata Impostazioni, fra Dati e il piede.
+//   vista() -> l'elemento della sezione, di solito fatto con sezione(id, titolo, riassunto, ...). Registrare due volte lo stesso id sostituisce.
+const SEZIONI_IMPOSTAZIONI = {};
+function sezioneImpostazioni(def) { return SEZIONI_IMPOSTAZIONI[def.id] = { ordine: 100, ...def }; }
+const sezioniImpostazioni = () => Object.values(SEZIONI_IMPOSTAZIONI).sort((a, b) => a.ordine - b.ordine);
 
 // ---------- area di disegno ----------
 // puntatore(fn, ordine): fn(evento) riceve ciò che il puntatore fa sul disegno; se risponde true l'evento è suo e gli altri non lo vedono.

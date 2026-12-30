@@ -4,11 +4,17 @@
 //   intersezione                                      dove due oggetti si incrociano (primIncroci)
 //   perpendicolare                                    il piede della perpendicolare dal punto di partenza della richiesta
 //   vicino                                            il punto dell'oggetto più vicino al cursore
+//   sottofondo                                        un punto di un disegno collegato o un vertice di un PDF (aggFonte, 36-riferimenti.js)
 
-const AGG_TITOLI = { estremo: 'Estremo', medio: 'Medio', centro: 'Centro', quadrante: 'Quadrante', inserimento: 'Inserimento', intersezione: 'Intersezione', perpendicolare: 'Perpendicolare', vicino: 'Vicino' };
+const AGG_TITOLI = { estremo: 'Estremo', medio: 'Medio', centro: 'Centro', quadrante: 'Quadrante', inserimento: 'Inserimento', intersezione: 'Intersezione', perpendicolare: 'Perpendicolare', vicino: 'Vicino', sottofondo: 'Sottofondo' };
 // A parità di distanza vince chi viene prima. Perpendicolare e vicino valgono solo se non c'è un punto notevole a portata.
-const AGG_ORDINE = ['intersezione', 'estremo', 'centro', 'medio', 'quadrante', 'inserimento'];
+const AGG_ORDINE = ['intersezione', 'estremo', 'centro', 'medio', 'quadrante', 'inserimento', 'sottofondo'];
 const AGG_SEMPLICI = ['linea', 'polilinea', 'cerchio', 'arco', 'testo', 'quota', 'tratteggio'];   // i tipi che dichiarano da soli tutti i loro punti
+
+// aggFonte(fn): un'altra fonte di punti notevoli, oltre agli oggetti del disegno. fn(doc, p, tolleranza) -> [{ tipo, p }].
+// La usa il modulo dei sottofondi (tipo 'sottofondo': punti dei disegni collegati e vertici dei PDF). A parità di distanza vince l'oggetto del disegno.
+const AGG_FONTI = [];
+function aggFonte(fn) { AGG_FONTI.push(fn); return fn; }
 
 // aggDaPrimitive(primitive) -> estremi, medi e centri letti dal disegno di un oggetto composto (un blocco inserito, un muro)
 function aggDaPrimitive(primitive) {
@@ -71,6 +77,7 @@ function aggTrova(doc, p, tolleranza, { da = null, modi = null } = {}) {
     for (const a of suoi) { const d = pDist(a.p, p); if (d <= tolleranza && ammesso(a.tipo)) notevoli.push({ tipo: a.tipo, p: a.p, d, id: o.id }); }
     if (tocca && !['testo', 'quota', 'tratteggio'].includes(o.tipo)) for (const x of oggettoPrimitive(doc, o)) if (x.p !== 'testo' && primDistanza(x, p) <= tolleranza) presso.push({ id: o.id, x });
   }
+  for (const fonte of AGG_FONTI) for (const a of fonte(doc, p, tolleranza) || []) { const d = pDist(a.p, p); if (d <= tolleranza && ammesso(a.tipo)) notevoli.push({ tipo: a.tipo, p: a.p, d, id: null }); }
   if (ammesso('intersezione') && presso.length <= 40) for (let i = 0; i < presso.length; i++) for (let j = i + 1; j < presso.length; j++) {
     if (presso[i].id === presso[j].id) continue;
     for (const q of primIncroci(presso[i].x, presso[j].x)) { const d = pDist(q, p); if (d <= tolleranza) notevoli.push({ tipo: 'intersezione', p: q, d, id: presso[i].id }); }

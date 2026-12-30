@@ -226,6 +226,9 @@ function rifPuntoVicino(doc, p, raggio) {
   return scelto;
 }
 
+// I punti dei sottofondi sono una fonte degli agganci del disegno (33-agganci.js): stesso interruttore, stesso segno, tipo 'sottofondo'.
+if (typeof aggFonte === 'function') aggFonte((doc, p, raggio) => { const q = doc.sottofondi && doc.sottofondi.length ? rifPuntoVicino(doc, p, raggio) : null; return q ? [{ tipo: 'sottofondo', p: q }] : []; });
+
 // rifUnisci(t, doc, s, modo) -> { creati, lucidi, blocchi, saltati }: trasforma un disegno collegato in oggetti veri del disegno.
 //   modo 'prefisso': i lucidi del riferimento diventano NOME-LUCIDO;  'uniti': finiscono sui lucidi con lo stesso nome, creati se mancano.
 // I blocchi del riferimento entrano con il nome NOME$BLOCCO. Il sottofondo alla fine viene tolto: è tutto un passo solo.

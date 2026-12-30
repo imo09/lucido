@@ -18,11 +18,9 @@ const RIF = {
   letture: new Map(),      // letture in corso, per non farne due uguali
   zone: new Map(),         // immagini nitide delle zone chieste da SFZ
   allegati: [],            // gli allegati del disegno aperto, senza i dati
-  aggancio: null           // il punto di un sottofondo a cui il cursore si è agganciato
 };
 const RIF_BASE = 2400;               // lato lungo, in pixel, dell'immagine intera di una pagina di PDF
 const RIF_TETTO_PIXEL = 12000000;    // tetto di memoria per il dettaglio di una pagina: 12 milioni di pixel, al massimo 4096 per lato
-const RIF_PRESA = 10;                // a quanti pixel dal cursore un punto del sottofondo lo aggancia
 
 // ---------- leggere i contenuti ----------
 // rifPrepara(chiave, pagina, { vettori, daCapo }) -> promessa del contenuto (36-riferimenti.js). chiave è l'id di un allegato o di un
@@ -208,27 +206,14 @@ function rifDisegna(c, s, { vista, lavoro }, opz = {}) {
 }
 for (const genere of GENERI_SOTTOFONDO) resaSottofondo({ genere, disegna: rifDisegna });
 
-// Sopra il disegno: la cornice del sottofondo scelto nel pannello e il segno dell'aggancio a un suo punto.
+// Sopra il disegno: la cornice del sottofondo scelto nel pannello. L'aggancio ai punti dei sottofondi è fra quelli del disegno (aggFonte, 36-riferimenti.js).
 sovrapposizione((c, { vista, schermo, colore: ruolo, lavoro }) => {
   const s = lavoro.doc.sottofondi.find(v => v.id === lavoro.sottofondoScelto);
   if (s && s.visibile) {
     c.strokeStyle = ruolo('--evidenza'); c.lineWidth = 1.5; c.setLineDash(s.bloccato ? [2, 4] : [8, 4]);
     c.beginPath(); rifContorno(s).forEach((p, i) => { const [x, y] = schermo(p); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.closePath(); c.stroke();
   }
-  if (RIF.aggancio) { const [x, y] = schermo(RIF.aggancio); c.setLineDash([]); c.strokeStyle = ruolo('--evidenza'); c.lineWidth = 2; c.strokeRect(Math.round(x) - 6.5, Math.round(y) - 6.5, 13, 13); }
 }, 40);
-
-// Aggancio ai punti notevoli di un disegno collegato e ai vertici dei tracciati di un PDF: vale mentre un comando chiede un punto,
-// con AGGANCIO acceso. Viene dopo gli agganci agli oggetti del disegno (che fermano la fila prima) e vince su SNAP e ORTO.
-aggiustaPunto((p, { vista, lavoro }) => {
-  RIF.aggancio = null;
-  const attiva = lavoro.sessione.attiva();
-  if (!attiva || !['punto', 'distanza', 'angolo'].includes(attiva.richiesta.tipo) || !statoAcceso('aggancio') || !lavoro.doc.sottofondi.length) return p;
-  const q = rifPuntoVicino(lavoro.doc, p, RIF_PRESA / vista.zoom);
-  if (!q) return p;
-  RIF.aggancio = q;
-  return { p: q, fermo: true };
-}, 45);
 
 // ---------- l'immagine di una zona, per SFZ e per l'assistente ----------
 // RIF_GANCI.immagine(lavoro, s, zona, lato, conDisegno) -> { immagine, tipo, largo, alto, da, a, pixelPerMetro, nitida }
@@ -341,16 +326,17 @@ function rifScegli(cosa, ricollega = null) {
   document.body.append(scelta);
   scelta.click();
 }
-// trascinare un file sul disegno, incollare un'immagine dagli appunti
+// trascinare un file sul disegno, incollare un'immagine dagli appunti. Se un altro pezzo della pagina ha già preso l'evento
+// (il pannello dell'assistente accoglie così i suoi allegati) qui non si fa nulla.
 addEventListener('dragover', e => { if (W && document.body.dataset.vista === 'lavoro' && e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } });
 addEventListener('drop', e => {
-  if (!W || document.body.dataset.vista !== 'lavoro' || !e.dataTransfer || !e.dataTransfer.files.length) return;
+  if (e.defaultPrevented || !W || document.body.dataset.vista !== 'lavoro' || !e.dataTransfer || !e.dataTransfer.files.length) return;
   e.preventDefault();
   const sulDisegno = AREA.sopra && e.target === AREA.sopra, punto = sulDisegno ? vistaMondo(W.vista, posto(e)) : null;
   (async () => { for (const file of [...e.dataTransfer.files]) await rifMettiFile(file, { punto }); })();
 });
 addEventListener('paste', e => {
-  if (!W || document.body.dataset.vista !== 'lavoro' || document.querySelector('dialog[open]') || !e.clipboardData) return;
+  if (e.defaultPrevented || !W || document.body.dataset.vista !== 'lavoro' || document.querySelector('dialog[open]') || !e.clipboardData) return;
   const figura = [...e.clipboardData.files].find(f => /^image\//.test(f.type));
   if (figura) { e.preventDefault(); rifMettiFile(figura); }
 });
@@ -368,7 +354,7 @@ alla('indice', () => {
   }
 });
 alla('aperto', () => {
-  RIF.aggancio = null; RIF.allegati = [];
+  RIF.allegati = [];
   for (const s of W.doc.sottofondi) rifPrepara(rifChiave(s), s.pagina);
   rifAllegatiAggiorna();
 });
@@ -380,10 +366,10 @@ async function rifPulisci() {
   try {
     const tutti = await magazzinoTutti();
     if (tutti.esito !== 'ok' || tutti.illeggibili.length) return 0;
-    const allegati = await deposito().tutti('allegati'), voci = [];   // l'elenco di tutti gli allegati: il magazzino non ha ancora una funzione per chiederlo
+    const allegati = await allegatiTutti(), voci = [];
     for (const a of allegati) {
       let usa = [];
-      if (/\.(lucido|json)$/i.test(a.nome || '')) { try { usa = (JSON.parse(new TextDecoder().decode(await rifByte(a.dati))).sottofondi || []).map(s => s.allegato).filter(Boolean); } catch (e) { /* non è un disegno */ } }
+      if (/\.(lucido|json)$/i.test(a.nome || '')) { try { usa = (JSON.parse(new TextDecoder().decode(await rifByte((await allegatoLeggi(a.id)).dati))).sottofondi || []).map(s => s.allegato).filter(Boolean); } catch (e) { /* non è un disegno */ } }
       voci.push({ id: a.id, disegno: a.disegno, creato: a.creato, usa });
     }
     const via = rifAllegatiInutili(voci, [...tutti.disegni, ...(W ? [W.doc] : [])], Date.now());
@@ -473,8 +459,10 @@ pannello({
 });
 
 // ---------- menu ----------
-voceMenu({ menu: 'Inserisci', id: 'sottofondo-file', titolo: 'Immagine o PDF sotto il disegno', ordine: 60, fai: () => rifScegli('file') });
-voceMenu({ menu: 'Inserisci', id: 'sottofondo-disegno', titolo: 'Disegno collegato', tasti: 'SF', ordine: 61, fai: () => rifScegli('disegno') });
+voceMenu({ menu: 'Inserisci', id: 'sep-sottofondi', separatore: true, ordine: 290 });
+voceMenu({ menu: 'Inserisci', id: 'sottofondo-file', titolo: 'Immagine o PDF sotto il disegno', ordine: 300, fai: () => rifScegli('file') });
+voceMenu({ menu: 'Inserisci', id: 'sottofondo-disegno', titolo: 'Disegno collegato', tasti: 'SF', ordine: 310, fai: () => rifScegli('disegno') });
+voceMenu({ menu: 'Strumenti', id: 'sep-sottofondi', separatore: true, ordine: 59 });
 voceMenu({ menu: 'Strumenti', comando: 'sottofondo-scala', ordine: 60 });
 voceMenu({ menu: 'Strumenti', comando: 'sottofondo-allinea', ordine: 61 });
 voceMenu({ menu: 'Strumenti', comando: 'sottofondo-vettori', ordine: 62 });

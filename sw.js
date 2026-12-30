@@ -2,8 +2,10 @@
 // La memoria porta nome, versione e impronta del contenuto, scritti dalla build: a ogni pubblicazione questo file cambia,
 // il browser se ne accorge e prepara la versione nuova accanto a quella in uso. La nuova entra solo quando l'app lo chiede
 // (pulsante "Aggiorna") oppure quando l'app è stata chiusa del tutto: pagina e memoria restano sempre della stessa versione.
-const MEMORIA = 'lucido-0.1.0-05dc0c90';
-const FILE = ['./', 'manifest.webmanifest', 'icone/icona.svg', 'icone/icona-192.png', 'icone/icona-512.png', 'icone/icona-maschera-512.png'];
+const MEMORIA = 'lucido-0.1.0-12fee7bb';
+const FILE = ['./', 'manifest.webmanifest', 'icone/icona.svg', 'icone/icona-192.png', 'icone/icona-512.png', 'icone/icona-maschera-512.png',
+  'lib/pdfjs/pdf.min.mjs', 'lib/pdfjs/pdf.worker.min.mjs', 'lib/pdfjs/wasm/jbig2.wasm', 'lib/pdfjs/wasm/openjpeg.wasm', 'lib/pdfjs/wasm/qcms_bg.wasm',
+  'lib/pdfjs/standard_fonts/LiberationSans-Regular.ttf', 'lib/pdfjs/standard_fonts/LiberationSans-Bold.ttf', 'lib/pdfjs/standard_fonts/LiberationSans-Italic.ttf', 'lib/pdfjs/standard_fonts/LiberationSans-BoldItalic.ttf'];
 
 // installazione: i file si leggono dalla rete saltando la copia del browser, così non entra una pagina vecchia (errore E1)
 self.addEventListener('install', e => {

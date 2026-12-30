@@ -129,11 +129,7 @@ function gdVista(chiave) {
   requestAnimationFrame(() => { const qui = navigazione.querySelector('ul a[aria-current], ol > li > a[aria-current]'); if (qui && navigazione.scrollHeight > navigazione.clientHeight) navigazione.scrollTop = qui.offsetTop - navigazione.clientHeight / 2; });
   return [radice];
 }
-// La Guida di base del guscio (70-impostazioni.js) si registra dopo questo file, perché il suo numero è più alto: senza altro
-// vincerebbe lei. Qui la voce "guida" delle schermate diventa una proprietà che la lascia cadere e tiene la Guida completa;
-// chiunque altro registri di nuovo la schermata la sostituisce come sempre (contratti, sezione G).
-let gdSchermata = { nome: 'guida', titolo: 'Guida', vista: gdVista };
-Object.defineProperty(VISTE, 'guida', { enumerable: true, configurable: true, get: () => gdSchermata, set: def => { if (def.vista !== vistaGuida) gdSchermata = def; } });
+schermata({ nome: 'guida', titolo: 'Guida', vista: gdVista });
 
 // ---------- schermata del catalogo dei comandi ----------
 function gdVistaCatalogo() {

@@ -64,20 +64,20 @@ test('un modulo aggiunge voci dal proprio file: finiscono nel capitolo giusto da
 
 test('un comando registrato da un altro file compare da solo nel capitolo Comandi, nel catalogo e nella ricerca', () => {
   const m = nuovo();
-  m('gruppoComandi')({ id: 'edilizia', titolo: 'Edilizia', ordine: 15 });
-  m('comando')({ nome: 'xprova', sigla: 'XP', alias: ['XPROVA'], titolo: 'Muro di prova', gruppo: 'edilizia', tocco: true, aiuto: { ...aiutoProva, esempio: 'XP Invio' },
+  m('gruppoComandi')({ id: 'collaudo', titolo: 'Collaudo', ordine: 12 });
+  m('comando')({ nome: 'xprova', sigla: 'XP', alias: ['XPROVA'], titolo: 'Muro di prova', gruppo: 'collaudo', tocco: true, aiuto: { ...aiutoProva, esempio: 'XP Invio' },
     parametri: { spessore: { tipo: 'distanza', predefinito: 0.3, descrizione: 'Lo spessore' }, filo: { tipo: 'scelta', valori: ['asse', 'sinistra'], facoltativo: true, descrizione: 'Il filo' }, da: { tipo: 'punto', descrizione: 'Da dove' } },
     esegui() { return {}; } });
   assert.ok(semplice(m('gdIndice')()).find(c => c.id === 'comandi').voci.includes('comando-xprova'));
-  const catalogo = semplice(m('gdCatalogo')()), gruppo = catalogo.find(g => g.id === 'edilizia');
-  assert.deepEqual(catalogo.map(g => g.titolo).slice(0, 2), ['Disegna', 'Edilizia'], 'i gruppi nell\'ordine del registro');
-  assert.deepEqual(gruppo.comandi, [{ nome: 'xprova', sigla: 'XP', titolo: 'Muro di prova', breve: 'Comando di prova.', strumento: 'edilizia_xprova', esteso: 'edilizia.xprova', tocco: true, solaLettura: false, guida: 'comando-xprova' }]);
+  const catalogo = semplice(m('gdCatalogo')()), gruppo = catalogo.find(g => g.id === 'collaudo');
+  assert.deepEqual(catalogo.map(g => g.titolo).slice(0, 2), ['Disegna', 'Collaudo'], 'i gruppi nell\'ordine del registro');
+  assert.deepEqual(gruppo.comandi, [{ nome: 'xprova', sigla: 'XP', titolo: 'Muro di prova', breve: 'Comando di prova.', strumento: 'collaudo_xprova', esteso: 'collaudo.xprova', tocco: true, solaLettura: false, guida: 'comando-xprova' }]);
   assert.equal(catalogo.flatMap(g => g.comandi).length, m('comandiElenco')().length, 'il catalogo ha tutti i comandi');
   assert.equal(m('gdCerca')('xp')[0].chiave, 'comando-xprova', 'per sigla');
   assert.equal(m('gdCerca')('muro prova')[0].chiave, 'comando-xprova', 'per parole del titolo');
   assert.equal(m('gdTrova')('xprova'), 'comando-xprova');
   const scheda = semplice(m('gdComandoScheda')(m('comandoTrova')('XP'), ['Ctrl+M']));
-  assert.deepEqual(scheda.righe, [['Sigla', 'XP'], ['Nome', 'XPROVA'], ['Altre parole', 'XPROVA'], ['Gruppo', 'Edilizia'], ['Scorciatoia', 'Ctrl+M'], ['Strumento per l\'assistente', 'edilizia_xprova'],
+  assert.deepEqual(scheda.righe, [['Sigla', 'XP'], ['Nome', 'XPROVA'], ['Altre parole', 'XPROVA'], ['Gruppo', 'Collaudo'], ['Scorciatoia', 'Ctrl+M'], ['Strumento per l\'assistente', 'collaudo_xprova'],
     ['Al tocco', 'sì: si usa a mano anche da tablet e telefono'], ['Sola lettura', 'no: cambia il disegno, con un passo di Annulla']]);
   assert.deepEqual(scheda.parametri, [{ nome: 'spessore', tipo: 'distanza in metri', testo: 'Lo spessore', dovuto: false, predefinito: '0,30', valori: '' },
     { nome: 'filo', tipo: 'scelta', testo: 'Il filo', dovuto: false, predefinito: '', valori: 'asse, sinistra' }, { nome: 'da', tipo: 'punto', testo: 'Da dove', dovuto: true, predefinito: '', valori: '' }]);
@@ -97,8 +97,8 @@ test('ricerca: per sigla, per parola, senza accenti; una o due lettere valgono s
   assert.ok(cerca('L').length < 12, 'una lettera non trova mezza Guida: ' + cerca('L').length);
   assert.equal(cerca('la')[0], 'comando-lucido');
   assert.equal(cerca('cerchio')[0], 'comando-cerchio');
-  assert.equal(cerca('proprieta')[0], 'proprieta', 'senza accento');
-  assert.equal(cerca('PROPRIETÀ')[0], 'proprieta', 'maiuscole e accento');
+  assert.deepEqual(cerca('proprieta').slice(0, 2), ['comando-proprieta', 'proprieta'], 'senza accento: prima il comando con quel nome, poi la voce');
+  assert.deepEqual(cerca('PROPRIETÀ').slice(0, 2), ['comando-proprieta', 'proprieta'], 'maiuscole e accento');
   assert.equal(cerca('coordinate')[0], 'gd-coordinate');
   assert.ok(cerca('dwg').includes('gd-file-dwg') && cerca('chiave').includes('gd-assistente-chiave') && cerca('interseca').includes('gd-selezione-riquadri'));
   assert.ok(cerca('copia sicurezza').includes('copia'), 'più parole: devono esserci tutte');

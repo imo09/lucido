@@ -1,4 +1,5 @@
-// IMPOSTAZIONI E GUIDA. Le Impostazioni si aprono solo dall'ingranaggio in barra (Regola R3); la Guida dalle Impostazioni e dalle "i" (R5).
+// IMPOSTAZIONI. Si aprono solo dall'ingranaggio in barra (Regola R3). La Guida (R5) è la schermata di 66-guida.js.
+// Le sezioni dei moduli arrivano da sezioneImpostazioni (54-registri.js) e stanno fra Dati e il piede.
 
 const TEMI = [['auto', 'Automatico'], ['chiaro', 'Chiaro'], ['scuro', 'Scuro']];
 const AVVII = [['tempo', 'A tempo'], ['tocco', 'A tocco'], ['no', 'Spenta']];   // le tre scelte della Regola R1
@@ -24,21 +25,13 @@ function vistaImpostazioni() {
       daParte !== null && el('div.riga', {}, el('span.etichetta.cresce', { testo: 'Dati messi da parte' }),
         el('button.btn', { type: 'button', id: 'scarica-da-parte', testo: 'Scarica i dati', onclick: () => scaricaDaParte(daParte) }))),
 
+    ...sezioniImpostazioni().map(s => s.vista()),
+
     // versione e firma in fondo (R2, R7): lo stesso numero della schermata di avvio, perché arriva dalla stessa fonte (R11).
     // Se una versione nuova aspetta, qui resta il pulsante per passarci anche dopo che l'avviso è andato via (R9).
     el('footer.piede', {}, el('span', { testo: '{{NOME}}' }), el('span.mono', { id: 'versione', testo: 'versione {{VERSIONE}}' }), el('b', { testo: 'nautargo' }),
       aggiorna && el('button.btn', { type: 'button', id: 'aggiorna', testo: 'Aggiorna alla versione nuova', onclick: aggiorna }))
   ];
-}
-
-// La Guida mostra per esteso le stesse voci delle "i" (40-aiuto.js) e, dopo, una voce per ogni comando del registro (guidaVoci).
-// Con una chiave si apre su quella voce: lì la frase breve non si ripete, perché chi arriva da "Approfondisci" l'ha appena letta nel riquadro.
-function vistaGuida(chiave) {
-  return Object.entries(guidaVoci()).map(([nome, voce]) =>
-    el('details.sezione.scheda', { id: 'guida-' + nome, open: nome === chiave },
-      el('summary', {}, el('span.sezione-titolo.cresce', { testo: voce.titolo }), icona('freccia')),
-      el('div.sezione-corpo', {}, nome !== chiave && el('p', { testo: voce.breve }),
-        PARAGRAFI.filter(([parte]) => voce[parte]).map(([parte, titolo]) => el('p', {}, el('b', { testo: titolo + '. ' }), voce[parte])))));
 }
 
 // ---------- copia di sicurezza (Buona prassi B22) ----------
@@ -120,4 +113,3 @@ async function applicaImportazione(nuovi, sostituisci) {
 }
 
 schermata({ nome: 'impostazioni', titolo: 'Impostazioni', vista: vistaImpostazioni });
-schermata({ nome: 'guida', titolo: 'Guida', vista: vistaGuida });

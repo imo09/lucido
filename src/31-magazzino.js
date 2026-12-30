@@ -100,12 +100,14 @@ async function magazzinoTutti() {
 //   allegatoLeggi(id) -> { id, disegno, nome, tipo, dati, creato, peso }, o null
 //   allegatoTogli(id) -> true o false
 //   allegatiDi(idDisegno) -> [{ id, nome, tipo, creato, peso }]   (senza i dati)
+//   allegatiTutti() -> [{ id, disegno, nome, tipo, creato, peso }]   tutti gli allegati dell'archivio, senza i dati; [] se l'archivio non risponde
 async function allegatoMetti({ disegno, nome = '', tipo = 'application/octet-stream', dati }) {
   const id = idCasuale('a'), peso = dati && (dati.size !== undefined ? dati.size : dati.byteLength) || 0;
   try { await deposito().scrivi([['allegati', id, { id, disegno, nome, tipo, dati, creato: Date.now(), peso }]]); return id; } catch (e) { return null; }
 }
 async function allegatoLeggi(id) { try { return (await deposito().leggi('allegati', id)) || null; } catch (e) { return null; } }
 async function allegatoTogli(id) { try { await deposito().scrivi([['allegati', id, undefined]]); return true; } catch (e) { return false; } }
+async function allegatiTutti() { try { return (await deposito().tutti('allegati')).map(({ dati, ...resto }) => resto); } catch (e) { return []; } }
 async function allegatiDi(idDisegno) {
   try { return (await deposito().tutti('allegati')).filter(a => a.disegno === idDisegno).map(({ dati, ...resto }) => resto); } catch (e) { return []; }
 }

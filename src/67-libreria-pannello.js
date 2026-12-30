@@ -13,14 +13,15 @@ Object.assign(TRATTI, { nessuna: [0, 100000] });
 alla('aperto', () => edilSegui(W.registro, testo => W.sessione.scrivi('nota', testo)));
 
 // ---------- menu ----------
-voceMenu({ menu: 'Inserisci', comando: 'muro', ordine: 10 });
-voceMenu({ menu: 'Inserisci', comando: 'porta', ordine: 11 });
-voceMenu({ menu: 'Inserisci', comando: 'finestra', ordine: 12 });
-voceMenu({ menu: 'Inserisci', comando: 'aprimuro', ordine: 13 });
-voceMenu({ menu: 'Inserisci', id: 'sep-libreria', separatore: true, ordine: 19 });
-voceMenu({ menu: 'Inserisci', comando: 'inserisci', ordine: 20 });
-voceMenu({ menu: 'Inserisci', comando: 'blocco', ordine: 21 });
-voceMenu({ menu: 'Inserisci', id: 'libreria', titolo: 'Libreria dei blocchi', ordine: 22, fai: () => libApriChiudi(true) });
+voceMenu({ menu: 'Inserisci', comando: 'muro', ordine: 110 });
+voceMenu({ menu: 'Inserisci', comando: 'porta', ordine: 120 });
+voceMenu({ menu: 'Inserisci', comando: 'finestra', ordine: 130 });
+voceMenu({ menu: 'Inserisci', comando: 'aprimuro', ordine: 140 });
+voceMenu({ menu: 'Inserisci', id: 'sep-edilizia', separatore: true, ordine: 100 });
+voceMenu({ menu: 'Inserisci', id: 'sep-libreria', separatore: true, ordine: 190 });
+voceMenu({ menu: 'Inserisci', comando: 'inserisci', ordine: 200 });
+voceMenu({ menu: 'Inserisci', comando: 'blocco', ordine: 210 });
+voceMenu({ menu: 'Inserisci', id: 'libreria', titolo: 'Libreria dei blocchi', ordine: 220, fai: () => libApriChiudi(true) });
 voceMenu({ menu: 'Strumenti', comando: 'vani', ordine: 40 });
 voceMenu({ menu: 'Strumenti', comando: 'etichettavani', ordine: 41 });
 
@@ -70,6 +71,9 @@ function libMostra() {
   if (W && document.getElementById('azione-libreria')) barraAggiorna();
 }
 alla('stato', libMostra); alla('aperto', libMostra);
+// Una sola colonna laterale aperta alla volta, perché al disegno resti spazio: chi si apre lo dice con la notizia 'laterale'.
+alla('stato', id => { if (id === 'libreria' && statoAcceso('libreria')) notizia('laterale', 'libreria'); });
+alla('laterale', id => { if (id !== 'libreria' && statoAcceso('libreria')) libApriChiudi(false); });
 azioneBarra({ id: 'libreria', titolo: 'Libreria', icona: 'libreria', ordine: 40, fai: () => libApriChiudi(), premuto: () => statoAcceso('libreria') });
 
 pannello({

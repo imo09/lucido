@@ -39,7 +39,7 @@ sovrapposizione((c, { schermo, colore, cursore, lavoro }) => {
   }
   c.setLineDash([]); c.lineWidth = 2;
   c.beginPath();
-  if (s.tipo === 'estremo') c.rect(x - r, y - r, r * 2, r * 2);
+  if (s.tipo === 'estremo' || s.tipo === 'sottofondo') c.rect(x - r, y - r, r * 2, r * 2);
   else if (s.tipo === 'medio') { c.moveTo(x, y - r); c.lineTo(x + r, y + r); c.lineTo(x - r, y + r); c.closePath(); }
   else if (s.tipo === 'centro') c.arc(x, y, r, 0, Math.PI * 2);
   else if (s.tipo === 'quadrante') { c.moveTo(x, y - r - 1); c.lineTo(x + r + 1, y); c.lineTo(x, y + r + 1); c.lineTo(x - r - 1, y); c.closePath(); }
@@ -58,7 +58,7 @@ sovrapposizione((c, { schermo, colore, cursore, lavoro }) => {
 
 // Gli interruttori c'erano già, in attesa: registrati di nuovo senza "daCollegare" diventano attivi (docs/contratti.md, G3).
 interruttoreStato({ id: 'polare', titolo: 'POLARE', tasto: 'F10', ordine: 40, aiuto: 'polare', descrizione: 'Guida il punto lungo le direzioni a multipli di 45 gradi' });
-interruttoreStato({ id: 'aggancio', titolo: 'AGGANCIO', tasto: 'F3', ordine: 50, predefinito: true, aiuto: 'agganci', descrizione: 'Aggancia il punto a estremi, punti medi, centri, intersezioni, perpendicolari e punti vicini' });
+interruttoreStato({ id: 'aggancio', titolo: 'AGGANCIO', tasto: 'F3', ordine: 50, predefinito: true, aiuto: 'agganci', descrizione: 'Aggancia il punto a estremi, punti medi, centri, intersezioni, perpendicolari, punti vicini e punti dei sottofondi' });
 // POLARE e ORTO non stanno accesi insieme: l'ultimo acceso spegne l'altro.
 alla('stato', id => {
   if (id === 'polare' && statoAcceso('polare') && statoAcceso('orto')) statoCambia('orto', false);
@@ -72,7 +72,7 @@ Object.assign(ICONE, {
 });
 
 // Voci dei menu: titolo e sigla vengono dal registro dei comandi.
-[['polilinea', 20], ['arco', 30], ['rettangolo', 40], ['tratteggio', 50]].forEach(([nome, ordine]) => voceMenu({ menu: 'Inserisci', comando: nome, ordine }));
+[['linea', 10], ['polilinea', 20], ['cerchio', 25], ['arco', 30], ['rettangolo', 40], ['tratteggio', 50]].forEach(([nome, ordine]) => voceMenu({ menu: 'Inserisci', comando: nome, ordine }));
 voceMenu({ menu: 'Inserisci', id: 'sep-annota', separatore: true, ordine: 60 });
 [['testo', 70], ['quota', 80]].forEach(([nome, ordine]) => voceMenu({ menu: 'Inserisci', comando: nome, ordine }));
 voceMenu({ menu: 'Modifica', id: 'sep-trasforma', separatore: true, ordine: 100 });

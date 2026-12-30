@@ -175,7 +175,7 @@ test('PDF sotto il disegno: lettore caricato a richiesta, scala letta dal testo,
   const v1 = await dalContenuto(p, 0, 100, 100, 1190.55, null), v2 = await dalContenuto(p, 0, 500, 400, 1190.55, null), passo = await p.evaluate(() => 6 / W.vista.zoom);
   await riga(p, 'L');
   await clicDisegno(p, [v1[0] + passo, v1[1] - passo]);
-  assert.deepEqual(await p.evaluate(() => RIF.aggancio && RIF.aggancio.map(n => Math.round(n * 1e6))), v1.map(n => Math.round(n * 1e6)), 'il segno dell\'aggancio sta sul vertice');
+  assert.deepEqual(await p.evaluate(() => aggSegno && aggSegno.tipo === 'sottofondo' && document.getElementById('lavoro').dataset.aggancio === 'sottofondo' && aggSegno.p.map(n => Math.round(n * 1e6))), v1.map(n => Math.round(n * 1e6)), 'il segno dell\'aggancio sta sul vertice');
   await clicDisegno(p, [v2[0] - passo, v2[1] + passo]);
   await riga(p, '');
   const linea = (await oggetti(p))[0];
@@ -183,7 +183,7 @@ test('PDF sotto il disegno: lettore caricato a richiesta, scala letta dal testo,
   // con AGGANCIO spento il punto resta dov'è il cursore
   await p.keyboard.press('F3');
   await riga(p, 'L'); await clicDisegno(p, [v1[0] + passo, v1[1] - passo]); await p.keyboard.press('Escape');
-  assert.equal(await p.evaluate(() => RIF.aggancio), null);
+  assert.equal(await p.evaluate(() => aggSegno), null);
   await p.keyboard.press('F3');
   // ESTRAI-VETTORI dal menu del sottofondo: lucido MURI, tutta la pagina
   await p.click('#sottofondo-altro-' + s.id); await p.click('.menu button:has-text("Estrai i vettori")');

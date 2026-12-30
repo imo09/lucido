@@ -132,6 +132,7 @@ function assAssesta() { if (AREA.tela) areaMisura(); if (W && document.getElemen
 function assApriPannello() {
   assAperto = true;
   document.body.dataset.ass = 'aperto';
+  notizia('laterale', 'assistente');   // una sola colonna laterale aperta alla volta: le altre si chiudono
   if (assRadice) assDisegna();
   assAssesta();
   const campo = document.getElementById('ass-testo');
@@ -144,6 +145,7 @@ function assChiudiPannello() {
   assAssesta();
 }
 const assApriChiudi = () => (assAperto ? assChiudiPannello() : assApriPannello());
+alla('laterale', id => { if (id !== 'assistente' && assAperto) assChiudiPannello(); });
 
 // ---------- mandare una richiesta ----------
 function assInviaModulo() {
@@ -166,7 +168,7 @@ async function assManda(testo) {
   assLavora = new AbortController(); inCorso++;
   assDisegna();
   try {
-    const esito = await assChiedi(conv, testo, allegati, { segnale: assLavora.signal, guarda: assGuarda, sottofondo: assSotto,
+    const esito = await assChiedi(conv, testo, allegati, { segnale: assLavora.signal, guarda: assGuarda, sottofondo: assSotto, zona: assZona,
       alPezzo: pezzo => { if (!viva) assVoci.push(viva = { tipo: 'detto', testo: '' }); viva.testo += pezzo; disegnaPoi(); },
       alComando: voce => { viva = null; assVoci.push({ tipo: 'comando', ...voce }); disegnaPoi(); } });
     if (esito.testo && !assVoci.some(v => v.tipo === 'detto' && v.testo.trim() === esito.testo)) assVoci.push({ tipo: 'detto', testo: esito.testo });   // una risposta arrivata tutta insieme
@@ -239,7 +241,8 @@ function assTela(zona, lato = 1024) {
   const tela = el('canvas', { width: v.largo, height: v.alto }), c = tela.getContext('2d');
   c.fillStyle = colore('--tavolo'); c.fillRect(0, 0, v.largo, v.alto);
   const aiuti = { vista: v, schermo: q => vistaSchermo(v, q), colore, lavoro: W, cursore: null };
-  for (const s of doc.sottofondi) { const l = docLucido(doc, s.lucido), resa = RESE_SOTTOFONDO[s.genere]; if (s.visibile && l && l.visibile && resa) { c.save(); try { resa.disegna(c, s, aiuti); } catch (e) { /* un sottofondo che non si rende non ferma il resto */ } finally { c.restore(); } } }
+  const sotto = p ? p.doc : doc;   // i sottofondi messi dalla proposta si vedono già qui
+  for (const s of sotto.sottofondi) { const l = docLucido(sotto, s.lucido), resa = RESE_SOTTOFONDO[s.genere]; if (s.visibile && l && l.visibile && resa) { c.save(); try { resa.disegna(c, s, aiuti); } catch (e) { /* un sottofondo che non si rende non ferma il resto */ } finally { c.restore(); } } }
   const via = new Set(diff ? [...diff.tolti, ...diff.cambiati.map(x => x.prima)].map(o => o.id) : []), visibile = vistaRiquadro(v);
   for (const o of doc.oggetti) {
     const l = docLucido(doc, o.lucido);
@@ -270,26 +273,30 @@ function assAnteprima() {
 }
 
 // ---------- un allegato sotto il disegno (docs/contratti.md, C5 e H5) ----------
-// Il gancio dello strumento "allegato_sotto": l'immagine va negli allegati dell'archivio e il sottofondo entra nella proposta.
-async function assSotto(conv, { allegato, larghezza, pos, lucido, opacita } = {}) {
-  const a = conv.allegati[allegato - 1], doc = assDocVivo(conv);
+// Il gancio dello strumento "allegato_sotto": l'immagine o il PDF va negli allegati dell'archivio, già letto (rifAllegatoPronto, modulo
+// dei sottofondi), e il sottofondo entra nella proposta con il comando SOTTOFONDO, come lo metterebbe chi usa l'app.
+async function assSotto(conv, { allegato, larghezza, pos, lucido, opacita, pagina } = {}) {
+  const a = conv.allegati[allegato - 1];
   if (!a) throw erroreUtente('l\'allegato ' + allegato + ' non esiste', 'argomento');
-  if (a.genere !== 'immagine') throw erroreUtente('sotto il disegno si mettono le immagini: un PDF si ricalca leggendone le misure', 'argomento');
-  if (!(larghezza > 0)) throw erroreUtente('"larghezza": serve la larghezza reale dell\'immagine in metri', 'argomento');
-  const dove = pos === undefined ? [0, 0] : pos, l = docLucido(doc, lucido === undefined ? doc.corrente : lucido);
-  if (!ePunto(dove)) throw erroreUtente('"pos": serve un punto [x, y]', 'argomento');
-  if (!l) throw erroreUtente('il lucido ' + lucido + ' non esiste', 'argomento');
+  if (a.genere === 'immagine' && !(larghezza > 0)) throw erroreUtente('"larghezza": per un\'immagine serve la larghezza reale in metri', 'argomento');
+  if (larghezza !== undefined && !(larghezza > 0)) throw erroreUtente('"larghezza": serve un numero di metri maggiore di zero', 'argomento');
+  if (pos !== undefined && !ePunto(pos)) throw erroreUtente('"pos": serve un punto [x, y]', 'argomento');
+  if (lucido !== undefined && !docLucido(assDocVivo(conv), lucido)) throw erroreUtente('il lucido ' + lucido + ' non esiste', 'argomento');
   const dati = new Blob([Uint8Array.from(atob(a.dati), ch => ch.charCodeAt(0))], { type: a.tipo });
-  const id = await allegatoMetti({ disegno: conv.lavoro.doc.id, nome: a.nome, tipo: a.tipo, dati });
-  if (!id) throw erroreUtente('l\'archivio del browser non ha accettato l\'allegato', 'no');
-  const p = assPropostaPronta(conv), altezza = larghezza * a.alto / a.largo;
-  let sotto = null;
-  try { p.registro.esegui('Sottofondo', t => { sotto = t.sottofondo.aggiungi({ genere: 'immagine', nome: a.nome, lucido: l.id, pos: dove, larghezza, altezza, opacita: Math.min(1, Math.max(0.1, Number.isFinite(opacita) ? opacita : 0.5)), allegato: id }); }, { fonte: 'assistente' }); }
-  catch (e) { allegatoTogli(id); throw e; }
+  const id = await rifAllegatoPronto({ nome: a.nome, tipo: a.tipo, dati });
+  if (!id) throw erroreUtente('l\'allegato ' + a.nome + ' non si legge come immagine o PDF, oppure l\'archivio del browser non lo ha accettato', 'no');
+  const p = assPropostaPronta(conv), argomenti = { allegato: id, pos: pos === undefined ? [0, 0] : pos };
+  if (larghezza !== undefined) argomenti.larghezza = larghezza;
+  if (lucido !== undefined) argomenti.lucido = lucido;
+  if (pagina !== undefined) argomenti.pagina = pagina;
+  argomenti.opacita = Math.round(Math.min(1, Math.max(0.1, Number.isFinite(opacita) ? opacita : 0.5)) * 100);
+  const esito = comandoEsegui(conv.lavoro, 'sottofondo', argomenti, { fonte: 'assistente', proposta: p });
+  if (!esito.ok) { await allegatoTogli(id); throw erroreUtente(esito.errore, esito.codice || 'no'); }
   conv.sotto.push({ proposta: p, allegato: id });
-  conv.lavoro.sessione.scrivi('assistente', 'SOTTOFONDO ' + a.nome + ' largo ' + misura(larghezza) + ' m in ' + scriviPunto(dove));
-  return { ok: true, sottofondo: sotto, larghezza, altezza, messaggio: 'Sottofondo pronto nella proposta: si vedrà sul disegno dopo averla accettata' };
+  return { ok: true, ...esito.esito, messaggio: esito.messaggio + '. Sta nella proposta: sul disegno si vedrà dopo averla accettata; tu lo vedi già con guarda e con sottofondi_sottofondo_immagine' };
 }
+// Il gancio per l'immagine di una zona di un sottofondo (comando SOTTOFONDO-IMMAGINE): aspetta che sia nitida.
+const assZona = argomenti => rifImmagineZona(argomenti);
 
 // ---------- dettatura, se il browser la offre ----------
 function assDetta(Voce) {
@@ -387,17 +394,10 @@ function assAvvisoIndirizzo() {
 }
 
 // ---------- innesti nella pagina ----------
-// La sezione entra nelle Impostazioni senza toccare il loro file: la schermata si registra di nuovo, con la sezione prima del piede.
-// Il file delle Impostazioni viene letto dopo questo: per questo l'innesto si fa a pagina letta, e una volta sola.
-let assInnestato = false;
+// La sezione delle Impostazioni entra dal registro delle sezioni (54-registri.js).
+sezioneImpostazioni({ id: 'assistente', ordine: 50, vista: assSezione });
+// su tablet e telefono la barra dei pulsanti non c'è: l'assistente si apre da un pulsante sopra il disegno
 function assInnesta() {
-  if (!assInnestato && VISTE.impostazioni) {
-    assInnestato = true;
-    const prima = VISTE.impostazioni;
-    schermata({ ...prima, vista: chiave => { const voci = prima.vista(chiave), piede = voci.findIndex(n => n instanceof Element && n.matches('footer')); voci.splice(piede < 0 ? voci.length : piede, 0, assSezione()); return voci; } });
-    if (document.body.dataset.vista === 'impostazioni' && typeof disegna === 'function') disegna();
-  }
-  // su tablet e telefono la barra dei pulsanti non c'è: l'assistente si apre da un pulsante sopra il disegno
   const area = document.getElementById('area');
   if (area && !document.getElementById('ass-apri')) area.append(el('button.btn.sopra-area', { type: 'button', id: 'ass-apri', 'aria-label': 'Assistente', onclick: assApriPannello }, icona('assistente'), el('span', { testo: 'Assistente' })));
 }
@@ -406,7 +406,8 @@ queueMicrotask(assInnesta);
 pannello({ id: 'assistente', titolo: 'Assistente', zona: 'laterale', larghezza: 320, ordine: 10, aiuto: 'assistente', ascolta: [], disegna: assPannello,
   azioni: () => el('button.bq', { type: 'button', id: 'ass-chiudi', 'aria-label': 'Chiudi l\'assistente', title: 'Chiudi', onclick: assChiudiPannello }, icona('assChiudi')) });
 azioneBarra({ id: 'assistente', titolo: 'Assistente', icona: 'assistente', ordine: 30, fai: assApriChiudi, premuto: () => assAperto });
-voceMenu({ menu: 'Strumenti', id: 'assistente', titolo: 'Assistente', tasti: 'ASS', ordine: 10, fai: assApriChiudi });
+voceMenu({ menu: 'Strumenti', id: 'sep-assistente', separatore: true, ordine: 90 });
+voceMenu({ menu: 'Strumenti', id: 'assistente', titolo: 'Assistente', tasti: 'ASS', ordine: 100, fai: assApriChiudi });
 
 // ---------- il comando ----------
 // ASSISTENTE apre il pannello e, se c'è una richiesta, la manda. Non cambia il disegno: ciò che l'assistente prepara è una proposta.

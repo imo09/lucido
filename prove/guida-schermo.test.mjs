@@ -97,7 +97,7 @@ test('Guida: la ricerca per parola o sigla nasconde ciò che non risponde, Invio
     indice: [...document.querySelectorAll('.gd-indice ol > li:not([hidden]) > a')].map(a => a.textContent), esito: document.querySelector('.gd-esito').textContent, tutte: document.querySelectorAll('#vista details').length }));
   await p.fill('#gd-cerca', 'cerchio');
   let v = await visibili();
-  assert.ok(v.voci[0] !== undefined && v.voci.includes('comando-cerchio') && v.voci.length < 8, 'poche voci: ' + v.voci);
+  assert.ok(v.voci[0] !== undefined && v.voci.includes('comando-cerchio') && v.voci.length < v.tutte / 4, 'poche voci: ' + v.voci);
   assert.deepEqual(v.indice, v.capitoli, 'l\'indice mostra solo i capitoli che hanno risposte');
   assert.match(v.esito, /^\d+ voc[ei] trovat[ae]: Invio apre la prima$/);
   assert.equal(v.tutte, await p.evaluate(() => Object.keys(guidaVoci()).length), 'le voci nascoste restano nella pagina');
@@ -155,7 +155,8 @@ test('catalogo dei comandi: tutti i comandi per gruppo con sigla, strumento e to
   const trovati = await p.evaluate(() => [[...document.querySelectorAll('.gd-catalogo li:not([hidden]) a b')].map(b => b.textContent), [...document.querySelectorAll('.gd-gruppo-comandi:not([hidden]) > h2')].map(h => h.textContent), document.querySelectorAll('.gd-catalogo li').length]);
   assert.ok(trovati[0].includes('Ripeti') && trovati[0].length < trovati[2] / 2 && trovati[1].includes('Modifica') && !trovati[1].includes('Disegna'), JSON.stringify(trovati));
   await p.fill('#gd-cerca-comandi', 'cerchio');
-  assert.deepEqual(await p.evaluate(() => [[...document.querySelectorAll('.gd-catalogo li:not([hidden]) a b')].map(b => b.textContent), [...document.querySelectorAll('.gd-gruppo-comandi:not([hidden]) > h2')].map(h => h.textContent)]), [['Cerchio'], ['Disegna']]);
+  const cerchi = await p.evaluate(() => [[...document.querySelectorAll('.gd-catalogo li:not([hidden]) a b')].map(b => b.textContent), [...document.querySelectorAll('.gd-gruppo-comandi:not([hidden]) > h2')].map(h => h.textContent), document.querySelectorAll('.gd-catalogo li').length]);
+  assert.ok(cerchi[0][0] === 'Cerchio' && cerchi[0].length < cerchi[2] / 4 && cerchi[1][0] === 'Disegna' && !cerchi[1].includes('Aiuto'), 'i moduli aggiungono comandi che parlano di cerchi: ' + JSON.stringify(cerchi));
   await p.fill('#gd-cerca-comandi', 'ripeti');
   await p.click('#catalogo-ripeti');
   await finche(p, () => location.hash === '#guida/comando-ripeti' && document.getElementById('guida-comando-ripeti').open);
