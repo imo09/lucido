@@ -1,0 +1,77 @@
+--- a/src/in_dxf.c	2026-12-30 09:13:57.907523627 +0000
++++ b/src/in_dxf.c	2026-12-30 09:37:25.576322930 +0000
+@@ -612,7 +612,10 @@
+            dat->byte++)
+         {
+           char *s = (char *)&dat->chain[dat->byte];
+-          if (memBEGINc (s, "\\M+") && s[3] >= '1' && s[3] <= '5')
++          /* lucido: memBEGINc calls strlen on the rest of the file for every
++             character of every string, which makes the import quadratic. */
++          if (*s == '\\' && dat->size - dat->byte > 8 && s[1] == 'M'
++              && s[2] == '+' && s[3] >= '1' && s[3] <= '5')
+             {
+               const Dwg_Codepage mif_tbl[]
+                   = { CP_UNDEFINED, CP_ANSI_932,  CP_ANSI_950,
+@@ -8698,21 +8701,25 @@
+                            NULL);
+   dwg_dynapi_entity_value (_obj, obj->name, "style", &style, NULL);
+ 
+-  if (elevation != 0.0)
++  /* lucido: in the DWG a set bit means "field omitted, default value".
++     The original code set the bits for the non-default fields, so rotation
++     and alignment of every TEXT imported from DXF were lost. */
++  dataflags = 0;
++  if (elevation == 0.0)
+     dataflags |= 1;
+-  if (alignment_pt.x != ins_pt.x || alignment_pt.y != ins_pt.y)
++  if (horiz_alignment == 0 && vert_alignment == 0)
+     dataflags |= 2;
+-  if (oblique_angle != 0.0)
++  if (oblique_angle == 0.0)
+     dataflags |= 4;
+-  if (rotation != 0.0)
++  if (rotation == 0.0)
+     dataflags |= 8;
+-  if (width_factor != 1.0)
++  if (width_factor == 1.0)
+     dataflags |= 0x10;
+-  if (generation != 0)
++  if (generation == 0)
+     dataflags |= 0x20;
+-  if (horiz_alignment != 0)
++  if (horiz_alignment == 0)
+     dataflags |= 0x40;
+-  if (vert_alignment != 0)
++  if (vert_alignment == 0)
+     dataflags |= 0x80;
+ 
+   if (!style)
+@@ -10257,8 +10264,16 @@
+               Dwg_Object_LAYER *layer = obj->tio.object->tio.LAYER;
+               layer->linewt = dxf_find_lweight (pair->value.i);
+               LOG_TRACE ("LAYER.linewt = %d\n", layer->linewt);
+-              layer->flag |= layer->linewt << 5;
+-              LOG_TRACE ("LAYER.flag = 0x%x [BS 70]\n", layer->flag);
++              /* lucido: the encoder writes flag0, the DWG bitmask, which was
++                 never built from the DXF values: frozen (1), off (2), frozen
++                 in new viewports (4), locked (8), plottable (16), lineweight.
++                 The DXF flag 70 has frozen (1), frozen in new (2), locked (4);
++                 a negative color means off. Needs 370 after 70 and 62. */
++              layer->flag0 = (layer->flag & 1) | (layer->color.index < 0 ? 2 : 0)
++                             | ((layer->flag & 2) ? 4 : 0)
++                             | ((layer->flag & 4) ? 8 : 0) | 16
++                             | (layer->linewt << 5);
++              LOG_TRACE ("LAYER.flag0 = 0x%x [BS 0]\n", layer->flag0);
+               goto next_pair;
+             }
+           else if (pair->code == 370 && obj->supertype == DWG_SUPERTYPE_ENTITY
+@@ -12823,6 +12838,9 @@
+       // TODO find field type => dxf code
+       if (strEQc (field, "block_header"))
+         hdl = dwg_find_tablehandle_silent (dwg, p.value.s, "BLOCK");
++      /* lucido: the anonymous block of a DIMENSION was never resolved */
++      else if (strEQc (field, "block"))
++        hdl = dwg_find_tablehandle_silent (dwg, p.value.s, "BLOCK");
+       else if (strEQc (field, "style"))
+         {
+           if (is_entity)

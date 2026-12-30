@@ -1,0 +1,367 @@
+// EDILIZIA: muri, porte, finestre e vani. Motore, senza pagina: si prova con node (prove/libreria.test.mjs).
+// I tre tipi hanno la forma fissata in docs/contratti.md, sezione C2. Qui c'è tutta la loro geometria:
+//   muro       un tratto dritto con uno spessore; "filo" dice da che parte della linea da-a sta il corpo del muro.
+//              Si disegna guardando gli altri muri: angoli a quartabuono, incontri a T aperti, vani di porte e finestre tagliati.
+//   porta      sta nel muro indicato da "muro" e ne apre il vano; "pos" è il cardine, sulla mezzeria del muro.
+//              mano 'sx': il vano va dal cardine nella direzione "angolo"; 'dx': nella direzione opposta.
+//              verso 1: apre a sinistra di quella direzione; -1: a destra.  anta 'nessuna': vano senza serramento (APRIMURO).
+//   finestra   come la porta: "pos" è l'inizio del vano sulla mezzeria, che prosegue nella direzione "angolo".
+// Una primitiva piena senza contorno porta tipoLinea 'nessuna': è il modo in cui il muro ha la campitura unita e i bordi solo dove servono.
+// Note per gli altri moduli: docs/moduli/libreria.md.
+
+const EDIL_TOLL = 1e-4;         // un decimo di millimetro: due punti più vicini di così sono lo stesso punto
+const EDIL_SONDA = 0.001;       // quanto fuori dal bordo si guarda per sapere se lì c'è un altro muro
+const EDIL_APERTURE = ['porta', 'finestra'];
+
+const edilScalare = (a, b) => a[0] * b[0] + a[1] * b[1];
+const edilVettore = (a, b) => a[0] * b[1] - a[1] * b[0];
+const edilTondo = n => Math.round(n * 10000) / 10000;
+
+// edilMuro(oggetto) -> il muro con ciò che serve per fare i conti:
+//   dir, n      direzione da "da" ad "a" e la sua normale a sinistra;   L lunghezza;   t spessore
+//   lo, hi      a che distanza dalla linea da-a stanno le due facce, lungo n (hi è la faccia di sinistra);   c la mezzeria
+function edilMuro(o) {
+  const L = pDist(o.da, o.a), dir = L > EPS ? pPer(pMeno(o.a, o.da), 1 / L) : [1, 0], n = [-dir[1], dir[0]], t = o.spessore;
+  const [lo, hi] = o.filo === 'sinistra' ? [-t, 0] : o.filo === 'destra' ? [0, t] : [-t / 2, t / 2];
+  return { o, id: o.id, da: o.da, a: o.a, L, dir, n, t, lo, hi, c: (lo + hi) / 2, ang: pAngolo(o.da, o.a), vani: [] };
+}
+// edilPunto(muro, lungo, fuori) -> il punto a "lungo" metri dall'inizio e a "fuori" metri dalla linea da-a, verso sinistra
+const edilPunto = (m, s, d) => [m.da[0] + m.dir[0] * s + m.n[0] * d, m.da[1] + m.dir[1] * s + m.n[1] * d];
+// edilLungo(muro, punto) -> [lungo, fuori]: dove sta il punto rispetto al muro
+const edilLungo = (m, p) => { const v = pMeno(p, m.da); return [edilScalare(v, m.dir), edilScalare(v, m.n)]; };
+
+// I due capi di un muro: squadrati, oppure a quartabuono quando in quel punto arriva un altro muro solo, non parallelo.
+function edilCapo(m, k, muri) {
+  const P = k ? m.a : m.da, s = k ? m.L : 0, dritto = { lo: edilPunto(m, s, m.lo), hi: edilPunto(m, s, m.hi), unito: false };
+  const altri = [];
+  for (const x of muri) if (x !== m) for (const j of [0, 1]) if (pUguali(j ? x.a : x.da, P, EDIL_TOLL)) altri.push([x, j]);
+  if (altri.length !== 1) return dritto;
+  const [x, j] = altri[0];
+  if (Math.abs(edilVettore(m.dir, x.dir)) < 0.02) return dritto;
+  // guardando via dal nodo, la faccia di sinistra di un muro si incontra con quella di destra dell'altro
+  const sx = (y, capo) => capo ? y.lo : y.hi, dx = (y, capo) => capo ? y.hi : y.lo;
+  const retta = (y, fuori) => [edilPunto(y, 0, fuori), edilPunto(y, 1, fuori)];
+  const incontro = (a, b) => segIncrocio(a[0], a[1], b[0], b[1], true);
+  const S = incontro(retta(m, sx(m, k)), retta(x, dx(x, j))), D = incontro(retta(m, dx(m, k)), retta(x, sx(x, j)));
+  const lontano = 4 * Math.max(m.t, x.t) + 0.01;
+  if (!S || !D || pDist(S, P) > lontano || pDist(D, P) > lontano) return dritto;
+  return k ? { lo: S, hi: D, unito: true } : { lo: D, hi: S, unito: true };
+}
+
+// edilEstremi(apertura) -> i due stipiti sulla mezzeria del muro: per la porta il primo è il cardine
+const edilEstremi = o => [o.pos, pPolare(o.pos, o.larghezza * (o.tipo === 'porta' && o.mano === 'dx' ? -1 : 1), o.angolo)];
+// edilVano(apertura, muro) -> { s0, s1, id } il tratto di muro che l'apertura apre, oppure null se non sta in quel muro
+function edilVano(o, m) {
+  const [a, b] = edilEstremi(o).map(p => edilLungo(m, p)), gioco = 0.01;
+  if ([a, b].some(([s, d]) => s < -gioco || s > m.L + gioco || d < m.lo - gioco || d > m.hi + gioco)) return null;
+  return { s0: Math.max(0, Math.min(a[0], b[0])), s1: Math.min(m.L, Math.max(a[0], b[0])), id: o.id, tipo: o.tipo };
+}
+
+// edilQuadro(doc) -> { muri, perId }: tutti i muri del disegno con capi, contorno e vani. Si rifà solo quando il documento cambia.
+const EDIL_QUADRI = new WeakMap();
+function edilQuadro(doc) {
+  const rev = docRevisione(doc), fatto = EDIL_QUADRI.get(doc);
+  if (fatto && fatto.rev === rev) return fatto;
+  const muri = doc.oggetti.filter(o => o.tipo === 'muro' && o.spessore > 0 && !pUguali(o.da, o.a)).map(edilMuro), perId = new Map(muri.map(m => [m.id, m]));
+  for (const m of muri) m.capi = [edilCapo(m, 0, muri), edilCapo(m, 1, muri)];
+  for (const m of muri) { m.poligono = [m.capi[0].lo, m.capi[1].lo, m.capi[1].hi, m.capi[0].hi]; m.rq = rqDaPunti(m.poligono); }
+  for (const o of doc.oggetti) if (EDIL_APERTURE.includes(o.tipo) && o.muro && perId.has(o.muro)) { const v = edilVano(o, perId.get(o.muro)); if (v) perId.get(o.muro).vani.push(v); }
+  for (const m of muri) m.vani.sort((a, b) => a.s0 - b.s0);
+  const quadro = { rev, muri, perId };
+  EDIL_QUADRI.set(doc, quadro);
+  return quadro;
+}
+// edilOspite(doc, apertura) -> { muro, dentro }: il muro che la ospita (o null) e se l'apertura ci sta davvero dentro
+function edilOspite(doc, o) {
+  const m = o.muro && doc ? edilQuadro(doc).perId.get(o.muro) : null;
+  return { muro: m || null, dentro: !!m && !!edilVano(o, m) };
+}
+
+// edilVisibili(a, b, fuori, altri) -> i pezzi del bordo a-b che si vedono: quelli che appena fuori non hanno il corpo di un altro muro
+function edilVisibili(a, b, fuori, altri) {
+  if (!altri.length) return [[a, b]];
+  const a2 = pSomma(a, pPer(fuori, EDIL_SONDA)), b2 = pSomma(b, pPer(fuori, EDIL_SONDA)), lunga = pDist(a, b), tagli = [0, 1];
+  if (lunga < EDIL_TOLL) return [];
+  for (const x of altri) for (let i = 0; i < 4; i++) { const p = segIncrocio(a2, b2, x.poligono[i], x.poligono[(i + 1) % 4]); if (p) tagli.push(pDist(a2, p) / lunga); }
+  tagli.sort((x, y) => x - y);
+  const in_ = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], pezzi = [];
+  for (let i = 0; i + 1 < tagli.length; i++) {
+    const t0 = tagli[i], t1 = tagli[i + 1];
+    if (t1 - t0 < 1e-7) continue;
+    const mezzo = pSomma(in_((t0 + t1) / 2), pPer(fuori, EDIL_SONDA));
+    if (altri.some(x => rqContienePunto(x.rq, mezzo) && poligonoContiene(x.poligono, mezzo))) continue;
+    if (pezzi.length && Math.abs(pezzi[pezzi.length - 1][1] - t0) < 1e-7) pezzi[pezzi.length - 1][1] = t1; else pezzi.push([t0, t1]);
+  }
+  return pezzi.map(([t0, t1]) => [in_(t0), in_(t1)]);
+}
+
+// Le primitive di un muro: la campitura dei tratti pieni, senza contorno, e i bordi dove il muro finisce davvero.
+function edilMuroPrimitive(o, doc) {
+  const quadro = doc ? edilQuadro(doc) : null;
+  let m = quadro && quadro.perId.get(o.id), altri = [];
+  if (m && m.o === o) altri = quadro.muri.filter(x => x !== m && rqSiToccano(x.rq, rqAllarga(m.rq, 0.01)));
+  else { m = edilMuro(o); m.capi = [edilCapo(m, 0, []), edilCapo(m, 1, [])]; }   // un muro di anteprima, o dentro un blocco: da solo
+  if (!(m.L > EPS) || !(m.t > 0)) return [];
+  const tratti = [], prim = [];
+  let s = 0;
+  for (const v of m.vani) { if (v.s0 > s + EDIL_TOLL) tratti.push([s, v.s0]); s = Math.max(s, v.s1); }
+  if (s < m.L - EDIL_TOLL) tratti.push([s, m.L]);
+  const angolo = (s, lato) => s <= EDIL_TOLL ? m.capi[0][lato] : s >= m.L - EDIL_TOLL ? m.capi[1][lato] : edilPunto(m, s, m[lato]);
+  const bordo = (a, b, fuori) => { for (const pezzo of edilVisibili(a, b, fuori, altri)) prim.push({ p: 'linea', punti: pezzo }); };
+  for (const [s0, s1] of tratti) {
+    const q = [angolo(s0, 'lo'), angolo(s1, 'lo'), angolo(s1, 'hi'), angolo(s0, 'hi')];
+    prim.push({ p: 'linea', chiusa: true, riempi: 'campitura', tipoLinea: 'nessuna', punti: q });
+    bordo(q[0], q[1], pPer(m.n, -1)); bordo(q[3], q[2], m.n);
+    if (s0 > EDIL_TOLL) prim.push({ p: 'linea', punti: [q[0], q[3]] }); else if (!m.capi[0].unito) bordo(q[0], q[3], pPer(m.dir, -1));
+    if (s1 < m.L - EDIL_TOLL) prim.push({ p: 'linea', punti: [q[1], q[2]] }); else if (!m.capi[1].unito) bordo(q[1], q[2], m.dir);
+  }
+  return prim;
+}
+
+// Un'apertura che ha perso il suo muro, o che non ci sta più dentro, si vede tratteggiata e tenue: va rimessa a posto.
+const edilSegnala = (prim, si) => si ? prim.map(x => ({ ...x, tipoLinea: 'tratteggiata', tenue: true })) : prim;
+
+function edilPortaPrimitive(o, doc) {
+  const ospite = edilOspite(doc, o), t = ospite.muro ? ospite.muro.t : 0, fine = doc && doc.scala <= 70;
+  const u = pPolare([0, 0], 1, o.angolo), lungo = pPer(u, o.mano === 'dx' ? -1 : 1), n = pPer([-u[1], u[0]], o.verso < 0 ? -1 : 1);
+  const p0 = o.pos, p1 = pSomma(p0, pPer(lungo, o.larghezza)), su = d => p => pSomma(p, pPer(n, d));
+  const prim = [];
+  if (o.anta === 'nessuna' || !ospite.dentro) {
+    if (t > 0) prim.push({ p: 'linea', punti: [p0, p1].map(su(t / 2)), tenue: true }, { p: 'linea', punti: [p0, p1].map(su(-t / 2)), tenue: true });
+    else prim.push({ p: 'linea', punti: [p0, p1], tenue: true });
+  }
+  if (o.anta !== 'nessuna') {
+    const cardine = su(t / 2)(p0), battuta = su(t / 2)(p1), punta = pSomma(cardine, pPer(n, o.larghezza));
+    const a1 = pAngolo(cardine, punta), a2 = pAngolo(cardine, battuta), antiorario = Math.abs(aNorma(a2 - a1) - 90) < 1;
+    if (fine) { const sp = pPer(lungo, 0.04); prim.push({ p: 'linea', chiusa: true, punti: [cardine, punta, pSomma(punta, sp), pSomma(cardine, sp)] }); }
+    else prim.push({ p: 'linea', punti: [cardine, punta] });
+    prim.push({ p: 'arco', c: cardine, r: o.larghezza, da: antiorario ? a1 : a2, a: antiorario ? a2 : a1 });
+  }
+  return edilSegnala(prim, !!o.muro && !ospite.dentro);
+}
+
+function edilFinestraPrimitive(o, doc) {
+  const ospite = edilOspite(doc, o), u = pPolare([0, 0], 1, o.angolo), n = [-u[1], u[0]], t = o.spessore, scala = doc ? doc.scala : 100;
+  const p0 = o.pos, p1 = pSomma(p0, pPer(u, o.larghezza)), su = d => p => pSomma(p, pPer(n, d));
+  const prim = [{ p: 'linea', chiusa: true, punti: [su(-t / 2)(p0), su(-t / 2)(p1), su(t / 2)(p1), su(t / 2)(p0)] }];
+  if (scala <= 70) prim.push({ p: 'linea', punti: [p0, p1].map(su(0.02)) }, { p: 'linea', punti: [p0, p1].map(su(-0.02)) });
+  else prim.push({ p: 'linea', punti: [p0, p1] });
+  return edilSegnala(prim, !!o.muro && !ospite.dentro);
+}
+
+tipoOggetto({
+  nome: 'muro', titolo: 'Muro',
+  campi: { da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' }, spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 },
+    filo: { tipo: 'scelta', titolo: 'Filo', valori: ['asse', 'sinistra', 'destra'], predefinito: 'asse' } },
+  primitive: edilMuroPrimitive,
+  misure: o => [{ titolo: 'Lunghezza', valore: pDist(o.da, o.a), unita: 'm' }, { titolo: 'Angolo', valore: pAngolo(o.da, o.a), unita: '°' }],
+  agganci: o => [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'medio', p: pMedio(o.da, o.a) }],
+  dopoSpecchio: o => ({ filo: { asse: 'asse', sinistra: 'destra', destra: 'sinistra' }[o.filo] })
+});
+tipoOggetto({
+  nome: 'porta', titolo: 'Porta',
+  campi: { pos: { tipo: 'punto', titolo: 'Cardine' }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', predefinito: 0.8 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 },
+    mano: { tipo: 'scelta', titolo: 'Mano', valori: ['sx', 'dx'], predefinito: 'sx' }, verso: { tipo: 'numero', titolo: 'Verso', predefinito: 1 },
+    anta: { tipo: 'scelta', titolo: 'Anta', valori: ['battente', 'nessuna'], predefinito: 'battente' }, muro: { tipo: 'rif', titolo: 'Muro', predefinito: null } },
+  primitive: edilPortaPrimitive,
+  agganci: o => { const [a, b] = edilEstremi(o); return [{ tipo: 'inserimento', p: a }, { tipo: 'estremo', p: b }, { tipo: 'medio', p: pMedio(a, b) }]; },
+  dopoSpecchio: o => ({ verso: o.verso < 0 ? 1 : -1 })
+});
+tipoOggetto({
+  nome: 'finestra', titolo: 'Finestra',
+  campi: { pos: { tipo: 'punto', titolo: 'Inizio' }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', predefinito: 1.2 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 },
+    spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 }, muro: { tipo: 'rif', titolo: 'Muro', predefinito: null } },
+  primitive: edilFinestraPrimitive,
+  agganci: o => { const [a, b] = edilEstremi(o); return [{ tipo: 'inserimento', p: a }, { tipo: 'estremo', p: b }, { tipo: 'medio', p: pMedio(a, b) }]; }
+});
+
+// ---------- cercare i muri ----------
+
+// edilMuroVicino(doc, punto, tolleranza) -> il muro il cui corpo è più vicino al punto, entro la tolleranza; oppure null
+function edilMuroVicino(doc, p, tolleranza = 0.5) {
+  let scelto = null, minima = tolleranza;
+  for (const m of edilQuadro(doc).muri) {
+    if (!lucidoUsabile(doc, m.o, true)) continue;
+    const d = primDistanza({ p: 'linea', chiusa: true, riempi: 'pieno', punti: m.poligono }, p);
+    if (d <= minima) { minima = d; scelto = m; }
+  }
+  return scelto;
+}
+// edilAggancioMuro(doc, punto, tolleranza) -> { pos, angolo, muro }: il punto più vicino su una faccia di un muro e l'angolo
+// con cui un blocco "da parete" ci si appoggia (il suo asse Y esce dal muro); oppure null
+function edilAggancioMuro(doc, p, tolleranza = 0.5) {
+  let scelto = null, minima = tolleranza;
+  for (const m of edilQuadro(doc).muri) {
+    if (!lucidoUsabile(doc, m.o, true)) continue;
+    const [s, d] = edilLungo(m, p), lato = d >= m.c ? 'hi' : 'lo', lungo = Math.max(0, Math.min(m.L, s)), pos = edilPunto(m, lungo, m[lato]), dista = pDist(p, pos);
+    if (dista <= minima) { minima = dista; scelto = { pos, angolo: aNorma(m.ang + (lato === 'hi' ? 0 : 180)), muro: m.id }; }
+  }
+  return scelto;
+}
+
+// ---------- vani ----------
+// edilVani(doc) -> i vani chiusi dai muri, ognuno con nome, superficie netta, perimetro, dimensioni, contorno netto, centro, muri, pareti e aperture.
+// Come li trova: le mezzerie dei muri, allungate di poco, si tagliano a vicenda e formano una rete; ogni maglia chiusa è un vano.
+// Il contorno netto è fatto dalle facce dei muri che guardano dentro. Il nome è il testo scritto dentro il vano, se c'è; altrimenti "Vano 1", "Vano 2".
+const EDIL_LATI = ['est', 'nord', 'ovest', 'sud'];
+function edilVani(doc) {
+  const muri = edilQuadro(doc).muri.filter(m => lucidoUsabile(doc, m.o, true));
+  if (muri.length < 3) return [];
+  const allunga = Math.max(...muri.map(m => m.t)) / 2 + 0.02;
+  const assi = muri.map(m => ({ m, a: edilPunto(m, -allunga, m.c), b: edilPunto(m, m.L + allunga, m.c), tagli: [] }));
+  const nodi = [], nodo = p => { let i = nodi.findIndex(q => pUguali(q, p, 0.002)); if (i < 0) { i = nodi.length; nodi.push(p); } return i; };
+  for (let i = 0; i < assi.length; i++) for (let j = i + 1; j < assi.length; j++) {
+    const A = assi[i], B = assi[j], p = segIncrocio(A.a, A.b, B.a, B.b);
+    if (p) { A.tagli.push(p); B.tagli.push(p); continue; }
+    if (Math.abs(edilVettore(A.m.dir, B.m.dir)) > 1e-6) continue;
+    // due muri sulla stessa retta che si toccano in testa: il nodo è il capo dell'uno che cade nell'altro
+    for (const [X, Y] of [[A, B], [B, A]]) for (const s of [0, Y.m.L]) {
+      const capo = edilPunto(Y.m, s, Y.m.c), [lungo, fuori] = edilLungo(X.m, capo);
+      if (Math.abs(fuori - X.m.c) < 0.002 && lungo > -0.01 && lungo < X.m.L + 0.01) { X.tagli.push(capo); Y.tagli.push(capo); }
+    }
+  }
+  // lati della rete, senza doppioni
+  const lati = new Map();
+  for (const A of assi) {
+    const fila = [...new Set(A.tagli.map(nodo))].sort((x, y) => edilScalare(pMeno(nodi[x], A.a), A.m.dir) - edilScalare(pMeno(nodi[y], A.a), A.m.dir));
+    for (let i = 0; i + 1 < fila.length; i++) { const chiave = Math.min(fila[i], fila[i + 1]) + '-' + Math.max(fila[i], fila[i + 1]); if (!lati.has(chiave)) lati.set(chiave, { u: fila[i], v: fila[i + 1], m: A.m }); }
+  }
+  // via i rami che non chiudono nulla
+  for (let tolto = true; tolto;) {
+    tolto = false;
+    const grado = new Map();
+    for (const l of lati.values()) { grado.set(l.u, (grado.get(l.u) || 0) + 1); grado.set(l.v, (grado.get(l.v) || 0) + 1); }
+    for (const [chiave, l] of lati) if (grado.get(l.u) < 2 || grado.get(l.v) < 2) { lati.delete(chiave); tolto = true; }
+  }
+  // le maglie: da ogni lato, in ognuno dei due versi, si gira sempre dalla stessa parte finché si torna al punto di partenza
+  const uscite = new Map();
+  for (const l of lati.values()) for (const [u, v] of [[l.u, l.v], [l.v, l.u]]) { if (!uscite.has(u)) uscite.set(u, []); uscite.get(u).push({ u, v, m: l.m, ang: pAngolo(nodi[u], nodi[v]) }); }
+  for (const elenco of uscite.values()) elenco.sort((a, b) => a.ang - b.ang);
+  const visti = new Set(), maglie = [];
+  for (const elenco of uscite.values()) for (const primo of elenco) {
+    if (visti.has(primo.u + '>' + primo.v)) continue;
+    const giro = [];
+    let e = primo;
+    for (let passi = 0; passi < 10000 && !visti.has(e.u + '>' + e.v); passi++) {
+      visti.add(e.u + '>' + e.v); giro.push(e);
+      const da = uscite.get(e.v), gemello = da.findIndex(x => x.v === e.u);
+      e = da[(gemello - 1 + da.length) % da.length];
+    }
+    let area = 0;
+    for (const x of giro) area += nodi[x.u][0] * nodi[x.v][1] - nodi[x.v][0] * nodi[x.u][1];
+    if (area / 2 > 0.01) maglie.push(giro);   // le maglie interne girano in senso antiorario; quella di fuori no
+  }
+  const vani = maglie.map(giro => edilVanoDaMaglia(doc, giro, nodi)).filter(Boolean);
+  // i nomi: il testo scritto dentro, altrimenti un numero, dall'alto in basso e da sinistra a destra
+  const testi = doc.oggetti.filter(o => o.tipo === 'testo' && lucidoUsabile(doc, o, true) && !/m²\s*$/.test(o.testo) && o.testo.trim());
+  vani.sort((a, b) => Math.round((b.centro[1] - a.centro[1]) * 2) || a.centro[0] - b.centro[0]);
+  let numero = 0;
+  const usati = new Set();
+  for (const v of vani) {
+    const dentro = testi.find(o => !usati.has(o.id) && poligonoContiene(v.contorno, o.pos));
+    if (dentro) { usati.add(dentro.id); v.nome = dentro.testo.trim(); v.etichetta = dentro.id; } else v.nome = 'Vano ' + (++numero);
+    v.superficieScritta = doc.oggetti.some(o => o.tipo === 'testo' && /m²\s*$/.test(o.testo) && poligonoContiene(v.contorno, o.pos));
+  }
+  return vani;
+}
+function edilVanoDaMaglia(doc, giro, nodi) {
+  // una retta per ogni muro del giro: la faccia che guarda dentro (il vano sta a sinistra di chi percorre il giro)
+  const rette = [];
+  for (const e of giro) {
+    const concorde = edilScalare(pMeno(nodi[e.v], nodi[e.u]), e.m.dir) > 0, fuori = concorde ? e.m.hi : e.m.lo, ultima = rette[rette.length - 1];
+    if (ultima && ultima.m === e.m) { ultima.fine = e.v; continue; }
+    rette.push({ m: e.m, a: edilPunto(e.m, 0, fuori), b: edilPunto(e.m, 1, fuori), fine: e.v, verso: concorde ? 1 : -1 });
+  }
+  if (rette.length > 1 && rette[0].m === rette[rette.length - 1].m) rette[0] = { ...rette.pop(), fine: rette[0].fine };
+  if (rette.length < 3) return null;
+  const contorno = [], pareti = [];
+  rette.forEach((r, i) => {
+    const dopo = rette[(i + 1) % rette.length], p = segIncrocio(r.a, r.b, dopo.a, dopo.b, true);
+    r.spigoli = p ? [p] : [r, dopo].map(x => { const d = pMeno(x.b, x.a); return pSomma(x.a, pPer(d, edilScalare(pMeno(nodi[r.fine], x.a), d))); });
+  });
+  rette.forEach((r, i) => {
+    const prima = rette[(i - 1 + rette.length) % rette.length], da = prima.spigoli[prima.spigoli.length - 1], a = r.spigoli[0];
+    for (const p of r.spigoli) if (!contorno.length || !pUguali(contorno[contorno.length - 1], p, EDIL_TOLL)) contorno.push(p.map(edilTondo));
+    const fuori = aNorma(pAngolo(da, a) - 90), sa = edilLungo(r.m, da)[0], sb = edilLungo(r.m, a)[0];
+    if (pDist(da, a) > EDIL_TOLL) pareti.push({ muro: r.m.id, lato: EDIL_LATI[Math.round(fuori / 90) % 4], da: da.map(edilTondo), a: a.map(edilTondo), lunghezza: edilTondo(pDist(da, a)),
+      aperture: r.m.vani.filter(v => v.s1 > Math.min(sa, sb) && v.s0 < Math.max(sa, sb)).map(v => v.id) });
+  });
+  if (contorno.length > 1 && pUguali(contorno[0], contorno[contorno.length - 1], EDIL_TOLL)) contorno.pop();
+  // via i punti in mezzo a un lato dritto (due muri in fila con la stessa faccia)
+  for (let i = contorno.length - 1; i >= 0 && contorno.length > 3; i--) { const prima = contorno[(i - 1 + contorno.length) % contorno.length], dopo = contorno[(i + 1) % contorno.length]; if (Math.abs(edilVettore(pMeno(contorno[i], prima), pMeno(dopo, contorno[i]))) < 1e-9) contorno.splice(i, 1); }
+  if (contorno.length < 3) return null;
+  let doppia = 0, cx = 0, cy = 0, perimetro = 0;
+  contorno.forEach((p, i) => { const q = contorno[(i + 1) % contorno.length], k = p[0] * q[1] - q[0] * p[1]; doppia += k; cx += (p[0] + q[0]) * k; cy += (p[1] + q[1]) * k; perimetro += pDist(p, q); });
+  if (!(doppia / 2 > 0.01)) return null;
+  const rq = rqDaPunti(contorno), retto = contorno.length === 4 && contorno.every((p, i) => Math.abs(edilScalare(pMeno(contorno[(i + 1) % 4], p), pMeno(contorno[(i + 3) % 4], p))) < 1e-6);
+  let centro = [cx / (3 * doppia), cy / (3 * doppia)];
+  if (!poligonoContiene(contorno, centro)) {   // un vano a L: il baricentro può cadere fuori; si prende il punto interno più lontano dai bordi
+    let migliore = -1;
+    for (let i = 1; i < 12; i++) for (let j = 1; j < 12; j++) {
+      const p = [rq.x1 + (rq.x2 - rq.x1) * i / 12, rq.y1 + (rq.y2 - rq.y1) * j / 12];
+      if (!poligonoContiene(contorno, p)) continue;
+      const d = primDistanza({ p: 'linea', chiusa: true, punti: contorno }, p);
+      if (d > migliore) { migliore = d; centro = p; }
+    }
+  }
+  const dritto = Math.abs((rq.x2 - rq.x1) * (rq.y2 - rq.y1) - doppia / 2) < 1e-6;   // un rettangolo con i lati lungo gli assi: larghezza lungo X, poi profondità lungo Y
+  const dimensioni = retto && !dritto ? [pDist(contorno[0], contorno[1]), pDist(contorno[1], contorno[2])] : [rq.x2 - rq.x1, rq.y2 - rq.y1];
+  return { nome: '', area: doppia / 2, perimetro, rettangolare: retto, dimensioni: dimensioni.map(edilTondo), centro: centro.map(edilTondo), contorno, muri: [...new Set(rette.map(r => r.m.id))], pareti,
+    aperture: [...new Set(pareti.flatMap(p => p.aperture))] };
+}
+// edilVanoDi(doc, 'camera 1') -> il vano con quel nome; lancia un errore che elenca i nomi che ci sono
+function edilVanoDi(doc, nome) {
+  const vani = edilVani(doc), cercato = String(nome).trim().toLowerCase(), trovato = vani.find(v => v.nome.toLowerCase() === cercato);
+  if (!trovato) throw erroreUtente(vani.length ? 'Il vano ' + nome + ' non c\'è. Vani del disegno: ' + vani.map(v => v.nome).join(', ') : 'Nel disegno non ci sono vani chiusi da muri');
+  return trovato;
+}
+// edilVanoTesto(vano) -> "Camera 1: 12,34 m² (3,20 x 3,86 m)"
+const edilVanoTesto = v => v.nome + ': ' + misura(v.area) + ' m² (' + (v.rettangolare ? '' : 'ingombro ') + misura(v.dimensioni[0]) + ' x ' + misura(v.dimensioni[1]) + ' m)';
+
+// ---------- le aperture seguono il loro muro ----------
+// edilSegui(registro, di): da ora, quando un passo sposta o cambia un muro, porte e finestre che ospita lo seguono nello stesso passo
+// (un solo Annulla riporta tutto com'era); quando un muro viene tolto, le aperture rimaste senza muro vengono segnalate con di(testo).
+// Chi apre un disegno lo chiama una volta sul suo registro; le proposte aperte su quel registro vengono seguite da sole.
+const EDIL_SEGUITI = new WeakSet();
+function edilSegui(registro, di = () => {}) {
+  if (EDIL_SEGUITI.has(registro)) return;
+  EDIL_SEGUITI.add(registro);
+  registro.ascolta(e => {
+    if (e.tipo === 'proposta') { if (e.proposta && e.proposta.stato === 'aperta') edilSegui(e.proposta.registro, di); return; }
+    if (e.tipo === 'passo' && edilDopoPasso(registro.doc, e.passo, di)) registro.avvisa({ tipo: 'vivo' });
+  });
+}
+// edilDopoPasso(doc, passo, di) -> true se ha aggiunto operazioni al passo
+function edilDopoPasso(doc, passo, di) {
+  const toccati = new Set(), prima = new Map(), tolti = new Set();
+  passo.ops.forEach((op, i) => {
+    if (op.su !== 'oggetti') return;
+    const id = op.fa === 'aggiungi' ? op.voce.id : op.id, inversa = passo.inverse[passo.inverse.length - 1 - i];
+    toccati.add(id);
+    if (op.fa === 'togli' && inversa && inversa.voce && inversa.voce.tipo === 'muro') tolti.add(id);
+    if (op.fa === 'aggiungi') tolti.delete(id);
+    if (op.fa === 'cambia' && inversa) { const v = prima.get(id) || {}; for (const k of ['da', 'a', 'spessore', 'filo']) if (k in inversa.campi && !(k in v)) v[k] = inversa.campi[k]; prima.set(id, v); }
+  });
+  let aggiunte = 0, ferme = 0;
+  for (const [id, campi] of prima) {
+    const ora = docOggetto(doc, id);
+    if (!ora || ora.tipo !== 'muro' || !Object.keys(campi).length) continue;
+    const vecchio = edilMuro({ ...ora, ...campi }), nuovo = edilMuro(ora), giro = nuovo.ang - vecchio.ang;
+    for (const o of doc.oggetti.filter(x => EDIL_APERTURE.includes(x.tipo) && x.muro === id && !toccati.has(x.id))) {
+      if (!edilVano(o, vecchio)) continue;   // era già fuori posto: non la si sposta alla cieca
+      // un muro allungato o accorciato sulla sua retta non porta via le aperture: restano dove sono
+      const stessaRetta = edilScalare(vecchio.dir, nuovo.dir) > 1 - 1e-9 && Math.abs(edilLungo(vecchio, nuovo.da)[1]) < EDIL_TOLL;
+      const [s, d] = edilLungo(vecchio, o.pos), cambi = { pos: edilPunto(nuovo, stessaRetta ? edilLungo(nuovo, o.pos)[0] : s, nuovo.c + (d - vecchio.c)), angolo: aNorma(o.angolo + giro) };
+      if (o.tipo === 'finestra' && Math.abs(o.spessore - vecchio.t) < EDIL_TOLL) cambi.spessore = nuovo.t;
+      if (pUguali(cambi.pos, o.pos) && Math.abs(cambi.angolo - o.angolo) < 1e-9 && (cambi.spessore === undefined || cambi.spessore === o.spessore)) continue;
+      const l = docLucido(doc, o.lucido);
+      if (l && l.bloccato) { ferme++; continue; }
+      const op = { su: 'oggetti', fa: 'cambia', id: o.id, campi: cambi };
+      passo.inverse.unshift(opApplica(doc, op)); passo.ops.push(op); aggiunte++;
+    }
+  }
+  if (ferme) di(conta(ferme, 'apertura su un lucido bloccato non ha seguito il muro', 'aperture su lucidi bloccati non hanno seguito il muro'));
+  const orfane = tolti.size ? doc.oggetti.filter(o => EDIL_APERTURE.includes(o.tipo) && tolti.has(o.muro)) : [];
+  if (orfane.length) di(conta(orfane.length, 'apertura è rimasta senza muro', 'aperture sono rimaste senza muro') + ' (' + orfane.map(o => o.id).join(', ') + '): si vedono tratteggiate, vanno cancellate o rimesse in un muro');
+  return aggiunte > 0;
+}

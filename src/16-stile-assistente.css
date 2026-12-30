@@ -1,0 +1,67 @@
+/* ASSISTENTE: il pannello laterale, la carta della proposta, la sezione delle Impostazioni. Solo ruoli dei temi, nessun colore scritto qui. */
+
+/* ---------- il pannello: una colonna a destra, visibile solo quando è aperto ---------- */
+body:not([data-ass="aperto"]) #pannello-assistente { display: none; }
+#pannello-assistente { background: var(--fondo); padding-bottom: 0; border-bottom: 0; }
+#pannello-assistente .pannello-corpo { flex: 1; min-height: 0; display: flex; }
+.ass { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.ass[data-sopra] { outline: 2px dashed var(--proposta); outline-offset: -4px; }
+.ass-testa { display: flex; align-items: center; gap: 8px; padding: 0 12px 8px; }
+.ass-targa { padding: 1px 8px; border: 1px solid var(--proposta-linea); border-radius: 999px; color: var(--proposta); font-size: 11px; line-height: 16px; white-space: nowrap; }
+
+/* ---------- il filo della conversazione ---------- */
+.ass-filo { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+.ass-io { align-self: flex-end; max-width: 92%; padding: 8px 10px; border-radius: 10px; background: var(--rialzo); display: grid; gap: 2px; }
+.ass-io p, .ass-detto { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ass-nota { color: var(--testo-2); font-size: 11px; line-height: 16px; }
+.ass-errore { color: var(--no); overflow-wrap: anywhere; }
+.ass-comando { display: flex; gap: 6px; align-items: flex-start; font: 11px/16px "Space Mono", ui-monospace, monospace; color: var(--testo-2); overflow-wrap: anywhere; }
+.ass-comando .ic { width: 14px; height: 14px; flex: none; margin-top: 1px; color: var(--ok); }
+.ass-comando b { font-weight: 400; color: var(--proposta); }
+.ass-comando i { display: block; font-style: normal; }
+.ass-comando.no, .ass-comando.no .ic, .ass-comando.no b { color: var(--no); }
+
+/* ---------- la carta della proposta ---------- */
+.ass-carta { padding: 10px 12px; display: grid; gap: 6px; border: 1px solid var(--proposta-linea); border-radius: 10px; background: var(--proposta-fondo); color: var(--testo); }
+.ass-carta h3 { font-size: 13px; font-weight: 600; }
+.ass-carta p { overflow-wrap: anywhere; }
+.ass-carta .piu { color: var(--proposta); font-weight: 600; }
+.ass-carta .meno { color: var(--rimozione); font-weight: 600; }
+.ass-carta .verifica, .ass-carta .ass-esito { color: var(--testo-2); }
+.ass-anteprima { display: block; width: 100%; max-height: 240px; object-fit: contain; border-radius: 6px; border: 1px solid var(--proposta-linea); background: var(--tavolo); }
+.ass-scelta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
+.ass .bp:disabled { border-color: var(--proposta-linea); background: none; color: var(--testo-2); cursor: default; }
+
+/* ---------- il campo in fondo: allegati pronti, testo, pulsanti ---------- */
+.ass-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 12px 10px; border-top: 1px solid var(--linea); }
+.ass-allegati { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.ass-allegati:empty { display: none; }
+.ass-allegati li { display: flex; align-items: center; gap: 6px; max-width: 100%; padding: 2px 2px 2px 8px; border: 1px solid var(--linea); border-radius: 6px; background: var(--carta); font-size: 11px; }
+.ass-allegati span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ass-riga { display: flex; align-items: flex-end; gap: 6px; }
+#ass-testo { flex: 1; min-width: 0; height: 34px; max-height: 120px; padding: 7px 8px; border: 1px solid var(--contorno); border-radius: 8px; background: var(--tavolo); color: var(--testo); font: inherit; resize: none; }
+#ass-testo::placeholder { color: var(--testo-2); opacity: 1; }
+.ass-riga .bq, .ass-riga .bp { flex: none; width: 34px; height: 34px; padding: 0; display: inline-grid; place-items: center; }
+.ass-riga .ic { width: 16px; height: 16px; }
+
+/* ---------- tablet e telefono: il pannello sta sopra il disegno; sul telefono lo copre tutto ---------- */
+#ass-apri { left: 12px; bottom: 12px; }
+body[data-modo="desktop"] #ass-apri, body[data-ass="aperto"] #ass-apri { display: none; }
+body[data-modo]:not([data-modo="desktop"]) #laterali { justify-content: flex-end; pointer-events: none; }   /* chiuso, non deve fermare le dita sul disegno */
+body[data-modo]:not([data-modo="desktop"]) #pannello-assistente { pointer-events: auto; font-size: 15px; line-height: 21px; }
+body[data-modo="tablet"] #pannello-assistente { width: min(380px, 100%) !important; }   /* la larghezza scritta dal registro vale per il computer */
+body[data-modo="telefono"] #pannello-assistente { width: 100% !important; border-left: 0; }
+body[data-modo]:not([data-modo="desktop"]) #pannello-assistente .pannello-testa { height: 52px; }
+body[data-modo]:not([data-modo="desktop"]) #pannello-assistente .pannello-testa h2 { font-size: 16px; }
+body[data-modo]:not([data-modo="desktop"]) #pannello-assistente :is(.bq, .ass-riga .bp) { width: 44px; height: 44px; }
+body[data-modo]:not([data-modo="desktop"]) #pannello-assistente .bq .ic, body[data-modo]:not([data-modo="desktop"]) .ass-riga .ic { width: 20px; height: 20px; }
+body[data-modo]:not([data-modo="desktop"]) #pannello-assistente .bo { height: 44px; padding: 0 12px; font-size: 13px; }
+body[data-modo]:not([data-modo="desktop"]) #ass-testo { height: 44px; padding: 10px 12px; font-size: 16px; }   /* 16 px: il telefono non ingrandisce la pagina quando si scrive */
+body[data-modo]:not([data-modo="desktop"]) :is(.ass-nota, .ass-comando, .ass-targa, .ass-allegati li) { font-size: 13px; line-height: 18px; }
+body[data-modo]:not([data-modo="desktop"]) .ass-carta h3 { font-size: 15px; }
+
+/* ---------- Impostazioni ---------- */
+.ass-passi { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.ass-elenco { list-style: none; display: grid; gap: 4px; color: var(--testo-2); font-size: 14px; }
+.ass-pila { display: grid; gap: 8px; }
+.ass-coda { font-weight: 400; }

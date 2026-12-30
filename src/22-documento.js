@@ -1,0 +1,323 @@
+// DOCUMENTO: la forma di un disegno, i tipi di oggetto e le domande che gli si possono fare. Nucleo, senza pagina.
+// La forma è scritta per esteso in docs/contratti.md, sezione C. Qui si legge soltanto: il documento si cambia solo
+// attraverso le operazioni di 23-transazioni.js, così ogni modifica finisce nel registro di annulla e ripeti.
+
+const FORMATO_DOC = 'lucido';
+const VERSIONE_DOC = 1;   // sale di uno quando cambia la forma del documento; docControlla converte le versioni di prima
+
+// Inchiostri: i colori dei lucidi sono nomi, non valori. Il valore sta nei due temi (10-stile.css, ruoli --ink-nome),
+// così ogni inchiostro si legge sul tavolo scuro e sul foglio chiaro, e la prova dei contrasti li misura tutti.
+// "nero" è l'inchiostro di base: scuro sul chiaro, chiaro sullo scuro.
+const INCHIOSTRI = ['nero', 'grigio', 'piombo', 'rosso', 'arancio', 'giallo', 'verde', 'acqua', 'azzurro', 'blu', 'magenta', 'marrone'];
+const TIPI_LINEA = ['continua', 'tratteggiata', 'puntinata', 'tratto-punto'];
+const PENNE = [0.13, 0.18, 0.25, 0.35, 0.5, 0.7, 1];   // spessori in millimetri sulla carta
+
+// I lucidi con cui nasce un disegno nuovo: quelli di una pianta. [nome, inchiostro, penna, tipo di linea]
+const LUCIDI_DI_PARTENZA = [['0', 'nero', 0.25], ['MURI', 'nero', 0.5], ['MURI-TRAMEZZI', 'nero', 0.35], ['APERTURE', 'azzurro', 0.25],
+  ['QUOTE', 'acqua', 0.18], ['ARREDI', 'piombo', 0.18], ['IMPIANTI', 'verde', 0.18], ['TESTI', 'grigio', 0.25], ['REVISIONE', 'rosso', 0.35]];
+
+const idCasuale = (prefisso = '') => prefisso + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const copia = valore => JSON.parse(JSON.stringify(valore));   // il documento è fatto solo di dati: si copia così, anche fuori dal browser
+
+// ---------- tipi di oggetto ----------
+// tipoOggetto({ nome, titolo, campi, primitive, misure, agganci, dopoSpecchio }) registra un tipo. Chi aggiunge un tipo lo fa dal
+// proprio file: resa a schermo, ingombro, selezione, proprietà, sposta e ruota funzionano da subito, perché lavorano su campi e primitive.
+//   campi         { chiave: { tipo, titolo, predefinito, valori } }   tipo: punto | punti | lunghezza | angolo | numero | testo |
+//                 booleano | scelta (con valori) | rif (id di un altro oggetto) | blocco (nome di un blocco). Senza predefinito il campo è dovuto.
+//   primitive     (oggetto, doc) -> elenco di primitive (21-geometria.js)
+//   misure        (oggetto, doc) -> [{ titolo, valore, unita: 'm' | 'm²' | '°' }]   valori calcolati, per Proprietà e assistente
+//   agganci       (oggetto, doc) -> [{ tipo: 'estremo' | 'medio' | 'centro' | 'quadrante' | 'inserimento', p }]
+//   dopoSpecchio  (oggetto) -> campi da correggere dopo uno specchio (per l'arco: gli estremi si scambiano)
+const TIPI = {};
+function tipoOggetto(def) {
+  if (!def.nome || !def.campi || typeof def.primitive !== 'function') throw new Error('tipoOggetto: servono nome, campi e primitive');
+  TIPI[def.nome] = def;
+  return def;
+}
+
+const CONTROLLI_CAMPO = {
+  punto: ePunto,
+  punti: v => Array.isArray(v) && v.length > 0 && v.every(ePunto),
+  lunghezza: v => Number.isFinite(v) && v > 0,
+  angolo: Number.isFinite,
+  numero: Number.isFinite,
+  testo: v => typeof v === 'string',
+  booleano: v => typeof v === 'boolean',
+  scelta: (v, campo) => campo.valori.includes(v),
+  rif: v => v === null || typeof v === 'string',
+  blocco: v => typeof v === 'string' && v !== ''
+};
+
+// oggettoControlla(oggetto) -> lo stesso oggetto, con i campi mancanti messi al predefinito. Lancia un errore che dice quale campo non va.
+// Un tipo che l'app non conosce passa così com'è: resta nel documento, non si disegna e non si perde.
+function oggettoControlla(o) {
+  if (!o || typeof o !== 'object' || typeof o.tipo !== 'string') throw new Error('oggetto senza tipo');
+  const tipo = TIPI[o.tipo];
+  if (!tipo) return o;
+  const pronto = { ...o };
+  for (const [chiave, campo] of Object.entries(tipo.campi)) {
+    if (pronto[chiave] === undefined && campo.predefinito !== undefined) pronto[chiave] = copia(campo.predefinito);
+    if (!CONTROLLI_CAMPO[campo.tipo](pronto[chiave], campo)) throw new Error(`${o.tipo}: "${chiave}" manca o non è valido`);
+  }
+  if (pronto.colore != null && !INCHIOSTRI.includes(pronto.colore) && !/^#[0-9a-f]{6}$/i.test(pronto.colore)) throw new Error(`${o.tipo}: colore non valido`);
+  if (pronto.tipoLinea != null && !TIPI_LINEA.includes(pronto.tipoLinea)) throw new Error(`${o.tipo}: tipo di linea non valido`);
+  return pronto;
+}
+
+tipoOggetto({
+  nome: 'linea', titolo: 'Linea',
+  campi: { da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' } },
+  primitive: o => [{ p: 'linea', punti: [o.da, o.a] }],
+  misure: o => [{ titolo: 'Lunghezza', valore: pDist(o.da, o.a), unita: 'm' }, { titolo: 'Angolo', valore: pAngolo(o.da, o.a), unita: '°' }],
+  agganci: o => [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'medio', p: pMedio(o.da, o.a) }]
+});
+
+tipoOggetto({
+  nome: 'polilinea', titolo: 'Polilinea',
+  campi: { punti: { tipo: 'punti', titolo: 'Punti' }, chiusa: { tipo: 'booleano', titolo: 'Chiusa', predefinito: false } },
+  primitive: o => [{ p: 'linea', punti: o.punti, chiusa: o.chiusa }],
+  misure: o => {
+    const giro = o.chiusa ? [...o.punti, o.punti[0]] : o.punti;
+    let lunga = 0, area = 0;
+    for (let i = 0; i + 1 < giro.length; i++) { lunga += pDist(giro[i], giro[i + 1]); area += giro[i][0] * giro[i + 1][1] - giro[i + 1][0] * giro[i][1]; }
+    return [{ titolo: 'Lunghezza', valore: lunga, unita: 'm' }, ...(o.chiusa ? [{ titolo: 'Area', valore: Math.abs(area) / 2, unita: 'm²' }] : [])];
+  },
+  agganci: o => {
+    const giro = o.chiusa ? [...o.punti, o.punti[0]] : o.punti;
+    return [...o.punti.map(p => ({ tipo: 'estremo', p })), ...giro.slice(1).map((p, i) => ({ tipo: 'medio', p: pMedio(giro[i], p) }))];
+  }
+});
+
+tipoOggetto({
+  nome: 'cerchio', titolo: 'Cerchio',
+  campi: { centro: { tipo: 'punto', titolo: 'Centro' }, raggio: { tipo: 'lunghezza', titolo: 'Raggio' } },
+  primitive: o => [{ p: 'cerchio', c: o.centro, r: o.raggio }],
+  misure: o => [{ titolo: 'Diametro', valore: o.raggio * 2, unita: 'm' }, { titolo: 'Circonferenza', valore: 2 * Math.PI * o.raggio, unita: 'm' }, { titolo: 'Area', valore: Math.PI * o.raggio ** 2, unita: 'm²' }],
+  agganci: o => [{ tipo: 'centro', p: o.centro }, ...[0, 90, 180, 270].map(a => ({ tipo: 'quadrante', p: pPolare(o.centro, o.raggio, a) }))]
+});
+
+tipoOggetto({
+  nome: 'arco', titolo: 'Arco',
+  campi: { centro: { tipo: 'punto', titolo: 'Centro' }, raggio: { tipo: 'lunghezza', titolo: 'Raggio' }, da: { tipo: 'angolo', titolo: 'Angolo iniziale' }, a: { tipo: 'angolo', titolo: 'Angolo finale' } },
+  primitive: o => [{ p: 'arco', c: o.centro, r: o.raggio, da: o.da, a: o.a }],
+  misure: o => [{ titolo: 'Lunghezza', valore: o.raggio * arcoAmpiezza(o.da, o.a) * Math.PI / 180, unita: 'm' }, { titolo: 'Ampiezza', valore: arcoAmpiezza(o.da, o.a), unita: '°' }],
+  agganci: o => [{ tipo: 'centro', p: o.centro }, { tipo: 'estremo', p: pPolare(o.centro, o.raggio, o.da) }, { tipo: 'estremo', p: pPolare(o.centro, o.raggio, o.a) },
+    { tipo: 'medio', p: pPolare(o.centro, o.raggio, o.da + arcoAmpiezza(o.da, o.a) / 2) }],
+  dopoSpecchio: o => ({ da: o.a, a: o.da })   // l'arco resta antiorario: gli estremi si scambiano
+});
+
+tipoOggetto({
+  nome: 'testo', titolo: 'Testo',
+  campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 },
+    angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 }, all: { tipo: 'scelta', titolo: 'Allineamento', valori: ['sx', 'centro', 'dx'], predefinito: 'sx' } },
+  primitive: o => [{ p: 'testo', pos: o.pos, testo: o.testo, h: o.altezza, angolo: o.angolo, all: o.all }],
+  agganci: o => [{ tipo: 'inserimento', p: o.pos }],
+  dopoSpecchio: o => ({ angolo: aNorma(o.angolo + 180), all: { sx: 'dx', dx: 'sx', centro: 'centro' }[o.all] })   // il testo resta leggibile
+});
+
+// Inserimento di un blocco: gli oggetti del blocco, messi in un punto, ruotati e scalati. Un blocco che ne contiene altri si apre fino a 8 livelli.
+tipoOggetto({
+  nome: 'inserimento', titolo: 'Blocco',
+  campi: { blocco: { tipo: 'blocco', titolo: 'Blocco' }, pos: { tipo: 'punto', titolo: 'Posizione' }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 }, scala: { tipo: 'lunghezza', titolo: 'Scala', predefinito: 1 } },
+  primitive: (o, doc, livello = 0) => {
+    const blocco = doc.blocchi[o.blocco];
+    if (!blocco || livello > 8) return [];
+    const base = blocco.base || [0, 0], m = matComponi(matTrasla(-base[0], -base[1]), matScala(o.scala), matRuota(o.angolo), matTrasla(o.pos[0], o.pos[1]));
+    return blocco.oggetti.flatMap(dentro => { const messo = oggettoTrasformato(doc, dentro, m), tipo = TIPI[messo.tipo]; return tipo ? tipo.primitive(messo, doc, livello + 1) : []; });
+  },
+  agganci: o => [{ tipo: 'inserimento', p: o.pos }]
+});
+
+// ---------- sottofondi ----------
+// Un sottofondo è un riferimento esterno messo SOTTO il modello: un altro disegno (xref), un'immagine, una pagina di PDF.
+// Non sta fra gli oggetti: sta in doc.sottofondi, si disegna prima di tutto il resto e non entra nella selezione degli oggetti.
+// Serve da base da ricalcare, a mano o con l'assistente. Il contenuto non sta nel documento: sta negli allegati dell'archivio
+// (31-magazzino.js) oppure è un altro disegno dell'archivio.
+const GENERI_SOTTOFONDO = ['disegno', 'immagine', 'pdf'];
+// sottofondoControlla(voce) -> la voce completa; lancia un errore se non va
+function sottofondoControlla(s) {
+  if (!s || !GENERI_SOTTOFONDO.includes(s.genere)) throw new Error('sottofondo: genere non valido');
+  const v = { nome: '', pos: [0, 0], scala: 1, angolo: 0, opacita: 0.5, visibile: true, bloccato: true, ritaglio: null, allegato: null, disegno: null, pagina: 1, larghezza: 0, altezza: 0, ...s };
+  if (typeof v.id !== 'string' || !v.id) throw new Error('sottofondo senza id');
+  if (!ePunto(v.pos) || !(v.scala > 0) || !Number.isFinite(v.angolo) || !(v.opacita >= 0 && v.opacita <= 1)) throw new Error('sottofondo: posizione, scala, angolo od opacità non validi');
+  if (v.ritaglio !== null && !(Array.isArray(v.ritaglio) && v.ritaglio.length >= 3 && v.ritaglio.every(ePunto))) throw new Error('sottofondo: ritaglio non valido');
+  if (v.allegato === null && v.disegno === null) throw new Error('sottofondo: serve un allegato o un disegno');
+  return v;
+}
+// sottofondoMatrice(s) -> la matrice che porta dalle misure proprie del contenuto (metri, origine in basso a sinistra) al disegno
+const sottofondoMatrice = s => matComponi(matScala(s.scala), matRuota(s.angolo), matTrasla(s.pos[0], s.pos[1]));
+// sottofondoAngoli(s) -> i quattro angoli del contenuto nel disegno (larghezza e altezza sono le sue misure a scala 1, in metri)
+const sottofondoAngoli = s => [[0, 0], [s.larghezza, 0], [s.larghezza, s.altezza], [0, s.altezza]].map(p => matPunto(sottofondoMatrice(s), p));
+
+// ---------- documento ----------
+
+// docNuovo('Pianta piano primo') -> un disegno vuoto, con i lucidi di partenza e il lucido "0" corrente
+function docNuovo(nome = 'Disegno') {
+  const lucidi = LUCIDI_DI_PARTENZA.map(([n, colore, penna], i) => ({ id: 'l' + (i + 1), nome: n, colore, tipoLinea: 'continua', penna, visibile: true, bloccato: false }));
+  return { formato: FORMATO_DOC, versione: VERSIONE_DOC, id: idCasuale('d'), nome, creato: Date.now(), modificato: Date.now(), unita: 'm', scala: 100,
+    lucidi, corrente: 'l1', oggetti: [], sottofondi: [], blocchi: {}, tavole: [], vista: null, prossimo: lucidi.length + 1 };
+}
+
+// docControlla(dati) -> il documento completo e in ordine. Lancia un errore se non è un disegno che l'app può usare;
+// l'errore ha piuNuovo = true quando il file viene da una versione più nuova. Ciò che non conosce (un campo in più, un tipo
+// di oggetto di un modulo che qui manca) lo conserva.
+function docControlla(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d) || (d.formato !== undefined && d.formato !== FORMATO_DOC) || !Array.isArray(d.oggetti)) throw new Error('non è un disegno di {{NOME}}');
+  if (d.versione > VERSIONE_DOC) throw Object.assign(new Error('disegno scritto da una versione più nuova'), { piuNuovo: true });
+  const base = docNuovo(typeof d.nome === 'string' && d.nome.trim() ? d.nome.trim() : 'Disegno');
+  const doc = { ...base, ...d, formato: FORMATO_DOC, versione: VERSIONE_DOC, nome: base.nome, id: typeof d.id === 'string' && d.id ? d.id : base.id };
+  doc.lucidi = (Array.isArray(d.lucidi) && d.lucidi.length ? d.lucidi : base.lucidi).map((l, i) => {
+    if (!l || typeof l.nome !== 'string' || !l.nome) throw new Error('lucido senza nome');
+    return { tipoLinea: 'continua', penna: 0.25, ...l, id: typeof l.id === 'string' && l.id ? l.id : 'l' + (i + 1), colore: l.colore || 'nero', visibile: l.visibile !== false, bloccato: l.bloccato === true };
+  });
+  const lucidi = new Set(doc.lucidi.map(l => l.id));
+  if (lucidi.size !== doc.lucidi.length) throw new Error('due lucidi con lo stesso id');
+  if (!lucidi.has(doc.corrente)) doc.corrente = doc.lucidi[0].id;
+  const visti = new Set();
+  doc.oggetti = d.oggetti.map(o => {
+    const pronto = oggettoControlla(o);
+    if (typeof pronto.id !== 'string' || !pronto.id || visti.has(pronto.id)) throw new Error('oggetto senza id, o con un id doppio');
+    visti.add(pronto.id);
+    if (!lucidi.has(pronto.lucido)) throw new Error('oggetto ' + pronto.id + ' su un lucido che non esiste');
+    return pronto;
+  });
+  doc.blocchi = {};
+  for (const [nome, b] of Object.entries(d.blocchi && typeof d.blocchi === 'object' ? d.blocchi : {})) {
+    if (!b || !Array.isArray(b.oggetti)) throw new Error('blocco ' + nome + ' non valido');
+    doc.blocchi[nome] = { ...b, nome, base: ePunto(b.base) ? b.base : [0, 0], oggetti: b.oggetti.map(oggettoControlla) };
+  }
+  doc.tavole = (Array.isArray(d.tavole) ? d.tavole : []).filter(t => t && typeof t.id === 'string' && typeof t.nome === 'string');
+  doc.sottofondi = (Array.isArray(d.sottofondi) ? d.sottofondi : []).map(sottofondoControlla);
+  for (const s of doc.sottofondi) if (!lucidi.has(s.lucido)) throw new Error('sottofondo ' + s.id + ' su un lucido che non esiste');
+  if (!Number.isFinite(doc.scala) || doc.scala <= 0) doc.scala = 100;
+  // il contatore degli id sta sempre oltre il più alto in uso: un id non si ripete mai, nemmeno dopo un annulla
+  const numeri = [...doc.oggetti, ...doc.lucidi, ...doc.tavole, ...doc.sottofondi].map(v => Number((/(\d+)$/.exec(v.id) || [0, 0])[1]));
+  doc.prossimo = Math.max(Number.isFinite(d.prossimo) ? d.prossimo : 1, ...numeri.map(n => n + 1), 1);
+  return doc;
+}
+
+// Ogni operazione alza la revisione del documento (23-transazioni.js): chi tiene dei conti in memoria li rifà quando cambia.
+const REVISIONI = new WeakMap(), INDICI = new WeakMap(), CONTI = new WeakMap();
+const docRevisione = doc => REVISIONI.get(doc) || 0;
+function docToccato(doc) { REVISIONI.set(doc, docRevisione(doc) + 1); INDICI.delete(doc); }
+
+// docOggetto(doc, 'o12') -> l'oggetto, o undefined
+function docOggetto(doc, id) {
+  let indice = INDICI.get(doc);
+  if (!indice) INDICI.set(doc, indice = new Map(doc.oggetti.map(o => [o.id, o])));
+  return indice.get(id);
+}
+// docLucido(doc, 'l2') oppure docLucido(doc, 'MURI') -> il lucido, per id o per nome (senza badare a maiuscole e minuscole)
+function docLucido(doc, idONome) {
+  const cercato = String(idONome).toLowerCase();
+  return doc.lucidi.find(l => l.id === idONome) || doc.lucidi.find(l => l.nome.toLowerCase() === cercato);
+}
+const docIdNuovo = (doc, prefisso = 'o') => prefisso + (doc.prossimo++);
+
+// ---------- domande a un oggetto ----------
+
+// oggettoPrimitive(doc, oggetto) -> le sue primitive. Si calcolano una volta per revisione del documento.
+function oggettoPrimitive(doc, o) {
+  const rev = docRevisione(doc), fatto = CONTI.get(o);
+  if (fatto && fatto.doc === doc && fatto.rev === rev) return fatto.prim;
+  const tipo = TIPI[o.tipo], prim = tipo ? tipo.primitive(o, doc) : [];
+  CONTI.set(o, { doc, rev, prim, rq: prim.reduce((r, x) => rqUnisci(r, primIngombro(x)), rqVuoto()) });
+  return prim;
+}
+// oggettoIngombro(doc, oggetto) -> il riquadro che lo contiene (vuoto se il tipo non si sa disegnare)
+function oggettoIngombro(doc, o) { oggettoPrimitive(doc, o); return CONTI.get(o).rq; }
+// oggettoDistanza(doc, oggetto, punto) -> quanto dista il punto dal segno dell'oggetto
+const oggettoDistanza = (doc, o, p) => oggettoPrimitive(doc, o).reduce((d, prim) => Math.min(d, primDistanza(prim, p)), Infinity);
+// oggettoDentro: tutto nel riquadro (selezione a finestra).   oggettoTocca: almeno un punto nel riquadro (selezione a interseca).
+const oggettoDentro = (doc, o, rq) => { const prim = oggettoPrimitive(doc, o); return prim.length > 0 && rqContiene(rq, oggettoIngombro(doc, o)); };
+const oggettoTocca = (doc, o, rq) => rqSiToccano(oggettoIngombro(doc, o), rq) && oggettoPrimitive(doc, o).some(prim => primTocca(prim, rq));
+
+// oggettoStile(doc, oggetto) -> { colore, tipoLinea, penna }: ciò che l'oggetto dice di suo, altrimenti ciò che dice il suo lucido
+function oggettoStile(doc, o) {
+  const l = docLucido(doc, o.lucido) || doc.lucidi[0];
+  return { colore: o.colore || l.colore, tipoLinea: o.tipoLinea || l.tipoLinea, penna: o.penna || l.penna };
+}
+
+// oggettoTrasformato(doc, oggetto, matrice) -> una copia spostata, ruotata, scalata o specchiata. L'originale non cambia.
+// Lavora sui campi dichiarati dal tipo; un tipo sconosciuto torna com'è.
+function oggettoTrasformato(doc, o, m) {
+  const tipo = TIPI[o.tipo];
+  if (!tipo) return o;
+  const nuovo = { ...o }, fattore = matFattore(m);
+  for (const [chiave, campo] of Object.entries(tipo.campi)) {
+    const v = o[chiave];
+    if (v === undefined || v === null) continue;
+    if (campo.tipo === 'punto') nuovo[chiave] = matPunto(m, v);
+    else if (campo.tipo === 'punti') nuovo[chiave] = v.map(p => matPunto(m, p));
+    else if (campo.tipo === 'lunghezza') nuovo[chiave] = v * fattore;
+    else if (campo.tipo === 'angolo') nuovo[chiave] = matAngolo(m, v);
+  }
+  return matRibalta(m) && tipo.dopoSpecchio ? { ...nuovo, ...tipo.dopoSpecchio(nuovo) } : nuovo;
+}
+
+// campoTesto('lunghezza', 4.4) -> "4,40 m": un valore come si scrive a schermo
+function campoTesto(tipo, v, doc) {
+  if (v === undefined || v === null) return '';
+  if (tipo === 'punto') return coppia(v);
+  if (tipo === 'punti') return conta(v.length, 'punto', 'punti');
+  if (tipo === 'lunghezza' || tipo === 'm') return misura(v) + ' m';
+  if (tipo === 'm²') return misura(v) + ' m²';
+  if (tipo === 'angolo' || tipo === '°') return gradi(v);
+  if (tipo === 'numero') return misura(v);
+  if (tipo === 'booleano') return v ? 'sì' : 'no';
+  return String(v);
+}
+
+// oggettoProprieta(doc, oggetto) -> le righe del pannello Proprietà, pronte da mostrare:
+//   { chiave, titolo, tipo, valore, testo, calcolata }     calcolata = true per le misure, che non si scrivono
+function oggettoProprieta(doc, o) {
+  const tipo = TIPI[o.tipo], lucido = docLucido(doc, o.lucido), stile = oggettoStile(doc, o);
+  const righe = [{ chiave: 'lucido', titolo: 'Lucido', tipo: 'lucido', valore: o.lucido, testo: lucido ? lucido.nome : '' }];
+  for (const [chiave, campo] of Object.entries(tipo ? tipo.campi : {})) righe.push({ chiave, titolo: campo.titolo || chiave, tipo: campo.tipo, valore: o[chiave], testo: campoTesto(campo.tipo, o[chiave], doc), valori: campo.valori });
+  for (const m of tipo && tipo.misure ? tipo.misure(o, doc) : []) righe.push({ chiave: 'misura-' + m.titolo.toLowerCase(), titolo: m.titolo, tipo: m.unita, valore: m.valore, testo: campoTesto(m.unita, m.valore), calcolata: true });
+  righe.push({ chiave: 'colore', titolo: 'Colore', tipo: 'colore', valore: o.colore || null, testo: o.colore || 'da lucido (' + stile.colore + ')' },
+    { chiave: 'tipoLinea', titolo: 'Tipo di linea', tipo: 'tipoLinea', valore: o.tipoLinea || null, testo: o.tipoLinea || 'da lucido (' + stile.tipoLinea + ')' },
+    { chiave: 'penna', titolo: 'Penna', tipo: 'penna', valore: o.penna || null, testo: o.penna ? misura(o.penna) + ' mm' : 'da lucido (' + misura(stile.penna) + ' mm)' });
+  return righe;
+}
+
+// oggettoDescrivi(doc, oggetto) -> "Linea su MURI, 4,40 m": una riga per elenchi, riga di comando e assistente
+function oggettoDescrivi(doc, o) {
+  const tipo = TIPI[o.tipo], lucido = docLucido(doc, o.lucido), prima = tipo && tipo.misure ? tipo.misure(o, doc)[0] : null;
+  return (tipo ? tipo.titolo : o.tipo) + (lucido ? ' su ' + lucido.nome : '') + (o.tipo === 'testo' ? ', "' + o.testo + '"' : prima ? ', ' + campoTesto(prima.unita, prima.valore) : '');
+}
+
+// ---------- domande al documento ----------
+
+const lucidoUsabile = (doc, o, ancheBloccati) => { const l = docLucido(doc, o.lucido); return !!l && l.visibile && (ancheBloccati || !l.bloccato); };
+
+// docIngombro(doc) -> il riquadro che contiene tutti gli oggetti dei lucidi visibili (vuoto se non c'è nulla: vedi rqEVuoto)
+function docIngombro(doc, { soloVisibili = true } = {}) {
+  let r = rqVuoto();
+  for (const o of doc.oggetti) if (!soloVisibili || lucidoUsabile(doc, o, true)) { const rq = oggettoIngombro(doc, o); if (!rqEVuoto(rq)) r = rqUnisci(r, rq); }
+  return r;
+}
+
+// oggettiNelPunto(doc, [x,y], tolleranza) -> gli id degli oggetti il cui segno passa entro la tolleranza dal punto, il più vicino per primo.
+// Saltano gli oggetti dei lucidi nascosti e, salvo ancheBloccati, di quelli bloccati.
+function oggettiNelPunto(doc, p, tolleranza, { ancheBloccati = false } = {}) {
+  const vicino = rqAllarga(rqDaPunti([p]), tolleranza), trovati = [];
+  for (let i = doc.oggetti.length - 1; i >= 0; i--) {
+    const o = doc.oggetti[i];
+    if (!lucidoUsabile(doc, o, ancheBloccati) || !rqSiToccano(oggettoIngombro(doc, o), vicino)) continue;
+    const d = oggettoDistanza(doc, o, p);
+    if (d <= tolleranza) trovati.push([d, o.id]);
+  }
+  return trovati.sort((a, b) => a[0] - b[0]).map(t => t[1]);
+}
+
+// oggettiNelRiquadro(doc, riquadro, 'finestra' | 'interseca') -> gli id, nell'ordine del disegno.
+//   finestra    solo gli oggetti tutti dentro il riquadro (trascinando da sinistra a destra)
+//   interseca   tutti gli oggetti toccati dal riquadro (trascinando da destra a sinistra)
+function oggettiNelRiquadro(doc, rq, modo = 'finestra', { ancheBloccati = false } = {}) {
+  const prova = modo === 'interseca' ? oggettoTocca : oggettoDentro;
+  return doc.oggetti.filter(o => lucidoUsabile(doc, o, ancheBloccati) && prova(doc, o, rq)).map(o => o.id);
+}
+
+// docRiassunto(doc) -> "12 oggetti, 9 lucidi"
+const docRiassunto = doc => conta(doc.oggetti.length, 'oggetto', 'oggetti') + ', ' + conta(doc.lucidi.length, 'lucido', 'lucidi');
