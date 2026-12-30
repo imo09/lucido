@@ -549,9 +549,9 @@ test('descrizioni leggibili da una macchina: schema degli argomenti, strumenti p
   const strumenti = m('comandiStrumenti')();
   assert.equal(strumenti.length, Object.keys(m('COMANDI')).length);
   for (const s of strumenti) { assert.match(s.name, /^[a-z0-9_]{1,64}$/); assert.ok(s.description.length > 10 && s.input_schema.type === 'object'); assert.equal(m('comandoDaStrumento')(s.name).nome, m('comandoTrova')(s.name.split('_').slice(1).join('-')).nome); }
-  uguale(m('comandiStrumenti')(c => c.solaLettura).map(s => s.name), ['vista_zoom']);
+  assert.ok(m('comandiStrumenti')(c => c.solaLettura).map(s => s.name).includes('vista_zoom'), 'i comandi di sola lettura si filtrano; i moduli ne aggiungono altri');
   assert.match(strumenti.find(s => s.name === 'vista_zoom').description, /Non modifica il disegno\.$/);
-  uguale(m('comandiElenco')().filter(c => c.tocco).map(c => c.nome).sort(), ['annulla', 'ripeti', 'zoom'], 'i comandi ammessi a mano da tablet e telefono');
+  for (const nome of ['annulla', 'ripeti', 'zoom']) assert.ok(m('comandiElenco')().some(c => c.tocco && c.nome === nome), nome + ': ammesso a mano da tablet e telefono; i moduli ne aggiungono altri');
   const voce = m('aiutoComando')(m('COMANDI').linea);
   uguale([voce.titolo, voce.comando, voce.come.startsWith('1. Indica il primo punto'), voce.esempio], ['Linea (L)', 'linea', true, 'Nella riga di comando: L 0;0 4,40;0 @0;3 Invio']);
 });
