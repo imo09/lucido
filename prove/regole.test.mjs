@@ -72,7 +72,9 @@ test('niente dalla rete: nessun indirizzo esterno e regola CSP nella pagina', ()
   assert.deepEqual(esterni, []);
   const csp = leggi('index.html').match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
   assert.match(csp, /default-src 'none'/);
-  assert.equal(/unsafe-inline|unsafe-eval|\*/.test(csp), false, 'la regola non ha aperture generiche');
+  // 'wasm-unsafe-eval' e connect-src 'self' servono ai convertitori caricati a richiesta da lib/ (contratti, H7): WebAssembly sì, eval no, rete solo verso la propria cartella
+  assert.equal(/unsafe-inline|unsafe-eval|\*/.test(csp.replace("'wasm-unsafe-eval'", '')), false, 'la regola non ha aperture generiche');
+  assert.match(csp, /connect-src 'self';/);
   assert.equal((csp.match(/'sha256-/g) || []).length, 3, 'due script e uno stile, riconosciuti dalla loro impronta');
 });
 

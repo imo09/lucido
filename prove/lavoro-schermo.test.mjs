@@ -287,7 +287,7 @@ test('file: il disegno si scarica nel formato proprio e si riapre da un file, in
   await avvisoIntero(p, 'Aperto: Villa');
   assert.equal(await p.evaluate(() => W.doc.id), 'dnuovo');
   await svuotaAvvisi(p);
-  for (const [nome, testo, motivo] of [['rotto.lucido', '{"ogg', 'Questo file non si legge'], ['pianta.dwg', 'AC1032', 'Formato non riconosciuto: pianta.dwg'], ['nuovo.lucido', JSON.stringify({ ...dentro, versione: 99 }), 'Disegno più nuovo: aggiorna l\'app']]) {
+  for (const [nome, testo, motivo] of [['rotto.lucido', '{"ogg', 'Questo file non si legge'], ['pianta.xyz', 'AC1032', 'Formato non riconosciuto: pianta.xyz'], ['nuovo.lucido', JSON.stringify({ ...dentro, versione: 99 }), 'Disegno più nuovo: aggiorna l\'app']]) {
     await apriFile(nome, testo);
     await avvisoIntero(p, motivo);
     assert.equal(await p.evaluate(() => INDICE.length), 3);
