@@ -8,20 +8,20 @@ Le lettere sono nomi, non l'ordine. A ed E non dipendono da nessuno e si possono
 
 | Ordine | Blocco | Contenuto | Dipende da | Stato |
 |---|---|---|---|---|
-| 1 | A | marchio, icone, schermata di avvio | scelta fra le versioni della porta | versioni pronte da vedere |
-| 2 | B | interfaccia modificabile, disposizione classica e a schede, spiegazione di "Lettura" | - | da fare |
-| 3 | G | maniglie e comandi mancanti | - | da fare |
-| 4 | C | icone in basso, clic destro, passi e tipi di aggancio | B | da fare |
-| 5 | D | spazio carta: foglio, finestre, cartigli, modelli, vista Tavolo, stampa | - | da fare |
-| 6 | E | importazione di un elenco di comandi, elenco degli oggetti di una proposta | - | da fare |
+| 1 | A | marchio, icone, schermata di avvio | scelta fra le versioni della porta | varianti della 6a pronte: aspetta la scelta |
+| 2 | B | interfaccia modificabile, disposizione classica e a schede, spiegazione di "Lettura" | - | fatto, da unire |
+| 3 | G | maniglie e comandi mancanti | - | fatto: `moduli/maniglie.md` |
+| 4 | C | icone in basso, clic destro, passi e tipi di aggancio | B | fatto, da unire |
+| 5 | D | spazio carta: foglio, finestre, cartigli, modelli, vista Tavolo, stampa | - | fatto: `moduli/tavole.md` |
+| 6 | E | importazione di un elenco di comandi, elenco degli oggetti di una proposta | - | fatto: `moduli/elenco.md` |
 | 7 | P | studio del modello dei dati: disegno, computo, stima e modello informativo insieme [proposto] | - | fatto: `modello-dati.md` |
-| 8 | F | libreria: definizione per scala, urbanistica e spazi esterni, famiglie, libreria personale | D, P | da fare |
-| 9 | L | geometria, quote, edilizia | G, P | da fare |
-| 10 | M | affidabilità e disegni grandi | D | da fare |
-| 11 | H | sincronizzazione con Dropbox | D, F | si costruisce senza chiave |
-| 12 | I | revisione da tablet e telefono | - | da fare |
+| 8 | F | libreria: definizione per scala, urbanistica e spazi esterni, famiglie, libreria personale | D, P | fatto: `moduli/libreria.md` |
+| 9 | L | geometria, quote, edilizia | G, P | in corso |
+| 10 | M | affidabilità e disegni grandi | D | in corso |
+| 11 | H | sincronizzazione con Dropbox | D, F | fatto, spento finché manca la chiave: `moduli/sincronizza.md` |
+| 12 | I | revisione da tablet e telefono | - | in corso |
 | 13 | N | computi e stima | F, L, P | da definire |
-| - | Q | legende automatiche per aree, simboli, linee e lucidi | - | da fare |
+| - | Q | legende automatiche per aree, simboli, linee e lucidi | - | fatto: `moduli/legende.md` |
 | - | R | stratigrafie, nodi e verifica termica e igrometrica | P, L | aspetta un testo dell'autore |
 | - | - | attributi dei blocchi e modello informativo | P | sospeso |
 
