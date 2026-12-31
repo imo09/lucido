@@ -1,7 +1,7 @@
 // PROVE della disposizione dell'interfaccia, senza browser: il modello (55-disposizione.js) con il registro dei comandi vero.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { carica, NUCLEO, depositoFinto } from './carica.mjs';
+import { carica, NUCLEO, depositoFinto, banchetto } from './carica.mjs';
 
 const FILE = [...NUCLEO, '52-icone.js', '54-registri.js', '55-disposizione.js'];
 const uguale = (a, b, detto) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b, detto);
@@ -17,8 +17,7 @@ test('ogni comando che si usa ha un pulsante, nel gruppo e nella scheda giusti',
   const m = banco(), gruppi = m('dispStrumenti')(m('dispVuota')());
   const con = new Set(gruppi.flatMap(g => g.comandi.map(c => c.nome)));
   const senza = m('comandiElenco')().filter(c => c.tavolozza !== false && !con.has(c.nome) && !['assistente', 'aiuto'].includes(c.gruppo)).map(c => c.nome);
-  // l'icona di questi due la porta il file della loro schermata, che qui non c'è
-  uguale(senza.filter(n => !['libreria', 'sottofondo'].includes(n)), []);
+  uguale(senza, []);
   const scheda = Object.fromEntries(gruppi.map(g => [g.id, g.scheda]));
   uguale([scheda.disegna, scheda.modifica, scheda.edilizia, scheda.annota, scheda.blocchi, scheda.sottofondi, scheda.tavole, scheda.vista], ['inizio', 'inizio', 'edilizia', 'annota', 'inserisci', 'inserisci', 'tavole', 'vista']);
   assert.ok(gruppi.find(g => g.id === 'sottofondi').raccolto, 'i comandi dei sottofondi stanno sotto un pulsante solo');
@@ -36,12 +35,13 @@ test('un comando e un gruppo nuovi vanno al loro posto da soli, anche in una dis
   fai({ nome: 'prova-mira', gruppo: 'mire', icona: 'muro' });
   fai({ nome: 'prova-altrove', gruppo: 'modifica', gruppoPulsanti: 'mire', icona: 'muro' });
   fai({ nome: 'prova-senza-icona', gruppo: 'mire' });
+  fai({ nome: 'prova-fuori', gruppo: 'mire', icona: 'muro', tavolozza: false });
   const g = m('dispStrumenti')(cambiata), modifica = nomi(g, 'modifica');
   assert.equal(modifica[0], 'copia');
   assert.ok(modifica.includes('prova-allinea') && modifica.indexOf('prova-allinea') === 1, 'il nuovo sta accanto al suo vicino, dovunque sia');
   assert.equal(g.find(x => x.id === 'computi').scheda, 'inserisci', 'un gruppo che non dice nulla va in Inserisci');
   assert.equal(g.find(x => x.id === 'mire').scheda, 'rilievo');
-  uguale(nomi(g, 'mire').sort(), ['prova-altrove', 'prova-mira']);
+  uguale(nomi(g, 'mire').sort(), ['prova-altrove', 'prova-mira', 'prova-senza-icona'], 'senza icona il pulsante porta la sigla; tavolozza: false lo esclude');
 });
 
 test('i pulsanti si spostano, si tolgono, si rimettono, cambiano gruppo; i gruppi cambiano ordine e scheda', () => {
@@ -104,4 +104,63 @@ test('dati guasti nelle preferenze non fermano l\'app: tornano i valori di parte
   assert.equal(Object.values(posti).flat(2).length, 6, 'ogni pannello c\'è, una volta sola');
   uguale(strana.misure, { basso: 200 });
   assert.equal(nomi(m('dispStrumenti')(strana), 'disegna').filter(n => n === 'arco').length, 1);
+});
+
+// ---------- blocco C: agganci nuovi, ISOLA, voci del clic destro ----------
+const vicini = (a, b, eps = 1e-6) => assert.ok(a && Math.hypot(a[0] - b[0], a[1] - b[1]) < eps, JSON.stringify(a) + ' invece di ' + JSON.stringify(b));
+
+test('agganci: tangente a cerchi e archi, solo da fuori e solo dove l\'arco c\'è', () => {
+  const b = banchetto(), m = b.m, trova = (p, opz) => m('aggTrova')(b.doc, p, 0.1, opz);
+  b.esegui('cerchio', { centro: [0, 0], raggio: 3 });
+  const t = 9 / 5, h = 12 / 5;   // da [5, 0]: i due punti di tangenza sono [1,8; 2,4] e [1,8; -2,4]
+  for (const s of [1, -1]) { const r = trova([t + 0.03, s * h], { da: [5, 0] }); uguale(r.tipo, 'tangente'); vicini(r.p, [t, s * h]); }
+  uguale(trova([t + 0.03, h], { da: [1, 0] }).tipo, 'vicino', 'da dentro non c\'è tangente');
+  uguale(trova([t + 0.03, h]).tipo, 'vicino', 'senza punto di partenza nemmeno');
+  uguale(trova([t + 0.03, h], { da: [5, 0], modi: { tangente: false } }).tipo, 'vicino', 'si spegne da sola');
+  uguale(m('aggTangenti')({ p: 'arco', c: [0, 0], r: 3, da: 0, a: 90 }, [5, 0]).length, 1, 'l\'altra tangenza cade fuori dall\'arco');
+  uguale(m('aggTangenti')({ p: 'linea', punti: [[0, 0], [1, 0]] }, [5, 0]), []);
+});
+
+test('agganci: prolungamento e parallela dai segmenti di riferimento', () => {
+  const b = banchetto(), m = b.m;
+  b.esegui('linea', { punti: [[0, 0], [2, 1]] }); b.esegui('linea', { punti: [[6, 0], [6, 1]] });
+  const presi = [...m('aggSegmenti')(b.doc, [1, 0.5], 0.1), ...m('aggSegmenti')(b.doc, [6, 0.5], 0.1)];
+  uguale(presi.length, 2);
+  const trova = (p, opz = {}) => m('aggTrova')(b.doc, p, 0.1, { presi, ...opz });
+  let r = trova([4.02, 1.98]); uguale(r.tipo, 'prolungamento'); vicini([r.p[0] - 2 * r.p[1], 0], [0, 0]); uguale(r.rif, [[2, 1]], 'la guida parte dall\'estremo vicino');
+  r = trova([6.04, 3.05]); uguale(r.tipo, 'prolungamento'); vicini(r.p, [6, 3], 1e-6); uguale(r.rif.length, 2, 'incontro dei due prolungamenti');
+  uguale(trova([1, 0.5]).tipo, 'medio', 'un punto notevole vince');
+  uguale(trova([4.02, 1.98], { modi: { prolungamento: false } }), null);
+  uguale(m('aggTrova')(b.doc, [4.02, 1.98], 0.1), null, 'senza riferimenti nulla');
+  r = trova([14, 12.03], { da: [10, 10] }); uguale(r.tipo, 'parallela'); vicini([(r.p[0] - 10) - 2 * (r.p[1] - 10), 0], [0, 0]); uguale(r.rif, [[10, 10]]);
+  uguale(trova([14, 12.03]), null, 'la parallela chiede un punto di partenza');
+  uguale(trova([10.02, 10.01], { da: [10, 10] }), null, 'troppo vicino alla partenza');
+  // uno spigolo dà tutti e due i suoi lati
+  b.esegui('polilinea', { punti: [[20, 0], [22, 0], [22, 3]] });
+  uguale(m('aggSegmenti')(b.doc, [22, 0], 0.1).length, 2);
+});
+
+test('ISOLA: lascia visibili solo i lucidi scelti, li nasconde, rimette ciò che c\'era; un passo di Annulla', () => {
+  const b = banchetto(), doc = () => b.doc, visti = () => [...doc().lucidi.filter(l => l.visibile).map(l => l.nome)], tutti = visti();
+  const [muro] = b.esegui('linea', { punti: [[0, 0], [2, 0]], lucido: 'MURI' }).esito.creati, [testo] = b.esegui('linea', { punti: [[0, 1], [2, 1]], lucido: 'TESTI' }).esito.creati;
+  b.esegui('lucido', { azione: 'imposta', nome: 'ARREDI', visibile: false });
+  const r = b.esegui('isola', { oggetti: [muro] });
+  uguale([visti(), r.messaggio], [['MURI'], 'Si vede solo: MURI']);
+  uguale(doc().lucidi.find(l => l.id === doc().corrente).nome, 'MURI', 'il lucido corrente non resta nascosto');
+  assert.match(b.esegui('isola', { oggetti: [muro] }).errore, /già solo/);
+  b.esegui('isola', { azione: 'mostra' });
+  uguale(visti(), tutti.filter(n => n !== 'ARREDI'), 'torna ciò che ISOLA aveva nascosto, non ARREDI');
+  b.esegui('isola', { azione: 'nascondi', lucido: 'TESTI' });
+  assert.ok(!visti().includes('TESTI'));
+  b.esegui('annulla');
+  assert.ok(visti().includes('TESTI'), 'un passo solo');
+  b.esegui('isola', { azione: 'mostra' });
+  uguale(visti(), tutti, 'senza nulla di isolato mostra tutti i lucidi');
+  assert.match(b.esegui('isola', { azione: 'mostra' }).errore, /già visibili/);
+  assert.match(b.esegui('isola', {}).errore, /nessun oggetto/);
+  // guidato, con la selezione già fatta
+  b.lavoro.selezione.solo([testo]);
+  b.lavoro.sessione.riga('ISO'); b.lavoro.sessione.riga('N');
+  assert.ok(!visti().includes('TESTI'));
+  uguale(b.lavoro.sessione.attiva(), null);
 });

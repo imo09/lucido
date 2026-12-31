@@ -75,19 +75,20 @@ pannello({
 // Uno alla volta; si chiude con Esc, con un clic fuori o scegliendo. Le frecce su e giù passano da una voce all'altra.
 //   spunta: true o false   una voce che si accende e si spegne: il menu resta aperto e si aggiorna (voci deve essere una funzione che le dà daccapo)
 //   sotto: () -> voci      apre un secondo menu al posto di questo
-//   punto: [x, y]          il menu si apre lì (clic destro) e non sotto il pulsante, che resta il posto a cui torna il fuoco
+//   punto: [x, y]          il menu si apre lì (clic destro) e non sotto il pulsante
+//   ritorno: elemento      dove torna il fuoco alla chiusura, se non al pulsante
 let menuAperto = null;
 function menuChiudi() {
   if (!menuAperto) return false;
-  const { nodo, pulsante } = menuAperto;
+  const { nodo, pulsante, ritorno } = menuAperto;
   menuAperto = null;
   const dentro = nodo.contains(document.activeElement);
   nodo.remove();
   if (pulsante.hasAttribute('aria-expanded')) pulsante.setAttribute('aria-expanded', 'false');
-  if (dentro && pulsante.isConnected) pulsante.focus({ preventScroll: true });
+  if (dentro) { const meta = ritorno || pulsante, viva = meta.isConnected ? meta : meta.id && document.getElementById(meta.id); if (viva) viva.focus({ preventScroll: true }); }
   return true;
 }
-function menuApri(pulsante, voci, { punto = null, titolo = '' } = {}) {
+function menuApri(pulsante, voci, { punto = null, titolo = '', ritorno = null } = {}) {
   const eraSuo = !punto && menuAperto && menuAperto.pulsante === pulsante;
   menuChiudi();
   if (eraSuo) return;
@@ -100,7 +101,7 @@ function menuApri(pulsante, voci, { punto = null, titolo = '' } = {}) {
     } });
   const scegli = v => {
     if (v.spunta !== undefined) { v.fai(); if (nodo.isConnected) riempi(); return; }
-    if (v.sotto) { const r = nodo.getBoundingClientRect(); menuChiudi(); return void menuApri(pulsante, v.sotto, { punto: [r.left, r.top], titolo: v.titolo }); }
+    if (v.sotto) { const r = nodo.getBoundingClientRect(); menuChiudi(); return void menuApri(pulsante, v.sotto, { punto: [r.left, r.top], titolo: v.titolo, ritorno }); }
     menuChiudi(); v.fai();
   };
   const riempi = () => {
@@ -118,7 +119,7 @@ function menuApri(pulsante, voci, { punto = null, titolo = '' } = {}) {
   nodo.style.left = Math.max(4, Math.min(x, innerWidth - m.width - 4)) + 'px';
   nodo.style.top = (punto ? Math.max(4, Math.min(y, innerHeight - m.height - 4)) : r.bottom + m.height + 4 <= innerHeight ? r.bottom + 2 : Math.max(4, r.top - m.height - 2)) + 'px';
   if (pulsante.hasAttribute('aria-expanded') || !punto) pulsante.setAttribute('aria-expanded', 'true');
-  menuAperto = { nodo, pulsante, punto };
+  menuAperto = { nodo, pulsante, punto, ritorno };
   const prima = nodo.querySelector('button:not(:disabled)');
   if (prima) prima.focus({ preventScroll: true });
 }

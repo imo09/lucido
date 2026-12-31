@@ -35,6 +35,8 @@
 .tavolozza-presa::before { content: ""; border-radius: 2px; background: var(--contorno); }
 .gruppo-strumenti h2 { font-size: 11px; line-height: 16px; font-weight: 400; color: var(--testo-2); white-space: nowrap; }
 
+#tavolozza .sigla, .disp-riga .sigla { flex: none; min-width: 18px; font: 700 10px/16px "Space Mono", ui-monospace, monospace; letter-spacing: -.04em; text-align: center; }
+
 /* in colonna, a sinistra o a destra: i gruppi piccoli stanno uno accanto all'altro */
 #tavolozza[data-forma="colonna"] { flex: 1; min-height: 0; flex-direction: column; }
 [data-forma="colonna"] .tavolozza-presa { height: 10px; }
@@ -110,6 +112,10 @@ body[data-personalizza="si"] #tavolozza .gruppo-strumenti h2 { cursor: grab; tou
 .disp-gruppo { display: flex; align-items: center; min-height: 28px; margin-top: 4px; border-bottom: 1px solid var(--linea); }
 .disp-gruppo h4 { flex: 1; font-size: 11px; font-weight: 400; color: var(--testo-2); }
 .disp-fondo { margin-top: 14px; }
+
+/* ---------- barra di stato: un'icona per ogni aiuto al disegno ---------- */
+.bs:has(> .ic) { width: 30px; padding: 0; display: inline-grid; place-items: center; }
+.bs .ic { width: 18px; height: 18px; }
 
 /* ---------- menu con icone, spunte e menu successivi ---------- */
 .menu .ic { width: 18px; height: 18px; flex: none; }

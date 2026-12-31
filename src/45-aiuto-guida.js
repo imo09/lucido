@@ -45,7 +45,7 @@ Object.assign(AIUTO, {
   'gd-area-disegno': {
     titolo: 'Area di disegno',
     breve: 'Il disegno sta al centro, in metri, con la griglia a puntini e il mirino che segue il mouse. Si naviga con la rotella e con il tasto centrale.',
-    come: 'La rotella ingrandisce e riduce sul punto sotto il cursore. Con il tasto centrale premuto, o tenendo la barra spaziatrice, il disegno si trascina. Un clic indica un punto al comando in corso oppure seleziona un oggetto. Il tasto destro vale Invio.',
+    come: 'La rotella ingrandisce e riduce sul punto sotto il cursore. Con il tasto centrale premuto, o tenendo la barra spaziatrice, il disegno si trascina. Un clic indica un punto al comando in corso oppure seleziona un oggetto. Il tasto destro apre un menu; durante un comando vale Invio.',
     opzioni: 'In alto a sinistra un\'etichetta dice che cosa stai guardando e a quale scala. Il pulsante in basso a destra, quando c\'è, mostra tutto il disegno.',
     esempio: 'Z E Invio mostra tutto il disegno; Z seguito da due clic inquadra un riquadro.',
     attenzione: 'Zoom e spostamenti non sono passi di Annulla: la vista si ricorda da sola fra una sessione e l\'altra.'
@@ -66,7 +66,7 @@ Object.assign(AIUTO, {
   'gd-area-stato': {
     titolo: 'Barra di stato',
     breve: 'L\'ultima riga in basso mostra le coordinate del cursore, gli interruttori degli aiuti al disegno e il lucido corrente.',
-    come: 'Le coordinate sono in metri e seguono il mouse. Gli interruttori, come GRIGLIA, SNAP e ORTO, si accendono e si spengono con un clic o con il loro tasto funzione: quello acceso è evidenziato. A destra si legge quanti oggetti sono selezionati e su quale lucido si sta disegnando.',
+    come: 'Le coordinate sono in metri e seguono il mouse. Gli interruttori sono icone: griglia, snap, orto, polare, aggancio e penne. Si accendono e si spengono con un clic o con il loro tasto funzione, e quello acceso è evidenziato; il clic destro ne sceglie il passo o i tipi. A destra si legge quanti oggetti sono selezionati e su quale lucido si sta disegnando.',
     attenzione: 'Lo stato degli interruttori resta fra una sessione e l\'altra, su questo dispositivo. L\'elenco completo è nel capitolo Agganci e aiuti al disegno.'
   },
   'gd-suggerimenti': {
@@ -95,7 +95,7 @@ Object.assign(AIUTO, {
   },
   'gd-ripetere': {
     titolo: 'Confermare e ripetere',
-    breve: 'Invio, la barra spaziatrice e il tasto destro confermano una risposta o chiudono il comando. A riga vuota e senza comandi in corso ripetono l\'ultimo comando.',
+    breve: 'Invio, la barra spaziatrice e il tasto destro confermano una risposta o chiudono il comando. A riga vuota e senza comandi in corso Invio e Spazio ripetono l\'ultimo comando; il tasto destro apre il menu, dove Ripeti è la prima voce.',
     come: 'Esc interrompe il comando e tiene ciò che ha già disegnato. Le frecce in su e in giù, nella riga di comando, richiamano le righe già scritte. Una lettera battuta mentre il fuoco è altrove finisce nella riga di comando.',
     opzioni: 'Le opzioni di una richiesta stanno fra parentesi quadre: si scrive la parola, o solo il suo inizio, oppure si tocca il suo pulsante accanto alla riga.',
     attenzione: 'Tenendo premuta la barra spaziatrice il disegno si trascina con il mouse: vale Invio solo se è premuta e lasciata senza muovere.'
@@ -168,15 +168,15 @@ Object.assign(AIUTO, {
   'gd-agganci': {
     titolo: 'Griglia, snap e orto',
     breve: 'Tre aiuti per mettere i punti con precisione usando il mouse. Si accendono dalla barra di stato o con il loro tasto: F7, F9 e F8.',
-    come: 'GRIGLIA mostra i puntini di riferimento, che si diradano da soli riducendo. SNAP porta il punto ai multipli di 5 cm. ORTO, dal punto di partenza, lascia muovere solo in orizzontale o in verticale.',
-    esempio: 'Con ORTO acceso: L, un clic, poi sposta il mouse verso destra e scrivi 4,40 Invio. La linea è orizzontale e lunga 4,40 m.',
+    come: 'GRIGLIA mostra i puntini di riferimento, che si diradano da soli riducendo. SNAP porta il punto ai multipli di un passo, 5 cm in partenza. ORTO, dal punto di partenza, lascia muovere solo in orizzontale o in verticale.',
+    esempio: 'I passi di GRIGLIA e SNAP si cambiano con il clic destro sulla loro icona. Con ORTO acceso: L, un clic, poi sposta il mouse verso destra e scrivi 4,40 Invio. La linea è orizzontale e lunga 4,40 m.',
     attenzione: 'Le coordinate scritte nella riga di comando valgono sempre come sono, qualunque aiuto sia acceso.'
   },
   'gd-agganci-oggetti': {
     titolo: 'Agganci agli oggetti e polare',
-    breve: 'AGGANCIO porta il punto sui punti notevoli degli oggetti già disegnati. POLARE guida il punto lungo gli angoli di 45 gradi.',
-    come: 'I punti notevoli sono estremi, punti medi, centri, quadranti, punti di inserimento e intersezioni; se non ce n\'è uno a portata valgono il piede della perpendicolare e il punto più vicino sull\'oggetto. Avvicinando il cursore compare un segno con il nome dell\'aggancio, e il clic prende quel punto esatto. Valgono anche i punti dei disegni collegati e i vertici dei PDF messi come sottofondo. Un aggancio vince su ORTO e su SNAP. I tasti sono F3 per AGGANCIO e F10 per POLARE.',
-    attenzione: 'L\'aggancio vale mentre un comando chiede un punto, una distanza o un angolo. C\'è un interruttore solo per tutti i tipi di aggancio. POLARE e ORTO non stanno accesi insieme. Dettagli nelle voci Agganci agli oggetti e Guida polare.'
+    breve: 'AGGANCIO porta il punto sui punti notevoli degli oggetti già disegnati. POLARE guida il punto lungo gli angoli di 45 gradi, o di un altro passo.',
+    come: 'I punti notevoli sono estremi, punti medi, centri, quadranti, punti di inserimento e intersezioni; se non ce n\'è uno a portata valgono il piede della perpendicolare, il punto di tangenza e il punto più vicino sull\'oggetto. Avvicinando il cursore compare un segno con il nome dell\'aggancio, e il clic prende quel punto esatto. Valgono anche i punti dei disegni collegati e i vertici dei PDF messi come sottofondo. Un aggancio vince su ORTO e su SNAP. I tasti sono F3 per AGGANCIO e F10 per POLARE.',
+    attenzione: 'L\'aggancio vale mentre un comando chiede un punto, una distanza o un angolo. I tipi di aggancio si scelgono con il clic destro sull\'icona AGGANCIO. POLARE e ORTO non stanno accesi insieme. Dettagli nelle voci Agganci agli oggetti e Guida polare.'
   },
 
   // ----- File e formati -----

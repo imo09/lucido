@@ -21,6 +21,13 @@ Object.assign(AIUTO, {
     come: 'Trascina un pannello dalla testata, o la tavolozza dalla presa sul bordo: un riquadro mostra dove si aggancia. Sopra o sotto un altro pannello si mette nella stessa colonna, di fianco ne apre una nuova. Esc rinuncia.',
     opzioni: 'La larghezza si cambia trascinando il bordo fra il pannello e il disegno; con un doppio clic torna quella di partenza. Da tastiera: si arriva al bordo con Tab e si usano le frecce, con Maiusc a passi più lunghi.',
     attenzione: 'Se lo spazio non basta le colonne si stringono da sole, perché al disegno resti posto.'
+  },
+  'clic-destro': {
+    titolo: 'Clic destro',
+    breve: 'Il tasto destro apre il menu delle cose che si possono fare a ciò che sta sotto il puntatore. Mentre un comando è in corso vale Invio.',
+    come: 'Nel disegno, su un oggetto: sposta, copia, ruota, specchia, scala, cancella, seleziona simili, porta su un lucido, isola, nascondi, proprietà. Nel vuoto: seleziona tutto e zoom. In cima c\'è sempre Ripeti con l\'ultimo comando.',
+    opzioni: 'Vale anche su un lucido, un pulsante, la testata di un pannello, un blocco della Libreria, una linguetta. Sulle icone in basso sceglie il passo di griglia e snap, l\'angolo di POLARE e i tipi di aggancio. Mentre un comando chiede un punto, Maiusc e tasto destro scelgono un aggancio che vale solo per quel punto.',
+    attenzione: 'Isola e Nascondi lavorano su lucidi interi. Da tastiera si usa il tasto Menu, o Maiusc+F10, sull\'elemento che ha il fuoco. Alcuni browser con Maiusc aprono il loro menu: la stessa scelta è nel clic destro su AGGANCIO, Per un punto solo.'
   }
 });
 AIUTO.lettura = { ...AIUTO.lettura,

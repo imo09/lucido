@@ -1,8 +1,18 @@
 // AREA DI DISEGNO: due tele sovrapposte. Sotto il disegno (griglia, sottofondi, oggetti, proposta, selezione), che si rifà solo
 // quando qualcosa cambia; sopra ciò che segue il mouse (mirino, anteprima del comando, sovrapposizioni dei moduli).
 // Qui arrivano anche i gesti del puntatore, che diventano eventi per chi si è registrato con puntatore() (54-registri.js).
-// Passi fissi, in metri: SNAP porta il punto ai multipli di PASSO_SNAP; la griglia non scende sotto un decimo di PASSO_GRIGLIA e si dirada da sola.
-const PASSO_SNAP = 0.05, PASSO_GRIGLIA = 0.5, PRESA = 6;   // PRESA: a quanti pixel dal segno un clic prende un oggetto
+const PRESA = 6;   // a quanti pixel dal segno un clic prende un oggetto
+
+// I passi degli aiuti al disegno, scelti con il clic destro sulla loro icona nella barra di stato (D.imp.passi, preferenze di questo dispositivo).
+//   griglia   in metri; 0: automatica, prende il passo tondo che si legge bene a quell'ingrandimento
+//   snap      in metri: il punto va ai suoi multipli
+//   polare    in gradi: le direzioni guidate sono i suoi multipli
+const PASSI = { griglia: { partenza: 0, min: 0.001, max: 1000 }, snap: { partenza: 0.05, min: 0.001, max: 1000 }, polare: { partenza: 45, min: 1, max: 180 } };
+function passoDi(id) { const v = typeof D !== 'undefined' && D && D.imp.passi ? D.imp.passi[id] : undefined; return Number.isFinite(v) && (v === 0 && id === 'griglia' || v >= PASSI[id].min && v <= PASSI[id].max) ? v : PASSI[id].partenza; }
+function passoImposta(id, valore) { D.imp.passi = { ...D.imp.passi, [id]: valore }; salva(); notizia('stato', id); }
+// passoTesto(0.05) -> '5 cm'     passoTesto(1) -> '1,00 m'     un passo si legge in centimetri finché è un numero tondo di centimetri sotto il metro
+const passoTesto = m => { const cm = arrotonda(m * 100, 4); return m < 1 && Number.isInteger(cm) ? cm + ' cm' : m < 1 ? misura(cm) + ' cm' : misura(m) + ' m'; };
+const passoGradi = g => (Number.isInteger(g) ? String(g) : misura(g)) + (g === 1 ? ' grado' : ' gradi');
 
 const AREA = { tela: null, sopra: null, c: null, cs: null, dpr: 1, colori: {}, daFare: false, daFareSopra: false,
   schermo: null, mondo: null, punto: null,   // il puntatore: in pixel, nel disegno, e dopo SNAP, ORTO e agganci
@@ -127,9 +137,11 @@ function disegnaTela() {
   c.beginPath(); c.moveTo(16, v.alto - 41); c.lineTo(16, v.alto - 16); c.lineTo(41, v.alto - 16); c.stroke();
   c.fillText('X', 45, v.alto - 13); c.fillText('Y', 13, v.alto - 46);
 }
-// la griglia a puntini: fra i passi tondi si prende il più fitto che tiene i puntini ad almeno 14 pixel
+// la griglia a puntini: fra i passi tondi si prende il più fitto che tiene i puntini ad almeno 14 pixel. Con un passo scelto si parte da
+// quello, e riducendo si mostra un puntino ogni 2, 5, 10...: restano sempre punti veri della griglia.
 function disegnaGriglia(c, v, visibile) {
-  const passo = [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 25, 50, 100, 250, 500, 1000].find(p => p >= PASSO_GRIGLIA / 10 && p * v.zoom >= 14);
+  const scelto = passoDi('griglia'), passi = scelto ? [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].map(k => k * scelto) : [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 25, 50, 100, 250, 500, 1000];
+  const passo = passi.find(p => p * v.zoom >= 14);
   if (!passo) return;
   c.fillStyle = colore('--griglia');
   for (let x = Math.ceil(visibile.x1 / passo) * passo; x <= visibile.x2; x += passo) for (let y = Math.ceil(visibile.y1 / passo) * passo; y <= visibile.y2; y += passo) {
@@ -236,7 +248,10 @@ puntatore(e => {
   }
   if (e.tipo === 'su' && AREA.trascina) { AREA.trascina = null; return true; }
   if (e.tipo === 'doppio' && e.tasto === 1) { comandoEsegui(W, 'zoom', { modo: 'estensioni' }, { fonte: 'mouse' }); return true; }
-  if (e.tipo === 'destro') { s.invio(); return true; }
+  if (e.tipo === 'destro') {   // durante un comando vale Invio, con Maiusc sceglie un aggancio per un punto solo; a riposo apre il menu (58-contesto.js)
+    if (!s.attiva()) ctxDisegno(e); else if (e.maiusc && !W.lettura) ctxAgganci(e); else s.invio();
+    return true;
+  }
   if (e.tipo !== 'clic' || AREA.spazio) return false;
   const attiva = s.attiva(), tipo = attiva && attiva.richiesta.tipo;
   if (tipo === 'punto' || tipo === 'distanza' || tipo === 'angolo') return s.punto(e.punto), true;
@@ -249,12 +264,21 @@ puntatore(e => {
   return true;
 }, 100);
 
+// passoVoci('snap', [0.01, 0.05], testo, domanda) -> le voci del clic destro: i passi pronti, quello in uso se è un altro, e "Altro"
+function passoVoci(id, pronti, testo, { titolo, etichetta }) {
+  const ora = passoDi(id), tutti = pronti.includes(ora) ? pronti : [...pronti, ora].sort((a, b) => a - b), { min, max } = PASSI[id];
+  return [...tutti.map(p => ({ titolo: testo(p), segno: p === ora, fai: () => passoImposta(id, p) })), { separatore: true },
+    { titolo: 'Altro passo', fai: () => chiediValore({ titolo, etichetta, valore: ora ? String(ora).replace('.', ',') : '', controlla: t => { const n = leggiMisura(t); return n >= min && n <= max ? '' : `Serve un numero da ${String(min).replace('.', ',')} a ${max}.`; }, fai: t => passoImposta(id, leggiMisura(t)) }) }];
+}
+
 // SNAP: il punto va al multiplo più vicino del passo.  ORTO: rispetto al punto di partenza ci si muove solo in orizzontale o in verticale.
-aggiustaPunto(p => statoAcceso('snap') ? [Math.round(p[0] / PASSO_SNAP) * PASSO_SNAP, Math.round(p[1] / PASSO_SNAP) * PASSO_SNAP] : p, 50);
+aggiustaPunto(p => { if (!statoAcceso('snap')) return p; const passo = passoDi('snap'); return p.map(n => arrotonda(Math.round(n / passo) * passo, 9)); }, 50);
 aggiustaPunto((p, { da }) => statoAcceso('orto') && da ? (Math.abs(p[0] - da[0]) >= Math.abs(p[1] - da[1]) ? [p[0], da[1]] : [da[0], p[1]]) : p, 60);
 
-interruttoreStato({ id: 'griglia', titolo: 'GRIGLIA', tasto: 'F7', ordine: 10, predefinito: true, descrizione: 'Mostra la griglia a puntini' });
-interruttoreStato({ id: 'snap', titolo: 'SNAP', tasto: 'F9', ordine: 20, descrizione: 'Porta il punto ai multipli di 5 cm' });
+interruttoreStato({ id: 'griglia', titolo: 'GRIGLIA', tasto: 'F7', ordine: 10, predefinito: true, get descrizione() { const p = passoDi('griglia'); return 'Mostra la griglia a puntini' + (p ? ', ogni ' + passoTesto(p) : ''); },
+  opzioni: () => passoVoci('griglia', [0, 0.1, 0.5, 1, 5], p => (p ? passoTesto(p) : 'Automatica'), { titolo: 'Passo della griglia', etichetta: 'Metri fra un puntino e l\'altro' }) });
+interruttoreStato({ id: 'snap', titolo: 'SNAP', tasto: 'F9', ordine: 20, get descrizione() { return 'Porta il punto ai multipli di ' + passoTesto(passoDi('snap')); },
+  opzioni: () => passoVoci('snap', [0.01, 0.05, 0.1, 0.25, 0.5, 1], passoTesto, { titolo: 'Passo dello snap', etichetta: 'Passo in metri' }) });
 interruttoreStato({ id: 'orto', titolo: 'ORTO', tasto: 'F8', ordine: 30, descrizione: 'Dal punto di partenza ci si muove solo in orizzontale o in verticale' });
 // POLARE e AGGANCIO hanno già il loro interruttore e il loro tasto, ma li collega il modulo del disegno (docs/contratti.md, sezione H):
 // finché non c'è, la barra di stato li mostra come non ancora attivi.

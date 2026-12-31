@@ -44,7 +44,7 @@ function dispElencoComandi() {
   const passa = c => !cerca || [c.titolo, c.nome, c.sigla || '', ...(c.alias || []), GRUPPI[c.gruppo].titolo].some(t => t.toLowerCase().includes(cerca));
   const riga = (c, dentro, raccolto) => {
     const b = el('button.bq', { type: 'button', id: 'disp-sposta-' + c.nome, 'aria-label': 'Sposta ' + c.titolo, title: 'Sposta', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => menuApri(b, () => dispVociPulsante(c.nome)) }, icona('punti'));
-    return el('div.disp-riga', { 'data-pulsante': c.nome, 'data-comando': false }, icona(dispIcona(c) || 'punti'), el('span.cresce', { testo: c.titolo }), el('kbd', { testo: c.sigla || '' }), b,
+    return el('div.disp-riga', { 'data-pulsante': c.nome, 'data-comando': false }, dispSegno(c), el('span.cresce', { testo: c.titolo }), el('kbd', { testo: c.sigla || '' }), b,
       raccolto ? el('span.disp-vuoto') : el('button.bq', { type: 'button', id: 'disp-metti-' + c.nome, 'aria-label': (dentro ? 'Togli ' : 'Aggiungi ') + c.titolo, title: dentro ? 'Togli dai pulsanti' : 'Aggiungi ai pulsanti',
         onclick: () => dispCambia(dentro ? dispTogliPulsante(dispAttuale(), c.nome) : dispPulsante(dispAttuale(), c.nome, { gruppo: dispPulsanteDove(c) })) }, icona(dentro ? 'chiudi' : 'aggiungi')));
   };
@@ -97,7 +97,7 @@ sezioneImpostazioni({ id: 'disposizione', ordine: 10, vista: () => sezione('disp
 
 // ---------- il comando ----------
 comando({
-  nome: 'disposizione', sigla: 'DISP', alias: ['LAYOUT-INTERFACCIA', 'PERSONALIZZA'], titolo: 'Disposizione', gruppo: 'vista', icona: 'disposizione', ordine: 80, tavolozza: false, solaLettura: true, assistente: false,
+  nome: 'disposizione', sigla: 'DISP', alias: ['PERSONALIZZA'], titolo: 'Disposizione', gruppo: 'vista', icona: 'disposizione', ordine: 80, tavolozza: false, solaLettura: true, assistente: false,
   parametri: {
     azione: { tipo: 'scelta', valori: ['classica', 'schede', 'personalizza', 'salva', 'apri', 'elimina', 'pannello', 'ripristina'], facoltativo: true, predefinito: 'personalizza', descrizione: 'Che cosa fare con la disposizione di barre, pannelli e pulsanti' },
     nome: { tipo: 'testo', facoltativo: true, descrizione: 'Il nome della disposizione da salvare, aprire o eliminare; per pannello, il nome del pannello' },
@@ -158,4 +158,4 @@ function dispLettura() {
       !dito && el('button.btn.principale', { type: 'button', id: 'strumenti-comunque', testo: forzati ? 'Torna alla lettura' : 'Mostra comunque gli strumenti', onclick: () => { f.close(); dispForza(!forzati); } })));
 }
 
-gdVoce('disposizione', 'area', 71); gdVoce('personalizza', 'area', 72); gdVoce('pannelli-posto', 'area', 73);
+gdVoce('disposizione', 'area', 71); gdVoce('personalizza', 'area', 72); gdVoce('pannelli-posto', 'area', 73); gdVoce('clic-destro', 'area', 74);

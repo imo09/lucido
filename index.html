@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-LWNusY0AFiHacDOzpJL4vAzQqCcMWlJ8nIP5qjDnWAk=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-z7eJpdky57p8+WN4UF26grNHqCVlO4Yj1NYVqRVwm7k='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-h7onBb6vzIAJMc0IgCiahx7UNAwjg/D7qbXAeTt3qSc=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-wLzhM+o+ev1pqjIaceLLncQGxfXkIS/NJU454jsymf0='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -422,6 +422,8 @@ body[data-modo]:not([data-modo="desktop"]) #laterali { z-index: 2; }
 .tavolozza-presa::before { content: ""; border-radius: 2px; background: var(--contorno); }
 .gruppo-strumenti h2 { font-size: 11px; line-height: 16px; font-weight: 400; color: var(--testo-2); white-space: nowrap; }
 
+#tavolozza .sigla, .disp-riga .sigla { flex: none; min-width: 18px; font: 700 10px/16px "Space Mono", ui-monospace, monospace; letter-spacing: -.04em; text-align: center; }
+
 /* in colonna, a sinistra o a destra: i gruppi piccoli stanno uno accanto all'altro */
 #tavolozza[data-forma="colonna"] { flex: 1; min-height: 0; flex-direction: column; }
 [data-forma="colonna"] .tavolozza-presa { height: 10px; }
@@ -497,6 +499,10 @@ body[data-personalizza="si"] #tavolozza .gruppo-strumenti h2 { cursor: grab; tou
 .disp-gruppo { display: flex; align-items: center; min-height: 28px; margin-top: 4px; border-bottom: 1px solid var(--linea); }
 .disp-gruppo h4 { flex: 1; font-size: 11px; font-weight: 400; color: var(--testo-2); }
 .disp-fondo { margin-top: 14px; }
+
+/* ---------- barra di stato: un'icona per ogni aiuto al disegno ---------- */
+.bs:has(> .ic) { width: 30px; padding: 0; display: inline-grid; place-items: center; }
+.bs .ic { width: 18px; height: 18px; }
 
 /* ---------- menu con icone, spunte e menu successivi ---------- */
 .menu .ic { width: 18px; height: 18px; flex: none; }
@@ -2748,11 +2754,15 @@ function disContorni(doc, ids, tolleranza = 1e-4) {
 //   estremo, medio, centro, quadrante, inserimento    li dichiara ogni tipo di oggetto (tipoOggetto, campo agganci)
 //   intersezione                                      dove due oggetti si incrociano (primIncroci)
 //   perpendicolare                                    il piede della perpendicolare dal punto di partenza della richiesta
+//   tangente                                          dove la linea che parte dal punto di partenza sfiora un cerchio o un arco
+//   prolungamento                                     sulla retta di un segmento di riferimento, oltre i suoi estremi
+//   parallela                                         sulla parallela a un segmento di riferimento, dal punto di partenza
 //   vicino                                            il punto dell'oggetto più vicino al cursore
 //   sottofondo                                        un punto di un disegno collegato o un vertice di un PDF (aggFonte, 36-riferimenti.js)
 
-const AGG_TITOLI = { estremo: 'Estremo', medio: 'Medio', centro: 'Centro', quadrante: 'Quadrante', inserimento: 'Inserimento', intersezione: 'Intersezione', perpendicolare: 'Perpendicolare', vicino: 'Vicino', sottofondo: 'Sottofondo' };
-// A parità di distanza vince chi viene prima. Perpendicolare e vicino valgono solo se non c'è un punto notevole a portata.
+const AGG_TITOLI = { estremo: 'Estremo', medio: 'Medio', centro: 'Centro', quadrante: 'Quadrante', inserimento: 'Inserimento', intersezione: 'Intersezione', perpendicolare: 'Perpendicolare', tangente: 'Tangente', prolungamento: 'Prolungamento', parallela: 'Parallela', vicino: 'Vicino', sottofondo: 'Sottofondo' };
+// A parità di distanza vince chi viene prima. Gli altri valgono solo se non c'è un punto notevole a portata, in quest'ordine:
+// perpendicolare e tangente, prolungamento, parallela, vicino.
 const AGG_ORDINE = ['intersezione', 'estremo', 'centro', 'medio', 'quadrante', 'inserimento', 'sottofondo'];
 const AGG_SEMPLICI = ['linea', 'polilinea', 'cerchio', 'arco', 'testo', 'quota', 'tratteggio'];   // i tipi che dichiarano da soli tutti i loro punti
 
@@ -2804,13 +2814,57 @@ function aggPerpendicolari(x, da) {
   }
   return piedi;
 }
+// aggTangenti(primitiva, da) -> i punti di un cerchio o di un arco in cui una linea che parte da "da" lo sfiora
+function aggTangenti(x, da) {
+  if (x.p !== 'cerchio' && x.p !== 'arco') return [];
+  const d = pDist(x.c, da);
+  if (d <= x.r + 1e-9) return [];
+  const ang = pAngolo(x.c, da), mezzo = Math.acos(x.r / d) * 180 / Math.PI;
+  return [ang + mezzo, ang - mezzo].filter(a => x.p === 'cerchio' || angoloNellArco(aNorma(a), x.da, x.a)).map(a => pPolare(x.c, x.r, a));
+}
+// aggSegmenti(doc, p, tolleranza) -> [{ da, a }]: i tratti dritti più vicini al punto, al massimo due (uno spigolo ne ha due).
+// Sono i segmenti di riferimento che la pagina raccoglie fermando il cursore, per il prolungamento e la parallela.
+function aggSegmenti(doc, p, tolleranza) {
+  const zona = rqAllarga(rqDaPunti([p]), tolleranza), trovati = [];
+  for (const o of doc.oggetti) {
+    if (!TIPI[o.tipo] || ['testo', 'quota', 'tratteggio'].includes(o.tipo) || !lucidoUsabile(doc, o, true) || !rqSiToccano(oggettoIngombro(doc, o), zona)) continue;
+    for (const x of oggettoPrimitive(doc, o)) {
+      if (x.p !== 'linea') continue;
+      const s = primSpezzata(x);
+      for (let i = 0; i + 1 < s.length; i++) { const d = pDist(p, segVicino(p, s[i], s[i + 1])); if (d <= tolleranza && pDist(s[i], s[i + 1]) > EPS) trovati.push({ da: s[i], a: s[i + 1], d }); }
+    }
+  }
+  trovati.sort((a, b) => a.d - b.d);
+  return trovati.filter(t => t.d <= trovati[0].d + 1e-6).slice(0, 2).map(({ da, a }) => ({ da: [da[0], da[1]], a: [a[0], a[1]] }));
+}
+const aggVersore = s => { const l = pDist(s.da, s.a); return [(s.a[0] - s.da[0]) / l, (s.a[1] - s.da[1]) / l]; };
+// aggProlunga(presi, p, tolleranza) -> { p, d, rif } o null: il punto più vicino a p sulla retta di un segmento, fuori dai suoi estremi.
+// Con due segmenti vale anche l'incontro dei due prolungamenti, e se è a portata vince.
+function aggProlunga(presi, p, tolleranza) {
+  const rette = presi.map(s => ({ s, u: aggVersore(s), lunga: pDist(s.da, s.a) })), lungo = (r, q) => (q[0] - r.s.da[0]) * r.u[0] + (q[1] - r.s.da[1]) * r.u[1];
+  const fuori = (r, q) => { const t = lungo(r, q); return t < -1e-7 || t > r.lunga + 1e-7; }, estremo = (r, q) => (lungo(r, q) < 0 ? r.s.da : r.s.a);
+  for (let i = 0; i < rette.length; i++) for (let j = i + 1; j < rette.length; j++) {
+    const a = rette[i], b = rette[j], det = a.u[0] * b.u[1] - a.u[1] * b.u[0];
+    if (Math.abs(det) < 1e-9) continue;
+    const w = [b.s.da[0] - a.s.da[0], b.s.da[1] - a.s.da[1]], k = (w[0] * b.u[1] - w[1] * b.u[0]) / det, q = [a.s.da[0] + a.u[0] * k, a.s.da[1] + a.u[1] * k], d = pDist(q, p);
+    if (d <= tolleranza && (fuori(a, q) || fuori(b, q))) return { p: q, d, rif: [a, b].filter(r => fuori(r, q)).map(r => estremo(r, q)) };
+  }
+  return rette.map(r => { const t = lungo(r, p), q = [r.s.da[0] + r.u[0] * t, r.s.da[1] + r.u[1] * t]; return { p: q, d: pDist(q, p), rif: [estremo(r, q)], fuori: fuori(r, q) }; })
+    .filter(v => v.fuori && v.d <= tolleranza).sort((a, b) => a.d - b.d).map(({ p: q, d, rif }) => ({ p: q, d, rif }))[0] || null;
+}
+// aggParallela(presi, da, p, tolleranza) -> { p, d, rif } o null: il punto portato sulla retta che passa per "da" ed è parallela a un segmento
+function aggParallela(presi, da, p, tolleranza) {
+  return presi.map(s => { const u = aggVersore(s), t = (p[0] - da[0]) * u[0] + (p[1] - da[1]) * u[1], q = [da[0] + u[0] * t, da[1] + u[1] * t]; return { p: q, d: pDist(q, p), rif: [da], lontano: Math.abs(t) }; })
+    .filter(v => v.d <= tolleranza && v.lontano > tolleranza).sort((a, b) => a.d - b.d).map(({ p: q, d, rif }) => ({ p: q, d, rif }))[0] || null;
+}
 
-// aggTrova(doc, [x, y], tolleranza, { da, modi }) -> { tipo, titolo, p, id } oppure null
+// aggTrova(doc, [x, y], tolleranza, { da, modi, presi }) -> { tipo, titolo, p, id } oppure null. Per prolungamento e parallela c'è anche rif: da dove si tira la guida
 //   tolleranza   entro quale distanza dal cursore, in metri, un punto notevole viene preso (a schermo: qualche pixel diviso lo zoom)
-//   da           il punto di partenza della richiesta in corso: serve alla perpendicolare
+//   da           il punto di partenza della richiesta in corso: serve a perpendicolare, tangente e parallela
+//   presi        [{ da, a }, ...]: i segmenti di riferimento per prolungamento e parallela (aggSegmenti)
 //   modi         { estremo: false, ... } per escludere alcuni agganci; se manca valgono tutti
 // Guarda gli oggetti dei lucidi visibili, anche bloccati: a un oggetto bloccato ci si aggancia, non lo si cambia.
-function aggTrova(doc, p, tolleranza, { da = null, modi = null } = {}) {
+function aggTrova(doc, p, tolleranza, { da = null, modi = null, presi = [] } = {}) {
   const ammesso = tipo => !modi || modi[tipo] !== false, zona = rqAllarga(rqDaPunti([p]), tolleranza);
   const notevoli = [], presso = [];
   for (const o of doc.oggetti) {
@@ -2829,9 +2883,12 @@ function aggTrova(doc, p, tolleranza, { da = null, modi = null } = {}) {
   }
   const scegli = elenco => elenco.sort((a, b) => (Math.abs(a.d - b.d) > 1e-9 ? a.d - b.d : AGG_ORDINE.indexOf(a.tipo) - AGG_ORDINE.indexOf(b.tipo)))[0];
   let scelto = scegli(notevoli);
-  if (!scelto && da && ammesso('perpendicolare')) scelto = scegli(presso.flatMap(v => aggPerpendicolari(v.x, da).filter(q => !pUguali(q, da, 1e-7)).map(q => ({ tipo: 'perpendicolare', p: q, d: pDist(q, p), id: v.id }))).filter(v => v.d <= tolleranza));
+  const daPartenza = [['perpendicolare', aggPerpendicolari], ['tangente', aggTangenti]].filter(([tipo]) => ammesso(tipo));
+  if (!scelto && da) scelto = scegli(presso.flatMap(v => daPartenza.flatMap(([tipo, fn]) => fn(v.x, da).filter(q => !pUguali(q, da, 1e-7)).map(q => ({ tipo, p: q, d: pDist(q, p), id: v.id })))).filter(v => v.d <= tolleranza));
+  if (!scelto && presi.length && ammesso('prolungamento')) { const v = aggProlunga(presi, p, tolleranza); if (v) scelto = { tipo: 'prolungamento', id: null, ...v }; }
+  if (!scelto && presi.length && da && ammesso('parallela')) { const v = aggParallela(presi, da, p, tolleranza); if (v) scelto = { tipo: 'parallela', id: null, ...v }; }
   if (!scelto && ammesso('vicino')) scelto = scegli(presso.map(v => { const q = aggVicino(v.x, p); return { tipo: 'vicino', p: q, d: pDist(q, p), id: v.id }; }).filter(v => v.d <= tolleranza));
-  return scelto ? { tipo: scelto.tipo, titolo: AGG_TITOLI[scelto.tipo] || scelto.tipo, p: [scelto.p[0], scelto.p[1]], id: scelto.id } : null;
+  return scelto ? { tipo: scelto.tipo, titolo: AGG_TITOLI[scelto.tipo] || scelto.tipo, p: [scelto.p[0], scelto.p[1]], id: scelto.id, ...(scelto.rif ? { rif: scelto.rif } : {}) } : null;
 }
 
 // aggPolare([3.02, 2.9], [0, 0], 0.1) -> { p: [2.96, 2.96], angolo: 45 }
@@ -5908,6 +5965,13 @@ Object.assign(AIUTO, {
     come: 'Trascina un pannello dalla testata, o la tavolozza dalla presa sul bordo: un riquadro mostra dove si aggancia. Sopra o sotto un altro pannello si mette nella stessa colonna, di fianco ne apre una nuova. Esc rinuncia.',
     opzioni: 'La larghezza si cambia trascinando il bordo fra il pannello e il disegno; con un doppio clic torna quella di partenza. Da tastiera: si arriva al bordo con Tab e si usano le frecce, con Maiusc a passi più lunghi.',
     attenzione: 'Se lo spazio non basta le colonne si stringono da sole, perché al disegno resti posto.'
+  },
+  'clic-destro': {
+    titolo: 'Clic destro',
+    breve: 'Il tasto destro apre il menu delle cose che si possono fare a ciò che sta sotto il puntatore. Mentre un comando è in corso vale Invio.',
+    come: 'Nel disegno, su un oggetto: sposta, copia, ruota, specchia, scala, cancella, seleziona simili, porta su un lucido, isola, nascondi, proprietà. Nel vuoto: seleziona tutto e zoom. In cima c\'è sempre Ripeti con l\'ultimo comando.',
+    opzioni: 'Vale anche su un lucido, un pulsante, la testata di un pannello, un blocco della Libreria, una linguetta. Sulle icone in basso sceglie il passo di griglia e snap, l\'angolo di POLARE e i tipi di aggancio. Mentre un comando chiede un punto, Maiusc e tasto destro scelgono un aggancio che vale solo per quel punto.',
+    attenzione: 'Isola e Nascondi lavorano su lucidi interi. Da tastiera si usa il tasto Menu, o Maiusc+F10, sull\'elemento che ha il fuoco. Alcuni browser con Maiusc aprono il loro menu: la stessa scelta è nel clic destro su AGGANCIO, Per un punto solo.'
   }
 });
 AIUTO.lettura = { ...AIUTO.lettura,
@@ -5922,15 +5986,16 @@ Object.assign(AIUTO, {
     breve: 'Mentre un comando chiede un punto, il cursore si porta sui punti notevoli degli oggetti vicini. Un segno dice quale punto è stato preso.',
     serve: 'Disegnare esatto senza scrivere coordinate: una linea parte davvero dall\'estremo di un\'altra, una quota misura davvero da spigolo a spigolo.',
     come: 'Con AGGANCIO acceso (F3) basta avvicinare il cursore: entro pochi pixel il punto viene preso e compare il segno con il nome. Il clic cade sul punto agganciato, non sotto il mouse. Si aggancia anche agli oggetti dei lucidi bloccati; a quelli dei lucidi nascosti no.',
-    opzioni: 'Estremo: la fine di linee e archi, i vertici delle polilinee. Medio: la metà di un tratto. Centro: di cerchi e archi, avvicinandosi al centro. Quadrante: i quattro punti cardinali di un cerchio. Intersezione: dove due oggetti si incrociano. Perpendicolare: dove la linea che si sta tirando arriva ad angolo retto. Vicino: il punto dell\'oggetto più vicino al cursore. Inserimento: il punto di testi e blocchi.',
+    opzioni: 'Estremo: la fine di linee e archi, i vertici delle polilinee. Medio: la metà di un tratto. Centro: di cerchi e archi, avvicinandosi al centro. Quadrante: i quattro punti cardinali di un cerchio. Intersezione: dove due oggetti si incrociano. Perpendicolare: dove la linea che si sta tirando arriva ad angolo retto. Tangente: dove la linea che si sta tirando sfiora un cerchio o un arco. Vicino: il punto dell\'oggetto più vicino al cursore. Inserimento: il punto di testi e blocchi. Prolungamento e Parallela partono spenti: si ferma un attimo il cursore su un tratto, che resta segnato con due più, poi si va sulla sua retta oltre gli estremi, oppure lungo la sua direzione dal punto di partenza. Con due tratti segnati si prende l\'incontro dei due prolungamenti. I tipi si scelgono uno per uno con il clic destro sull\'icona AGGANCIO.',
     esempio: 'L, clic vicino all\'estremo di una linea, clic vicino al centro di un cerchio: la nuova linea unisce esattamente i due punti.',
-    attenzione: 'Un aggancio vince su SNAP e su ORTO. Fra più punti a portata vince il più vicino; Perpendicolare e Vicino valgono solo se non c\'è un altro punto notevole. Per mettere un punto libero vicino a un oggetto si spegne AGGANCIO con F3, anche a comando in corso.'
+    attenzione: 'Un aggancio vince su SNAP e su ORTO. Fra più punti a portata vince il più vicino; Perpendicolare, Tangente, Prolungamento, Parallela e Vicino valgono solo se non c\'è un altro punto notevole. Per mettere un punto libero vicino a un oggetto si spegne AGGANCIO con F3, anche a comando in corso.'
   },
   polare: {
     titolo: 'Guida polare',
     breve: 'Dopo il primo punto, il cursore viene guidato lungo le direzioni a multipli di 45 gradi. Una linea tratteggiata mostra la direzione presa.',
     serve: 'Tirare linee orizzontali, verticali e a 45 gradi senza bloccare il cursore come fa ORTO.',
-    come: 'Con POLARE acceso (F10), quando il cursore passa vicino a una delle otto direzioni il punto si porta su quella. Lontano dalle direzioni il cursore resta libero. Scrivendo una misura sola, la lunghezza va nella direzione presa.',
+    come: 'Con POLARE acceso (F10), quando il cursore passa vicino a una di queste direzioni il punto si porta su quella. Lontano dalle direzioni il cursore resta libero. Scrivendo una misura sola, la lunghezza va nella direzione presa.',
+    opzioni: 'L\'angolo si cambia con il clic destro sull\'icona POLARE: 15, 22,50, 30, 45, 90 gradi o un altro.',
     esempio: 'L 0;0, cursore verso l\'alto a destra vicino alla diagonale, 3 Invio: nasce una linea lunga 3 m a 45 gradi.',
     attenzione: 'POLARE e ORTO non stanno accesi insieme: accenderne uno spegne l\'altro. Un aggancio a un oggetto vince sulla guida polare.'
   }
@@ -6039,7 +6104,7 @@ Object.assign(AIUTO, {
   'gd-area-disegno': {
     titolo: 'Area di disegno',
     breve: 'Il disegno sta al centro, in metri, con la griglia a puntini e il mirino che segue il mouse. Si naviga con la rotella e con il tasto centrale.',
-    come: 'La rotella ingrandisce e riduce sul punto sotto il cursore. Con il tasto centrale premuto, o tenendo la barra spaziatrice, il disegno si trascina. Un clic indica un punto al comando in corso oppure seleziona un oggetto. Il tasto destro vale Invio.',
+    come: 'La rotella ingrandisce e riduce sul punto sotto il cursore. Con il tasto centrale premuto, o tenendo la barra spaziatrice, il disegno si trascina. Un clic indica un punto al comando in corso oppure seleziona un oggetto. Il tasto destro apre un menu; durante un comando vale Invio.',
     opzioni: 'In alto a sinistra un\'etichetta dice che cosa stai guardando e a quale scala. Il pulsante in basso a destra, quando c\'è, mostra tutto il disegno.',
     esempio: 'Z E Invio mostra tutto il disegno; Z seguito da due clic inquadra un riquadro.',
     attenzione: 'Zoom e spostamenti non sono passi di Annulla: la vista si ricorda da sola fra una sessione e l\'altra.'
@@ -6060,7 +6125,7 @@ Object.assign(AIUTO, {
   'gd-area-stato': {
     titolo: 'Barra di stato',
     breve: 'L\'ultima riga in basso mostra le coordinate del cursore, gli interruttori degli aiuti al disegno e il lucido corrente.',
-    come: 'Le coordinate sono in metri e seguono il mouse. Gli interruttori, come GRIGLIA, SNAP e ORTO, si accendono e si spengono con un clic o con il loro tasto funzione: quello acceso è evidenziato. A destra si legge quanti oggetti sono selezionati e su quale lucido si sta disegnando.',
+    come: 'Le coordinate sono in metri e seguono il mouse. Gli interruttori sono icone: griglia, snap, orto, polare, aggancio e penne. Si accendono e si spengono con un clic o con il loro tasto funzione, e quello acceso è evidenziato; il clic destro ne sceglie il passo o i tipi. A destra si legge quanti oggetti sono selezionati e su quale lucido si sta disegnando.',
     attenzione: 'Lo stato degli interruttori resta fra una sessione e l\'altra, su questo dispositivo. L\'elenco completo è nel capitolo Agganci e aiuti al disegno.'
   },
   'gd-suggerimenti': {
@@ -6089,7 +6154,7 @@ Object.assign(AIUTO, {
   },
   'gd-ripetere': {
     titolo: 'Confermare e ripetere',
-    breve: 'Invio, la barra spaziatrice e il tasto destro confermano una risposta o chiudono il comando. A riga vuota e senza comandi in corso ripetono l\'ultimo comando.',
+    breve: 'Invio, la barra spaziatrice e il tasto destro confermano una risposta o chiudono il comando. A riga vuota e senza comandi in corso Invio e Spazio ripetono l\'ultimo comando; il tasto destro apre il menu, dove Ripeti è la prima voce.',
     come: 'Esc interrompe il comando e tiene ciò che ha già disegnato. Le frecce in su e in giù, nella riga di comando, richiamano le righe già scritte. Una lettera battuta mentre il fuoco è altrove finisce nella riga di comando.',
     opzioni: 'Le opzioni di una richiesta stanno fra parentesi quadre: si scrive la parola, o solo il suo inizio, oppure si tocca il suo pulsante accanto alla riga.',
     attenzione: 'Tenendo premuta la barra spaziatrice il disegno si trascina con il mouse: vale Invio solo se è premuta e lasciata senza muovere.'
@@ -6162,15 +6227,15 @@ Object.assign(AIUTO, {
   'gd-agganci': {
     titolo: 'Griglia, snap e orto',
     breve: 'Tre aiuti per mettere i punti con precisione usando il mouse. Si accendono dalla barra di stato o con il loro tasto: F7, F9 e F8.',
-    come: 'GRIGLIA mostra i puntini di riferimento, che si diradano da soli riducendo. SNAP porta il punto ai multipli di 5 cm. ORTO, dal punto di partenza, lascia muovere solo in orizzontale o in verticale.',
-    esempio: 'Con ORTO acceso: L, un clic, poi sposta il mouse verso destra e scrivi 4,40 Invio. La linea è orizzontale e lunga 4,40 m.',
+    come: 'GRIGLIA mostra i puntini di riferimento, che si diradano da soli riducendo. SNAP porta il punto ai multipli di un passo, 5 cm in partenza. ORTO, dal punto di partenza, lascia muovere solo in orizzontale o in verticale.',
+    esempio: 'I passi di GRIGLIA e SNAP si cambiano con il clic destro sulla loro icona. Con ORTO acceso: L, un clic, poi sposta il mouse verso destra e scrivi 4,40 Invio. La linea è orizzontale e lunga 4,40 m.',
     attenzione: 'Le coordinate scritte nella riga di comando valgono sempre come sono, qualunque aiuto sia acceso.'
   },
   'gd-agganci-oggetti': {
     titolo: 'Agganci agli oggetti e polare',
-    breve: 'AGGANCIO porta il punto sui punti notevoli degli oggetti già disegnati. POLARE guida il punto lungo gli angoli di 45 gradi.',
-    come: 'I punti notevoli sono estremi, punti medi, centri, quadranti, punti di inserimento e intersezioni; se non ce n\'è uno a portata valgono il piede della perpendicolare e il punto più vicino sull\'oggetto. Avvicinando il cursore compare un segno con il nome dell\'aggancio, e il clic prende quel punto esatto. Valgono anche i punti dei disegni collegati e i vertici dei PDF messi come sottofondo. Un aggancio vince su ORTO e su SNAP. I tasti sono F3 per AGGANCIO e F10 per POLARE.',
-    attenzione: 'L\'aggancio vale mentre un comando chiede un punto, una distanza o un angolo. C\'è un interruttore solo per tutti i tipi di aggancio. POLARE e ORTO non stanno accesi insieme. Dettagli nelle voci Agganci agli oggetti e Guida polare.'
+    breve: 'AGGANCIO porta il punto sui punti notevoli degli oggetti già disegnati. POLARE guida il punto lungo gli angoli di 45 gradi, o di un altro passo.',
+    come: 'I punti notevoli sono estremi, punti medi, centri, quadranti, punti di inserimento e intersezioni; se non ce n\'è uno a portata valgono il piede della perpendicolare, il punto di tangenza e il punto più vicino sull\'oggetto. Avvicinando il cursore compare un segno con il nome dell\'aggancio, e il clic prende quel punto esatto. Valgono anche i punti dei disegni collegati e i vertici dei PDF messi come sottofondo. Un aggancio vince su ORTO e su SNAP. I tasti sono F3 per AGGANCIO e F10 per POLARE.',
+    attenzione: 'L\'aggancio vale mentre un comando chiede un punto, una distanza o un angolo. I tipi di aggancio si scelgono con il clic destro sull\'icona AGGANCIO. POLARE e ORTO non stanno accesi insieme. Dettagli nelle voci Agganci agli oggetti e Guida polare.'
   },
 
   // ----- File e formati -----
@@ -6301,7 +6366,7 @@ function gdVoce(chiave, capitolo, ordine = 100) { gdRegistro().voci[chiave] = { 
 gdCapitolo({ id: 'primi', titolo: 'Primi passi', ordine: 10, intro: 'Che cos\'è l\'app, come si comincia e dove stanno i disegni.',
   voci: ['gd-primi-passi', 'gd-primo-disegno', 'disegni'] });
 gdCapitolo({ id: 'area', titolo: 'Area di lavoro', ordine: 20, intro: 'Ogni zona dello schermo, da sinistra a destra e dall\'alto in basso.',
-  voci: ['gd-area', 'gd-area-barra', 'gd-area-tavolozza', 'gd-area-disegno', 'gd-area-linguette', 'gd-area-pannelli', 'proprieta', 'gd-area-stato', 'gd-suggerimenti'], parole: ['area', 'prop', 'pannell', 'disposiz', 'personal'] });
+  voci: ['gd-area', 'gd-area-barra', 'gd-area-tavolozza', 'gd-area-disegno', 'gd-area-linguette', 'gd-area-pannelli', 'proprieta', 'gd-area-stato', 'gd-suggerimenti'], parole: ['area', 'prop', 'pannell', 'disposiz', 'personal', 'clic'] });
 gdCapitolo({ id: 'riga', titolo: 'Riga di comando e coordinate', ordine: 30, intro: 'Scrivere comandi, punti e misure: la via più rapida e più precisa.',
   voci: ['riga', 'gd-coordinate', 'gd-misure', 'gd-ripetere'], parole: ['riga', 'coord'] });
 gdCapitolo({ id: 'selezione', titolo: 'Selezione', ordine: 40, intro: 'Scegliere gli oggetti su cui lavorare: uno alla volta, a riquadri, poi con il filtro.',
@@ -6453,7 +6518,9 @@ scorcGesto({ gruppo: 'mouse', tasti: 'Trascina da destra a sinistra', ordine: 40
 scorcGesto({ gruppo: 'mouse', tasti: 'Rotella', ordine: 50, guida: 'gd-area-disegno', titolo: 'Ingrandisce e riduce sul punto sotto il cursore' });
 scorcGesto({ gruppo: 'mouse', tasti: 'Tasto centrale e trascina', ordine: 60, guida: 'gd-area-disegno', titolo: 'Sposta il disegno' });
 scorcGesto({ gruppo: 'mouse', tasti: 'Spazio e trascina', ordine: 70, guida: 'gd-area-disegno', titolo: 'Sposta il disegno, senza il tasto centrale' });
-scorcGesto({ gruppo: 'mouse', tasti: 'Tasto destro', ordine: 80, guida: 'gd-ripetere', titolo: 'Vale Invio: conferma o chiude il comando' });
+scorcGesto({ gruppo: 'mouse', tasti: 'Tasto destro', ordine: 80, guida: 'gd-ripetere', titolo: 'Durante un comando vale Invio; senza comandi in corso apre il menu di ciò che sta sotto il puntatore' });
+scorcGesto({ gruppo: 'mouse', tasti: 'Maiusc+tasto destro', ordine: 85, guida: 'clic-destro', titolo: 'Mentre un comando chiede un punto, sceglie un aggancio per quel punto solo' });
+scorcGesto({ gruppo: 'tastiera', tasti: 'Menu, Maiusc+F10', ordine: 70, guida: 'clic-destro', titolo: 'Apre il menu del clic destro sull\'elemento che ha il fuoco' });
 scorcGesto({ gruppo: 'mouse', tasti: 'Sosta su un pulsante', ordine: 90, guida: 'gd-suggerimenti', titolo: 'Mostra la scheda con nome, sigla e scorciatoia; F1 apre la sua voce nella Guida' });
 scorcGesto({ gruppo: 'tocco', tasti: 'Un dito', ordine: 10, guida: 'lettura', titolo: 'Trascina il disegno' });
 scorcGesto({ gruppo: 'tocco', tasti: 'Due dita', ordine: 20, guida: 'lettura', titolo: 'Ingrandiscono e riducono il disegno' });
@@ -6920,6 +6987,7 @@ function statoCambia(id, valore = !statoAcceso(id)) { D.imp.stati[id] = !!valore
 // ---------- clic destro ----------
 // voceContesto({ dove, id, comando, ordine, quando })                    una voce che avvia un comando: titolo e sigla dal registro. Se il comando non c'è, la voce non compare
 // voceContesto({ dove, id, titolo, fai, ordine, quando, attiva, sotto }) una voce con un'azione sua: fai(dati)
+//   argomenti  (dati) -> argomenti: il comando si esegue in un colpo, invece di partire guidato;  voci  (dati) -> più voci in fila, al posto di fai
 //   dove     un luogo, o un elenco di luoghi: 'selezione', 'vuoto', 'lucido', 'pulsante', 'gruppo', 'pannello', 'libreria', 'linguetta', 'tavola', 'finestra'
 //            (che cosa portano i dati di ognuno: docs/contratti.md, G8)
 //   quando   (dati) -> true se la voce ha senso lì;  attiva(dati) -> false la mostra spenta;  sotto(dati) -> le voci di un secondo menu
@@ -7001,6 +7069,7 @@ function resaSottofondo(def) { return RESE_SOTTOFONDO[def.genere] = def; }
 //   misure      { lucidi: 260, alto: 180 }: larghezza della colonna (con il nome del suo primo pannello), altezza delle strisce in alto e in basso
 //   nascosti    i pannelli tolti dalla vista
 //   strumenti   { tolti: ['raccorda'], gruppi: { modifica: ['copia', 'sposta'] }, ordine: ['disegna', ...], schede: { misure: 'inizio' } }
+// Ogni comando ha il suo pulsante: con la sua icona, o con la sua sigla se l'icona non c'è. tavolozza: false lo lascia fuori.
 // Un comando o un pannello registrato dopo, che la disposizione salvata non conosce, va da solo al suo posto di partenza.
 
 const DISP_LATI = ['sinistra', 'alto', 'destra', 'basso'];
@@ -7034,7 +7103,7 @@ function dispGruppo(id) {
   return { id, titolo: g.titolo, scheda: SCHEDE_NASTRO[scheda] ? scheda : 'inserisci', posto: posto === undefined ? g.ordine : posto, raccolto: !!scegli('raccolto'), icona: scegli('icona') || null, pulsanti: pulsanti === undefined ? true : pulsanti };
 }
 // dispIcona(comando) -> il nome della sua icona, o null: quella dichiarata, poi quella di ICONE che porta il suo nome
-function dispIcona(def) { return def.icona || DISP_ICONE[def.nome] || (typeof ICONE !== 'undefined' && ICONE[def.nome] ? def.nome : null); }
+function dispIcona(def) { return [def.icona, DISP_ICONE[def.nome], def.nome].find(nome => nome && ICONE[nome]) || null; }
 const dispGruppoDi = def => def.gruppoPulsanti && GRUPPI[def.gruppoPulsanti] ? def.gruppoPulsanti : DISP_COMANDI[def.nome] || def.gruppo;
 
 // ---------- la disposizione in uso ----------
@@ -7115,7 +7184,7 @@ function dispStrumenti(d, aspetto = d.aspetto) {
   const base = Object.fromEntries(Object.keys(GRUPPI).map(id => [id, []]));
   for (const def of comandiElenco()) {
     const suo = dispGruppoDi(def);
-    if (dispIcona(def) && def.tavolozza !== false && (scelti[def.nome] || suo) === suo && !tolti.includes(def.nome)) base[suo].push(def);
+    if (def.tavolozza !== false && (scelti[def.nome] || suo) === suo && !tolti.includes(def.nome)) base[suo].push(def);
   }
   for (const id in base) base[id].sort((a, b) => a.ordine - b.ordine);
   const info = Object.keys(GRUPPI).map(dispGruppo).filter(g => g.pulsanti === true || (g.pulsanti === aspetto) || (gruppi[g.id] || []).length).sort((a, b) => a.posto - b.posto);
@@ -7665,10 +7734,14 @@ function dispVociNastro(gruppi) {
 }
 const dispVoceComando = def => ({ titolo: def.titolo, icona: dispIcona(def) || 'punti', comando: def.nome, tasti: def.sigla || '', spenta: !!comandoAmmesso(W, def, { fonte: 'menu' }), fai: () => avviaComando(def.nome, 'tavolozza') });
 
+// dispAvvia('linea'): ciò che fa un pulsante. Un comando che porta il nome di un pannello che si apre e si chiude, come LIBRERIA, lo apre anche
+function dispAvvia(nome) { avviaComando(nome, 'tavolozza'); if (PANNELLI[nome] && PANNELLI[nome].mostra && !dispSiVede(nome)) dispMostra(nome, true); }
+// il segno di un comando: la sua icona o, se non ne ha, le prime lettere della sigla
+const dispSegno = c => { const nome = dispIcona(c); return nome ? icona(nome) : el('span.sigla', { 'aria-hidden': 'true', testo: (c.sigla || c.nome).slice(0, 4).toUpperCase() }); };
 function dispNodoComando(c, forma) {
   const nome = c.titolo + (c.sigla ? ' (' + c.sigla + ')' : '');
   const b = el('button.strumento', { type: 'button', id: 'strumento-' + c.nome, 'aria-label': nome, title: nome, 'data-comando': c.nome, 'aria-pressed': 'false',
-    onclick: () => (DISP.personalizza ? menuApri(b, () => dispVociPulsante(c.nome)) : avviaComando(c.nome, 'tavolozza')) }, icona(dispIcona(c) || 'punti'), forma === 'nastro' && el('span', { testo: c.titolo }));
+    onclick: () => (DISP.personalizza ? menuApri(b, () => dispVociPulsante(c.nome)) : dispAvvia(c.nome)) }, dispSegno(c), forma === 'nastro' && el('span', { testo: c.titolo }));
   return b;
 }
 function dispNodoVoce(v, forma) {
@@ -7868,7 +7941,7 @@ function dispElencoComandi() {
   const passa = c => !cerca || [c.titolo, c.nome, c.sigla || '', ...(c.alias || []), GRUPPI[c.gruppo].titolo].some(t => t.toLowerCase().includes(cerca));
   const riga = (c, dentro, raccolto) => {
     const b = el('button.bq', { type: 'button', id: 'disp-sposta-' + c.nome, 'aria-label': 'Sposta ' + c.titolo, title: 'Sposta', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => menuApri(b, () => dispVociPulsante(c.nome)) }, icona('punti'));
-    return el('div.disp-riga', { 'data-pulsante': c.nome, 'data-comando': false }, icona(dispIcona(c) || 'punti'), el('span.cresce', { testo: c.titolo }), el('kbd', { testo: c.sigla || '' }), b,
+    return el('div.disp-riga', { 'data-pulsante': c.nome, 'data-comando': false }, dispSegno(c), el('span.cresce', { testo: c.titolo }), el('kbd', { testo: c.sigla || '' }), b,
       raccolto ? el('span.disp-vuoto') : el('button.bq', { type: 'button', id: 'disp-metti-' + c.nome, 'aria-label': (dentro ? 'Togli ' : 'Aggiungi ') + c.titolo, title: dentro ? 'Togli dai pulsanti' : 'Aggiungi ai pulsanti',
         onclick: () => dispCambia(dentro ? dispTogliPulsante(dispAttuale(), c.nome) : dispPulsante(dispAttuale(), c.nome, { gruppo: dispPulsanteDove(c) })) }, icona(dentro ? 'chiudi' : 'aggiungi')));
   };
@@ -7921,7 +7994,7 @@ sezioneImpostazioni({ id: 'disposizione', ordine: 10, vista: () => sezione('disp
 
 // ---------- il comando ----------
 comando({
-  nome: 'disposizione', sigla: 'DISP', alias: ['LAYOUT-INTERFACCIA', 'PERSONALIZZA'], titolo: 'Disposizione', gruppo: 'vista', icona: 'disposizione', ordine: 80, tavolozza: false, solaLettura: true, assistente: false,
+  nome: 'disposizione', sigla: 'DISP', alias: ['PERSONALIZZA'], titolo: 'Disposizione', gruppo: 'vista', icona: 'disposizione', ordine: 80, tavolozza: false, solaLettura: true, assistente: false,
   parametri: {
     azione: { tipo: 'scelta', valori: ['classica', 'schede', 'personalizza', 'salva', 'apri', 'elimina', 'pannello', 'ripristina'], facoltativo: true, predefinito: 'personalizza', descrizione: 'Che cosa fare con la disposizione di barre, pannelli e pulsanti' },
     nome: { tipo: 'testo', facoltativo: true, descrizione: 'Il nome della disposizione da salvare, aprire o eliminare; per pannello, il nome del pannello' },
@@ -7982,14 +8055,24 @@ function dispLettura() {
       !dito && el('button.btn.principale', { type: 'button', id: 'strumenti-comunque', testo: forzati ? 'Torna alla lettura' : 'Mostra comunque gli strumenti', onclick: () => { f.close(); dispForza(!forzati); } })));
 }
 
-gdVoce('disposizione', 'area', 71); gdVoce('personalizza', 'area', 72); gdVoce('pannelli-posto', 'area', 73);
+gdVoce('disposizione', 'area', 71); gdVoce('personalizza', 'area', 72); gdVoce('pannelli-posto', 'area', 73); gdVoce('clic-destro', 'area', 74);
 
 // ---- 56-area.js ----
 // AREA DI DISEGNO: due tele sovrapposte. Sotto il disegno (griglia, sottofondi, oggetti, proposta, selezione), che si rifà solo
 // quando qualcosa cambia; sopra ciò che segue il mouse (mirino, anteprima del comando, sovrapposizioni dei moduli).
 // Qui arrivano anche i gesti del puntatore, che diventano eventi per chi si è registrato con puntatore() (54-registri.js).
-// Passi fissi, in metri: SNAP porta il punto ai multipli di PASSO_SNAP; la griglia non scende sotto un decimo di PASSO_GRIGLIA e si dirada da sola.
-const PASSO_SNAP = 0.05, PASSO_GRIGLIA = 0.5, PRESA = 6;   // PRESA: a quanti pixel dal segno un clic prende un oggetto
+const PRESA = 6;   // a quanti pixel dal segno un clic prende un oggetto
+
+// I passi degli aiuti al disegno, scelti con il clic destro sulla loro icona nella barra di stato (D.imp.passi, preferenze di questo dispositivo).
+//   griglia   in metri; 0: automatica, prende il passo tondo che si legge bene a quell'ingrandimento
+//   snap      in metri: il punto va ai suoi multipli
+//   polare    in gradi: le direzioni guidate sono i suoi multipli
+const PASSI = { griglia: { partenza: 0, min: 0.001, max: 1000 }, snap: { partenza: 0.05, min: 0.001, max: 1000 }, polare: { partenza: 45, min: 1, max: 180 } };
+function passoDi(id) { const v = typeof D !== 'undefined' && D && D.imp.passi ? D.imp.passi[id] : undefined; return Number.isFinite(v) && (v === 0 && id === 'griglia' || v >= PASSI[id].min && v <= PASSI[id].max) ? v : PASSI[id].partenza; }
+function passoImposta(id, valore) { D.imp.passi = { ...D.imp.passi, [id]: valore }; salva(); notizia('stato', id); }
+// passoTesto(0.05) -> '5 cm'     passoTesto(1) -> '1,00 m'     un passo si legge in centimetri finché è un numero tondo di centimetri sotto il metro
+const passoTesto = m => { const cm = arrotonda(m * 100, 4); return m < 1 && Number.isInteger(cm) ? cm + ' cm' : m < 1 ? misura(cm) + ' cm' : misura(m) + ' m'; };
+const passoGradi = g => (Number.isInteger(g) ? String(g) : misura(g)) + (g === 1 ? ' grado' : ' gradi');
 
 const AREA = { tela: null, sopra: null, c: null, cs: null, dpr: 1, colori: {}, daFare: false, daFareSopra: false,
   schermo: null, mondo: null, punto: null,   // il puntatore: in pixel, nel disegno, e dopo SNAP, ORTO e agganci
@@ -8114,9 +8197,11 @@ function disegnaTela() {
   c.beginPath(); c.moveTo(16, v.alto - 41); c.lineTo(16, v.alto - 16); c.lineTo(41, v.alto - 16); c.stroke();
   c.fillText('X', 45, v.alto - 13); c.fillText('Y', 13, v.alto - 46);
 }
-// la griglia a puntini: fra i passi tondi si prende il più fitto che tiene i puntini ad almeno 14 pixel
+// la griglia a puntini: fra i passi tondi si prende il più fitto che tiene i puntini ad almeno 14 pixel. Con un passo scelto si parte da
+// quello, e riducendo si mostra un puntino ogni 2, 5, 10...: restano sempre punti veri della griglia.
 function disegnaGriglia(c, v, visibile) {
-  const passo = [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 25, 50, 100, 250, 500, 1000].find(p => p >= PASSO_GRIGLIA / 10 && p * v.zoom >= 14);
+  const scelto = passoDi('griglia'), passi = scelto ? [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].map(k => k * scelto) : [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 25, 50, 100, 250, 500, 1000];
+  const passo = passi.find(p => p * v.zoom >= 14);
   if (!passo) return;
   c.fillStyle = colore('--griglia');
   for (let x = Math.ceil(visibile.x1 / passo) * passo; x <= visibile.x2; x += passo) for (let y = Math.ceil(visibile.y1 / passo) * passo; y <= visibile.y2; y += passo) {
@@ -8223,7 +8308,10 @@ puntatore(e => {
   }
   if (e.tipo === 'su' && AREA.trascina) { AREA.trascina = null; return true; }
   if (e.tipo === 'doppio' && e.tasto === 1) { comandoEsegui(W, 'zoom', { modo: 'estensioni' }, { fonte: 'mouse' }); return true; }
-  if (e.tipo === 'destro') { s.invio(); return true; }
+  if (e.tipo === 'destro') {   // durante un comando vale Invio, con Maiusc sceglie un aggancio per un punto solo; a riposo apre il menu (58-contesto.js)
+    if (!s.attiva()) ctxDisegno(e); else if (e.maiusc && !W.lettura) ctxAgganci(e); else s.invio();
+    return true;
+  }
   if (e.tipo !== 'clic' || AREA.spazio) return false;
   const attiva = s.attiva(), tipo = attiva && attiva.richiesta.tipo;
   if (tipo === 'punto' || tipo === 'distanza' || tipo === 'angolo') return s.punto(e.punto), true;
@@ -8236,12 +8324,21 @@ puntatore(e => {
   return true;
 }, 100);
 
+// passoVoci('snap', [0.01, 0.05], testo, domanda) -> le voci del clic destro: i passi pronti, quello in uso se è un altro, e "Altro"
+function passoVoci(id, pronti, testo, { titolo, etichetta }) {
+  const ora = passoDi(id), tutti = pronti.includes(ora) ? pronti : [...pronti, ora].sort((a, b) => a - b), { min, max } = PASSI[id];
+  return [...tutti.map(p => ({ titolo: testo(p), segno: p === ora, fai: () => passoImposta(id, p) })), { separatore: true },
+    { titolo: 'Altro passo', fai: () => chiediValore({ titolo, etichetta, valore: ora ? String(ora).replace('.', ',') : '', controlla: t => { const n = leggiMisura(t); return n >= min && n <= max ? '' : `Serve un numero da ${String(min).replace('.', ',')} a ${max}.`; }, fai: t => passoImposta(id, leggiMisura(t)) }) }];
+}
+
 // SNAP: il punto va al multiplo più vicino del passo.  ORTO: rispetto al punto di partenza ci si muove solo in orizzontale o in verticale.
-aggiustaPunto(p => statoAcceso('snap') ? [Math.round(p[0] / PASSO_SNAP) * PASSO_SNAP, Math.round(p[1] / PASSO_SNAP) * PASSO_SNAP] : p, 50);
+aggiustaPunto(p => { if (!statoAcceso('snap')) return p; const passo = passoDi('snap'); return p.map(n => arrotonda(Math.round(n / passo) * passo, 9)); }, 50);
 aggiustaPunto((p, { da }) => statoAcceso('orto') && da ? (Math.abs(p[0] - da[0]) >= Math.abs(p[1] - da[1]) ? [p[0], da[1]] : [da[0], p[1]]) : p, 60);
 
-interruttoreStato({ id: 'griglia', titolo: 'GRIGLIA', tasto: 'F7', ordine: 10, predefinito: true, descrizione: 'Mostra la griglia a puntini' });
-interruttoreStato({ id: 'snap', titolo: 'SNAP', tasto: 'F9', ordine: 20, descrizione: 'Porta il punto ai multipli di 5 cm' });
+interruttoreStato({ id: 'griglia', titolo: 'GRIGLIA', tasto: 'F7', ordine: 10, predefinito: true, get descrizione() { const p = passoDi('griglia'); return 'Mostra la griglia a puntini' + (p ? ', ogni ' + passoTesto(p) : ''); },
+  opzioni: () => passoVoci('griglia', [0, 0.1, 0.5, 1, 5], p => (p ? passoTesto(p) : 'Automatica'), { titolo: 'Passo della griglia', etichetta: 'Metri fra un puntino e l\'altro' }) });
+interruttoreStato({ id: 'snap', titolo: 'SNAP', tasto: 'F9', ordine: 20, get descrizione() { return 'Porta il punto ai multipli di ' + passoTesto(passoDi('snap')); },
+  opzioni: () => passoVoci('snap', [0.01, 0.05, 0.1, 0.25, 0.5, 1], passoTesto, { titolo: 'Passo dello snap', etichetta: 'Passo in metri' }) });
 interruttoreStato({ id: 'orto', titolo: 'ORTO', tasto: 'F8', ordine: 30, descrizione: 'Dal punto di partenza ci si muove solo in orizzontale o in verticale' });
 // POLARE e AGGANCIO hanno già il loro interruttore e il loro tasto, ma li collega il modulo del disegno (docs/contratti.md, sezione H):
 // finché non c'è, la barra di stato li mostra come non ancora attivi.
@@ -8352,6 +8449,165 @@ scorciatoia({ tasti: 'Ctrl+Y', comando: 'ripeti' });
 scorciatoia({ tasti: 'Ctrl+Maiusc+Z', comando: 'ripeti' });
 scorciatoia({ tasti: 'Ctrl+A', titolo: 'Seleziona tutto', fai: () => W.selezione.solo(W.doc.oggetti.filter(o => lucidoUsabile(W.doc, o, false)).map(o => o.id)) });
 
+// ---- 58-contesto.js ----
+// CLIC DESTRO: il menu delle cose che si possono fare a ciò che sta sotto il puntatore. Le voci si registrano con voceContesto()
+// (54-registri.js), da qualunque file; qui si costruisce il menu e si dicono i luoghi dell'interfaccia. Vedi docs/contratti.md, G8.
+//   sul disegno      a riposo il menu; durante un comando il tasto destro è Invio, con Maiusc sceglie un aggancio per un punto solo (56-area.js)
+//   sull'interfaccia su lucidi, pulsanti, gruppi, testate dei pannelli, blocchi della Libreria, linguette, icone della barra di stato
+// Da tastiera: il tasto Menu, o Maiusc+F10, sull'elemento che ha il fuoco.
+
+// contestoVoci('selezione', dati) -> le voci di menu per quel luogo, con una riga di separazione fra un centinaio e l'altro
+function contestoVoci(dove, dati) {
+  const esito = [];
+  let gruppo = null;
+  for (const v of perOrdine(Object.fromEntries(Object.entries(VOCI_CONTESTO).filter(([chiave]) => chiave.startsWith(dove + '/'))))) {
+    const def = v.comando && comandoTrova(v.comando);
+    if ((v.comando && !def) || (v.quando && !v.quando(dati))) continue;
+    const titolo = typeof v.titolo === 'function' ? v.titolo(dati) : v.titolo || (def && def.titolo), spenta = (v.attiva ? !v.attiva(dati) : false) || (!!def && !!comandoAmmesso(W, def, { fonte: 'menu' }));
+    const voci = v.voci ? v.voci(dati).filter(Boolean) : [{ id: v.id, titolo, spenta, icona: v.icona || (def ? dispIcona(def) : null), tasti: v.tasti || (def && !v.argomenti ? scorciatoieDi(def.nome)[0] || def.sigla : ''), comando: def ? def.nome : null,
+      sotto: v.sotto ? () => v.sotto(dati) : undefined, fai: def ? () => (v.argomenti ? faiComando(def.nome, v.argomenti(dati), 'menu') : avviaComando(def.nome, 'menu')) : () => v.fai(dati) }];
+    if (!voci.length) continue;
+    const suo = Math.floor(v.ordine / 100);
+    if (gruppo !== null && suo !== gruppo) esito.push({ separatore: true });
+    gruppo = suo;
+    esito.push(...voci);
+  }
+  return esito;
+}
+// contestoApri('lucido', { lucido }, evento) -> true se il menu si è aperto. evento: quello del browser, o { clientX, clientY, target }
+function contestoApri(dove, dati, evento) {
+  if (!contestoVoci(dove, dati).length) return false;
+  ctxMenu(() => contestoVoci(dove, dati), evento, CTX_TITOLI[dove] || 'Menu');
+  return true;
+}
+const CTX_TITOLI = { selezione: 'Oggetti scelti', vuoto: 'Disegno', lucido: 'Lucido', pulsante: 'Pulsante', gruppo: 'Gruppo di pulsanti', pannello: 'Pannello', libreria: 'Blocco', linguetta: 'Tavola', tavola: 'Foglio', finestra: 'Finestra della tavola' };
+function ctxMenu(voci, evento, titolo) {
+  const sotto = evento.target instanceof Element ? evento.target : null, suo = sotto && sotto.closest('button, [tabindex]') || AREA.sopra, fuoco = document.activeElement;
+  menuApri(suo, voci, { punto: [evento.clientX, evento.clientY], titolo, ritorno: fuoco && fuoco !== document.body ? fuoco : suo });
+}
+
+// ---------- sul disegno ----------
+// ctxDisegno(evento del disegno): a riposo. Su un oggetto non scelto prima lo sceglie; con oggetti scelti vale per loro.
+function ctxDisegno(e) {
+  if (!dispDesktop()) return;
+  const id = e.sotto();
+  if (id && !W.selezione.elenco().includes(id)) W.selezione.solo([id]);
+  const ids = W.selezione.elenco();
+  contestoApri(ids.length ? 'selezione' : 'vuoto', ids.length ? { punto: e.punto, ids, oggetto: id } : { punto: e.punto }, e.originale);
+}
+// ctxAgganci(evento del disegno): mentre un comando chiede un punto, l'aggancio che vale solo per quello
+const ctxVociAgganci = () => [...Object.keys(AGG_TITOLI).map(t => ({ titolo: AGG_TITOLI[t], icona: 'agg-' + t, fai: () => aggSoloPer(t) })), { separatore: true }, { titolo: 'Nessuno', fai: () => aggSoloPer(null) }];
+function ctxAgganci(e) {
+  const attiva = W.sessione.attiva();
+  if (!attiva || !['punto', 'distanza', 'angolo'].includes(attiva.richiesta.tipo)) return W.sessione.invio();
+  ctxMenu(ctxVociAgganci, e.originale, 'Aggancio per un punto solo');
+}
+
+// ---------- sull'interfaccia ----------
+// ctxLuogo(elemento) -> [luogo, dati] di ciò che sta sotto il puntatore, o null se lì non c'è un menu
+function ctxLuogo(n) {
+  const trova = sel => n.closest(sel);
+  let x;
+  if ((x = trova('.lucido[data-lucido]'))) { const lucido = docLucido(W.doc, x.dataset.lucido); return lucido && ['lucido', { lucido }]; }
+  if ((x = trova('.lib-voce[data-blocco]'))) return ['libreria', { blocco: x.dataset.blocco }];
+  if ((x = trova('#linguette [role="tab"]'))) return ['linguetta', { tavola: W.doc.tavole.find(t => t.id === x.dataset.tavola) || null }];
+  if ((x = trova('#tavolozza .strumento[data-comando]'))) return ['pulsante', { comando: x.dataset.comando, gruppo: x.closest('.gruppo-strumenti').dataset.gruppo }];
+  if ((x = trova('#tavolozza .gruppo-strumenti'))) return ['gruppo', { gruppo: x.dataset.gruppo }];
+  if (trova('#tavolozza')) return ['pannello', { pannello: 'tavolozza' }];
+  if ((x = trova('.pannello-testa'))) return ['pannello', { pannello: x.closest('.pannello').id.slice(9) }];
+  return null;
+}
+// il menu di un'icona della barra di stato: accesa o spenta, e le scelte che l'interruttore dichiara con opzioni
+function ctxStato(id) {
+  const s = STATI[id], altre = s.opzioni ? s.opzioni() : [], inRichiesta = id === 'aggancio' && W.sessione.attiva();
+  return [{ titolo: s.titolo[0] + s.titolo.slice(1).toLowerCase(), spunta: statoAcceso(id), fai: () => statoCambia(id) }, ...(inRichiesta ? [{ titolo: 'Per un punto solo', sotto: ctxVociAgganci }] : []), ...(altre.length ? [{ separatore: true }, ...altre] : [])];
+}
+// ctxApri(elemento, x, y) -> true se lì c'è un menu e si è aperto
+function ctxApri(nodo, x, y) {
+  const evento = { target: nodo, clientX: x, clientY: y }, stato = nodo.closest('#stato [id^="stato-"]'), id = stato && stato.id.slice(6);
+  if (stato && STATI[id]) { ctxMenu(() => ctxStato(id), evento, STATI[id].titolo); return true; }
+  const luogo = ctxLuogo(nodo);
+  return !!luogo && contestoApri(...luogo, evento);
+}
+const ctxAttivo = n => W && document.body.dataset.vista === 'lavoro' && dispDesktop() && n instanceof Element && !!n.closest('#lavoro') && !n.closest('input, textarea, select, dialog');
+addEventListener('contextmenu', e => {
+  if (menuAperto && e.button !== 2) { e.preventDefault(); e.stopPropagation(); return; }   // l'eco del tasto Menu: il menu è già aperto
+  if (e.target instanceof Element && e.target.closest('.menu')) { e.preventDefault(); return; }
+  if (!ctxAttivo(e.target) || e.target === AREA.sopra) return;   // sul disegno ci pensa l'area
+  if (ctxApri(e.target, e.clientX, e.clientY)) e.preventDefault();
+}, true);
+addEventListener('keydown', e => {
+  if (e.key !== 'ContextMenu' && !(e.key === 'F10' && e.shiftKey)) return;
+  const n = document.activeElement;
+  if (!ctxAttivo(n) || menuAperto) return;
+  const r = n.getBoundingClientRect();
+  if (n === AREA.sopra) {
+    const [x, y] = AREA.schermo || [r.width / 2, r.height / 2];
+    e.preventDefault(); e.stopPropagation();
+    emetti('destro', { button: 2, shiftKey: false, clientX: r.left + x, clientY: r.top + y, target: n }, [x, y]);
+  } else if (ctxApri(n, r.left + 8, r.bottom + 2)) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+
+// chiediValore({ titolo, etichetta, valore, controlla, fai }): una finestra con un campo solo. controlla(testo) -> '' se va bene, o che cosa non va
+function chiediValore({ titolo, etichetta, valore = '', controlla = t => (t ? '' : 'Manca il valore.'), fai }) {
+  const campo = el('input.casella', { id: 'valore-campo', value: valore, maxlength: 80, autocomplete: 'off', 'aria-describedby': 'valore-errore' });
+  const f = finestra(titolo, el('h2', { testo: titolo }), el('form.modulo', { novalidate: true, onsubmit: e => {
+    e.preventDefault();
+    const testo = campo.value.trim(), guasto = controlla(testo);
+    if (guasto) { campo.setAttribute('aria-invalid', 'true'); document.getElementById('valore-errore').textContent = guasto; campo.focus(); return; }
+    f.close(); fai(testo);
+  } }, el('label.etichetta', { for: 'valore-campo', testo: etichetta }), campo, el('p.errore', { id: 'valore-errore', role: 'alert' }),
+  el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Annulla', onclick: () => f.close() }), el('button.btn.principale', { type: 'submit', id: 'valore-ok', testo: 'Conferma' }))));
+  campo.select();
+}
+
+// ---------- voci: nel modello ----------
+const ctxPannello = (nome, argomenti) => () => faiComando(nome, argomenti, 'menu');
+voceContesto({ dove: ['selezione', 'vuoto'], id: 'ultimo', titolo: () => 'Ripeti ' + (comandoTrova(W.sessione.ultimo) || {}).titolo, tasti: 'Invio', ordine: 10, quando: () => !!comandoTrova(W.sessione.ultimo || ''), fai: () => W.sessione.invio() });
+[['sposta', 110], ['copia', 120], ['ruota', 130], ['specchia', 140], ['scala', 150], ['cancella', 160]].forEach(([comando, ordine]) => voceContesto({ dove: 'selezione', comando, ordine }));
+[['taglia-appunti', 210], ['copia-appunti', 220]].forEach(([comando, ordine]) => voceContesto({ dove: 'selezione', comando, ordine }));
+voceContesto({ dove: ['selezione', 'vuoto'], comando: 'incolla', ordine: 230 });
+voceContesto({ dove: 'selezione', comando: 'seleziona-simili', ordine: 310 });
+voceContesto({ dove: 'selezione', id: 'porta-su', titolo: 'Porta sul lucido', icona: 'lucido', ordine: 320, sotto: ({ ids }) => W.doc.lucidi.map(l => ({ titolo: l.nome, tinta: l.colore, segno: ids.every(id => docOggetto(W.doc, id).lucido === l.id), spenta: l.bloccato, fai: ctxPannello('proprieta', { oggetti: ids, lucido: l.nome }) })) });
+voceContesto({ dove: 'selezione', id: 'isola', comando: 'isola', titolo: 'Isola i lucidi', ordine: 330, argomenti: ({ ids }) => ({ azione: 'isola', oggetti: ids }) });
+voceContesto({ dove: 'selezione', id: 'nascondi', comando: 'isola', titolo: 'Nascondi i lucidi', icona: 'occhio', ordine: 340, argomenti: ({ ids }) => ({ azione: 'nascondi', oggetti: ids }) });
+voceContesto({ dove: ['selezione', 'vuoto', 'lucido'], id: 'mostra', comando: 'isola', titolo: 'Mostra i lucidi nascosti', icona: 'occhio', ordine: 350, quando: () => W.doc.lucidi.some(l => !l.visibile), argomenti: () => ({ azione: 'mostra' }) });
+voceContesto({ dove: 'selezione', comando: 'proprieta', ordine: 410 });
+voceContesto({ dove: 'vuoto', id: 'tutto', titolo: 'Seleziona tutto', icona: 'selezionatutto', tasti: 'Ctrl+A', ordine: 310, attiva: () => W.doc.oggetti.length > 0, fai: () => SCORCIATOIE['Ctrl+A'].fai() });
+voceContesto({ dove: 'vuoto', id: 'estensioni', titolo: 'Tutto il disegno', icona: 'tutto', tasti: 'Z E', ordine: 410, fai: ctxPannello('zoom', { modo: 'estensioni' }) });
+voceContesto({ dove: 'vuoto', comando: 'zoom', titolo: 'Zoom a finestra', ordine: 420 });
+
+// ---------- voci: lucidi, Libreria, linguette ----------
+voceContesto({ dove: 'lucido', id: 'corrente', titolo: 'Rendi corrente', icona: 'lucido', ordine: 110, quando: ({ lucido: l }) => W.doc.corrente !== l.id, fai: ({ lucido: l }) => faiComando('lucido', { azione: 'corrente', nome: l.nome }) });
+voceContesto({ dove: 'lucido', id: 'isola', comando: 'isola', ordine: 120, argomenti: ({ lucido: l }) => ({ azione: 'isola', lucido: l.nome }) });
+voceContesto({ dove: 'lucido', id: 'blocca', titolo: ({ lucido: l }) => (l.bloccato ? 'Sblocca' : 'Blocca'), icona: 'lucchetto', ordine: 130, fai: ({ lucido: l }) => faiComando('lucido', { azione: 'imposta', nome: l.nome, bloccato: !l.bloccato }) });
+voceContesto({ dove: 'lucido', id: 'suoi', titolo: 'Seleziona i suoi oggetti', icona: 'seleziona', ordine: 210, attiva: ({ lucido: l }) => l.visibile && W.doc.oggetti.some(o => o.lucido === l.id), fai: ({ lucido: l }) => W.selezione.solo(W.doc.oggetti.filter(o => o.lucido === l.id).map(o => o.id)) });
+voceContesto({ dove: 'lucido', id: 'rinomina', titolo: 'Rinomina', icona: 'matita', ordine: 410, fai: ({ lucido: l }) => chiediValore({ titolo: 'Rinomina il lucido', etichetta: 'Nome', valore: l.nome,
+  controlla: t => (!t ? 'Manca il nome.' : W.doc.lucidi.some(v => v.id !== l.id && v.nome.toLowerCase() === t.toLowerCase()) ? 'C\'è già un lucido con questo nome.' : ''), fai: t => { if (t !== l.nome) faiComando('lucido', { azione: 'imposta', nome: l.nome, rinomina: t }); } }) });
+voceContesto({ dove: 'lucido', id: 'elimina', titolo: 'Elimina', icona: 'cestino', ordine: 420, attiva: ({ lucido: l }) => W.doc.corrente !== l.id, fai: ({ lucido: l }) => faiComando('lucido', { azione: 'elimina', nome: l.nome }) });
+voceContesto({ dove: 'libreria', id: 'inserisci', titolo: 'Inserisci', icona: 'blocco', ordine: 110, fai: ({ blocco }) => libInserisci(blocco) });
+
+// Su una linguetta compaiono solo le azioni che il comando TAVOLA sa fare: con il modulo delle tavole ne arrivano altre.
+const ctxTavola = azione => ({ tavola }) => !!tavola && comandoTrova('tavola').parametri.azione.valori.includes(azione);
+voceContesto({ dove: 'linguetta', id: 'rinomina', titolo: 'Rinomina', icona: 'matita', ordine: 110, quando: d => ctxTavola('cambia')(d) && !!comandoTrova('tavola').parametri.nuovo,
+  fai: ({ tavola: t }) => chiediValore({ titolo: 'Rinomina la tavola', etichetta: 'Nome', valore: t.nome, fai: nuovo => { if (nuovo !== t.nome) faiComando('tavola', { azione: 'cambia', nome: t.nome, nuovo }); } }) });
+voceContesto({ dove: 'linguetta', id: 'duplica', titolo: 'Duplica', icona: 'copia', ordine: 120, quando: ctxTavola('duplica'), fai: ({ tavola: t }) => faiComando('tavola', { azione: 'duplica', nome: t.nome }) });
+[['prima', 'Sposta a sinistra', 0], ['dopo', 'Sposta a destra', 2]].forEach(([id, titolo, passo], i) => voceContesto({ dove: 'linguetta', id, titolo, ordine: 130 + i, quando: d => ctxTavola('sposta')(d) && !!comandoTrova('tavola').parametri.posto,
+  attiva: ({ tavola: t }) => W.doc.tavole.indexOf(t) + passo >= 1 && W.doc.tavole.indexOf(t) + passo <= W.doc.tavole.length, fai: ({ tavola: t }) => faiComando('tavola', { azione: 'sposta', nome: t.nome, posto: W.doc.tavole.indexOf(t) + passo }) }));
+voceContesto({ dove: 'linguetta', id: 'elimina', titolo: 'Elimina', icona: 'cestino', ordine: 210, quando: ctxTavola('elimina'), fai: ({ tavola: t }) => faiComando('tavola', { azione: 'elimina', nome: t.nome }) });
+voceContesto({ dove: 'linguetta', id: 'nuova', titolo: 'Nuova tavola', icona: 'aggiungi', ordine: 220, fai: () => faiComando('tavola', { azione: 'nuova' }) });
+
+// ---------- voci: pulsanti, gruppi, pannelli ----------
+voceContesto({ dove: 'pulsante', id: 'avvia', titolo: ({ comando: c }) => comandoTrova(c).titolo, ordine: 10, fai: ({ comando: c }) => dispAvvia(c) });
+voceContesto({ dove: 'pulsante', id: 'sposta', ordine: 110, voci: ({ comando: c }) => dispVociPulsante(c).filter(v => !v.separatore) });
+voceContesto({ dove: 'gruppo', id: 'sposta', ordine: 110, voci: ({ gruppo }) => dispVociGruppo(gruppo) });
+voceContesto({ dove: ['pulsante', 'gruppo'], id: 'aggiungi', titolo: 'Aggiungi un pulsante', ordine: 210, quando: ({ gruppo }) => !dispGruppo(gruppo).raccolto && ctxSenzaPulsante().length > 0,
+  sotto: ({ gruppo }) => ctxSenzaPulsante().map(c => ({ titolo: c.titolo, icona: dispIcona(c), tasti: c.sigla, fai: () => dispCambia(dispPulsante(dispAttuale(), c.nome, { gruppo })) })) });
+voceContesto({ dove: 'pannello', id: 'sposta', ordine: 110, voci: ({ pannello: id }) => (id === 'tavolozza' && dispASchede() ? [] : dispVociPannello(id)) });
+voceContesto({ dove: ['pulsante', 'gruppo', 'pannello'], id: 'personalizza', titolo: 'Personalizza', icona: 'personalizza', ordine: 310, quando: () => !DISP.personalizza, fai: () => dispPersonalizza(true) });
+// i comandi che adesso non hanno un pulsante, tolti a mano o nati senza
+function ctxSenzaPulsante() { const messi = new Set(dispStrumenti(dispAttuale(), dispASchede() ? 'schede' : 'classica').flatMap(g => g.comandi.map(c => c.nome))); return comandiElenco().filter(c => !messi.has(c.nome)); }
+
 // ---- 58-pannelli.js ----
 // PANNELLI: il contenuto dei pannelli registrati con pannello() (54-registri.js). Dove stanno lo decide la disposizione (55b-disposizione-bordi.js).
 // Qui sono registrati i due pannelli del nucleo: Lucidi e Proprietà. Ogni gesto del pannello Lucidi è il comando LUCIDO:
@@ -8430,19 +8686,20 @@ pannello({
 // Uno alla volta; si chiude con Esc, con un clic fuori o scegliendo. Le frecce su e giù passano da una voce all'altra.
 //   spunta: true o false   una voce che si accende e si spegne: il menu resta aperto e si aggiorna (voci deve essere una funzione che le dà daccapo)
 //   sotto: () -> voci      apre un secondo menu al posto di questo
-//   punto: [x, y]          il menu si apre lì (clic destro) e non sotto il pulsante, che resta il posto a cui torna il fuoco
+//   punto: [x, y]          il menu si apre lì (clic destro) e non sotto il pulsante
+//   ritorno: elemento      dove torna il fuoco alla chiusura, se non al pulsante
 let menuAperto = null;
 function menuChiudi() {
   if (!menuAperto) return false;
-  const { nodo, pulsante } = menuAperto;
+  const { nodo, pulsante, ritorno } = menuAperto;
   menuAperto = null;
   const dentro = nodo.contains(document.activeElement);
   nodo.remove();
   if (pulsante.hasAttribute('aria-expanded')) pulsante.setAttribute('aria-expanded', 'false');
-  if (dentro && pulsante.isConnected) pulsante.focus({ preventScroll: true });
+  if (dentro) { const meta = ritorno || pulsante, viva = meta.isConnected ? meta : meta.id && document.getElementById(meta.id); if (viva) viva.focus({ preventScroll: true }); }
   return true;
 }
-function menuApri(pulsante, voci, { punto = null, titolo = '' } = {}) {
+function menuApri(pulsante, voci, { punto = null, titolo = '', ritorno = null } = {}) {
   const eraSuo = !punto && menuAperto && menuAperto.pulsante === pulsante;
   menuChiudi();
   if (eraSuo) return;
@@ -8455,7 +8712,7 @@ function menuApri(pulsante, voci, { punto = null, titolo = '' } = {}) {
     } });
   const scegli = v => {
     if (v.spunta !== undefined) { v.fai(); if (nodo.isConnected) riempi(); return; }
-    if (v.sotto) { const r = nodo.getBoundingClientRect(); menuChiudi(); return void menuApri(pulsante, v.sotto, { punto: [r.left, r.top], titolo: v.titolo }); }
+    if (v.sotto) { const r = nodo.getBoundingClientRect(); menuChiudi(); return void menuApri(pulsante, v.sotto, { punto: [r.left, r.top], titolo: v.titolo, ritorno }); }
     menuChiudi(); v.fai();
   };
   const riempi = () => {
@@ -8473,7 +8730,7 @@ function menuApri(pulsante, voci, { punto = null, titolo = '' } = {}) {
   nodo.style.left = Math.max(4, Math.min(x, innerWidth - m.width - 4)) + 'px';
   nodo.style.top = (punto ? Math.max(4, Math.min(y, innerHeight - m.height - 4)) : r.bottom + m.height + 4 <= innerHeight ? r.bottom + 2 : Math.max(4, r.top - m.height - 2)) + 'px';
   if (pulsante.hasAttribute('aria-expanded') || !punto) pulsante.setAttribute('aria-expanded', 'true');
-  menuAperto = { nodo, pulsante, punto };
+  menuAperto = { nodo, pulsante, punto, ritorno };
   const prima = nodo.querySelector('button:not(:disabled)');
   if (prima) prima.focus({ preventScroll: true });
 }
@@ -8560,18 +8817,19 @@ function linguetteAggiorna() {
   const tavola = W.doc.tavole.find(t => t.id === W.tavola);
   document.getElementById('linguette').replaceChildren(
     el('button', { type: 'button', role: 'tab', id: 'linguetta-modello', 'aria-selected': String(!W.tavola), testo: 'Modello', onclick: () => scegli(null) }),
-    ...W.doc.tavole.map(t => el('button', { type: 'button', role: 'tab', id: 'linguetta-' + t.id, 'aria-selected': String(W.tavola === t.id), testo: t.nome, onclick: () => scegli(t.id) })),
+    ...W.doc.tavole.map(t => el('button', { type: 'button', role: 'tab', id: 'linguetta-' + t.id, 'data-tavola': t.id, 'aria-selected': String(W.tavola === t.id), testo: t.nome, onclick: () => scegli(t.id) })),
     el('button.nuova', { type: 'button', id: 'tavola-nuova', 'aria-label': 'Nuova tavola', title: 'Nuova tavola (TV)', 'data-comando': 'tavola', onclick: () => { const esito = faiComando('tavola', { azione: 'nuova' }, 'linguette'); if (esito.ok) scegli(esito.esito.tavola); } }, icona('aggiungi')));
   document.getElementById('etichetta-vista').textContent = tavola ? `${tavola.nome}: ${tavola.formato} ${tavola.orientamento}, scala 1:${tavola.scala}` : 'Modello, scala 1:' + W.doc.scala;
 }
 
 // ---------- barra di stato: coordinate vive, interruttori, lucido corrente ----------
-function statoAggiorna() {
+function statoAggiorna() { dispConFuoco(statoRifai); }
+function statoRifai() {
   const corrente = docLucido(W.doc, W.doc.corrente), scelti = W.selezione.quanti();
   document.getElementById('stato').replaceChildren(...[
     el('span', { id: 'coordinate', 'aria-label': 'Coordinate del puntatore', testo: 'X 0,00  Y 0,00  m' }),
-    ...perOrdine(STATI).map(s => el('button.bs', { type: 'button', id: 'stato-' + s.id, 'aria-pressed': String(statoAcceso(s.id)), testo: s.titolo,
-      title: s.descrizione + (s.tasto ? ' (' + s.tasto + ')' : '') + (s.daCollegare ? '. Non ancora attivo in questa versione' : ''), onclick: () => statoCambia(s.id) })),
+    ...perOrdine(STATI).map(s => { const segno = s.icona || (ICONE[s.id] ? s.id : null); return el('button.bs', { type: 'button', id: 'stato-' + s.id, 'aria-pressed': String(statoAcceso(s.id)), 'aria-label': segno ? s.titolo : false,
+      title: s.descrizione + (s.tasto ? ' (' + s.tasto + ')' : '') + (s.daCollegare ? '. Non ancora attivo in questa versione' : ''), onclick: () => statoCambia(s.id) }, segno ? icona(segno) : s.titolo); }),
     el('span.cresce'),
     scelti > 0 && el('span', { id: 'stato-selezione', testo: conta(scelti, 'selezionato', 'selezionati') }), scelti > 0 && el('span.sep'),
     el('span', { id: 'stato-lucido', testo: 'Lucido corrente ' + (corrente ? corrente.nome : '') }), el('span.sep'), el('span', { testo: 'Unità m' }),
@@ -8860,6 +9118,61 @@ comando({
     if (azione === 'elimina') return void ctx.esegui({ azione, nome });
     const formato = yield chiedi.opzione('Formato', Object.keys(FOGLI), { predefinito: 'A3' });
     ctx.esegui({ azione, nome: nome || undefined, formato });
+  }
+});
+
+// ---- 60-comandi-isola.js ----
+// ISOLA: lavora su ciò che serve nascondendo il resto, un lucido alla volta. I comandi di questo file si provano con node.
+// Nel disegno si nasconde un lucido, non un oggetto: isolare o nascondere un oggetto vuol dire isolare o nascondere il suo lucido.
+
+const ISOLA_NASCOSTI = new WeakMap();   // documento -> i lucidi nascosti da ISOLA, per rimettere proprio quelli
+
+comando({
+  nome: 'isola', sigla: 'ISO', alias: ['LAYISO'], titolo: 'Isola', gruppo: 'lucidi', icona: 'isola', ordine: 20,
+  parametri: {
+    azione: { tipo: 'scelta', valori: ['isola', 'nascondi', 'mostra'], predefinito: 'isola', descrizione: 'isola: restano visibili solo i lucidi scelti; nascondi: si nascondono i lucidi scelti; mostra: tornano visibili quelli nascosti con ISOLA, o tutti se non ce ne sono' },
+    oggetti: { tipo: 'oggetti', facoltativo: true, descrizione: 'Gli oggetti che indicano i lucidi; se mancano, quelli selezionati', invito: 'Seleziona oggetti dei lucidi che interessano' },
+    lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Al posto degli oggetti, il nome di un lucido' }
+  },
+  aiuto: {
+    breve: 'Lascia visibili solo i lucidi degli oggetti scelti, oppure li nasconde. Mostra rimette ciò che era nascosto.',
+    passi: ['Scegli Isola, Nascondi o Mostra.', 'Seleziona gli oggetti che stanno sui lucidi che interessano e premi Invio.'],
+    opzioni: 'Isola: nasconde tutti gli altri lucidi. Nascondi: nasconde quelli degli oggetti scelti. Mostra: rende visibili i lucidi nascosti con questo comando; se non ce ne sono, tutti.',
+    esempio: 'ISO tutto Invio',
+    attenzione: 'Si nascondono lucidi interi, non singoli oggetti. Se il lucido corrente resta nascosto, il corrente diventa uno di quelli isolati. È un passo di Annulla.'
+  },
+  esegui(ctx, { azione, oggetti, lucido }) {
+    const { doc, t } = ctx, nomi = elenco => (elenco.length <= 3 ? elenco.map(l => l.nome).join(', ') : conta(elenco.length, 'lucido', 'lucidi'));
+    if (azione === 'mostra') {
+      const suoi = (ISOLA_NASCOSTI.get(doc) || []).map(id => docLucido(doc, id)).filter(l => l && !l.visibile), quali = suoi.length ? suoi : doc.lucidi.filter(l => !l.visibile);
+      if (!quali.length) throw erroreUtente('Tutti i lucidi sono già visibili', 'vuoto');
+      const testo = nomi(quali);
+      for (const l of quali) t.lucido.cambia(l.id, { visibile: true });
+      ISOLA_NASCOSTI.delete(doc);
+      return { lucidi: quali.map(l => l.id), messaggio: 'Di nuovo visibili: ' + testo };
+    }
+    let scelti;
+    if (lucido) scelti = [docLucido(doc, lucido)];
+    else {
+      const ids = oggetti || ctx.selezione.elenco();
+      if (!ids.length) throw erroreUtente('Isola: nessun oggetto scelto', 'vuoto');
+      const suoi = new Set(ids.map(id => docOggetto(doc, id).lucido));
+      scelti = doc.lucidi.filter(l => suoi.has(l.id));
+    }
+    const via = (azione === 'isola' ? doc.lucidi.filter(l => !scelti.includes(l)) : scelti).filter(l => l.visibile), resta = azione === 'isola' ? scelti : [];
+    if (!via.length && resta.every(l => l.visibile)) throw erroreUtente(azione === 'isola' ? 'Si vedono già solo questi lucidi: ' + nomi(scelti) : 'Già nascosto: ' + nomi(scelti), 'vuoto');
+    const nascosti = nomi(via), restano = nomi(scelti);
+    for (const l of resta) if (!l.visibile) t.lucido.cambia(l.id, { visibile: true });
+    if (azione === 'isola' && !scelti.some(l => l.id === doc.corrente)) t.documento({ corrente: scelti[0].id });
+    for (const l of via) t.lucido.cambia(l.id, { visibile: false });
+    ISOLA_NASCOSTI.set(doc, [...new Set([...(ISOLA_NASCOSTI.get(doc) || []), ...via.map(l => l.id)])]);
+    return { lucidi: via.map(l => l.id), messaggio: azione === 'isola' ? 'Si vede solo: ' + restano : 'Nascosto: ' + nascosti };
+  },
+  *guida(ctx) {
+    const pronti = ctx.selezione.quanti() ? ctx.selezione.elenco() : null;
+    const azione = (yield chiedi.opzione('Azione', ['Isola', 'Nascondi', 'Mostra'], { predefinito: 'Isola' })).toLowerCase();
+    if (azione === 'mostra') return void ctx.esegui({ azione });
+    ctx.esegui({ azione, oggetti: pronti || (yield chiedi.selezione('Seleziona oggetti dei lucidi che interessano')) });
   }
 });
 
@@ -9214,21 +9527,61 @@ comando({
 const AGG_PRESA = 10;   // a quanti pixel dal cursore un punto notevole viene preso
 let aggSegno = null;    // l'ultimo punto preso: { tipo, titolo, p } e, per la guida polare, anche da
 
+// ---------- quali agganci valgono ----------
+// Ogni tipo si accende e si spegne da solo, con il clic destro sull'icona AGGANCIO (D.imp.agganci, preferenze di questo dispositivo).
+// Prolungamento e parallela partono spenti: portano il punto lontano dagli oggetti, e chi non li conosce si troverebbe il cursore guidato.
+const AGG_NOMI = { estremo: 'estremi', medio: 'punti medi', centro: 'centri', quadrante: 'quadranti', inserimento: 'punti di inserimento', intersezione: 'intersezioni', perpendicolare: 'perpendicolari', tangente: 'tangenti',
+  prolungamento: 'prolungamenti', parallela: 'parallele', vicino: 'punti vicini', sottofondo: 'punti dei sottofondi' };
+const AGG_SPENTI = ['prolungamento', 'parallela'];
+function aggAcceso(tipo) { const v = D.imp.agganci ? D.imp.agganci[tipo] : undefined; return typeof v === 'boolean' ? v : !AGG_SPENTI.includes(tipo); }
+function aggImposta(campi) { D.imp.agganci = { ...D.imp.agganci, ...campi }; salva(); notizia('stato', 'aggancio'); }
+// aggSolo = { tipo, richiesta }: l'aggancio chiesto per un punto solo (Maiusc+tasto destro). Vale finché quella richiesta non ha risposta,
+// anche con AGGANCIO spento; tipo null: per quel punto nessun aggancio.
+let aggSolo = null;
+function aggSoloPer(tipo) {
+  const attiva = W.sessione.attiva();
+  if (!attiva) return;
+  aggSolo = { tipo, richiesta: attiva.richiesta };
+  W.sessione.scrivi('nota', tipo ? 'Solo per questo punto: ' + AGG_TITOLI[tipo] : 'Per questo punto nessun aggancio');
+}
+// aggModi() -> { estremo: true, ... }: i tipi che valgono adesso, per aggTrova
+const aggModi = () => Object.fromEntries(Object.keys(AGG_TITOLI).map(tipo => [tipo, aggSolo ? aggSolo.tipo === tipo : aggAcceso(tipo)]));
+
+// I segmenti di riferimento per prolungamento e parallela: si raccolgono fermando il cursore per un attimo su un tratto o su un suo estremo.
+// Restano gli ultimi due, finché il comando non finisce.
+const AGG_SOSTA = 250;
+const AGG_RACCOLTA = { presi: [], attesa: '', orologio: 0 };
+function aggRaccogli(doc, p, tolleranza) {
+  const segmenti = aggSegmenti(doc, p, tolleranza), chiave = segmenti.length ? JSON.stringify(segmenti) : '';
+  if (chiave === AGG_RACCOLTA.attesa) return;
+  clearTimeout(AGG_RACCOLTA.orologio);
+  AGG_RACCOLTA.attesa = chiave;
+  if (chiave) AGG_RACCOLTA.orologio = setTimeout(() => {
+    const nuovi = new Set(segmenti.map(s => JSON.stringify(s)));
+    AGG_RACCOLTA.presi = [...segmenti, ...AGG_RACCOLTA.presi.filter(s => !nuovi.has(JSON.stringify(s)))].slice(0, 2);
+    ridisegnaSopra();
+  }, AGG_SOSTA);
+}
+function aggSmetti() { clearTimeout(AGG_RACCOLTA.orologio); Object.assign(AGG_RACCOLTA, { presi: [], attesa: '' }); aggSolo = null; }
+for (const nome of ['comando', 'aperto']) alla(nome, () => { if (!W.sessione.attiva() && (aggSolo || AGG_RACCOLTA.presi.length || AGG_RACCOLTA.attesa)) aggSmetti(); });
+
 // Gli agganci vengono prima di SNAP (50) e ORTO (60) e fermano la fila: un punto preso su un oggetto non si corregge più.
 // Valgono solo mentre un comando chiede un punto, una distanza o un angolo.
 aggiustaPunto((p, { da, vista, lavoro }) => {
   aggSegno = null;
   const attiva = lavoro.sessione.attiva();
-  if (!attiva || !['punto', 'distanza', 'angolo'].includes(attiva.richiesta.tipo) || !statoAcceso('aggancio')) return p;
-  const trovato = aggTrova(lavoro.doc, p, AGG_PRESA / vista.zoom, { da });
+  if (aggSolo && (!attiva || aggSolo.richiesta !== attiva.richiesta)) aggSolo = null;
+  if (!attiva || !['punto', 'distanza', 'angolo'].includes(attiva.richiesta.tipo) || (!aggSolo && !statoAcceso('aggancio')) || (aggSolo && !aggSolo.tipo)) return p;
+  const modi = aggModi(), presa = AGG_PRESA / vista.zoom, trovato = aggTrova(lavoro.doc, p, presa, { da, modi, presi: AGG_RACCOLTA.presi });
+  if (modi.prolungamento || modi.parallela) aggRaccogli(lavoro.doc, trovato && !trovato.rif ? trovato.p : p, presa);
   if (!trovato) return p;
   aggSegno = trovato;
   return { p: trovato.p, fermo: true };
 }, 20);
-// La guida polare viene dopo SNAP: porta il punto sulla direzione più vicina fra quelle a multipli di 45 gradi dal punto di partenza.
+// La guida polare viene dopo SNAP: porta il punto sulla direzione più vicina fra i multipli del suo passo (45 gradi in partenza).
 aggiustaPunto((p, { da, vista }) => {
   if (!da || !statoAcceso('polare') || statoAcceso('orto')) return p;
-  const guida = aggPolare(p, da, AGG_PRESA / vista.zoom);
+  const guida = aggPolare(p, da, AGG_PRESA / vista.zoom, passoDi('polare'));
   if (!guida) return p;
   aggSegno = { tipo: 'polare', titolo: 'Polare ' + gradi(guida.angolo), p: guida.p, da };
   return guida.p;
@@ -9238,6 +9591,11 @@ aggiustaPunto((p, { da, vista }) => {
 sovrapposizione((c, { schermo, colore, cursore, lavoro }) => {
   const dove = document.getElementById('lavoro'), s = aggSegno && cursore && lavoro.sessione.attiva() && pUguali(aggSegno.p, cursore, 1e-9) ? aggSegno : null;
   if (dove) { if (s) dove.dataset.aggancio = s.tipo; else delete dove.dataset.aggancio; }
+  if (AGG_RACCOLTA.presi.length && lavoro.sessione.attiva()) {   // un più agli estremi dei segmenti di riferimento
+    c.globalAlpha = 1; c.strokeStyle = colore('--evidenza'); c.lineWidth = 1; c.setLineDash([]); c.beginPath();
+    for (const q of AGG_RACCOLTA.presi.flatMap(r => [r.da, r.a])) { const [qx, qy] = schermo(q).map(n => Math.round(n) + 0.5); c.moveTo(qx - 5, qy); c.lineTo(qx + 5, qy); c.moveTo(qx, qy - 5); c.lineTo(qx, qy + 5); }
+    c.stroke();
+  }
   if (!s) return;
   const [x, y] = schermo(s.p).map(n => Math.round(n) + 0.5), r = 6;
   c.globalAlpha = 1; c.strokeStyle = colore('--evidenza');
@@ -9246,6 +9604,7 @@ sovrapposizione((c, { schermo, colore, cursore, lavoro }) => {
     c.lineWidth = 1; c.setLineDash([2, 4]);
     c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + (x - x0) * k, y0 + (y - y0) * k); c.stroke();
   }
+  if (s.rif) { c.lineWidth = 1; c.setLineDash([2, 4]); c.beginPath(); for (const q of s.rif) { c.moveTo(...schermo(q)); c.lineTo(x, y); } c.stroke(); }
   c.setLineDash([]); c.lineWidth = 2;
   c.beginPath();
   if (s.tipo === 'estremo' || s.tipo === 'sottofondo') c.rect(x - r, y - r, r * 2, r * 2);
@@ -9254,6 +9613,9 @@ sovrapposizione((c, { schermo, colore, cursore, lavoro }) => {
   else if (s.tipo === 'quadrante') { c.moveTo(x, y - r - 1); c.lineTo(x + r + 1, y); c.lineTo(x, y + r + 1); c.lineTo(x - r - 1, y); c.closePath(); }
   else if (s.tipo === 'inserimento') { c.rect(x - r, y - r, r + 2, r + 2); c.rect(x - 2, y - 2, r + 2, r + 2); }
   else if (s.tipo === 'perpendicolare') { c.moveTo(x - r, y - r); c.lineTo(x - r, y + r); c.lineTo(x + r, y + r); c.moveTo(x - r, y); c.lineTo(x, y); c.lineTo(x, y + r); }
+  else if (s.tipo === 'tangente') { c.arc(x, y + 1, r - 1, 0, Math.PI * 2); c.moveTo(x - r - 2, y - r + 1); c.lineTo(x + r + 2, y - r + 1); }
+  else if (s.tipo === 'prolungamento') { for (const k of [-r, 0, r]) { c.moveTo(x + k - 1.5, y); c.lineTo(x + k + 1.5, y); } c.moveTo(x, y - r); c.lineTo(x, y - r + 3); c.moveTo(x, y + r); c.lineTo(x, y + r - 3); }
+  else if (s.tipo === 'parallela') { c.moveTo(x - r, y + r - 2); c.lineTo(x + 2, y - r); c.moveTo(x - 2, y + r); c.lineTo(x + r, y - r + 2); }
   else if (s.tipo === 'vicino') { c.moveTo(x - r, y - r); c.lineTo(x + r, y - r); c.lineTo(x - r, y + r); c.lineTo(x + r, y + r); c.closePath(); }
   else { c.moveTo(x - r, y - r); c.lineTo(x + r, y + r); c.moveTo(x + r, y - r); c.lineTo(x - r, y + r); }   // intersezione e guida polare: una croce
   c.stroke();
@@ -9266,8 +9628,12 @@ sovrapposizione((c, { schermo, colore, cursore, lavoro }) => {
 }, 60);
 
 // Gli interruttori c'erano già, in attesa: registrati di nuovo senza "daCollegare" diventano attivi (docs/contratti.md, G3).
-interruttoreStato({ id: 'polare', titolo: 'POLARE', tasto: 'F10', ordine: 40, aiuto: 'polare', descrizione: 'Guida il punto lungo le direzioni a multipli di 45 gradi' });
-interruttoreStato({ id: 'aggancio', titolo: 'AGGANCIO', tasto: 'F3', ordine: 50, predefinito: true, aiuto: 'agganci', descrizione: 'Aggancia il punto a estremi, punti medi, centri, intersezioni, perpendicolari, punti vicini e punti dei sottofondi' });
+interruttoreStato({ id: 'polare', titolo: 'POLARE', tasto: 'F10', ordine: 40, aiuto: 'polare', get descrizione() { return 'Guida il punto lungo le direzioni a multipli di ' + passoGradi(passoDi('polare')); },
+  opzioni: () => passoVoci('polare', [15, 22.5, 30, 45, 90], passoGradi, { titolo: 'Angolo della guida polare', etichetta: 'Gradi fra una direzione e l\'altra' }) });
+interruttoreStato({ id: 'aggancio', titolo: 'AGGANCIO', tasto: 'F3', ordine: 50, predefinito: true, aiuto: 'agganci',
+  get descrizione() { const nomi = Object.keys(AGG_NOMI).filter(aggAcceso).map(t => AGG_NOMI[t]); return nomi.length ? 'Aggancia il punto a ' + (nomi.length > 1 ? nomi.slice(0, -1).join(', ') + ' e ' : '') + nomi.at(-1) : 'Nessun tipo di aggancio scelto'; },
+  opzioni: () => [...Object.keys(AGG_TITOLI).map(t => ({ titolo: AGG_TITOLI[t], icona: 'agg-' + t, spunta: aggAcceso(t), fai: () => aggImposta({ [t]: !aggAcceso(t) }) })), { separatore: true },
+    { titolo: 'Tutti', fai: () => aggImposta(Object.fromEntries(Object.keys(AGG_TITOLI).map(t => [t, true]))) }, { titolo: 'Come in partenza', fai: () => aggImposta(Object.fromEntries(Object.keys(AGG_TITOLI).map(t => [t, !AGG_SPENTI.includes(t)]))) }] });
 // POLARE e ORTO non stanno accesi insieme: l'ultimo acceso spegne l'altro.
 alla('stato', id => {
   if (id === 'polare' && statoAcceso('polare') && statoAcceso('orto')) statoCambia('orto', false);
@@ -9277,7 +9643,11 @@ alla('stato', id => {
 // Icone che al corredo mancavano.
 Object.assign(ICONE, {
   esplodi: 'M12 12L5 5M12 12l7-7M12 12l-7 7M12 12l7 7M5 8V5h3M16 5h3v3M5 16v3h3M16 19h3v-3',
-  area: 'M4 20V9l7-5 9 6v10zM8 16l8-8M12 16l4-4M8 12l3-3'
+  area: 'M4 20V9l7-5 9 6v10zM8 16l8-8M12 16l4-4M8 12l3-3',
+  // i segni degli agganci, gli stessi che compaiono sul disegno
+  'agg-estremo': 'M6 6h12v12H6z', 'agg-medio': 'M12 5l7 13H5z', 'agg-centro': 'M12 5a7 7 0 1 0 0 14a7 7 0 1 0 0-14', 'agg-quadrante': 'M12 4l8 8-8 8-8-8z', 'agg-inserimento': 'M5 5h9v9H5zM10 10h9v9h-9z',
+  'agg-intersezione': 'M6 6l12 12M18 6L6 18', 'agg-perpendicolare': 'M6 4v14h14M6 12h6v6', 'agg-tangente': 'M12 8a6 6 0 1 0 0 12a6 6 0 1 0 0-12M4 8h16', 'agg-prolungamento': 'M4 20l7-7M13 11l1.5-1.5M16.5 7.5l1.5-1.5M20 4h.1',
+  'agg-parallela': 'M5 17L15 4M9 20L19 7', 'agg-vicino': 'M6 5h12L6 19h12z', 'agg-sottofondo': 'M4 7h13v13H4zM8 3h13v13'
 });
 
 // Voci dei menu: titolo e sigla vengono dal registro dei comandi.

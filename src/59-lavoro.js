@@ -72,18 +72,19 @@ function linguetteAggiorna() {
   const tavola = W.doc.tavole.find(t => t.id === W.tavola);
   document.getElementById('linguette').replaceChildren(
     el('button', { type: 'button', role: 'tab', id: 'linguetta-modello', 'aria-selected': String(!W.tavola), testo: 'Modello', onclick: () => scegli(null) }),
-    ...W.doc.tavole.map(t => el('button', { type: 'button', role: 'tab', id: 'linguetta-' + t.id, 'aria-selected': String(W.tavola === t.id), testo: t.nome, onclick: () => scegli(t.id) })),
+    ...W.doc.tavole.map(t => el('button', { type: 'button', role: 'tab', id: 'linguetta-' + t.id, 'data-tavola': t.id, 'aria-selected': String(W.tavola === t.id), testo: t.nome, onclick: () => scegli(t.id) })),
     el('button.nuova', { type: 'button', id: 'tavola-nuova', 'aria-label': 'Nuova tavola', title: 'Nuova tavola (TV)', 'data-comando': 'tavola', onclick: () => { const esito = faiComando('tavola', { azione: 'nuova' }, 'linguette'); if (esito.ok) scegli(esito.esito.tavola); } }, icona('aggiungi')));
   document.getElementById('etichetta-vista').textContent = tavola ? `${tavola.nome}: ${tavola.formato} ${tavola.orientamento}, scala 1:${tavola.scala}` : 'Modello, scala 1:' + W.doc.scala;
 }
 
 // ---------- barra di stato: coordinate vive, interruttori, lucido corrente ----------
-function statoAggiorna() {
+function statoAggiorna() { dispConFuoco(statoRifai); }
+function statoRifai() {
   const corrente = docLucido(W.doc, W.doc.corrente), scelti = W.selezione.quanti();
   document.getElementById('stato').replaceChildren(...[
     el('span', { id: 'coordinate', 'aria-label': 'Coordinate del puntatore', testo: 'X 0,00  Y 0,00  m' }),
-    ...perOrdine(STATI).map(s => el('button.bs', { type: 'button', id: 'stato-' + s.id, 'aria-pressed': String(statoAcceso(s.id)), testo: s.titolo,
-      title: s.descrizione + (s.tasto ? ' (' + s.tasto + ')' : '') + (s.daCollegare ? '. Non ancora attivo in questa versione' : ''), onclick: () => statoCambia(s.id) })),
+    ...perOrdine(STATI).map(s => { const segno = s.icona || (ICONE[s.id] ? s.id : null); return el('button.bs', { type: 'button', id: 'stato-' + s.id, 'aria-pressed': String(statoAcceso(s.id)), 'aria-label': segno ? s.titolo : false,
+      title: s.descrizione + (s.tasto ? ' (' + s.tasto + ')' : '') + (s.daCollegare ? '. Non ancora attivo in questa versione' : ''), onclick: () => statoCambia(s.id) }, segno ? icona(segno) : s.titolo); }),
     el('span.cresce'),
     scelti > 0 && el('span', { id: 'stato-selezione', testo: conta(scelti, 'selezionato', 'selezionati') }), scelti > 0 && el('span.sep'),
     el('span', { id: 'stato-lucido', testo: 'Lucido corrente ' + (corrente ? corrente.nome : '') }), el('span.sep'), el('span', { testo: 'Unità m' }),

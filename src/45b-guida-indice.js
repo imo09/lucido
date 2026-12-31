@@ -34,7 +34,7 @@ function gdVoce(chiave, capitolo, ordine = 100) { gdRegistro().voci[chiave] = { 
 gdCapitolo({ id: 'primi', titolo: 'Primi passi', ordine: 10, intro: 'Che cos\'è l\'app, come si comincia e dove stanno i disegni.',
   voci: ['gd-primi-passi', 'gd-primo-disegno', 'disegni'] });
 gdCapitolo({ id: 'area', titolo: 'Area di lavoro', ordine: 20, intro: 'Ogni zona dello schermo, da sinistra a destra e dall\'alto in basso.',
-  voci: ['gd-area', 'gd-area-barra', 'gd-area-tavolozza', 'gd-area-disegno', 'gd-area-linguette', 'gd-area-pannelli', 'proprieta', 'gd-area-stato', 'gd-suggerimenti'], parole: ['area', 'prop', 'pannell', 'disposiz', 'personal'] });
+  voci: ['gd-area', 'gd-area-barra', 'gd-area-tavolozza', 'gd-area-disegno', 'gd-area-linguette', 'gd-area-pannelli', 'proprieta', 'gd-area-stato', 'gd-suggerimenti'], parole: ['area', 'prop', 'pannell', 'disposiz', 'personal', 'clic'] });
 gdCapitolo({ id: 'riga', titolo: 'Riga di comando e coordinate', ordine: 30, intro: 'Scrivere comandi, punti e misure: la via più rapida e più precisa.',
   voci: ['riga', 'gd-coordinate', 'gd-misure', 'gd-ripetere'], parole: ['riga', 'coord'] });
 gdCapitolo({ id: 'selezione', titolo: 'Selezione', ordine: 40, intro: 'Scegliere gli oggetti su cui lavorare: uno alla volta, a riquadri, poi con il filtro.',
@@ -186,7 +186,9 @@ scorcGesto({ gruppo: 'mouse', tasti: 'Trascina da destra a sinistra', ordine: 40
 scorcGesto({ gruppo: 'mouse', tasti: 'Rotella', ordine: 50, guida: 'gd-area-disegno', titolo: 'Ingrandisce e riduce sul punto sotto il cursore' });
 scorcGesto({ gruppo: 'mouse', tasti: 'Tasto centrale e trascina', ordine: 60, guida: 'gd-area-disegno', titolo: 'Sposta il disegno' });
 scorcGesto({ gruppo: 'mouse', tasti: 'Spazio e trascina', ordine: 70, guida: 'gd-area-disegno', titolo: 'Sposta il disegno, senza il tasto centrale' });
-scorcGesto({ gruppo: 'mouse', tasti: 'Tasto destro', ordine: 80, guida: 'gd-ripetere', titolo: 'Vale Invio: conferma o chiude il comando' });
+scorcGesto({ gruppo: 'mouse', tasti: 'Tasto destro', ordine: 80, guida: 'gd-ripetere', titolo: 'Durante un comando vale Invio; senza comandi in corso apre il menu di ciò che sta sotto il puntatore' });
+scorcGesto({ gruppo: 'mouse', tasti: 'Maiusc+tasto destro', ordine: 85, guida: 'clic-destro', titolo: 'Mentre un comando chiede un punto, sceglie un aggancio per quel punto solo' });
+scorcGesto({ gruppo: 'tastiera', tasti: 'Menu, Maiusc+F10', ordine: 70, guida: 'clic-destro', titolo: 'Apre il menu del clic destro sull\'elemento che ha il fuoco' });
 scorcGesto({ gruppo: 'mouse', tasti: 'Sosta su un pulsante', ordine: 90, guida: 'gd-suggerimenti', titolo: 'Mostra la scheda con nome, sigla e scorciatoia; F1 apre la sua voce nella Guida' });
 scorcGesto({ gruppo: 'tocco', tasti: 'Un dito', ordine: 10, guida: 'lettura', titolo: 'Trascina il disegno' });
 scorcGesto({ gruppo: 'tocco', tasti: 'Due dita', ordine: 20, guida: 'lettura', titolo: 'Ingrandiscono e riducono il disegno' });

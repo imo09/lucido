@@ -22,10 +22,14 @@ function dispVociNastro(gruppi) {
 }
 const dispVoceComando = def => ({ titolo: def.titolo, icona: dispIcona(def) || 'punti', comando: def.nome, tasti: def.sigla || '', spenta: !!comandoAmmesso(W, def, { fonte: 'menu' }), fai: () => avviaComando(def.nome, 'tavolozza') });
 
+// dispAvvia('linea'): ciò che fa un pulsante. Un comando che porta il nome di un pannello che si apre e si chiude, come LIBRERIA, lo apre anche
+function dispAvvia(nome) { avviaComando(nome, 'tavolozza'); if (PANNELLI[nome] && PANNELLI[nome].mostra && !dispSiVede(nome)) dispMostra(nome, true); }
+// il segno di un comando: la sua icona o, se non ne ha, le prime lettere della sigla
+const dispSegno = c => { const nome = dispIcona(c); return nome ? icona(nome) : el('span.sigla', { 'aria-hidden': 'true', testo: (c.sigla || c.nome).slice(0, 4).toUpperCase() }); };
 function dispNodoComando(c, forma) {
   const nome = c.titolo + (c.sigla ? ' (' + c.sigla + ')' : '');
   const b = el('button.strumento', { type: 'button', id: 'strumento-' + c.nome, 'aria-label': nome, title: nome, 'data-comando': c.nome, 'aria-pressed': 'false',
-    onclick: () => (DISP.personalizza ? menuApri(b, () => dispVociPulsante(c.nome)) : avviaComando(c.nome, 'tavolozza')) }, icona(dispIcona(c) || 'punti'), forma === 'nastro' && el('span', { testo: c.titolo }));
+    onclick: () => (DISP.personalizza ? menuApri(b, () => dispVociPulsante(c.nome)) : dispAvvia(c.nome)) }, dispSegno(c), forma === 'nastro' && el('span', { testo: c.titolo }));
   return b;
 }
 function dispNodoVoce(v, forma) {

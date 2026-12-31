@@ -10,6 +10,7 @@
 //   misure      { lucidi: 260, alto: 180 }: larghezza della colonna (con il nome del suo primo pannello), altezza delle strisce in alto e in basso
 //   nascosti    i pannelli tolti dalla vista
 //   strumenti   { tolti: ['raccorda'], gruppi: { modifica: ['copia', 'sposta'] }, ordine: ['disegna', ...], schede: { misure: 'inizio' } }
+// Ogni comando ha il suo pulsante: con la sua icona, o con la sua sigla se l'icona non c'è. tavolozza: false lo lascia fuori.
 // Un comando o un pannello registrato dopo, che la disposizione salvata non conosce, va da solo al suo posto di partenza.
 
 const DISP_LATI = ['sinistra', 'alto', 'destra', 'basso'];
@@ -43,7 +44,7 @@ function dispGruppo(id) {
   return { id, titolo: g.titolo, scheda: SCHEDE_NASTRO[scheda] ? scheda : 'inserisci', posto: posto === undefined ? g.ordine : posto, raccolto: !!scegli('raccolto'), icona: scegli('icona') || null, pulsanti: pulsanti === undefined ? true : pulsanti };
 }
 // dispIcona(comando) -> il nome della sua icona, o null: quella dichiarata, poi quella di ICONE che porta il suo nome
-function dispIcona(def) { return def.icona || DISP_ICONE[def.nome] || (typeof ICONE !== 'undefined' && ICONE[def.nome] ? def.nome : null); }
+function dispIcona(def) { return [def.icona, DISP_ICONE[def.nome], def.nome].find(nome => nome && ICONE[nome]) || null; }
 const dispGruppoDi = def => def.gruppoPulsanti && GRUPPI[def.gruppoPulsanti] ? def.gruppoPulsanti : DISP_COMANDI[def.nome] || def.gruppo;
 
 // ---------- la disposizione in uso ----------
@@ -124,7 +125,7 @@ function dispStrumenti(d, aspetto = d.aspetto) {
   const base = Object.fromEntries(Object.keys(GRUPPI).map(id => [id, []]));
   for (const def of comandiElenco()) {
     const suo = dispGruppoDi(def);
-    if (dispIcona(def) && def.tavolozza !== false && (scelti[def.nome] || suo) === suo && !tolti.includes(def.nome)) base[suo].push(def);
+    if (def.tavolozza !== false && (scelti[def.nome] || suo) === suo && !tolti.includes(def.nome)) base[suo].push(def);
   }
   for (const id in base) base[id].sort((a, b) => a.ordine - b.ordine);
   const info = Object.keys(GRUPPI).map(dispGruppo).filter(g => g.pulsanti === true || (g.pulsanti === aspetto) || (gruppi[g.id] || []).length).sort((a, b) => a.posto - b.posto);

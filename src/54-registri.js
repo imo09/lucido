@@ -53,6 +53,7 @@ function statoCambia(id, valore = !statoAcceso(id)) { D.imp.stati[id] = !!valore
 // ---------- clic destro ----------
 // voceContesto({ dove, id, comando, ordine, quando })                    una voce che avvia un comando: titolo e sigla dal registro. Se il comando non c'è, la voce non compare
 // voceContesto({ dove, id, titolo, fai, ordine, quando, attiva, sotto }) una voce con un'azione sua: fai(dati)
+//   argomenti  (dati) -> argomenti: il comando si esegue in un colpo, invece di partire guidato;  voci  (dati) -> più voci in fila, al posto di fai
 //   dove     un luogo, o un elenco di luoghi: 'selezione', 'vuoto', 'lucido', 'pulsante', 'gruppo', 'pannello', 'libreria', 'linguetta', 'tavola', 'finestra'
 //            (che cosa portano i dati di ognuno: docs/contratti.md, G8)
 //   quando   (dati) -> true se la voce ha senso lì;  attiva(dati) -> false la mostra spenta;  sotto(dati) -> le voci di un secondo menu

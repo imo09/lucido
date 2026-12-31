@@ -3,11 +3,15 @@
 //   estremo, medio, centro, quadrante, inserimento    li dichiara ogni tipo di oggetto (tipoOggetto, campo agganci)
 //   intersezione                                      dove due oggetti si incrociano (primIncroci)
 //   perpendicolare                                    il piede della perpendicolare dal punto di partenza della richiesta
+//   tangente                                          dove la linea che parte dal punto di partenza sfiora un cerchio o un arco
+//   prolungamento                                     sulla retta di un segmento di riferimento, oltre i suoi estremi
+//   parallela                                         sulla parallela a un segmento di riferimento, dal punto di partenza
 //   vicino                                            il punto dell'oggetto più vicino al cursore
 //   sottofondo                                        un punto di un disegno collegato o un vertice di un PDF (aggFonte, 36-riferimenti.js)
 
-const AGG_TITOLI = { estremo: 'Estremo', medio: 'Medio', centro: 'Centro', quadrante: 'Quadrante', inserimento: 'Inserimento', intersezione: 'Intersezione', perpendicolare: 'Perpendicolare', vicino: 'Vicino', sottofondo: 'Sottofondo' };
-// A parità di distanza vince chi viene prima. Perpendicolare e vicino valgono solo se non c'è un punto notevole a portata.
+const AGG_TITOLI = { estremo: 'Estremo', medio: 'Medio', centro: 'Centro', quadrante: 'Quadrante', inserimento: 'Inserimento', intersezione: 'Intersezione', perpendicolare: 'Perpendicolare', tangente: 'Tangente', prolungamento: 'Prolungamento', parallela: 'Parallela', vicino: 'Vicino', sottofondo: 'Sottofondo' };
+// A parità di distanza vince chi viene prima. Gli altri valgono solo se non c'è un punto notevole a portata, in quest'ordine:
+// perpendicolare e tangente, prolungamento, parallela, vicino.
 const AGG_ORDINE = ['intersezione', 'estremo', 'centro', 'medio', 'quadrante', 'inserimento', 'sottofondo'];
 const AGG_SEMPLICI = ['linea', 'polilinea', 'cerchio', 'arco', 'testo', 'quota', 'tratteggio'];   // i tipi che dichiarano da soli tutti i loro punti
 
@@ -59,13 +63,57 @@ function aggPerpendicolari(x, da) {
   }
   return piedi;
 }
+// aggTangenti(primitiva, da) -> i punti di un cerchio o di un arco in cui una linea che parte da "da" lo sfiora
+function aggTangenti(x, da) {
+  if (x.p !== 'cerchio' && x.p !== 'arco') return [];
+  const d = pDist(x.c, da);
+  if (d <= x.r + 1e-9) return [];
+  const ang = pAngolo(x.c, da), mezzo = Math.acos(x.r / d) * 180 / Math.PI;
+  return [ang + mezzo, ang - mezzo].filter(a => x.p === 'cerchio' || angoloNellArco(aNorma(a), x.da, x.a)).map(a => pPolare(x.c, x.r, a));
+}
+// aggSegmenti(doc, p, tolleranza) -> [{ da, a }]: i tratti dritti più vicini al punto, al massimo due (uno spigolo ne ha due).
+// Sono i segmenti di riferimento che la pagina raccoglie fermando il cursore, per il prolungamento e la parallela.
+function aggSegmenti(doc, p, tolleranza) {
+  const zona = rqAllarga(rqDaPunti([p]), tolleranza), trovati = [];
+  for (const o of doc.oggetti) {
+    if (!TIPI[o.tipo] || ['testo', 'quota', 'tratteggio'].includes(o.tipo) || !lucidoUsabile(doc, o, true) || !rqSiToccano(oggettoIngombro(doc, o), zona)) continue;
+    for (const x of oggettoPrimitive(doc, o)) {
+      if (x.p !== 'linea') continue;
+      const s = primSpezzata(x);
+      for (let i = 0; i + 1 < s.length; i++) { const d = pDist(p, segVicino(p, s[i], s[i + 1])); if (d <= tolleranza && pDist(s[i], s[i + 1]) > EPS) trovati.push({ da: s[i], a: s[i + 1], d }); }
+    }
+  }
+  trovati.sort((a, b) => a.d - b.d);
+  return trovati.filter(t => t.d <= trovati[0].d + 1e-6).slice(0, 2).map(({ da, a }) => ({ da: [da[0], da[1]], a: [a[0], a[1]] }));
+}
+const aggVersore = s => { const l = pDist(s.da, s.a); return [(s.a[0] - s.da[0]) / l, (s.a[1] - s.da[1]) / l]; };
+// aggProlunga(presi, p, tolleranza) -> { p, d, rif } o null: il punto più vicino a p sulla retta di un segmento, fuori dai suoi estremi.
+// Con due segmenti vale anche l'incontro dei due prolungamenti, e se è a portata vince.
+function aggProlunga(presi, p, tolleranza) {
+  const rette = presi.map(s => ({ s, u: aggVersore(s), lunga: pDist(s.da, s.a) })), lungo = (r, q) => (q[0] - r.s.da[0]) * r.u[0] + (q[1] - r.s.da[1]) * r.u[1];
+  const fuori = (r, q) => { const t = lungo(r, q); return t < -1e-7 || t > r.lunga + 1e-7; }, estremo = (r, q) => (lungo(r, q) < 0 ? r.s.da : r.s.a);
+  for (let i = 0; i < rette.length; i++) for (let j = i + 1; j < rette.length; j++) {
+    const a = rette[i], b = rette[j], det = a.u[0] * b.u[1] - a.u[1] * b.u[0];
+    if (Math.abs(det) < 1e-9) continue;
+    const w = [b.s.da[0] - a.s.da[0], b.s.da[1] - a.s.da[1]], k = (w[0] * b.u[1] - w[1] * b.u[0]) / det, q = [a.s.da[0] + a.u[0] * k, a.s.da[1] + a.u[1] * k], d = pDist(q, p);
+    if (d <= tolleranza && (fuori(a, q) || fuori(b, q))) return { p: q, d, rif: [a, b].filter(r => fuori(r, q)).map(r => estremo(r, q)) };
+  }
+  return rette.map(r => { const t = lungo(r, p), q = [r.s.da[0] + r.u[0] * t, r.s.da[1] + r.u[1] * t]; return { p: q, d: pDist(q, p), rif: [estremo(r, q)], fuori: fuori(r, q) }; })
+    .filter(v => v.fuori && v.d <= tolleranza).sort((a, b) => a.d - b.d).map(({ p: q, d, rif }) => ({ p: q, d, rif }))[0] || null;
+}
+// aggParallela(presi, da, p, tolleranza) -> { p, d, rif } o null: il punto portato sulla retta che passa per "da" ed è parallela a un segmento
+function aggParallela(presi, da, p, tolleranza) {
+  return presi.map(s => { const u = aggVersore(s), t = (p[0] - da[0]) * u[0] + (p[1] - da[1]) * u[1], q = [da[0] + u[0] * t, da[1] + u[1] * t]; return { p: q, d: pDist(q, p), rif: [da], lontano: Math.abs(t) }; })
+    .filter(v => v.d <= tolleranza && v.lontano > tolleranza).sort((a, b) => a.d - b.d).map(({ p: q, d, rif }) => ({ p: q, d, rif }))[0] || null;
+}
 
-// aggTrova(doc, [x, y], tolleranza, { da, modi }) -> { tipo, titolo, p, id } oppure null
+// aggTrova(doc, [x, y], tolleranza, { da, modi, presi }) -> { tipo, titolo, p, id } oppure null. Per prolungamento e parallela c'è anche rif: da dove si tira la guida
 //   tolleranza   entro quale distanza dal cursore, in metri, un punto notevole viene preso (a schermo: qualche pixel diviso lo zoom)
-//   da           il punto di partenza della richiesta in corso: serve alla perpendicolare
+//   da           il punto di partenza della richiesta in corso: serve a perpendicolare, tangente e parallela
+//   presi        [{ da, a }, ...]: i segmenti di riferimento per prolungamento e parallela (aggSegmenti)
 //   modi         { estremo: false, ... } per escludere alcuni agganci; se manca valgono tutti
 // Guarda gli oggetti dei lucidi visibili, anche bloccati: a un oggetto bloccato ci si aggancia, non lo si cambia.
-function aggTrova(doc, p, tolleranza, { da = null, modi = null } = {}) {
+function aggTrova(doc, p, tolleranza, { da = null, modi = null, presi = [] } = {}) {
   const ammesso = tipo => !modi || modi[tipo] !== false, zona = rqAllarga(rqDaPunti([p]), tolleranza);
   const notevoli = [], presso = [];
   for (const o of doc.oggetti) {
@@ -84,9 +132,12 @@ function aggTrova(doc, p, tolleranza, { da = null, modi = null } = {}) {
   }
   const scegli = elenco => elenco.sort((a, b) => (Math.abs(a.d - b.d) > 1e-9 ? a.d - b.d : AGG_ORDINE.indexOf(a.tipo) - AGG_ORDINE.indexOf(b.tipo)))[0];
   let scelto = scegli(notevoli);
-  if (!scelto && da && ammesso('perpendicolare')) scelto = scegli(presso.flatMap(v => aggPerpendicolari(v.x, da).filter(q => !pUguali(q, da, 1e-7)).map(q => ({ tipo: 'perpendicolare', p: q, d: pDist(q, p), id: v.id }))).filter(v => v.d <= tolleranza));
+  const daPartenza = [['perpendicolare', aggPerpendicolari], ['tangente', aggTangenti]].filter(([tipo]) => ammesso(tipo));
+  if (!scelto && da) scelto = scegli(presso.flatMap(v => daPartenza.flatMap(([tipo, fn]) => fn(v.x, da).filter(q => !pUguali(q, da, 1e-7)).map(q => ({ tipo, p: q, d: pDist(q, p), id: v.id })))).filter(v => v.d <= tolleranza));
+  if (!scelto && presi.length && ammesso('prolungamento')) { const v = aggProlunga(presi, p, tolleranza); if (v) scelto = { tipo: 'prolungamento', id: null, ...v }; }
+  if (!scelto && presi.length && da && ammesso('parallela')) { const v = aggParallela(presi, da, p, tolleranza); if (v) scelto = { tipo: 'parallela', id: null, ...v }; }
   if (!scelto && ammesso('vicino')) scelto = scegli(presso.map(v => { const q = aggVicino(v.x, p); return { tipo: 'vicino', p: q, d: pDist(q, p), id: v.id }; }).filter(v => v.d <= tolleranza));
-  return scelto ? { tipo: scelto.tipo, titolo: AGG_TITOLI[scelto.tipo] || scelto.tipo, p: [scelto.p[0], scelto.p[1]], id: scelto.id } : null;
+  return scelto ? { tipo: scelto.tipo, titolo: AGG_TITOLI[scelto.tipo] || scelto.tipo, p: [scelto.p[0], scelto.p[1]], id: scelto.id, ...(scelto.rif ? { rif: scelto.rif } : {}) } : null;
 }
 
 // aggPolare([3.02, 2.9], [0, 0], 0.1) -> { p: [2.96, 2.96], angolo: 45 }
