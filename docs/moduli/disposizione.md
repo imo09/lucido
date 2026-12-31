@@ -1,0 +1,49 @@
+# lucido - disposizione dell'interfaccia e clic destro (piano, blocchi B e C)
+
+Note del modulo: che cosa fa, dove sta, come lo usano gli altri, che cosa non fa. Il patto fra i pezzi resta in `docs/contratti.md` (sezioni F2, G, H2, I).
+
+## File
+
+| File | Che cosa contiene |
+|---|---|
+| `src/12-disposizione.css` | bordi, forme della tavolozza, schede, trascinamento, Personalizza, menu con icone e spunte |
+| `src/41-aiuto-disposizione.js` | voci di Guida `disposizione`, `personalizza`, `pannelli-posto`, `clic-destro` |
+| `src/55-disposizione.js` | il modello, senza pagina: gruppi e schede dei pulsanti, posto dei pannelli, disposizioni salvate |
+| `src/55b-disposizione-bordi.js` | i quattro bordi, le larghezze, il trascinamento dei pannelli e della tavolozza |
+| `src/55c-disposizione-pulsanti.js` | tavolozza, fila, nastro con le schede, "Altri strumenti", spostamento dei pulsanti |
+| `src/55d-disposizione-personalizza.js` | pannello Personalizza, menu Vista, sezione delle Impostazioni, comando DISPOSIZIONE, finestra "Lettura" |
+| `prove/disposizione.test.mjs`, `prove/disposizione-schermo.test.mjs` | le prove senza browser e quelle a schermo |
+
+## Che cosa fa
+
+1. **Due aspetti**, dagli stessi registri. Classica: menu e tavolozza. A schede: il menu File e le schede Inizio, Edilizia, Annota, Inserisci, Tavole, Vista. Si sceglie in Impostazioni, nel menu Vista, in Personalizza o con `DISP schede`.
+2. **Un pulsante per ogni comando**. I comandi dei sottofondi stanno sotto un pulsante solo. In fila e nel nastro ciò che non ci sta va in "Altri strumenti".
+3. **Quattro bordi**. Tavolozza e pannelli si trascinano dalla presa e dalla testata; un riquadro mostra dove si agganciano, Esc rinuncia. In alto e in basso stanno uno accanto all'altro. La larghezza si cambia dal bordo, anche con le frecce; doppio clic: quella di partenza.
+4. **Personalizza** (menu Vista, Impostazioni, `DISP`): elenco dei comandi con la ricerca, pulsanti e gruppi che si trascinano, pannelli da mostrare e spostare, disposizioni salvate con un nome, Ripristina (che si annulla dall'avviso). Ogni spostamento ha anche un pulsante con un menu, quindi si fa da tastiera.
+5. **Lettura** nella barra di stato è un pulsante: dice perché mancano gli strumenti; su un computer con la finestra piccola offre "Mostra comunque gli strumenti".
+
+## Comando
+
+| Comando | Sigla | In un colpo |
+|---|---|---|
+| `disposizione` | DISP | `DISP schede`, `DISP classica`, `DISP salva Rilievo`, `DISP apri Rilievo`, `DISP elimina Rilievo`, `DISP pannello Lucidi sinistra`, `DISP ripristina` |
+
+Non cambia il disegno e non è un passo di Annulla.
+
+## Forma dei dati
+
+In `D.imp.disposizione` stanno solo le differenze dalla partenza (`aspetto`, `posti`, `misure`, `nascosti`, `strumenti`): la forma è descritta in testa a `src/55-disposizione.js`. `D.imp.disposizioni` è l'elenco di quelle salvate. Dati guasti tornano ai valori di partenza.
+
+## Per chi aggiunge comandi e pannelli
+
+1. Un comando con un'icona compare da solo, nel gruppo del suo `gruppo` (o in `gruppoPulsanti`). L'icona è quella dichiarata o quella di `ICONE` con il suo nome. `tavolozza: false` lo lascia fuori: si potrà aggiungere da Personalizza.
+2. Un gruppo nuovo va nella scheda Inserisci, se non dice altro con `scheda` e `posto`.
+3. Una voce di menu senza comando compare anche nelle schede: nel gruppo detto da `gruppo`, altrimenti in quello del suo menu.
+4. Un pannello che si apre e si chiude da sé dichiara `visibile` e `mostra` e avvisa con `notizia('laterale', id)`. Non deve chiudere gli altri.
+
+## Limiti dichiarati
+
+1. Nell'aspetto a schede la tavolozza è il nastro in alto e non si sposta; i pannelli sì.
+2. Le voci di menu che non sono comandi non si spostano fra i gruppi del nastro.
+3. In alto e in basso i pannelli si dividono la larghezza in parti uguali: si cambia solo l'altezza della striscia.
+4. Le disposizioni salvate non hanno un ordine da scegliere e non si esportano da sole: entrano nella copia di sicurezza con le preferenze.

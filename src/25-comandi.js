@@ -7,7 +7,8 @@
 // Come si scrive un comando: docs/contratti.md, sezione D, e gli esempi in 60-comandi-base.js.
 
 // ---------- gruppi ----------
-// gruppoComandi({ id, titolo, ordine, tavolozza }): tavolozza = true se i suoi comandi con un'icona compaiono fra gli strumenti a sinistra
+// gruppoComandi({ id, titolo, ordine }). È anche un gruppo di pulsanti: scheda, posto, icona, raccolto e pulsanti sono facoltativi e li legge
+// 55-disposizione.js (docs/contratti.md, G7). tavolozza è di prima e non conta più: i comandi con un'icona compaiono da soli.
 const GRUPPI = {};
 function gruppoComandi(def) { GRUPPI[def.id] = { ordine: 100, tavolozza: false, ...GRUPPI[def.id], ...def }; return GRUPPI[def.id]; }
 gruppoComandi({ id: 'disegna', titolo: 'Disegna', ordine: 10, tavolozza: true });

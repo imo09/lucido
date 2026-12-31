@@ -55,7 +55,7 @@ Dopo i primi sette moduli un numero può essere di più moduli: conta il nome ch
 
 | Modulo | Stile | Motore | Aiuto | Schermo e comandi | Prefissi dei nomi | Prove |
 |---|---|---|---|---|---|---|
-| disposizione dell'interfaccia e menu contestuale (piano, blocchi B e C) | `12-disposizione*` | - | `41-aiuto-disposizione*` | `55-disposizione*`, `58-contesto*` | `disp`, `ctx` | `disposizione*` |
+| disposizione dell'interfaccia e menu contestuale (piano, blocchi B e C) | `12-disposizione*` | - (il modello, `55-disposizione.js`, si prova con node) | `41-aiuto-disposizione*` | `55-disposizione*`, `55b` `55c` `55d-disposizione*`, `58-contesto*` | `disp`, `ctx` | `disposizione*` |
 | tavole, finestre, cartigli (blocco D) | `14-tavole*` | `35-tavole*` | `44-aiuto-tavole*` | `65-tavole*` | `tav` | `tavole*` |
 | elenco di comandi e oggetti della proposta (blocco E) | `16-elenco*` | `34-elenco*` | `46-aiuto-elenco*` | `64-elenco*` | `elc` | `elenco*` |
 | legende (blocco Q) | `17-legende*` | `37-legende*` | `47-aiuto-legende*` | `67-legende*` | `leg` | `legende*` |
@@ -200,7 +200,8 @@ comando({
   nome: 'offset',                       // parola minuscola: è il nome per il codice e per l'assistente
   sigla: 'O', alias: ['OFFSET'],        // ciò che si scrive nella riga di comando; vale anche il nome. Nessuna parola può essere di due comandi
   titolo: 'Offset', gruppo: 'modifica', // gruppi: disegna modifica annota lucidi blocchi interroga vista tavole file (gruppoComandi ne aggiunge)
-  icona: 'offset', ordine: 50,          // con un'icona di ICONE compare nella tavolozza, se il gruppo la prevede; tavolozza: false lo esclude
+  icona: 'offset', ordine: 50,          // con un'icona compare fra i pulsanti; senza, vale quella di ICONE con il suo nome, se c'è; tavolozza: false lo esclude
+  gruppoPulsanti: 'modifica',           // facoltativo: in quale gruppo di pulsanti sta, se non è quello del comando (G, punto 7)
   solaLettura: false,                   // true: non cambia il disegno, niente passo, passa sopra a un comando in corso (zoom, misure)
   tocco: false,                         // true: si può usare a mano anche da tablet e telefono
   parametri: {
@@ -358,13 +359,13 @@ puntatore(e => {
 
 `e = { tipo, schermo, mondo, punto, tasto, maiusc, ctrl, alt, tocco, sotto(), originale, delta, dx, dy }`. `tipo`: `giu`, `muovi`, `su`, `clic` (giù e su senza trascinare, tasto sinistro), `doppio`, `destro`, `rotella`, `fuori`. `mondo` è il punto nel disegno così com'è, `punto` lo stesso dopo SNAP, ORTO e agganci; `sotto()` è l'id dell'oggetto sotto il puntatore. Chi risponde `true` tiene l'evento per sé.
 
-Il nucleo, con ordine 100: rotella (zoom sul cursore), tasto centrale o Spazio più trascinamento (pan), due dita (pan e zoom), tasto destro (Invio), clic (risposta alla richiesta in corso, oppure selezione).
+Il nucleo, con ordine 100: rotella (zoom sul cursore), tasto centrale o Spazio più trascinamento (pan), due dita (pan e zoom), tasto destro (Invio durante un comando, menu a riposo: G, punto 8), clic (risposta alla richiesta in corso, oppure selezione).
 
 1. `aggiustaPunto(fn, ordine)`: `fn(punto, { da, vista, lavoro, schermo })` risponde il punto corretto, oppure `{ p, fermo: true }` per fermare la fila (un aggancio vince su ORTO e SNAP). Il nucleo registra SNAP (50) e ORTO (60).
 2. `sovrapposizione(fn, ordine)`: `fn(c, { vista, schermo(p), colore(ruolo), cursore, lavoro })` disegna sulla tela di sopra a ogni movimento (riquadri di selezione, segni di aggancio). `ridisegnaSopra()` la fa ridisegnare, `ridisegna()` rifà anche il disegno.
 3. Vista: `W.vista = { cx, cy, zoom, largo, alto }`, `vistaSchermo`, `vistaMondo`, `vistaRiquadro`, `vistaZooma`, `vistaSposta`, `vistaInquadra`. Chi la cambia chiama `notizia('vista')`.
-4. Costanti: `PRESA` (pixel entro cui un clic prende un oggetto), `PASSO_SNAP`, `PASSO_GRIGLIA`.
-5. Agganci (modulo 1): `aggTrova(doc, p, tolleranza, { da, modi })` dà `{ tipo, titolo, p, id }`; a schermo ha ordine 20 fra gli aggiustatori, POLARE 55; il tipo preso si legge in `#lavoro[data-aggancio]`. Un modulo aggiunge una fonte di punti notevoli con `aggFonte((doc, p, tolleranza) => [{ tipo, p }])`: lo fa il modulo 7 per i punti dei disegni collegati e i vertici dei PDF (tipo `sottofondo`). Non si registra un secondo aggiustatore per gli agganci.
+4. `PRESA`: pixel entro cui un clic prende un oggetto. Passi scelti da chi usa l'app: `passoDi('snap')`, `passoDi('polare')`, `passoDi('griglia')` (0 = automatica); `passoImposta(id, valore)` li cambia.
+5. Agganci (modulo 1): `aggTrova(doc, p, tolleranza, { da, modi, presi })` dà `{ tipo, titolo, p, id }`; `modi` esclude i tipi spenti (`aggModi()` dà quelli scelti da chi usa l'app), `presi` sono i segmenti di riferimento per prolungamento e parallela; a schermo ha ordine 20 fra gli aggiustatori, POLARE 55; il tipo preso si legge in `#lavoro[data-aggancio]`. Un modulo aggiunge una fonte di punti notevoli con `aggFonte((doc, p, tolleranza) => [{ tipo, p }])`: lo fa il modulo 7 per i punti dei disegni collegati e i vertici dei PDF (tipo `sottofondo`). Non si registra un secondo aggiustatore per gli agganci.
 
 ### F3. Aiuto: il formato dei dati
 
@@ -380,21 +381,26 @@ Il nucleo, con ordine 100: rotella (zoom sul cursore), tasto centrale o Spazio p
 Tutti in `src/54-registri.js`. Registrare due volte lo stesso id sostituisce la voce di prima.
 
 ```js
-// un pannello nella colonna di destra (zona 'destra') o una colonna sua a destra di tutto (zona 'laterale')
+// un pannello. Posto di partenza: impilato nella colonna di destra (zona 'destra') o in una colonna sua (zona 'laterale'); poi lo sposta chi usa l'app
 pannello({ id: 'filtro', titolo: 'Filtro', zona: 'destra', ordine: 30, aiuto: 'filtro', ascolta: ['selezione', 'documento'],
   disegna: () => [el('p.pannello-nota', { testo: '...' })], azioni: () => el('button.bq', {...}) });
-pannello({ id: 'assistente', titolo: 'Assistente', zona: 'laterale', larghezza: 304, ascolta: ['proposta'], disegna: assPannello });
+// un pannello che si apre e si chiude da sé dice se si vede (visibile) e come si apre e si chiude (mostra); dopo ogni cambio notizia('laterale', id)
+pannello({ id: 'assistente', titolo: 'Assistente', zona: 'laterale', larghezza: 304, ascolta: ['proposta'], disegna: assPannello,
+  visibile: () => assAperto, mostra: si => (si ? assApriPannello() : assChiudiPannello()) });
 
 // una voce di menu: File, Modifica, Vista, Inserisci, Formato, Strumenti, Aiuto (un menu compare se ha almeno una voce)
 voceMenu({ menu: 'File', id: 'esporta-dxf', titolo: 'Esporta in DXF', ordine: 70, fai: () => scaricaDisegno('dxf') });
 voceMenu({ menu: 'Modifica', comando: 'sposta', ordine: 60 });        // titolo e sigla vengono dal registro dei comandi
 voceMenu({ menu: 'File', id: 'sep-2', separatore: true, ordine: 65 });
+voceMenu({ menu: 'Vista', id: 'pannelli', titolo: 'Pannelli', ordine: 40, sotto: () => [{ titolo, spunta: true, fai }] });   // apre un secondo menu
+// gruppo: nella disposizione a schede, il gruppo di pulsanti in cui finisce (se manca, quello del suo menu); gruppo: null la lascia solo nel menu
 
 // un pulsante in barra alta, accanto ad Annulla e Ripeti
 azioneBarra({ id: 'assistente', titolo: 'Assistente', icona: 'assistente', ordine: 30, fai: assApriChiudi, premuto: () => assAperto });
 
 // un interruttore della barra di stato: il valore resta nelle preferenze
-interruttoreStato({ id: 'aggancio', titolo: 'AGGANCIO', tasto: 'F3', ordine: 50, predefinito: true, descrizione: '...' });
+interruttoreStato({ id: 'aggancio', titolo: 'AGGANCIO', tasto: 'F3', ordine: 50, predefinito: true, descrizione: '...',
+  icona: 'aggancio', opzioni: () => [{ titolo, spunta, fai }] });   // icona: se manca vale ICONE[id], poi la parola; opzioni: il menu del clic destro
 statoAcceso('aggancio')        statoCambia('aggancio')        // la notizia è 'stato'
 
 // una scorciatoia
@@ -408,7 +414,12 @@ schermata({ nome: 'catalogo', titolo: 'Comandi', vista: chiave => [elementi] });
 sezioneImpostazioni({ id: 'assistente', ordine: 50, vista: () => sezione('assistente', 'Assistente', 'Spento', ...) });
 
 // un tipo di oggetto: tipoOggetto (C3).   un sottofondo: resaSottofondo (C5).   un formato di file: convertitore (H1)
-// un gruppo di comandi: gruppoComandi({ id: 'edilizia', titolo: 'Edilizia', ordine: 15, tavolozza: true })
+// un gruppo di comandi, che è anche un gruppo di pulsanti: scheda, posto, icona, raccolto e pulsanti sono facoltativi (punto 7)
+gruppoComandi({ id: 'edilizia', titolo: 'Edilizia', ordine: 15, scheda: 'edilizia', posto: 15 });
+// una scheda in più nella disposizione a schede: inizio, edilizia, annota, inserisci, tavole, vista ci sono già
+schedaNastro({ id: 'computi', titolo: 'Computi', ordine: 70 });
+// una voce del clic destro (punto 8)
+voceContesto({ dove: 'selezione', id: 'conta', titolo: 'Conta', ordine: 200, quando: dati => true, fai: dati => { ... } });
 // un'icona: Object.assign(ICONE, { nome: 'tracciato su una griglia di 24, un solo path' })
 ```
 
@@ -416,8 +427,23 @@ sezioneImpostazioni({ id: 'assistente', ordine: 50, vista: () => sezione('assist
 2. Tasti: modificatori nell'ordine `Ctrl+Alt+Maiusc+`, poi una lettera, una cifra, `F1`-`F12`, `Canc`, `Esc`, `Invio`. Niente segni di punteggiatura.
 3. POLARE e AGGANCIO sono già registrati dal nucleo con `daCollegare: true`: il modulo 1 li collega con `aggiustaPunto` e li registra di nuovo senza quel campo.
 4. Il pannello `proprieta` del nucleo è di sola lettura: il modulo 2 lo sostituisce registrando lo stesso id.
-5. **Colonne laterali**: ne resta aperta una alla volta. Chi apre la sua lo dice con `notizia('laterale', id)`; chi ne ha una ascolta `alla('laterale', ...)` e chiude la propria se l'id è un altro. Lo fanno l'assistente e la Libreria.
-6. Pezzi comuni della pagina (`50-interfaccia.js`): `el`, `icona`, `avviso`, `striscia`, `info`, `campo`, `segmenti`, `interruttore`, `sezione`, `finestra`, `scarica`; `menuApri(pulsante, voci)` e `menuChiudi()` (`58-pannelli.js`). Classi pronte: `.bq` (pulsante quadrato), `.bs` (interruttore di stato), `.bo` (opzione), `.pannello-nota`, `.prop` (riga nome e valore), `.btn`, `.casella`.
+5. **Posto di barre e pannelli** (modulo disposizione). Tavolozza e pannelli stanno in quattro bordi: `#bordo-sinistra`, `#bordo-alto`, `#bordo-destra`, `#bordo-basso`. Possono restarne aperti quanti si vuole: la regola di una sola colonna laterale alla volta non c'è più. Un modulo non sa dove sta il suo pannello: lo trova con `#pannello-<id>`, e non conta sulla larghezza. La notizia `laterale` dice che un pannello si è aperto o chiuso.
+6. Pezzi comuni della pagina (`50-interfaccia.js`): `el`, `icona`, `avviso`, `striscia`, `info`, `campo`, `segmenti`, `interruttore`, `sezione`, `finestra`, `scarica`; `menuApri(pulsante, voci, { punto, titolo })` e `menuChiudi()` (`58-pannelli.js`), `chiediValore({ titolo, etichetta, valore, controlla, fai })` (`58-contesto.js`). Classi pronte: `.bq` (pulsante quadrato), `.bs` (interruttore di stato), `.bo` (opzione), `.pannello-nota`, `.prop` (riga nome e valore), `.btn`, `.casella`.
+7. **Pulsanti: gruppo e scheda di ogni voce**. Tavolozza e schede nascono da `dispStrumenti()` (`55-disposizione.js`): ogni comando con un'icona finisce da solo nel suo gruppo, e ogni gruppo nella sua scheda. Valori di partenza: il gruppo di pulsanti di un comando è `gruppoPulsanti`, se manca il suo `gruppo`; la scheda di un gruppo è `scheda`, se manca `inserisci`; il posto è `posto`, se manca `ordine`. `raccolto: true` mette tutti i comandi del gruppo sotto un pulsante solo (i sottofondi); `pulsanti: false` tiene il gruppo fuori dai pulsanti, `pulsanti: 'schede'` lo mostra solo nella disposizione a schede. Le scelte di chi usa l'app stanno nelle preferenze come differenze: un comando nuovo compare al suo posto anche in una disposizione già cambiata.
+8. **Clic destro**: `voceContesto({ dove, id, comando oppure titolo e fai, ordine, quando, attiva, sotto })`. `dove` è uno dei luoghi qui sotto o un elenco di luoghi; `quando(dati)` decide se la voce c'è, `attiva(dati)` se è spenta, `fai(dati)` la esegue; con `comando` il titolo e la sigla vengono dal registro, e se quel comando non esiste la voce non compare; `titolo` può essere una funzione dei dati; ogni cento di `ordine` comincia un gruppo, con una riga di separazione. Chi ha un luogo suo apre il menu con `contestoApri(dove, dati, eventoDelBrowser)`.
+
+| Luogo | Dati | Chi lo apre |
+|---|---|---|
+| `selezione` | `{ punto, ids, oggetto }` | clic destro sul disegno, con oggetti scelti o su un oggetto |
+| `vuoto` | `{ punto }` | clic destro sul disegno senza selezione |
+| `lucido` | `{ lucido }` (il lucido) | riga del pannello Lucidi |
+| `pulsante` | `{ comando, gruppo }` (nomi) | un pulsante della tavolozza o delle schede |
+| `gruppo` | `{ gruppo }` | il titolo o il fondo di un gruppo di pulsanti |
+| `pannello` | `{ pannello }` (id; `tavolozza` per la tavolozza) | la testata di un pannello, la presa della tavolozza |
+| `libreria` | `{ blocco }` (nome) | un blocco del pannello Libreria |
+| `linguetta` | `{ tavola }` (la tavola, `null` per il Modello) | una linguetta |
+| `tavola` | `{ tavola, punto }`, punto in millimetri di carta | il foglio nello spazio carta: lo apre il modulo delle tavole |
+| `finestra` | `{ tavola, finestra, punto }` | una finestra di una tavola: lo apre il modulo delle tavole |
 
 ## H. Formati di file e archivio
 
@@ -449,6 +475,8 @@ convertitore({
 | Che cosa | Dove | File |
 |---|---|---|
 | preferenze `D = { schema, imp }` | localStorage, voce `lucido-dati` | `30-archivio.js` |
+| disposizione dell'interfaccia: `D.imp.disposizione` (quella in uso), `D.imp.disposizioni` (`[{ nome, disposizione }]`, quelle salvate) | con le preferenze. Sono di ogni dispositivo: la sincronizzazione non le porta | `55-disposizione.js` |
+| aiuti al disegno: `D.imp.passi` (`{ griglia, snap, polare }`), `D.imp.agganci` (`{ estremo: true, ... }`) | con le preferenze; ciò che manca vale il predefinito | `56-area.js`, `63-agganci.js` |
 | disegni | IndexedDB `lucido-magazzino`, negozi `indice` e `disegni` | `31-magazzino.js` |
 | allegati dei sottofondi | IndexedDB, negozio `allegati` | `31-magazzino.js` |
 | ultimo disegno aperto, tema, avvio | localStorage, voci `lucido-ultimo`, `lucido-tema`, `lucido-avvio` | |
@@ -485,7 +513,8 @@ Chi cambia qualcosa lo dice con `notizia('nome', dato)`; chi deve ridisegnarsi a
 | `aperto` | è stato aperto un altro disegno: `W` è nuovo |
 | `puntatore` | il mouse si è mosso sul disegno (dato: il punto) |
 | `modo` `tema` | computer, tablet o telefono; tema chiaro o scuro |
-| `laterale` | si è aperta una colonna laterale (dato: il suo id): le altre si chiudono |
+| `laterale` | un pannello si è aperto o chiuso (dato: il suo id) |
+| `disposizione` | è cambiato il posto di barre, pannelli o pulsanti |
 
 Globali della pagina: `D` (preferenze), `W` (il disegno aperto: `{ doc, registro, selezione, vista, sessione, lettura, tavola }`), `INDICE`, `AREA` (le due tele). `W` cambia quando si apre un altro disegno: non se ne tiene una copia, si ascolta `aperto`.
 

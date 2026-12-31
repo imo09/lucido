@@ -132,7 +132,7 @@ function assAssesta() { if (AREA.tela) areaMisura(); if (W && document.getElemen
 function assApriPannello() {
   assAperto = true;
   document.body.dataset.ass = 'aperto';
-  notizia('laterale', 'assistente');   // una sola colonna laterale aperta alla volta: le altre si chiudono
+  notizia('laterale', 'assistente');
   if (assRadice) assDisegna();
   assAssesta();
   const campo = document.getElementById('ass-testo');
@@ -142,10 +142,10 @@ function assChiudiPannello() {
   assAperto = false;
   delete document.body.dataset.ass;
   if (assAscolto) assAscolto.stop();
+  notizia('laterale', 'assistente');
   assAssesta();
 }
 const assApriChiudi = () => (assAperto ? assChiudiPannello() : assApriPannello());
-alla('laterale', id => { if (id !== 'assistente' && assAperto) assChiudiPannello(); });
 
 // ---------- mandare una richiesta ----------
 function assInviaModulo() {
@@ -409,6 +409,7 @@ function assInnesta() {
 queueMicrotask(assInnesta);
 
 pannello({ id: 'assistente', titolo: 'Assistente', zona: 'laterale', larghezza: 320, ordine: 10, aiuto: 'assistente', ascolta: [], disegna: assPannello,
+  visibile: () => assAperto, mostra: si => (si ? assApriPannello() : assChiudiPannello()),
   azioni: () => el('button.bq', { type: 'button', id: 'ass-chiudi', 'aria-label': 'Chiudi l\'assistente', title: 'Chiudi', onclick: assChiudiPannello }, icona('assChiudi')) });
 azioneBarra({ id: 'assistente', titolo: 'Assistente', icona: 'assistente', ordine: 30, fai: assApriChiudi, premuto: () => assAperto });
 voceMenu({ menu: 'Strumenti', id: 'sep-assistente', separatore: true, ordine: 90 });

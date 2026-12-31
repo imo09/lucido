@@ -34,7 +34,7 @@ function gdVoce(chiave, capitolo, ordine = 100) { gdRegistro().voci[chiave] = { 
 gdCapitolo({ id: 'primi', titolo: 'Primi passi', ordine: 10, intro: 'Che cos\'è l\'app, come si comincia e dove stanno i disegni.',
   voci: ['gd-primi-passi', 'gd-primo-disegno', 'disegni'] });
 gdCapitolo({ id: 'area', titolo: 'Area di lavoro', ordine: 20, intro: 'Ogni zona dello schermo, da sinistra a destra e dall\'alto in basso.',
-  voci: ['gd-area', 'gd-area-barra', 'gd-area-tavolozza', 'gd-area-disegno', 'gd-area-linguette', 'gd-area-pannelli', 'proprieta', 'gd-area-stato', 'gd-suggerimenti'], parole: ['area', 'prop', 'pannell'] });
+  voci: ['gd-area', 'gd-area-barra', 'gd-area-tavolozza', 'gd-area-disegno', 'gd-area-linguette', 'gd-area-pannelli', 'proprieta', 'gd-area-stato', 'gd-suggerimenti'], parole: ['area', 'prop', 'pannell', 'disposiz', 'personal'] });
 gdCapitolo({ id: 'riga', titolo: 'Riga di comando e coordinate', ordine: 30, intro: 'Scrivere comandi, punti e misure: la via più rapida e più precisa.',
   voci: ['riga', 'gd-coordinate', 'gd-misure', 'gd-ripetere'], parole: ['riga', 'coord'] });
 gdCapitolo({ id: 'selezione', titolo: 'Selezione', ordine: 40, intro: 'Scegliere gli oggetti su cui lavorare: uno alla volta, a riquadri, poi con il filtro.',

@@ -1,0 +1,107 @@
+// PROVE della disposizione dell'interfaccia, senza browser: il modello (55-disposizione.js) con il registro dei comandi vero.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { carica, NUCLEO, depositoFinto } from './carica.mjs';
+
+const FILE = [...NUCLEO, '52-icone.js', '54-registri.js', '55-disposizione.js'];
+const uguale = (a, b, detto) => assert.deepEqual(JSON.parse(JSON.stringify(a)), b, detto);
+function banco() {
+  const m = carica([...new Set(FILE)].sort(), { localStorage: depositoFinto() });
+  const pannello = m('pannello');
+  for (const [id, zona, ordine] of [['lucidi', 'destra', 10], ['proprieta', 'destra', 20], ['sottofondi', 'destra', 40], ['assistente', 'laterale', 10], ['libreria', 'laterale', 60]]) pannello({ id, titolo: id, zona, ordine, disegna: () => [] });
+  return m;
+}
+const nomi = (gruppi, id) => [...gruppi.find(g => g.id === id).comandi.map(c => c.nome)];
+
+test('ogni comando che si usa ha un pulsante, nel gruppo e nella scheda giusti', () => {
+  const m = banco(), gruppi = m('dispStrumenti')(m('dispVuota')());
+  const con = new Set(gruppi.flatMap(g => g.comandi.map(c => c.nome)));
+  const senza = m('comandiElenco')().filter(c => c.tavolozza !== false && !con.has(c.nome) && !['assistente', 'aiuto'].includes(c.gruppo)).map(c => c.nome);
+  // l'icona di questi due la porta il file della loro schermata, che qui non c'è
+  uguale(senza.filter(n => !['libreria', 'sottofondo'].includes(n)), []);
+  const scheda = Object.fromEntries(gruppi.map(g => [g.id, g.scheda]));
+  uguale([scheda.disegna, scheda.modifica, scheda.edilizia, scheda.annota, scheda.blocchi, scheda.sottofondi, scheda.tavole, scheda.vista], ['inizio', 'inizio', 'edilizia', 'annota', 'inserisci', 'inserisci', 'tavole', 'vista']);
+  assert.ok(gruppi.find(g => g.id === 'sottofondi').raccolto, 'i comandi dei sottofondi stanno sotto un pulsante solo');
+});
+
+test('un comando e un gruppo nuovi vanno al loro posto da soli, anche in una disposizione già cambiata', () => {
+  const m = banco(), comando = m('comando'), base = m('dispVuota')();
+  const cambiata = m('dispPulsante')(base, 'copia', { gruppo: 'modifica', prima: 'cancella' });
+  const fai = def => comando({ sigla: '', titolo: def.nome, parametri: {}, aiuto: { breve: 'x', passi: ['x'], esempio: 'x' }, esegui: () => ({}), ...def });
+  fai({ nome: 'prova-allinea', gruppo: 'modifica', icona: 'muro', ordine: 21 });
+  m('gruppoComandi')({ id: 'computi', titolo: 'Computi', ordine: 60 });
+  fai({ nome: 'prova-computo', gruppo: 'computi', icona: 'muro' });
+  m('schedaNastro')({ id: 'rilievo', titolo: 'Rilievo', ordine: 80 });
+  m('gruppoComandi')({ id: 'mire', titolo: 'Mire', ordine: 61, scheda: 'rilievo' });
+  fai({ nome: 'prova-mira', gruppo: 'mire', icona: 'muro' });
+  fai({ nome: 'prova-altrove', gruppo: 'modifica', gruppoPulsanti: 'mire', icona: 'muro' });
+  fai({ nome: 'prova-senza-icona', gruppo: 'mire' });
+  const g = m('dispStrumenti')(cambiata), modifica = nomi(g, 'modifica');
+  assert.equal(modifica[0], 'copia');
+  assert.ok(modifica.includes('prova-allinea') && modifica.indexOf('prova-allinea') === 1, 'il nuovo sta accanto al suo vicino, dovunque sia');
+  assert.equal(g.find(x => x.id === 'computi').scheda, 'inserisci', 'un gruppo che non dice nulla va in Inserisci');
+  assert.equal(g.find(x => x.id === 'mire').scheda, 'rilievo');
+  uguale(nomi(g, 'mire').sort(), ['prova-altrove', 'prova-mira']);
+});
+
+test('i pulsanti si spostano, si tolgono, si rimettono, cambiano gruppo; i gruppi cambiano ordine e scheda', () => {
+  const m = banco(), strumenti = m('dispStrumenti');
+  let d = m('dispVuota')();
+  const era = nomi(strumenti(d), 'disegna');
+  d = m('dispPasso')(d, 'linea', 1);
+  uguale(nomi(strumenti(d), 'disegna').slice(0, 2), [era[1], 'linea']);
+  uguale(m('dispPasso')(d, era[1], -1), JSON.parse(JSON.stringify(d)), 'il primo non va più in su');
+  d = m('dispPasso')(d, 'linea', -1);
+  uguale(nomi(strumenti(d), 'disegna'), era);
+  d = m('dispPulsante')(d, 'cerchio', { gruppo: 'annota', prima: 'quota' });
+  assert.ok(!nomi(strumenti(d), 'disegna').includes('cerchio'));
+  assert.equal(nomi(strumenti(d), 'annota').indexOf('cerchio') + 1, nomi(strumenti(d), 'annota').indexOf('quota'));
+  d = m('dispTogliPulsante')(d, 'cerchio');
+  assert.ok(!strumenti(d).some(g => g.comandi.some(c => c.nome === 'cerchio')));
+  d = m('dispPulsante')(d, 'cerchio', { gruppo: 'disegna' });
+  assert.equal(nomi(strumenti(d), 'disegna').at(-1), 'cerchio');
+  // un comando raccolto si può mettere anche fuori, e tolto da lì torna nel suo menu
+  d = m('dispPulsante')(d, 'sottofondo-scala', { gruppo: 'interroga' });
+  assert.ok(nomi(strumenti(d), 'interroga').includes('sottofondo-scala') && !nomi(strumenti(d), 'sottofondi').includes('sottofondo-scala'));
+  d = m('dispTogliPulsante')(d, 'sottofondo-scala');
+  assert.ok(nomi(strumenti(d), 'sottofondi').includes('sottofondo-scala'));
+  d = m('dispMuoviGruppo')(d, 'annota', { prima: 'disegna' });
+  assert.equal(strumenti(d)[0].id, 'annota');
+  d = m('dispMuoviGruppo')(d, 'annota', { verso: 1 });
+  assert.equal(strumenti(d)[1].id, 'annota');
+  d = m('dispMuoviGruppo')(d, 'interroga', { scheda: 'inizio' });
+  assert.equal(strumenti(d).find(g => g.id === 'interroga').scheda, 'inizio');
+  // un gruppo svuotato non resta a schermo
+  for (const n of nomi(strumenti(d), 'edilizia')) d = m('dispTogliPulsante')(d, n);
+  assert.ok(!strumenti(d).some(g => g.id === 'edilizia'));
+});
+
+test('i pannelli stanno in quattro bordi: di partenza, spostati, e quelli arrivati dopo', () => {
+  const m = banco(), posti = m('dispPosti'), sposta = m('dispSposta'), P = m('PANNELLI');
+  let d = m('dispVuota')();
+  uguale(posti(d, P), { sinistra: [['tavolozza']], alto: [], destra: [['lucidi', 'proprieta', 'sottofondi'], ['assistente'], ['libreria']], basso: [] });
+  d = sposta(d, 'proprieta', { lato: 'sinistra' }, P);
+  uguale(posti(d, P).sinistra, [['tavolozza'], ['proprieta']], 'accanto al disegno');
+  d = sposta(d, 'lucidi', { accanto: 'proprieta', come: 'sopra' }, P);
+  uguale(posti(d, P).sinistra, [['tavolozza'], ['lucidi', 'proprieta']]);
+  d = sposta(d, 'libreria', { accanto: 'sottofondi', come: 'prima' }, P);
+  uguale(posti(d, P).destra, [['libreria'], ['sottofondi'], ['assistente']]);
+  d = sposta(sposta(d, 'libreria', { lato: 'basso' }, P), 'lucidi', { accanto: 'libreria', come: 'sotto' }, P);
+  uguale(posti(d, P).basso, [['libreria'], ['lucidi']], 'in basso stanno uno accanto all\'altro');
+  d = sposta(d, 'tavolozza', { accanto: 'sottofondi', come: 'sotto' }, P);
+  uguale(posti(d, P).destra, [['sottofondi'], ['tavolozza'], ['assistente']], 'la tavolozza ha sempre una colonna sua');
+  m('pannello')({ id: 'tavole', titolo: 'Tavole', zona: 'destra', ordine: 50, disegna: () => [] });
+  assert.ok(posti(d, P).destra[0].includes('tavole'), 'un pannello nuovo entra nella pila che c\'è');
+  uguale(m('dispSposta')(d, 'lucidi', { accanto: 'lucidi', come: 'sopra' }, P), JSON.parse(JSON.stringify(d)));
+});
+
+test('dati guasti nelle preferenze non fermano l\'app: tornano i valori di partenza', () => {
+  const m = banco(), ordina = m('dispOrdina'), vuota = JSON.parse(JSON.stringify(m('dispVuota')()));
+  for (const guasto of [null, 7, 'x', [], { aspetto: 'boh', posti: 3, misure: [], nascosti: 'x', strumenti: { tolti: 5, gruppi: [], ordine: {}, schede: { a: 1 } } }]) uguale(ordina(guasto), vuota);
+  const strana = ordina({ posti: { sinistra: [['lucidi', 'lucidi', 'non-ce', 4]], destra: 'x' }, misure: { lucidi: -3, basso: 200 }, strumenti: { gruppi: { disegna: ['non-ce', 'arco'] } } });
+  const posti = m('dispPosti')(strana, m('PANNELLI'));
+  uguale(posti.sinistra, [['tavolozza'], ['lucidi']]);
+  assert.equal(Object.values(posti).flat(2).length, 6, 'ogni pannello c\'è, una volta sola');
+  uguale(strana.misure, { basso: 200 });
+  assert.equal(nomi(m('dispStrumenti')(strana), 'disegna').filter(n => n === 'arco').length, 1);
+});

@@ -71,13 +71,13 @@ function libMostra() {
   if (W && document.getElementById('azione-libreria')) barraAggiorna();
 }
 alla('stato', libMostra); alla('aperto', libMostra);
-// Una sola colonna laterale aperta alla volta, perché al disegno resti spazio: chi si apre lo dice con la notizia 'laterale'.
-alla('stato', id => { if (id === 'libreria' && statoAcceso('libreria')) notizia('laterale', 'libreria'); });
-alla('laterale', id => { if (id !== 'libreria' && statoAcceso('libreria')) libApriChiudi(false); });
+// chi si apre o si chiude lo dice con la notizia 'laterale': la disposizione rifà i conti delle larghezze
+alla('stato', id => { if (id === 'libreria') notizia('laterale', 'libreria'); });
 azioneBarra({ id: 'libreria', titolo: 'Libreria', icona: 'libreria', ordine: 40, fai: () => libApriChiudi(), premuto: () => statoAcceso('libreria') });
 
 pannello({
   id: 'libreria', titolo: 'Libreria', zona: 'laterale', larghezza: 248, ordine: 60, aiuto: 'libreria', ascolta: ['aperto', 'libreria', 'modo'],
+  visibile: () => statoAcceso('libreria'), mostra: si => libApriChiudi(si),
   azioni: () => [el('button.bq', { type: 'button', id: 'lib-nuovo', 'aria-label': 'Crea blocco dalla selezione', title: 'Crea blocco dalla selezione (B)', 'data-comando': 'blocco', onclick: () => avviaComando('blocco', 'pannello') }, icona('aggiungi')),
     el('button.bq', { type: 'button', id: 'lib-chiudi', 'aria-label': 'Chiudi la libreria', title: 'Chiudi la libreria', onclick: () => libApriChiudi(false) }, icona('indietro'))],
   disegna: () => [

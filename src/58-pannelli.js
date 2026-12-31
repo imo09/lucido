@@ -1,14 +1,19 @@
-// PANNELLI: la colonna a destra dell'area di lavoro e le colonne laterali, costruite dal registro dei pannelli (54-registri.js).
+// PANNELLI: il contenuto dei pannelli registrati con pannello() (54-registri.js). Dove stanno lo decide la disposizione (55b-disposizione-bordi.js).
 // Qui sono registrati i due pannelli del nucleo: Lucidi e Proprietà. Ogni gesto del pannello Lucidi è il comando LUCIDO:
 // passa dal registro dei comandi come tutto il resto, quindi si annulla e si ritrova nella storia.
 
-// pannelliCostruisci(): rifà le colonne. La chiama l'area di lavoro alla partenza, e pannello() quando se ne aggiunge uno dopo.
-function pannelliCostruisci() {
-  const destra = document.getElementById('pannelli'), laterali = document.getElementById('laterali');
-  const fai = ({ id, titolo, zona, larghezza, aiuto: chiave }) => el('section.pannello', { id: 'pannello-' + id, 'aria-label': titolo, stile: zona === 'laterale' ? { width: larghezza + 'px' } : false },
-    el('div.pannello-testa', {}, el('h2', { testo: titolo }), el('span.pannello-azioni', {}), chiave && info(chiave)), el('div.pannello-corpo', {}));
-  destra.replaceChildren(...perOrdine(PANNELLI).filter(p => p.zona === 'destra').map(fai));
-  laterali.replaceChildren(...perOrdine(PANNELLI).filter(p => p.zona === 'laterale').map(fai));
+// pannelliCostruisci('lucidi'): rifà da capo quel pannello (o tutti, senza argomento) e li mette ai loro posti.
+// La chiama l'area di lavoro alla partenza, e pannello() quando se ne aggiunge uno dopo.
+const NODI_PANNELLI = {};   // id -> il suo elemento: spostando un pannello l'elemento resta lo stesso, con ciò che c'è scritto dentro
+function pannelliCostruisci(quale) {
+  for (const { id, titolo, zona, aiuto: chiave } of Object.values(PANNELLI)) {
+    if (quale && quale !== id && NODI_PANNELLI[id]) continue;
+    const nodo = el('section.pannello', { id: 'pannello-' + id, 'aria-label': titolo, 'data-zona': zona },
+      el('div.pannello-testa', {}, el('h2', { testo: titolo }), el('span.pannello-azioni', {}), chiave && info(chiave)), el('div.pannello-corpo', {}));
+    if (NODI_PANNELLI[id]) NODI_PANNELLI[id].remove();
+    NODI_PANNELLI[id] = nodo;
+  }
+  dispApplica();
   pannelliAggiorna();
 }
 // pannelliAggiorna('selezione'): ridisegna i pannelli che ascoltano quella notizia; senza argomento, tutti
@@ -66,8 +71,11 @@ pannello({
 });
 
 // ---------- menu a comparsa ----------
-// menuApri(pulsante, voci): voci = [{ titolo, fai, tasti, segno, tinta, spenta } | { separatore: true }]. Uno alla volta; si chiude con Esc,
-// con un clic fuori o scegliendo. Le frecce su e giù passano da una voce all'altra.
+// menuApri(pulsante, voci, { punto, titolo }): voci = [{ titolo, fai, tasti, icona, segno, tinta, spenta, comando, spunta, sotto } | { separatore: true }].
+// Uno alla volta; si chiude con Esc, con un clic fuori o scegliendo. Le frecce su e giù passano da una voce all'altra.
+//   spunta: true o false   una voce che si accende e si spegne: il menu resta aperto e si aggiorna (voci deve essere una funzione che le dà daccapo)
+//   sotto: () -> voci      apre un secondo menu al posto di questo
+//   punto: [x, y]          il menu si apre lì (clic destro) e non sotto il pulsante, che resta il posto a cui torna il fuoco
 let menuAperto = null;
 function menuChiudi() {
   if (!menuAperto) return false;
@@ -75,31 +83,49 @@ function menuChiudi() {
   menuAperto = null;
   const dentro = nodo.contains(document.activeElement);
   nodo.remove();
-  pulsante.setAttribute('aria-expanded', 'false');
-  if (dentro) pulsante.focus();
+  if (pulsante.hasAttribute('aria-expanded')) pulsante.setAttribute('aria-expanded', 'false');
+  if (dentro && pulsante.isConnected) pulsante.focus({ preventScroll: true });
   return true;
 }
-function menuApri(pulsante, voci) {
-  const eraSuo = menuAperto && menuAperto.pulsante === pulsante;
+function menuApri(pulsante, voci, { punto = null, titolo = '' } = {}) {
+  const eraSuo = !punto && menuAperto && menuAperto.pulsante === pulsante;
   menuChiudi();
   if (eraSuo) return;
-  const nodo = el('div.menu', { role: 'menu', 'aria-label': pulsante.getAttribute('aria-label') || pulsante.textContent,
+  const nodo = el('div.menu', { role: 'menu', 'aria-label': titolo || pulsante.getAttribute('aria-label') || pulsante.textContent,
     onkeydown: e => {
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
       e.preventDefault();
       const tutte = [...nodo.querySelectorAll('button:not(:disabled)')], qui = tutte.indexOf(document.activeElement);
       (tutte[(qui + (e.key === 'ArrowDown' ? 1 : tutte.length - 1)) % tutte.length] || tutte[0]).focus();
-    } },
-    voci.map(v => v.separatore ? el('hr') : el('button', { type: 'button', role: 'menuitem', disabled: !!v.spenta, 'data-comando': v.comando || false, 'aria-current': v.segno ? 'true' : false, onclick: () => { menuChiudi(); v.fai(); } },
-      v.tinta && el('span.tinta', { stile: { background: inchiostro(v.tinta) } }), el('span.cresce', { testo: v.titolo + (v.segno ? ' (attuale)' : '') }), v.tasti && el('kbd', { testo: v.tasti }))));
+    } });
+  const scegli = v => {
+    if (v.spunta !== undefined) { v.fai(); if (nodo.isConnected) riempi(); return; }
+    if (v.sotto) { const r = nodo.getBoundingClientRect(); menuChiudi(); return void menuApri(pulsante, v.sotto, { punto: [r.left, r.top], titolo: v.titolo }); }
+    menuChiudi(); v.fai();
+  };
+  const riempi = () => {
+    const tutti = [...nodo.querySelectorAll('button')], fuoco = tutti.indexOf(document.activeElement);
+    nodo.replaceChildren(...(typeof voci === 'function' ? voci() : voci).map(v => v.separatore ? el('hr')
+      : el('button', { type: 'button', role: v.spunta === undefined ? 'menuitem' : 'menuitemcheckbox', 'aria-checked': v.spunta === undefined ? false : String(!!v.spunta), disabled: !!v.spenta, 'data-comando': v.comando || false,
+        'data-voce': v.id || false, 'aria-haspopup': v.sotto ? 'menu' : false, 'aria-current': v.segno ? 'true' : false, onclick: () => scegli(v) },
+      v.spunta !== undefined && el('span.menu-spunta', {}, v.spunta && icona('fatto')), v.icona && icona(v.icona),
+      v.tinta && el('span.tinta', { stile: { background: inchiostro(v.tinta) } }), el('span.cresce', { testo: v.titolo + (v.segno ? ' (attuale)' : '') }), v.tasti && el('kbd', { testo: v.tasti }), v.sotto && icona('avanti'))));
+    if (fuoco >= 0) nodo.querySelectorAll('button')[fuoco].focus();
+  };
+  riempi();
   document.body.append(nodo);
-  const r = pulsante.getBoundingClientRect(), m = nodo.getBoundingClientRect();
-  nodo.style.left = Math.max(4, Math.min(r.left, innerWidth - m.width - 4)) + 'px';
-  nodo.style.top = (r.bottom + m.height + 4 <= innerHeight ? r.bottom + 2 : Math.max(4, r.top - m.height - 2)) + 'px';
-  pulsante.setAttribute('aria-expanded', 'true');
-  menuAperto = { nodo, pulsante };
+  const r = pulsante.getBoundingClientRect(), m = nodo.getBoundingClientRect(), [x, y] = punto || [r.left, 0];
+  nodo.style.left = Math.max(4, Math.min(x, innerWidth - m.width - 4)) + 'px';
+  nodo.style.top = (punto ? Math.max(4, Math.min(y, innerHeight - m.height - 4)) : r.bottom + m.height + 4 <= innerHeight ? r.bottom + 2 : Math.max(4, r.top - m.height - 2)) + 'px';
+  if (pulsante.hasAttribute('aria-expanded') || !punto) pulsante.setAttribute('aria-expanded', 'true');
+  menuAperto = { nodo, pulsante, punto };
   const prima = nodo.querySelector('button:not(:disabled)');
-  if (prima) prima.focus();
+  if (prima) prima.focus({ preventScroll: true });
 }
-addEventListener('pointerdown', e => { if (menuAperto && !menuAperto.nodo.contains(e.target) && !menuAperto.pulsante.contains(e.target)) menuChiudi(); }, true);
+// Un clic fuori chiude il menu. Se era il menu di un clic destro sul disegno il clic si ferma lì: non deve anche cambiare la selezione.
+addEventListener('pointerdown', e => {
+  if (!menuAperto || menuAperto.nodo.contains(e.target)) return;
+  if (menuAperto.punto) { menuChiudi(); if (e.button === 0 && AREA.sopra && AREA.sopra.contains(e.target)) { e.preventDefault(); e.stopPropagation(); } }
+  else if (!menuAperto.pulsante.contains(e.target)) menuChiudi();
+}, true);
 addEventListener('resize', menuChiudi);

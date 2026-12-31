@@ -32,15 +32,15 @@ Object.assign(AIUTO, {
   'gd-area-barra': {
     titolo: 'Barra in alto e menu',
     breve: 'La barra in alto porta i menu, il nome del disegno con l\'esito del salvataggio e i pulsanti Annulla, Ripeti, Disegni e Impostazioni.',
-    come: 'I menu sono File, Modifica, Vista, Inserisci, Formato, Strumenti e Aiuto: ne compare uno solo se ha almeno una voce. Accanto a ogni voce c\'è la sigla o la scorciatoia. Un menu si apre con un clic, si scorre con le frecce e si chiude con Esc.',
+    come: 'I menu sono File, Modifica, Vista, Inserisci, Formato, Strumenti e Aiuto: ne compare uno solo se ha almeno una voce. Accanto a ogni voce c\'è la sigla o la scorciatoia. Un menu si apre con un clic, si scorre con le frecce e si chiude con Esc. Nella disposizione a schede resta il menu File, e gli altri diventano schede con i pulsanti.',
     opzioni: 'Accanto al nome del disegno si legge l\'esito: Salvato con l\'ora, Da salvare, Non salvato. La cartella apre l\'elenco dei disegni, l\'ingranaggio le Impostazioni.',
     attenzione: 'Le voci spente non si possono usare in quel momento: per esempio Annulla quando non c\'è nulla da annullare.'
   },
   'gd-area-tavolozza': {
     titolo: 'Tavolozza degli strumenti',
-    breve: 'La colonna a sinistra ha un pulsante per i comandi di disegno, edilizia, modifica, annotazione e misura. Un clic avvia il comando, che poi si guida dalla riga in basso.',
-    come: 'Gli strumenti sono raccolti per gruppo. Quello in uso resta evidenziato finché il comando non finisce. Ogni pulsante dice nome e sigla: la sigla scritta nella riga di comando fa la stessa cosa.',
-    attenzione: 'La tavolozza nasce dal registro dei comandi: quando l\'app ne riceve di nuovi compaiono qui da soli. Non tutti i comandi hanno un pulsante: l\'elenco completo è nel Catalogo dei comandi.'
+    breve: 'La tavolozza ha un pulsante per ogni comando. Parte a sinistra e si aggancia dove vuoi. Un clic avvia il comando, che poi si guida dalla riga in basso.',
+    come: 'Gli strumenti sono raccolti per gruppo. Quello in uso resta evidenziato finché il comando non finisce. Ogni pulsante dice nome e sigla: la sigla scritta nella riga di comando fa la stessa cosa. I comandi dei sottofondi stanno sotto un pulsante solo.',
+    attenzione: 'La tavolozza nasce dal registro dei comandi: quando l\'app ne riceve di nuovi compaiono qui da soli. Aggiungere, togliere e spostare i pulsanti: vedi Personalizza.'
   },
   'gd-area-disegno': {
     titolo: 'Area di disegno',
@@ -59,9 +59,9 @@ Object.assign(AIUTO, {
   },
   'gd-area-pannelli': {
     titolo: 'Pannelli',
-    breve: 'A destra del disegno stanno i pannelli Lucidi, Proprietà e Sottofondi. Ogni pannello ha una "i" nella testata che lo spiega.',
+    breve: 'Lucidi, Proprietà, Sottofondi, Libreria e assistente partono a destra del disegno e si agganciano da ogni lato. Ogni pannello ha una "i" nella testata che lo spiega.',
     come: 'I pannelli si aggiornano da soli quando cambiano il disegno o la selezione. Ogni gesto fatto in un pannello è un comando come gli altri: si ritrova nella storia e si annulla.',
-    attenzione: 'L\'assistente e la Libreria hanno una colonna loro, a destra di tutto, che si apre e si chiude dalla barra in alto. Ne resta aperta una alla volta, perché al disegno resti spazio.'
+    attenzione: 'L\'assistente e la Libreria si aprono e si chiudono dalla barra in alto, e possono restare aperti insieme. Gli altri pannelli si mostrano e si nascondono dal menu Vista, Pannelli.'
   },
   'gd-area-stato': {
     titolo: 'Barra di stato',
