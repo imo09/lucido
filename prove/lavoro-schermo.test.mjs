@@ -79,7 +79,7 @@ test('tastiera: le lettere vanno alla riga di comando, Spazio e Invio confermano
   await p.keyboard.press('Escape');
   assert.equal(await p.inputValue('#comando'), '');
   // interruttori: stato a schermo, nelle preferenze, e dopo una ricarica
-  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#stato .bs')].map(b => [b.textContent, b.getAttribute('aria-pressed')])), [['GRIGLIA', 'true'], ['SNAP', 'false'], ['ORTO', 'false'], ['POLARE', 'false'], ['AGGANCIO', 'true'], ['PENNE', 'false']]);
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#stato .bs')].map(b => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed')])), [['GRIGLIA', 'true'], ['SNAP', 'false'], ['ORTO', 'false'], ['POLARE', 'false'], ['AGGANCIO', 'true'], ['PENNE', 'false']]);
   await p.keyboard.press('F8'); await p.click('#stato-snap');
   assert.deepEqual(await p.evaluate(() => [statoAcceso('orto'), statoAcceso('snap'), document.getElementById('stato-orto').getAttribute('aria-pressed'), D.imp.stati]), [true, true, 'true', { orto: true, snap: true }]);
   // ORTO e SNAP si vedono nel punto: dal primo punto ci si muove in orizzontale, a passi di 5 cm

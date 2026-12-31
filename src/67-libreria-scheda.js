@@ -59,6 +59,13 @@ const libFratelli = v => v.famiglia ? libTutte().filter(x => x.famiglia === v.fa
 // libInserisci('LAVABO'): avvia il comando Inserisci con quel blocco; il punto si dà poi con un clic sul disegno
 function libInserisci(nome) { libAvvia('inserisci', nome); }
 function libAvvia(comando, risposta) { if (avviaComando(comando, 'pannello')) W.sessione.riga(risposta); }
+// libPreferito('LAVABO'): la mette fra i preferiti, o la toglie se c'è già
+function libPreferito(chiave) {
+  const p = libMiei().preferiti;
+  libMieiCambia({ preferiti: p.includes(chiave) ? p.filter(k => k !== chiave) : [...p, chiave] });
+  if (LIB_STATO.categoria === 'preferiti') libAggiornaVoci();
+  libAggiornaScheda();
+}
 // libScegli(voce): la mostra nella scheda, la segna fra le recenti e avvia il suo comando
 function libScegli(v) {
   LIB_STATO.scelta = v.chiave;
@@ -121,7 +128,7 @@ function libScheda() {
   return [
     el('div.lib-testa', {}, el('div', {}, el('strong', { testo: v.titolo }), v.sotto ? el('small', { testo: v.sotto }) : null),
       el('button.bq', { type: 'button', id: 'lib-preferito', 'aria-pressed': String(preferita), 'aria-label': preferita ? 'Togli dai preferiti' : 'Metti fra i preferiti', title: preferita ? 'Togli dai preferiti' : 'Metti fra i preferiti',
-        onclick: () => { const p = libMiei().preferiti; libMieiCambia({ preferiti: preferita ? p.filter(k => k !== v.chiave) : [...p, v.chiave] }); if (LIB_STATO.categoria === 'preferiti') libAggiornaVoci(); libAggiornaScheda(); document.getElementById('lib-preferito').focus(); } }, icona('stella')),
+        onclick: () => { libPreferito(v.chiave); document.getElementById('lib-preferito').focus(); } }, icona('stella')),
       el('button.bq', { type: 'button', id: 'lib-scheda-chiudi', 'aria-label': 'Chiudi la scheda', title: 'Chiudi la scheda', onclick: () => { LIB_STATO.scelta = ''; libAggiornaScheda(); } }, icona('lib-giu'))),
     fratelli.length > 1 ? el('div.lib-varianti', { role: 'group', 'aria-label': 'Varianti' }, fratelli.map(x => el('button.lib-cat', { type: 'button', id: 'lib-variante-' + x.nome, 'aria-pressed': String(x.chiave === v.chiave), title: x.titolo + (x.sotto ? ', ' + x.sotto : ''), testo: libVarianteTesto(x), onclick: () => libScegli(x) }))) : null,
     v.simbolo && (!v.finoA || v.finoA.misura === 0) ? el('p.lib-nota', { testo: 'Ha la stessa misura sulla carta a ogni scala' + (v.finoA && v.finoA.segno < 5000 ? ', fino a 1:' + v.finoA.segno : '') })

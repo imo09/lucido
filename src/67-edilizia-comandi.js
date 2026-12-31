@@ -302,7 +302,7 @@ comando({
 
 // ---------- LIBRERIA: l'elenco dei blocchi, leggibile da una macchina ----------
 comando({
-  nome: 'libreria', sigla: 'LIB', alias: ['LIBRARY'], titolo: 'Libreria', gruppo: 'blocchi', ordine: 20, solaLettura: true, subito: true,
+  nome: 'libreria', sigla: 'LIB', alias: ['LIBRARY'], titolo: 'Libreria', gruppo: 'blocchi', ordine: 20, tavolozza: 'altri', solaLettura: true, subito: true,
   parametri: {
     categoria: { tipo: 'scelta', valori: LIB_CATEGORIE.map(c => c[0]), facoltativo: true, descrizione: 'Solo una categoria: ' + LIB_CATEGORIE.map(c => c[0] + ' (' + c[1].toLowerCase() + ')').join(', ') },
     cerca: { tipo: 'testo', facoltativo: true, descrizione: 'Solo i blocchi che hanno queste parole nel nome o nel titolo' }

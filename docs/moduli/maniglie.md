@@ -39,7 +39,7 @@ Note del modulo: che cosa fa, dove sta, che cosa non fa. Il patto fra i pezzi re
 | ellisse, poligono, punto, retta | EL, POL, PT, XL | |
 | maniglia, vertice | MG, VE | |
 
-Nella tavolozza stanno serie, stira, unisci, testo su più righe e direttrice. Gli altri hanno `tavolozza: false`: ci sono nei menu e dalla riga di comando. Copia proprietà e ordine sono nel menu Formato.
+Nella tavolozza stanno serie, stira, unisci, testo su più righe e direttrice. Gli altri hanno `tavolozza: 'altri'`: stanno nel pulsante "Altri" del gruppo, nelle schede, nei menu e nella riga di comando. Copia proprietà e ordine sono nel menu Formato.
 
 ## Per chi usa il modulo
 

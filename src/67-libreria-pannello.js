@@ -15,20 +15,21 @@ Object.assign(TRATTI, { nessuna: [0, 100000] }, Object.fromEntries(Object.entrie
 alla('aperto', () => edilSegui(W.registro, testo => W.sessione.scrivi('nota', testo)));
 
 // ---------- menu ----------
-voceMenu({ menu: 'Inserisci', comando: 'muro', ordine: 110 });
-voceMenu({ menu: 'Inserisci', comando: 'porta', ordine: 120 });
-voceMenu({ menu: 'Inserisci', comando: 'finestra', ordine: 130 });
-voceMenu({ menu: 'Inserisci', comando: 'aprimuro', ordine: 140 });
+voceMenu({ menu: 'Inserisci', comando: 'muro', dentro: 'edilizia', ordine: 110 });
+voceMenu({ menu: 'Inserisci', comando: 'porta', dentro: 'edilizia', ordine: 120 });
+voceMenu({ menu: 'Inserisci', comando: 'finestra', dentro: 'edilizia', ordine: 130 });
+voceMenu({ menu: 'Inserisci', comando: 'aprimuro', dentro: 'edilizia', ordine: 140 });
 voceMenu({ menu: 'Inserisci', id: 'sep-edilizia', separatore: true, ordine: 100 });
 voceMenu({ menu: 'Inserisci', id: 'sep-libreria', separatore: true, ordine: 190 });
 voceMenu({ menu: 'Inserisci', comando: 'inserisci', ordine: 200 });
 voceMenu({ menu: 'Inserisci', comando: 'blocco', ordine: 210 });
 voceMenu({ menu: 'Inserisci', id: 'libreria', titolo: 'Libreria dei blocchi', ordine: 220, fai: () => libApriChiudi(true) });
-voceMenu({ menu: 'Inserisci', comando: 'sostituisciblocco', ordine: 221 });
-voceMenu({ menu: 'Inserisci', comando: 'aggiornablocchi', ordine: 222 });
-voceMenu({ menu: 'Inserisci', comando: 'tracciato', ordine: 224 });
-voceMenu({ menu: 'Inserisci', comando: 'superficie', ordine: 225 });
-voceMenu({ menu: 'Inserisci', comando: 'puntoquotato', ordine: 226 });
+voceMenu({ menu: 'Inserisci', comando: 'sostituisciblocco', dentro: 'gestione-blocchi', ordine: 221 });
+voceMenu({ menu: 'Inserisci', comando: 'aggiornablocchi', dentro: 'gestione-blocchi', ordine: 222 });
+voceMenu({ menu: 'Inserisci', comando: 'libreriapersonale', dentro: 'gestione-blocchi', ordine: 223 });
+voceMenu({ menu: 'Inserisci', comando: 'tracciato', dentro: 'esterni', ordine: 224 });
+voceMenu({ menu: 'Inserisci', comando: 'superficie', dentro: 'esterni', ordine: 225 });
+voceMenu({ menu: 'Inserisci', comando: 'puntoquotato', dentro: 'esterni', ordine: 226 });
 voceMenu({ menu: 'Vista', comando: 'scaladisegno', ordine: 90 });
 voceMenu({ menu: 'Strumenti', comando: 'vani', ordine: 40 });
 voceMenu({ menu: 'Strumenti', comando: 'etichettavani', ordine: 41 });
@@ -48,13 +49,13 @@ function libMostra() {
   if (W && document.getElementById('azione-libreria')) barraAggiorna();
 }
 alla('stato', libMostra); alla('aperto', libMostra);
-// Una sola colonna laterale aperta alla volta, perché al disegno resti spazio: chi si apre lo dice con la notizia 'laterale'.
-alla('stato', id => { if (id === 'libreria' && statoAcceso('libreria')) notizia('laterale', 'libreria'); });
-alla('laterale', id => { if (id !== 'libreria' && statoAcceso('libreria')) libApriChiudi(false); });
+// chi si apre o si chiude lo dice con la notizia 'laterale': la disposizione rifà i conti delle larghezze
+alla('stato', id => { if (id === 'libreria') notizia('laterale', 'libreria'); });
 azioneBarra({ id: 'libreria', titolo: 'Libreria', icona: 'libreria', ordine: 40, fai: () => libApriChiudi(), premuto: () => statoAcceso('libreria') });
 
 pannello({
   id: 'libreria', titolo: 'Libreria', zona: 'laterale', larghezza: 248, ordine: 60, aiuto: 'libreria', ascolta: ['aperto', 'libreria', 'modo'],
+  visibile: () => statoAcceso('libreria'), mostra: si => libApriChiudi(si),
   azioni: () => [el('button.bq', { type: 'button', id: 'lib-nuovo', 'aria-label': 'Crea blocco dalla selezione', title: 'Crea blocco dalla selezione (B)', 'data-comando': 'blocco', onclick: () => avviaComando('blocco', 'pannello') }, icona('aggiungi')),
     el('button.bq', { type: 'button', id: 'lib-chiudi', 'aria-label': 'Chiudi la libreria', title: 'Chiudi la libreria', onclick: () => libApriChiudi(false) }, icona('indietro'))],
   disegna: () => [

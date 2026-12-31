@@ -56,8 +56,10 @@ addEventListener('storage', evento => {
   D = nonSalvato ? unisciDati(D, letto.dati) : letto.dati;
   modifiche++;
   applicaPreferenze();
+  applicaModo();
   disegna();
   notizia('stato');
+  notizia('disposizione');
 });
 
 // Archiviazione protetta (S53): si chiede al browser, dove la prevede, di non cancellare i dati quando lo spazio scarseggia.
@@ -191,13 +193,17 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // ---------- computer, tablet, telefono ----------
 // modoDi() -> 'desktop' | 'tablet' | 'telefono'. Conta anche l'altezza, e il tipo di puntatore: un tablet largo resta un tablet (errore E6).
 // Su tablet e telefono il disegno si legge; a mano si usano solo i comandi "tocco", le modifiche passano dall'assistente.
+// Su un computer con la finestra piccola chi usa l'app può chiedere comunque gli strumenti (55d-disposizione-personalizza.js, "Lettura").
+const MODO_LARGO = 1000, MODO_ALTO = 560;   // la finestra più piccola in cui gli strumenti stanno comodi
+const soloDito = () => matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
 function modoDi() {
-  const largo = innerWidth, alto = innerHeight, soloDito = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
-  if (largo >= 1000 && alto >= 560 && !soloDito) return 'desktop';
+  const largo = innerWidth, alto = innerHeight, dito = soloDito();
+  if (!dito && (largo >= MODO_LARGO && alto >= MODO_ALTO || dispForzati())) return 'desktop';
   return Math.min(largo, alto) >= 600 ? 'tablet' : 'telefono';
 }
 function applicaModo() {
   const modo = modoDi();
+  document.body.dataset.dito = soloDito() ? 'si' : 'no';
   if (document.body.dataset.modo === modo) return;
   document.body.dataset.modo = modo;
   if (W) { if (modo !== 'desktop') W.sessione.termina(); W.lettura = modo !== 'desktop'; }

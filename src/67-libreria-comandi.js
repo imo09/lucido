@@ -36,7 +36,7 @@ comando({
 
 // ---------- SOSTITUISCI BLOCCO ----------
 comando({
-  nome: 'sostituisciblocco', sigla: 'SB', titolo: 'Sostituisci blocco', gruppo: 'blocchi', icona: 'blocco', ordine: 40,
+  nome: 'sostituisciblocco', sigla: 'SB', titolo: 'Sostituisci blocco', gruppo: 'blocchi', ordine: 40, tavolozza: 'altri',
   parametri: {
     oggetti: { tipo: 'oggetti', descrizione: 'I blocchi inseriti da sostituire', invito: 'Seleziona i blocchi da sostituire' },
     blocco: { tipo: 'testo', facoltativo: true, descrizione: 'Il nome del blocco nuovo, per esempio DOCCIA-90X90' },
@@ -82,7 +82,7 @@ comando({
 
 // ---------- AGGIORNA BLOCCHI ----------
 comando({
-  nome: 'aggiornablocchi', sigla: 'AB', titolo: 'Aggiorna i blocchi', gruppo: 'blocchi', ordine: 50, subito: true,
+  nome: 'aggiornablocchi', sigla: 'AB', titolo: 'Aggiorna i blocchi', gruppo: 'blocchi', ordine: 50, tavolozza: 'altri', subito: true,
   parametri: { blocco: { tipo: 'testo', facoltativo: true, descrizione: 'Il nome di un blocco solo del disegno; se manca, tutti quelli che hanno una versione più nuova' } },
   aiuto: {
     breve: 'Rifà i blocchi del disegno che vengono dalla libreria, quando la libreria ne ha un disegno più nuovo o con più dettagli per le varie scale.',
@@ -107,7 +107,7 @@ comando({
 
 // ---------- LIBRERIA PERSONALE ----------
 comando({
-  nome: 'libreriapersonale', sigla: 'LP', titolo: 'Libreria personale', gruppo: 'blocchi', ordine: 25, solaLettura: true,
+  nome: 'libreriapersonale', sigla: 'LP', titolo: 'Libreria personale', gruppo: 'blocchi', ordine: 25, tavolozza: 'altri', solaLettura: true,
   parametri: {
     azione: { tipo: 'scelta', valori: ['elenco', 'salva', 'togli', 'esporta', 'importa'], predefinito: 'elenco', descrizione: 'elenco: i blocchi personali; salva: ci mette un blocco del disegno; togli: ne toglie uno; esporta: li scrive in un file; importa: li legge da un file' },
     blocco: { tipo: 'testo', facoltativo: true, descrizione: 'Il nome del blocco da salvare, togliere o esportare da solo' },

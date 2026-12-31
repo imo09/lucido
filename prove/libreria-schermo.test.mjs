@@ -20,8 +20,11 @@ test('muri, porta e vani a schermo: tavolozza, riga di comando, due clic, campit
   assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.gruppo-strumenti')].find(g => g.querySelector('h2').textContent === 'Edilizia') && [...document.querySelectorAll('.strumento')].filter(b => ['muro', 'porta', 'finestra', 'aprimuro'].includes(b.dataset.comando)).map(b => b.getAttribute('aria-label'))),
     ['Muro (MU)', 'Porta (PO)', 'Finestra (FIN)', 'Apri muro (AM)']);
   await p.click('#menu-inserisci');
-  const voci = await p.evaluate(() => [...document.querySelectorAll('.menu button')].map(b => b.textContent.trim()));
-  assert.deepEqual(voci.slice(voci.indexOf('MuroMU'), voci.indexOf('MuroMU') + 7), ['MuroMU', 'PortaPO', 'FinestraFIN', 'Apri muroAM', 'Inserisci bloccoI', 'Crea bloccoB', 'Libreria dei blocchi'], 'nel menu, dopo le voci del disegno e prima dei sottofondi');
+  const leggi = () => p.evaluate(() => [...document.querySelectorAll('.menu button')].map(b => b.textContent.trim())), voci = await leggi();
+  assert.deepEqual(voci.slice(voci.indexOf('Edilizia'), voci.indexOf('Edilizia') + 6), ['Edilizia', 'Esterni', 'Inserisci bloccoI', 'Crea bloccoB', 'Libreria dei blocchi', 'Gestione dei blocchi'], 'nel menu, dopo le voci del disegno e prima dei sottofondi');
+  await p.locator('.menu > button', { hasText: 'Edilizia' }).click();
+  assert.deepEqual((await leggi()).filter(v => /^(Muro|Porta|Finestra|Apri)/.test(v)), ['MuroMU', 'PortaPO', 'FinestraFIN', 'Apri muroAM']);
+  await p.keyboard.press('Escape');
   await p.keyboard.press('Escape');
   // una stanza dalla riga di comando
   await riga(p, 'MU 1;1 6;1 6;5 1;5 C');
