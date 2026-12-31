@@ -14,19 +14,20 @@ Le lettere sono nomi, non l'ordine. A ed E non dipendono da nessuno e si possono
 | 4 | C | icone in basso, clic destro, passi e tipi di aggancio | B | da fare |
 | 5 | D | spazio carta: foglio, finestre, cartigli, modelli, vista Tavolo, stampa | - | da fare |
 | 6 | E | importazione di un elenco di comandi, elenco degli oggetti di una proposta | - | da fare |
-| 7 | P | studio del modello dei dati: disegno, computo, stima e modello informativo insieme [proposto] | - | da fare |
+| 7 | P | studio del modello dei dati: disegno, computo, stima e modello informativo insieme [proposto] | - | fatto: `modello-dati.md` |
 | 8 | F | libreria: definizione per scala, urbanistica e spazi esterni, famiglie, libreria personale | D, P | da fare |
 | 9 | L | geometria, quote, edilizia | G, P | da fare |
 | 10 | M | affidabilità e disegni grandi | D | da fare |
-| 11 | H | sincronizzazione con Dropbox | D, F | manca la chiave dell'app |
+| 11 | H | sincronizzazione con Dropbox | D, F | si costruisce senza chiave |
 | 12 | I | revisione da tablet e telefono | - | da fare |
 | 13 | N | computi e stima | F, L, P | da definire |
 | - | Q | legende automatiche per aree, simboli, linee e lucidi | - | da fare |
+| - | R | stratigrafie, nodi e verifica termica e igrometrica | P, L | aspetta un testo dell'autore |
 | - | - | attributi dei blocchi e modello informativo | P | sospeso |
 
 ## B. Blocco A - marchio
 
-1. **Scelta dell'autore**: la porta (bozza 6), ma più concettuale. Ci sono cinque versioni in `docs/marchio/`, da `porta-6a` a `porta-6e`: Quarto, Vuoto, Giro, Passaggio, Un tratto solo. L'autore deve ancora vederle: si comincia da lì.
+1. **Scelta dell'autore**: la 6a, Quarto, con una L come base del quarto. Varianti da `porta-6a1` a `porta-6a6` in `docs/marchio/`: resta da scegliere quale. Prima: la porta (bozza 6), ma più concettuale. Ci sono cinque versioni in `docs/marchio/`, da `porta-6a` a `porta-6e`: Quarto, Vuoto, Giro, Passaggio, Un tratto solo.
 2. **Da rifare con quella scelta**: `icone/icona.svg`, `icone/icona-maschera.svg` e i tre PNG (192, 512, maschera 512), il segno in testata e la schermata di avvio in `src/00-pagina.html`. Il marchio si disegna in un punto solo, con le varianti su scuro, su chiaro e a un colore.
 3. **Schermata di avvio**: il marchio si disegna tratto per tratto, come oggi; ferma con "riduci movimento".
 4. **Fatto quando**: si riconosce a 16 pixel nella linguetta del browser e nella barra alta, in chiaro e in scuro; la cartella `docs/marchio/` resta solo con la versione scelta.
@@ -108,7 +109,7 @@ Le lettere sono nomi, non l'ordine. A ed E non dipendono da nessuno e si possono
    - scala urbana: edifici pieni, isolati, confini, ferrovia, corsi d'acqua, curve di livello, punti quotati.
 10. **Ciò che sparisce**: a 1:5000 una panchina di 2 m è lunga 0,40 mm sulla carta. Ogni elemento dichiara oltre quale scala diventa un segno convenzionale e oltre quale non si disegna più.
 11. **Non sono tutti blocchi**: siepi, recinzioni, strade, confini e curve di livello sono linee con un loro tratto; prati e acqua sono campiture. Servono tipi di linea e motivi nuovi, anche in DXF e DWG.
-12. **Segni convenzionali**: prima di disegnarli si decide con l'autore a quale legenda riferirsi (piano urbanistico, carta tecnica regionale, catasto). Senza una fonte si dichiarano segni propri dell'app.
+12. **Segni convenzionali**: deciso, segni propri dell'app, dichiarati come tali e fatti per poter essere sostituiti in futuro con quelli di una legenda ufficiale.
 13. **Coordinate grandi**: con le coordinate di una carta tecnica vanno verificati precisione, zoom e agganci.
 14. **Leggere**: contratti C1 punto 6; `docs/moduli/libreria.md`.
 
@@ -135,7 +136,7 @@ Le lettere sono nomi, non l'ordine. A ed E non dipendono da nessuno e si possono
 2. **Che cosa va su Dropbox**: i disegni con i loro allegati e la libreria personale, nella cartella Applicazioni/lucido. Non le disposizioni dell'interfaccia, non la chiave dell'assistente.
 3. **Conflitti**: se lo stesso disegno è cambiato su due dispositivi restano tutti e due, il secondo come copia con la data nel nome. Cambia il contratto K punto 4, che oggi fa vincere il più recente.
 4. **Eliminazioni**: segnate per 90 giorni, così un disegno eliminato non ricompare da un altro dispositivo.
-5. **Si costruisce senza aspettare la chiave**: con la chiave vuota la sezione Sincronizzazione non compare; nelle prove risponde un servizio finto.
+5. **Si costruisce senza aspettare la chiave**: con la chiave vuota la sezione Sincronizzazione resta visibile, spenta, e dice che cosa manca; nelle prove risponde un servizio finto.
 6. **La chiave dell'app** è un identificativo pubblico, non un segreto: con PKCE la "App secret" non serve e non va mai scritta da nessuna parte. Sta in un punto solo, letto dalla build.
 7. **Che cosa fa l'autore**: su dropbox.com/developers/apps crea un'app "Scoped access", "App folder", con nome "lucido" (se è preso, un nome che cominci con lucido: la cartella su Dropbox prende quel nome); in "Permissions" accende `files.metadata.read`, `files.metadata.write`, `files.content.read`, `files.content.write` e conferma con "Submit"; in "Settings" aggiunge il Redirect URI `https://lucido.nautargo.com/` e consente i client pubblici; copia la "App key".
 8. **Regola di sicurezza della pagina**: si aggiungono solo `https://api.dropboxapi.com` e `https://content.dropboxapi.com`.
@@ -166,3 +167,23 @@ Le lettere sono nomi, non l'ordine. A ed E non dipendono da nessuno e si possono
 6. **Da dove legge** [proposto]: tutto il disegno, una zona, una selezione di lucidi o ciò che si vede in una finestra di una tavola (dopo il blocco D).
 7. **Aspetto** [proposto]: titolo, colonne, larghezza, altezza dei testi e misura del campione.
 8. **Formati**: in DXF e DWG esce scomposta in linee, campiture e testi.
+
+## Q. Scelte dell'autore sul modello dei dati
+
+Rispondono alla sezione F di `modello-dati.md`.
+
+1. **Stima**: in lucido quantità, voci e totale del disegno; prezzari e commesse fuori. Se in un'altra app o in un modulo si vede dopo.
+2. **Piani**: di norma uno per disegno, più piani ammessi.
+3. **Codici delle tipologie**: li propone lucido (M01, P01, F01) e si riscrivono.
+4. **Pezzi modificati a mano**: quando la tipologia cambia restano come sono, e l'app li conta come diversi.
+5. **Strati**: un elenco modificabile, che comprende anche i raccordi ad angolo e i casi particolari, in particolare i nodi con ponte termico. Vedi il blocco R.
+6. **Prezzari**: per cominciare voci proprie, a mano o da CSV; poi anche i prezzari regionali.
+7. **Modello informativo, dati in DXF e DWG**: da decidere.
+
+## R. Blocco R - stratigrafie, nodi, verifica termica e igrometrica
+
+1. **Richiesta dell'autore**: strati dei muri con raccordi ad angolo, casi particolari e ponti termici; poi i dati tecnici e ambientali: andamento della temperatura dall'esterno all'interno, diagramma di Glaser per l'umidità, punto di rugiada.
+2. **Prima di cominciare**: l'autore dà un testo da cui ricavare i dettagli e scegliere che cosa serve. Non si disegnano nodi inventati.
+3. **Che cosa chiede ai dati** [proposto]: per ogni materiale conducibilità, densità, calore specifico e resistenza al vapore, ognuno con la sua fonte; per ogni disegno le condizioni interne ed esterne.
+4. **Passi** [proposto]: (1) tipologie e strati; (2) trasmittanza e temperature negli strati; (3) Glaser e punto di rugiada; (4) catalogo dei nodi, con il loro valore preso da una fonte o scritto a mano. Il calcolo agli elementi di un ponte termico resta fuori finché non si decide altrimenti.
+5. **Norme** [da verificare sui testi]: UNI EN ISO 6946 per la trasmittanza, UNI EN ISO 13788 per la condensa, UNI EN ISO 14683 e 10211 per i ponti termici.
