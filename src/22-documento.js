@@ -3,7 +3,8 @@
 // attraverso le operazioni di 23-transazioni.js, così ogni modifica finisce nel registro di annulla e ripeti.
 
 const FORMATO_DOC = 'lucido';
-const VERSIONE_DOC = 1;   // sale di uno quando cambia la forma del documento; docControlla converte le versioni di prima
+const VERSIONE_DOC = 2;   // sale di uno quando cambia la forma del documento; docControlla converte le versioni di prima
+// 2: tipi di linea, motivi e campi dei blocchi nuovi (37-libreria-segni.js). Un disegno della versione 1 è già valido così com'è.
 
 // Inchiostri: i colori dei lucidi sono nomi, non valori. Il valore sta nei due temi (10-stile.css, ruoli --ink-nome),
 // così ogni inchiostro si legge sul tavolo scuro e sul foglio chiaro, e la prova dei contrasti li misura tutti.
@@ -81,7 +82,7 @@ tipoOggetto({
   misure: o => {
     const giro = o.chiusa ? [...o.punti, o.punti[0]] : o.punti;
     let lunga = 0, area = 0;
-    for (let i = 0; i + 1 < giro.length; i++) { lunga += pDist(giro[i], giro[i + 1]); area += giro[i][0] * giro[i + 1][1] - giro[i + 1][0] * giro[i][1]; }
+    for (let i = 0; i + 1 < giro.length; i++) { lunga += pDist(giro[i], giro[i + 1]); const a = pMeno(giro[i], giro[0]), b = pMeno(giro[i + 1], giro[0]); area += a[0] * b[1] - b[0] * a[1]; }
     return [{ titolo: 'Lunghezza', valore: lunga, unita: 'm' }, ...(o.chiusa ? [{ titolo: 'Area', valore: Math.abs(area) / 2, unita: 'm²' }] : [])];
   },
   agganci: o => {

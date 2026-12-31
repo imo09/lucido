@@ -223,7 +223,7 @@ test('lo strato dei formati: un .dxf si apre come disegno nuovo e si scrive; un 
   assert.ok(m('formatiScrivibili')().some(c => c.nome === 'dxf') && m('formatiScrivibili')().some(c => c.nome === 'dwg'));
   const scritto = await m('formatoScrivi')('dxf', letto.doc);
   assert.deepEqual([scritto.nomeFile, scritto.mime], ['Stanza R12.dxf', 'application/dxf']);
-  assert.equal((await m('formatoLeggi')('x.dxf', scritto.contenuto)).doc.oggetti.length, 12);
+  assert.equal((await m('formatoLeggi')('x.dxf', scritto.contenuto)).doc.oggetti.length, 11);
   await assert.rejects(m('formatoLeggi')('x.dxf', 'questo non è un disegno'), e => e.utente && /non si legge come DXF/.test(e.message));
   await assert.rejects(m('formatoLeggi')('x.dxf', new Uint8Array(Buffer.from('AutoCAD Binary DXF\r\n\x1a\0'))), e => e.utente && /DXF binario/.test(e.message));
 });

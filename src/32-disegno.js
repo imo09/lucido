@@ -17,8 +17,8 @@ function disArcoTrePunti(p1, p2, p3) {
   const d = 2 * (p1[0] * (p2[1] - p3[1]) + p2[0] * (p3[1] - p1[1]) + p3[0] * (p1[1] - p2[1]));
   const grande = Math.max(pDist(p1, p2), pDist(p2, p3), pDist(p1, p3));
   if (grande < EPS || Math.abs(d) < 1e-9 * grande * grande) return null;
-  const q = p => p[0] * p[0] + p[1] * p[1];
-  const centro = [(q(p1) * (p2[1] - p3[1]) + q(p2) * (p3[1] - p1[1]) + q(p3) * (p1[1] - p2[1])) / d, (q(p1) * (p3[0] - p2[0]) + q(p2) * (p1[0] - p3[0]) + q(p3) * (p2[0] - p1[0])) / d];
+  const q = p => (p[0] - p1[0]) ** 2 + (p[1] - p1[1]) ** 2;   // da p1, non dall'origine: con coordinate di milioni i quadrati perderebbero i centimetri
+  const centro = [p1[0] + (q(p1) * (p2[1] - p3[1]) + q(p2) * (p3[1] - p1[1]) + q(p3) * (p1[1] - p2[1])) / d, p1[1] + (q(p1) * (p3[0] - p2[0]) + q(p2) * (p1[0] - p3[0]) + q(p3) * (p2[0] - p1[0])) / d];
   const a1 = pAngolo(centro, p1), a2 = pAngolo(centro, p2), a3 = pAngolo(centro, p3), antiorario = aNorma(a2 - a1) < aNorma(a3 - a1);
   return { centro, raggio: pDist(centro, p1), da: antiorario ? a1 : a3, a: antiorario ? a3 : a1 };
 }
@@ -35,7 +35,7 @@ function disArcoCentro(centro, inizio, fine) {
 // disArea([[0,0],[4,0],[4,3],[0,3]]) -> 12     Area di un poligono, senza segno.
 function disArea(punti) {
   let somma = 0;
-  for (let i = 0; i < punti.length; i++) somma += disVettore(punti[i], punti[(i + 1) % punti.length]);
+  for (let i = 1; i + 1 < punti.length; i++) somma += disVettore(pMeno(punti[i], punti[0]), pMeno(punti[i + 1], punti[0]));   // dal primo vertice: vale anche lontano dall'origine
   return Math.abs(somma) / 2;
 }
 // disPerimetro(punti, chiusa) -> la lunghezza della spezzata; con chiusa = true conta anche il lato che torna al primo punto

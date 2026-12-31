@@ -188,7 +188,7 @@ comando({
   parametri: {
     oggetti: { tipo: 'oggetti', facoltativo: true, descrizione: 'Gli oggetti che fanno da contorno: una polilinea chiusa, un cerchio, oppure linee e archi che si toccano agli estremi fino a chiudere il giro' },
     punti: { tipo: 'punti', min: 3, facoltativo: true, descrizione: 'In alternativa agli oggetti: i vertici del contorno' },
-    motivo: { tipo: 'scelta', valori: ['linee', 'incrociato', 'pieno'], predefinito: 'linee', descrizione: 'linee: tratti paralleli; incrociato: due serie a 90 gradi; pieno: campitura piena' },
+    motivo: { tipo: 'scelta', valori: TIPI.tratteggio.campi.motivo.valori, predefinito: 'linee', descrizione: 'linee: tratti paralleli; incrociato: due serie a 90 gradi; pieno: campitura piena; gli altri: ' + Object.keys(LIB_MOTIVI).join(', ') },
     passo: { tipo: 'distanza', predefinito: 0.1, descrizione: 'La distanza fra i tratti' },
     angolo: { tipo: 'angolo', predefinito: 45, descrizione: 'L\'inclinazione dei tratti' },
     lucido: DIS_LUCIDO

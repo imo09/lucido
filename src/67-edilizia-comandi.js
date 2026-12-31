@@ -258,14 +258,14 @@ comando({
     aggancia: { tipo: 'booleano', predefinito: false, descrizione: 'true porta un blocco da parete sulla faccia del muro più vicino al punto e lo ruota di conseguenza' },
     vano: { tipo: 'testo', facoltativo: true, descrizione: 'In alternativa al punto: il nome di un vano. Il blocco va al centro, oppure contro una parete se è un blocco da parete' },
     parete: { tipo: 'scelta', valori: ['nord', 'est', 'sud', 'ovest'], facoltativo: true, descrizione: 'Con vano: contro quale parete appoggiarlo' },
-    lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, quello consigliato dal blocco (ARREDI, IMPIANTI)' }
+    lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, quello consigliato dal blocco (ARREDI, IMPIANTI, VERDE, ...), creato se non c\'è' }
   },
   aiuto: {
-    breve: 'Inserisce nel disegno un blocco della libreria (sanitari, cucina, arredi, impianti, simboli) o un blocco salvato nel disegno.',
+    breve: 'Inserisce nel disegno un blocco della libreria (sanitari, cucina, arredi, impianti, verde, strade, spazi esterni, simboli) o un blocco salvato nel disegno.',
     passi: ['Scrivi il nome del blocco, oppure sceglilo dal pannello Libreria.', 'Indica il punto d\'inserimento: un blocco da parete vicino a un muro ci si appoggia e si gira da solo.'],
     opzioni: 'Ruota: gira il blocco di 90 gradi. Specchia: lo ribalta da destra a sinistra. Angolo: una rotazione qualsiasi. Fattore: un fattore di scala, 1 lascia le misure reali. Libero o Muro: spegne o accende l\'appoggio al muro.',
     esempio: 'I LETTO-MATRIMONIALE 2;3 Invio',
-    attenzione: 'Il dettaglio del blocco segue la scala del disegno: più ricco fino a 1:70, medio fino a 1:150, semplificato oltre. I simboli degli impianti hanno una misura fissa sulla carta.'
+    attenzione: 'Il dettaglio del blocco segue la scala del disegno (comando SD): più è lontana e più il blocco è semplice, fino a diventare un segno o a sparire. I simboli degli impianti hanno una misura fissa sulla carta.'
   },
   esegui(ctx, { blocco, punto, angolo, scala, specchio, aggancia, vano, parete, lucido }) {
     const b = libTrova(ctx.doc, blocco);
@@ -273,10 +273,10 @@ comando({
     if (!punto && !vano) throw erroreUtente('Serve il punto d\'inserimento, oppure il nome di un vano', 'argomento');
     const posto = punto ? libPosa(ctx.doc, punto, { angolo, muro: aggancia && !!b.muro, zoom: 60 }) : libInVano(ctx.doc, b, vano, parete);
     if (!punto) posto.angolo = aNorma(posto.angolo + angolo);
-    if (!ctx.doc.blocchi[b.nome]) ctx.t.blocco.aggiungi(libPerDisegno(ctx.doc, b));
-    const id = ctx.t.aggiungi({ tipo: 'inserimento', blocco: b.nome, pos: posto.pos, angolo: posto.angolo, scala, ...(specchio ? { specchio: true } : {}), ...edilSuLucido(ctx.doc, lucido, b.lucido) });
+    libMetti(ctx, b);
+    const id = ctx.t.aggiungi({ tipo: 'inserimento', blocco: b.nome, pos: posto.pos, angolo: posto.angolo, scala, ...(specchio ? { specchio: true } : {}), ...libSulLucido(ctx, lucido, b.lucido) });
     EDIL_ULTIMI.blocco = b.nome;
-    return { creati: [id], blocco: b.nome, posizione: posto.pos, angolo: posto.angolo, messaggio: (b.titolo || b.nome) + ' in ' + coppia(posto.pos) + (vano ? ', nel vano ' + vano : '') };
+    return { creati: [id], blocco: b.nome, posizione: posto.pos, angolo: posto.angolo, messaggio: (b.titolo || b.nome) + ' in ' + coppia(posto.pos) + (vano ? ', nel vano ' + vano : '') + (libScelta(b, ctx.doc.scala).livello ? '' : '. In scala 1:' + ctx.doc.scala + ' non si disegna') };
   },
   *guida(ctx) {
     const nome = yield chiedi.testo('Nome del blocco', { predefinito: EDIL_ULTIMI.blocco || undefined });

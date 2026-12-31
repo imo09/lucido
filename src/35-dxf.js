@@ -52,6 +52,7 @@ function dxfTipoLinea(nome) {
   const n = String(nome || '').toUpperCase();
   if (!n || n === 'BYLAYER' || n === 'BYBLOCK') return null;
   if (/^(CONTINUOUS|CONTINUA)/.test(n)) return 'continua';
+  for (const [nostro, t] of Object.entries(LIB_TRATTI)) if (t.leggi.test(n)) return nostro;   // quelli aggiunti dalla libreria (37-libreria-segni.js)
   if (/^(DASHDOT|CENTER|DIVIDE|PHANTOM|BORDER|ACAD_ISO(04|05|06|08|09|10|11|12|13|14|15)|TRATTO)/.test(n)) return 'tratto-punto';
   if (/^(DASHED|HIDDEN|ACAD_ISO0[23]|TRATTEGG)/.test(n)) return 'tratteggiata';
   if (/^(DOT|ACAD_ISO07|PUNTIN)/.test(n)) return 'puntinata';
@@ -282,8 +283,10 @@ function dxfLeggi(contenuto, opzioni = {}) {
     if (esterni.length < tutti.length) conta1(cx.conti, 'isole', tutti.length - esterni.length);
     const pieno = dxfN(v, 70, 0) === 1 || dxfS(v, 2).toUpperCase() === 'SOLID', angoli = dxfTutti(v, 53), nome = dxfS(v, 2).toUpperCase();
     const incrociato = !pieno && (angoli.length >= 2 && angoli.some(a => Math.abs(aNorma(a - angoli[0]) % 180 - 90) < 1) || dxfN(v, 77, 0) === 1 || /^(ANSI37|NET|CROSS|SQUARE|ANGLE)/.test(nome));
+    const nostro = Object.keys(LIB_MOTIVI).find(m => nome === 'LUCIDO_' + m.toUpperCase());
     const dx = dxfN(v, 45, 0), dy = dxfN(v, 46, 0), passo = Math.hypot(dx, dy) * k || 0.1;
     if (!TIPI.tratteggio) { conta1(cx.conti, 'tratteggiSemplici'); return esterni.map(e => ({ tipo: 'polilinea', ...base, punti: e.punti, chiusa: true })); }
+    if (nostro) return esterni.map(e => ({ tipo: 'tratteggio', ...base, contorno: e.punti, motivo: nostro, passo: dxfN(v, 41, 0.1) * k, angolo: aNorma(dxfN(v, 52, 0)) }));
     return esterni.map(e => ({ tipo: 'tratteggio', ...base, contorno: e.punti, motivo: pieno ? 'pieno' : incrociato ? 'incrociato' : 'linee', passo, angolo: pieno ? 0 : aNorma(angoli.length ? angoli[0] : dxfN(v, 52, 45)) }));
   };
 
@@ -532,11 +535,13 @@ function dxfScrivi(doc, opzioni = {}) {
     w(100, 'AcDbText'); w(73, 0);
   };
   const campitura = (t, o, proprietario) => {
+    const rette = LIB_MOTIVI[t.motivo] ? libMotivoRette(t.motivo, t.passo, t.angolo) : null;   // i motivi della libreria: il nome dice quale, il disegno sta nel file
     const pieno = t.motivo === 'pieno', angoli = pieno ? [] : t.motivo === 'incrociato' ? [t.angolo, t.angolo + 90] : [t.angolo];
-    w(0, 'HATCH'); stile(o, proprietario, 'AcDbHatch'); xyz([0, 0]); w(210, 0); w(220, 0); w(230, 1); w(2, pieno ? 'SOLID' : '_USER'); w(70, pieno ? 1 : 0); w(71, 0);
+    w(0, 'HATCH'); stile(o, proprietario, 'AcDbHatch'); xyz([0, 0]); w(210, 0); w(220, 0); w(230, 1); w(2, pieno ? 'SOLID' : rette ? 'LUCIDO_' + t.motivo.toUpperCase() : '_USER'); w(70, pieno ? 1 : 0); w(71, 0);
     w(91, 1); w(92, 3); w(72, 0); w(73, 1); w(93, t.contorno.length); for (const p of t.contorno) { w(10, p[0]); w(20, p[1]); } w(97, 0);
-    w(75, 0); w(76, pieno ? 1 : 0);
-    if (!pieno) { w(52, aNorma(t.angolo)); w(41, 1); w(77, 0); w(78, angoli.length); for (const a of angoli) { const rad = a * Math.PI / 180; w(53, aNorma(a)); w(43, 0); w(44, 0); w(45, -Math.sin(rad) * t.passo); w(46, Math.cos(rad) * t.passo); w(79, 0); } }
+    w(75, 0); w(76, pieno ? 1 : rette ? 2 : 0);
+    if (rette) { w(52, aNorma(t.angolo)); w(41, t.passo); w(77, 0); w(78, rette.length); for (const f of rette) { w(53, f.angolo); w(43, f.base[0]); w(44, f.base[1]); w(45, f.salto[0]); w(46, f.salto[1]); w(79, f.tratti.length); f.tratti.forEach((x, i) => w(49, i % 2 ? -x : x)); } }
+    else if (!pieno) { w(52, aNorma(t.angolo)); w(41, 1); w(77, 0); w(78, angoli.length); for (const a of angoli) { const rad = a * Math.PI / 180; w(53, aNorma(a)); w(43, 0); w(44, 0); w(45, -Math.sin(rad) * t.passo); w(46, Math.cos(rad) * t.passo); w(79, 0); } }
     w(98, 0);
   };
   // oggetto(o, proprietario): scrive un oggetto del documento. In un blocco gli inserimenti e le quote valgono allo stesso modo.
@@ -550,7 +555,7 @@ function dxfScrivi(doc, opzioni = {}) {
       case 'inserimento':
         if (!nomiBlocco.has(o.blocco)) { nonScritti['inserimento senza blocco'] = (nonScritti['inserimento senza blocco'] || 0) + 1; return; }
         w(0, 'INSERT'); stile(o, proprietario, 'AcDbBlockReference'); w(2, nomiBlocco.get(o.blocco)); xyz(o.pos); w(41, o.specchio ? -o.scala : o.scala); w(42, o.scala); w(43, o.scala); w(50, aNorma(o.angolo || 0)); return;
-      case 'tratteggio': if (Array.isArray(o.contorno) && o.contorno.length > 2) campitura(o, o, proprietario); else nonScritti.tratteggio = (nonScritti.tratteggio || 0) + 1; return;
+      case 'tratteggio': if (Array.isArray(o.contorno) && o.contorno.length > 2) { const visto = libTratteggioPerScala(o, doc.scala); if (visto) campitura(visto, o, proprietario); else nonScritti['superficie che a questa scala non si disegna'] = (nonScritti['superficie che a questa scala non si disegna'] || 0) + 1; } else nonScritti.tratteggio = (nonScritti.tratteggio || 0) + 1; return;
       case 'quota': {
         if (!ePunto(o.da) || !ePunto(o.a) || !ePunto(o.linea)) { nonScritti.quota = (nonScritti.quota || 0) + 1; return; }
         const d = dxfQuotaDisegno({ altezza: 0.2, testo: '', modo: 'allineata', ...o }), nome = '*D' + (++quote), record = nuova();
@@ -610,7 +615,7 @@ function dxfScrivi(doc, opzioni = {}) {
   voce('VPORT', nuova(), H.vport, 'AcDbViewportTableRecord'); w(2, '*ACTIVE'); w(70, 0); w(10, 0); w(20, 0); w(11, 1); w(21, 1); w(12, (est.x1 + est.x2) / 2); w(22, (est.y1 + est.y2) / 2); w(13, 0); w(23, 0); w(14, 0.05); w(24, 0.05); w(15, 0.5); w(25, 0.5);
   w(16, 0); w(26, 0); w(36, 1); w(17, 0); w(27, 0); w(37, 0); w(40, Math.max(est.y2 - est.y1, (est.x2 - est.x1) / 1.6, 1e-3) * 1.1); w(41, 1.6); w(42, 50); w(43, 0); w(44, 0); w(50, 0); w(51, 0); w(71, 0); w(72, 100); w(73, 1); w(74, 3); w(75, 0); w(76, 0); w(77, 0); w(78, 0);
   w(0, 'ENDTAB');
-  const tipi = [['ByBlock', '', []], ['ByLayer', '', []], ['CONTINUOUS', 'Solid line', []], ['DASHED', 'Dashed __ __ __ __ __ __', [0.5, -0.25]], ['DOT', 'Dot . . . . . . . . . . .', [0, -0.25]], ['DASHDOT', 'Dash dot __ . __ . __ . __', [0.5, -0.25, 0, -0.25]]];
+  const tipi = [['ByBlock', '', []], ['ByLayer', '', []], ['CONTINUOUS', 'Solid line', []], ['DASHED', 'Dashed __ __ __ __ __ __', [0.5, -0.25]], ['DOT', 'Dot . . . . . . . . . . .', [0, -0.25]], ['DASHDOT', 'Dash dot __ . __ . __ . __', [0.5, -0.25, 0, -0.25]], ...Object.values(LIB_TRATTI).map(t => t.dxf)];
   tabella('LTYPE', H.ltype, tipi.length);
   for (const [nome, descrizione, tratti] of tipi) { voce('LTYPE', nuova(), H.ltype, 'AcDbLinetypeTableRecord'); w(2, nome); w(70, 0); w(3, descrizione); w(72, 65); w(73, tratti.length); w(40, tratti.reduce((s, x) => s + Math.abs(x), 0)); for (const t of tratti) { w(49, t); w(74, 0); } }
   w(0, 'ENDTAB');
