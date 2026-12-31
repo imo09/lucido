@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-DLVuQOND0zOGRpVF8POi1ApYdcoFZFfoh6UIm1kiZio=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-1i+XE8Cguiylqxgq326DBYY78YnBF/ZKAL9a73tANe4='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-DLVuQOND0zOGRpVF8POi1ApYdcoFZFfoh6UIm1kiZio=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-sRNAiamuJVEX/VLf2f/xSLKlMHLEIjUNOOCke2UTrbs='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -489,7 +489,7 @@ body[data-modo]:not([data-modo="desktop"]) #laterali { grid-area: 1 / 1; z-index
 .tavolo-carta { display: grid; grid-template-rows: 190px auto; gap: 8px; padding: 10px; border: 2px solid transparent; border-radius: 8px; background: var(--carta); cursor: grab; user-select: none; }
 .tavolo-carta:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
 .tavolo-carta[data-aperta="si"] { border-color: var(--accento-testo); }
-.tavolo-carta[data-trascina="si"] { opacity: 0.5; cursor: grabbing; }
+.tavolo-carta[data-trascina="si"] { border: 2px dashed var(--contorno); cursor: grabbing; }
 .tavolo-carta[data-qui="prima"] { box-shadow: -6px 0 0 -1px var(--accento-testo); }
 .tavolo-carta[data-qui="dopo"] { box-shadow: 6px 0 0 -1px var(--accento-testo); }
 .tavolo-foglio { display: grid; place-items: center; min-height: 0; }

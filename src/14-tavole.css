@@ -49,7 +49,7 @@
 .tavolo-carta { display: grid; grid-template-rows: 190px auto; gap: 8px; padding: 10px; border: 2px solid transparent; border-radius: 8px; background: var(--carta); cursor: grab; user-select: none; }
 .tavolo-carta:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
 .tavolo-carta[data-aperta="si"] { border-color: var(--accento-testo); }
-.tavolo-carta[data-trascina="si"] { opacity: 0.5; cursor: grabbing; }
+.tavolo-carta[data-trascina="si"] { border: 2px dashed var(--contorno); cursor: grabbing; }
 .tavolo-carta[data-qui="prima"] { box-shadow: -6px 0 0 -1px var(--accento-testo); }
 .tavolo-carta[data-qui="dopo"] { box-shadow: 6px 0 0 -1px var(--accento-testo); }
 .tavolo-foglio { display: grid; place-items: center; min-height: 0; }
