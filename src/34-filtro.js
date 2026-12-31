@@ -225,6 +225,7 @@ function propCampo(o, parola) {
 // propValore(campo, grezzo, { attuale, doc, nome }) -> il valore pronto per il campo di un tipo, da un testo scritto all'italiana o da un dato JSON.
 //   punto       "4,40;2", [4.4, 2], { x, y }; con @ davanti è relativo al valore di adesso: "@0;1" lo alza di un metro
 //   punti       "0;0 4;0 4;3" oppure [[0, 0], [4, 0], [4, 3]]
+//   verticale   come lunghezza; "nessuna" la toglie
 //   lunghezza   "0,50", "50cm", 0.5        angolo: "45", "45°"        numero: "2,5"
 //   booleano    sì, no, true, false       scelta: uno dei valori      rif: un id, oppure "nessuno"      blocco: il nome di un blocco del disegno
 // Lancia un errore per chi usa l'app se il valore non va.
@@ -244,6 +245,7 @@ function propValore(campo, grezzo, { attuale = null, doc = null, nome = 'valore'
       return elenco.map(p => punto(typeof p === 'string' ? p.replace(/\s+/g, '') : p, null));
     }
     case 'lunghezza': { const n = numero(grezzo); if (!(n > 0)) throw no('serve una misura maggiore di zero'); return n; }
+    case 'verticale': { if (grezzo === null || ['', 'nessuna', 'nessuno'].includes(String(grezzo).trim().toLowerCase())) return undefined; const n = numero(grezzo); if (!(campo.zero ? n >= 0 : n > 0)) throw no('serve una misura ' + (campo.zero ? 'da zero in su' : 'maggiore di zero')); return n; }
     case 'angolo': return numero(grezzo, leggiAngolo);
     case 'numero': return numero(grezzo);
     case 'testo': { if (typeof grezzo !== 'string' && typeof grezzo !== 'number') throw no('serve un testo'); return String(grezzo); }

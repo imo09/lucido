@@ -42,7 +42,7 @@ In `localStorage`: `lucido-dropbox` (gettoni e conto), `lucido-dropbox-attesa` (
 
 ## D. Per gli altri moduli
 
-`sincVoce({ nome, leggi, scrivi, unisci })` aggiunge dati che non sono disegni (contratti, K4); chi li cambia manda `notizia('sincronizza-voce', nome)`. Lo svuotamento si dice con un valore vuoto (`{}`, `[]`), non con `null`: `null` vuol dire "qui non c'è ancora nulla" e fa arrivare ciò che è su Dropbox. Oggi nessun modulo la usa.
+`sincVoce({ nome, leggi, scrivi, unisci })` aggiunge dati che non sono disegni (contratti, K4); chi li cambia manda `notizia('sincronizza-voce', nome)`. Lo svuotamento si dice con un valore vuoto (`{}`, `[]`), non con `null`: `null` vuol dire "qui non c'è ancora nulla" e fa arrivare ciò che è su Dropbox. La usa la libreria personale (`src/67-libreria-voce.js`, docs/moduli/libreria.md): un modello da copiare per chi ha un elenco di cose con un nome.
 
 Un allegato nuovo viaggia da solo se il documento ne contiene l'id, in qualunque campo.
 
@@ -53,6 +53,6 @@ Un allegato nuovo viaggia da solo se il documento ne contiene l'id, in qualunque
 3. Un disegno si carica intero a ogni giro in cui è cambiato. Due versioni non si fondono mai: si tengono tutte e due.
 4. Un dispositivo rimasto spento più di 90 giorni può far ricomparire un disegno eliminato.
 5. I nomi dei file nella cartella sono gli identificativi, non i nomi dei disegni.
-6. "Sostituisci" nell'importazione della copia di sicurezza elimina i disegni di qui: collegati, si eliminano anche altrove.
+6. "Sostituisci" nell'importazione della copia di sicurezza elimina i disegni e i blocchi personali di qui: collegati, si eliminano anche altrove.
 7. Nessuna scelta "solo con Wi-Fi": un browser non lo sa dire in modo affidabile.
 8. Un disegno vuoto con il nome proposto dall'app ("Disegno 1") non parte finché non ci si mette qualcosa.

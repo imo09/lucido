@@ -41,7 +41,7 @@ function vistaImpostazioni() {
 async function esporta(nomeFile = '{{NOME}}-copia-' + giorno() + '.json') {
   const tutto = await magazzinoTutti(), disegni = tutto.disegni.filter(d => !W || d.id !== W.doc.id);
   if (W) disegni.unshift(W.doc);
-  scarica(nomeFile, pacchetto(D, disegni, tutto.illeggibili));
+  scarica(nomeFile, pacchetto(D, disegni, tutto.illeggibili.concat(libCopiaGuasta()), undefined, libCopia()));
   avviso('Copia esportata: ' + nomeFile);
 }
 
@@ -57,14 +57,14 @@ function importa() {
     try { nuovi = apriPacchetto(await scelta.files[0].text()); }
     catch (errore) { avviso(errore.message, { durata: 6 }); return; }   // il messaggio dice che cosa non va nel file
     await aggiornaIndice();
-    const soloPreferenze = !nuovi.disegni.length && nuovi.dati, novita = novitaDisegni(INDICE, nuovi.disegni);
+    const soloPreferenze = !nuovi.disegni.length && nuovi.dati, blocchi = libQuanti(nuovi.libreria), novita = [novitaDisegni(INDICE, nuovi.disegni), libCopiaNovita(nuovi.libreria)].filter(Boolean).join(', ');
     const f = finestra('Importa',
       el('h2', { testo: 'Importa' }),
-      el('p', { testo: `Nel file: ${soloPreferenze ? 'solo le preferenze' : riassuntoDati(nuovi.dati, nuovi.disegni.length)}. Qui: ${riassuntoDati(D)}.` }),
+      el('p', { testo: `Nel file: ${soloPreferenze ? (blocchi ? 'le preferenze' : 'solo le preferenze') : riassuntoDati(nuovi.dati, nuovi.disegni.length)}${blocchi && ' e ' + blocchi}. Qui: ${riassuntoDati(D)}${libCopia() ? ' e ' + libQuanti(libCopia()) : ''}.` }),
       el('p', { testo: novita ? `Unisci: ${novita}. Il resto non cambia.` : 'Il file non porta nulla di nuovo: non c\'è niente da unire.' }),
-      el('p', { testo: soloPreferenze ? 'Sostituisci: entrano le preferenze del file, i disegni restano. Prima, in ogni caso, si esporta una copia dei dati di adesso.'
-        : 'Sostituisci: resta solo il contenuto del file. Prima, in ogni caso, si esporta una copia dei dati di adesso.' }),
-      !soloPreferenze && sincConto() && el('p', { id: 'importa-avviso-sincronia', testo: 'Sincronizzazione accesa: i disegni che Sostituisci toglie da qui spariscono anche dagli altri dispositivi.' }),
+      el('p', { testo: soloPreferenze ? `Sostituisci: entrano le preferenze${blocchi && ' e i blocchi personali'} del file, i disegni restano. Prima, in ogni caso, si esporta una copia dei dati di adesso.`
+        : `Sostituisci: resta solo il contenuto del file${!blocchi && libCopia() ? ', con i tuoi blocchi personali, che il file non porta' : ''}. Prima, in ogni caso, si esporta una copia dei dati di adesso.` }),
+      (!soloPreferenze || blocchi) && sincConto() && el('p', { id: 'importa-avviso-sincronia', testo: 'Sincronizzazione accesa: i disegni e i blocchi personali che Sostituisci toglie da qui spariscono anche dagli altri dispositivi.' }),
       el('div.azioni', {},
         el('button.btn', { type: 'button', testo: 'Annulla', onclick: () => f.close() }),
         el('button.btn', { type: 'button', id: 'sostituisci', testo: 'Sostituisci', onclick: () => { f.close(); applicaImportazione(nuovi, true); } }),
@@ -87,19 +87,20 @@ async function mettiDisegni(disegni, sostituisci) {
 
 async function applicaImportazione(nuovi, sostituisci) {
   inCorso++;
-  const prima = { dati: D, disegni: (await magazzinoTutti()).disegni.filter(d => !W || d.id !== W.doc.id).concat(W ? [copia(W.doc)] : []), aperto: W ? W.doc.id : null };
+  const prima = { dati: D, disegni: (await magazzinoTutti()).disegni.filter(d => !W || d.id !== W.doc.id).concat(W ? [copia(W.doc)] : []), aperto: W ? W.doc.id : null, libreria: libQui() };
   await esporta('{{NOME}}-prima-di-importare-' + giorno() + '.json');   // la copia di sicurezza, sempre (B22)
   // metti(): scrive preferenze e disegni, riapre il disegno che era aperto (o il più recente) e ridisegna. Risponde se tutto è salvato.
-  const metti = async (dati, disegni, tutto) => {
+  const metti = async (dati, disegni, tutto, libreria) => {
     clearTimeout(orologioDisegno);
     const cambiaDisegni = tutto ? disegni.length > 0 || !dati : true, scritti = !cambiaDisegni || archivioChiuso || await mettiDisegni(disegni, tutto);
+    const blocchi = !libreria || libCopiaMetti(libreria, tutto);
     if (dati) D = dati;
     const salvato = salva();
     if (cambiaDisegni && !archivioChiuso) { W = null; await apriUltimo(); }
     applicaPreferenze(); disegna();
-    return scritti && salvato;
+    return scritti && blocchi && salvato;
   };
-  const riuscito = await metti(sostituisci ? nuovi.dati : null, nuovi.disegni, sostituisci);
+  const riuscito = await metti(sostituisci ? nuovi.dati : null, nuovi.disegni, sostituisci, nuovi.libreria);
   inCorso--;
   const esito = riuscito ? (sostituisci ? 'Dati sostituiti' : 'Dati uniti') : (sostituisci ? 'Sostituiti, non salvati' : 'Uniti, non salvati');   // non dice "fatto" se il salvataggio non è riuscito
   const segno = modifiche;
@@ -109,7 +110,7 @@ async function applicaImportazione(nuovi, sostituisci) {
     if (modifiche !== segno) { avviso('Non più annullabile: c\'è la copia', { durata: 6 }); return; }
     try { if (prima.aperto) localStorage.setItem('{{NOME}}-ultimo', prima.aperto); } catch (e) { /* si riaprirà il più recente */ }
     inCorso++;
-    try { await metti(prima.dati, prima.disegni, true); } finally { inCorso--; }
+    try { await metti(prima.dati, prima.disegni, true, nuovi.libreria && prima.libreria); } finally { inCorso--; }
   } } });
 }
 
