@@ -9,6 +9,8 @@ const SINC = {
   notizie: [],           // le ultime cose da sapere, a parole: copie, eliminazioni, ritorni
   giro: null,            // la promessa del giro in corso
   ancora: false,         // durante un giro ne è stato chiesto un altro
+  chiesto: false,        // lo ha chiesto chi usa l'app: l'esito si dice
+  nonPrima: 0,           // Dropbox ha chiesto di aspettare: fino a quest'ora non parte nulla da solo
   miei: 0,               // sto aggiornando io l'elenco dei disegni: non è una modifica da mandare
   scritti: new Map(),    // disegni scritti da poco: { modificato, quando }
   orologio: 0, tentativi: 0, avvisato: ''
@@ -94,9 +96,13 @@ function sincProgramma(ritardo = SINC_PAUSA) {
 // sincParti(chiesto) -> promessa. chiesto = true se lo ha chiesto chi usa l'app: allora l'esito si dice sempre.
 function sincParti(chiesto = false) {
   if (!sincPossibile() || !sincConto()) return Promise.resolve();
+  if (!chiesto && Date.now() < SINC.nonPrima) return Promise.resolve();
+  if (chiesto) SINC.chiesto = true;
   if (SINC.giro) { SINC.ancora = true; return SINC.giro; }
   clearTimeout(SINC.orologio);
-  SINC.giro = (async () => { do { SINC.ancora = false; await sincUnGiro(chiesto); } while (SINC.ancora && SINC.fase === 'ok'); })().finally(() => { SINC.giro = null; notizia('sincronizza'); });
+  SINC.giro = (async () => {
+    do { const detto = SINC.chiesto; SINC.ancora = SINC.chiesto = false; await sincUnGiro(detto); } while (SINC.chiesto || (SINC.ancora && SINC.fase === 'ok'));
+  })().finally(() => { SINC.giro = null; notizia('sincronizza'); });
   return SINC.giro;
 }
 async function sincUnGiro(chiesto) {
@@ -114,14 +120,14 @@ async function sincUnGiro(chiesto) {
   const riprova = () => sincProgramma(Math.min(15 * 60000, SINC_PAUSA * 2 ** SINC.tentativi++));
   if (errore) {
     if (errore.tipo === 'rete') { sincFase('rete'); riprova(); if (chiesto) avviso('Dropbox non si raggiunge'); return; }
-    if (errore.tipo === 'limite') { sincFase('attesa'); sincProgramma(Math.max(SINC_PAUSA, Number(errore.dettaglio) * 1000 || 0)); if (chiesto) avviso(errore.message); return; }
+    if (errore.tipo === 'limite') { const fra = Math.max(SINC_PAUSA, Number(errore.dettaglio) * 1000 || 0); SINC.nonPrima = Date.now() + fra - 1000; sincFase('attesa'); sincProgramma(fra); if (chiesto) avviso(errore.message); return; }
     if (errore.tipo === 'scollegato') sincVoceScrivi(SINC_CONTO, null); else riprova();
     sincFase('errore', errore.message);
     if (chiesto || SINC.avvisato !== errore.message) { SINC.avvisato = errore.message; avviso(errore.tipo === 'scollegato' ? 'Dropbox va collegato di nuovo' : errore.message, { durata: 6 }); }
     return;
   }
   if (!esito) { sincFase('attesa'); sincProgramma(); if (chiesto) avviso('Ci sta pensando un\'altra scheda'); return; }
-  SINC.tentativi = 0;
+  SINC.tentativi = SINC.nonPrima = 0;
   if (esito.problemi.length) {
     const testo = esito.problemi[0].testo;
     sincFase('errore', conta(esito.problemi.length, 'disegno non allineato', 'disegni non allineati'));
@@ -147,6 +153,8 @@ function sincRacconta(e) {
 
 // ---------- la sezione delle Impostazioni ----------
 const sincRiga = (testo, id) => el('li', { testo, id });
+// il titolo con la sua "i", e sotto il resto: fuori dal campo, perché un campo alto spingerebbe il riquadro di aiuto fuori dallo schermo
+const sincCampo = (titolo, aiuto, ...corpo) => el('div.sinc-pila', {}, campo(titolo, info(aiuto)), corpo);
 async function sincPremiCollega(pulsante) {
   pulsante.disabled = true;
   if (W && (disegnoDaSalvare || disegnoNonSalvato) && !await salvaDisegno()) { pulsante.disabled = false; return; }   // si lascia la pagina: prima si salva
@@ -173,23 +181,23 @@ function sincFrase() {
 function sincSezione() {
   const conto = sincConto(), dati = { corso: 'In corso', rete: 'Senza rete', attesa: 'In attesa', errore: 'Da guardare', ok: 'Allineata' };
   if (!sincPossibile()) return sezione('sincronizza', 'Sincronizzazione', 'Spenta',
-    campo('Dropbox', info('sincronizza'), el('ul.sinc-righe', { id: 'sinc-manca' },
+    sincCampo('Dropbox', 'sincronizza', el('ul.sinc-righe', { id: 'sinc-manca' },
       sincRiga('Non si può ancora accendere: manca la chiave che fa riconoscere questa app a Dropbox. La aggiunge chi pubblica l\'app.'),
       sincRiga('Nel frattempo i disegni restano solo su questo dispositivo. Per portarli altrove c\'è la copia di sicurezza, qui sopra.'))));
   if (!conto) return sezione('sincronizza', 'Sincronizzazione', SINC.fase === 'errore' ? 'Da guardare' : 'Non collegata',
-    campo('Dropbox', info('sincronizza'), el('div.sinc-pila', {},
+    sincCampo('Dropbox', 'sincronizza',
       el('ul.sinc-righe', {}, SINC.fase === 'errore' && sincRiga(SINC.errore, 'sinc-stato'),
         sincRiga('I disegni e i loro allegati vanno nella cartella che Dropbox riserva a {{NOME}}. Il resto del tuo Dropbox l\'app non lo vede.'),
         sincRiga('Collega lo stesso Dropbox su ogni dispositivo. Ad app chiusa non parte nulla.')),
-      el('div.azioni', {}, el('button.btn.principale', { type: 'button', id: 'sinc-collega', testo: 'Collega Dropbox', onclick: e => sincPremiCollega(e.currentTarget) })))));
+      el('div.azioni', {}, el('button.btn.principale', { type: 'button', id: 'sinc-collega', testo: 'Collega Dropbox', onclick: e => sincPremiCollega(e.currentTarget) }))));
   const e = SINC.esito, fermi = e ? [...e.problemi.map(p => p.nome + ': ' + p.testo), ...e.daChiudere.map(n => n + ': eliminato su un altro dispositivo. Sparisce quando apri un altro disegno; se lo cambi, resta'), ...e.inUso.map(n => n + ': aspetta che finisca il comando in corso')] : [];
   return sezione('sincronizza', 'Sincronizzazione', dati[SINC.fase] || 'In attesa',
-    campo('Dropbox', info('sincronizza'), el('div.sinc-pila', {},
+    sincCampo('Dropbox', 'sincronizza',
       el('ul.sinc-righe', {}, sincRiga('Collegato' + (conto.nome || conto.email ? ': ' + [conto.nome, conto.email].filter(Boolean).join(', ') : ''), 'sinc-conto'), sincRiga(sincFrase(), 'sinc-stato')),
       el('div.azioni', {}, el('button.btn.principale', { type: 'button', id: 'sinc-ora', disabled: SINC.fase === 'corso', testo: SINC.fase === 'errore' || SINC.fase === 'rete' ? 'Riprova' : 'Sincronizza ora', onclick: () => sincParti(true) }),
-        el('button.btn', { type: 'button', id: 'sinc-scollega', testo: 'Scollega', onclick: sincPremiScollega })))),
-    fermi.length > 0 && campo('Lasciati com\'erano', info('sincConflitti'), el('ul.sinc-righe', { id: 'sinc-fermi' }, fermi.map(t => sincRiga(t)))),
-    SINC.notizie.length > 0 && campo('Da sapere', info('sincConflitti'), el('ul.sinc-righe', { id: 'sinc-notizie' }, SINC.notizie.map(t => sincRiga(t)))));
+        el('button.btn', { type: 'button', id: 'sinc-scollega', testo: 'Scollega', onclick: sincPremiScollega }))),
+    fermi.length > 0 && sincCampo('Lasciati com\'erano', 'sincConflitti', el('ul.sinc-righe', { id: 'sinc-fermi' }, fermi.map(t => sincRiga(t)))),
+    SINC.notizie.length > 0 && sincCampo('Da sapere', 'sincConflitti', el('ul.sinc-righe', { id: 'sinc-notizie' }, SINC.notizie.map(t => sincRiga(t)))));
 }
 sezioneImpostazioni({ id: 'sincronizza', ordine: 40, vista: sincSezione });
 // si rifà la sezione sola, e chi la sta usando da tastiera non perde il posto
@@ -219,7 +227,11 @@ if (sincPossibile()) {
     if (sincConto()) { sincFase('attesa'); sincProgramma(1500); }
   });
   // un salvataggio, un disegno nuovo, rinominato o eliminato, qui o in un'altra scheda, passano tutti dall'elenco
-  alla('indice', () => { if (partita && !SINC.miei) sincProgramma(); });
+  alla('indice', () => {
+    if (partita && !SINC.miei) sincProgramma();
+    const conto = document.querySelector('#dati .sezione-riassunto');   // un giro può cambiare quanti sono mentre si guardano le Impostazioni
+    if (conto) conto.textContent = riassuntoDati(D);
+  });
   alla('sincronizza-voce', () => sincProgramma());
   addEventListener('online', () => sincParti());
   addEventListener('offline', () => { if (sincConto()) sincFase('rete'); });
