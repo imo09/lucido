@@ -10,7 +10,7 @@ Object.assign(AIUTO, {
     attenzione: 'La texture usata viaggia dentro il disegno. Se i tratti sarebbero più vicini di circa 0,20 mm sulla carta, o troppi per quell\'area, si vede solo la tinta: lo dicono la riga di comando e Proprietà. Le superfici segnate 1:n cambiano disegno con la scala e a scale lontane spariscono.'
   },
   'texture-misura': {
-    titolo: 'Misura vera e misura sulla carta',
+    titolo: 'Misura delle texture',
     breve: 'Misura vera: il modulo ha una misura nel disegno, e una piastrella 60 x 60 resta 60 x 60 cm a ogni scala. Sulla carta: il modulo ha una misura stampata, e un tratteggio a 2 mm resta a 2 mm sul foglio a ogni scala.',
     serve: 'Usa la misura vera per ciò che si posa e si conta, come piastrelle, listoni e tegole. Usa quella sulla carta per i segni che dicono solo il materiale, come i tratteggi delle sezioni.',
     come: 'Ogni texture nasce con la sua misura; il pulsante la cambia per i prossimi tratteggi. A 1:100 le due misure si vedono uguali.',

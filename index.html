@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-Bt72AKUK0EyT301pg/6JlFZ+SPr8c1jcRMAZZ5gDOtw=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-jaCwdwhgONRheEKte9cmfhKXSWJJcne9Kz2wAuFpgfU='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-LoaELsH+s6OCDse2WSCJTM4FSePE3vWqnUTdAZZRnAM=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-A+PTQ/TaH85Q3REEE210PEO+4SfxxHooCedw2bp5nAM='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -915,7 +915,7 @@ body[data-modo]:not([data-modo="desktop"]) #laterali:not(:has(> :not(#pannello-t
 .tex-voce .lib-niente { height: 58px; }
 #tex-scheda { flex: none; max-height: 66%; overflow-y: auto; border-top: 1px solid var(--linea); padding-bottom: 6px; }
 #tex-scheda:empty { display: none; }
-#tex-scheda .lib-azioni .btn { min-height: 30px; }
+#pannello-texture .lib-azioni .btn { min-height: 30px; }
 #tex-scheda .lib-azioni { position: sticky; bottom: -6px; padding: 6px 8px 8px 12px; background: var(--fondo); }
 #tex-preferito[aria-pressed="true"] { color: var(--accento-testo); }
 #tex-preferito[aria-pressed="true"] svg { fill: currentColor; }
@@ -12746,7 +12746,7 @@ Object.assign(AIUTO, {
     attenzione: 'La texture usata viaggia dentro il disegno. Se i tratti sarebbero più vicini di circa 0,20 mm sulla carta, o troppi per quell\'area, si vede solo la tinta: lo dicono la riga di comando e Proprietà. Le superfici segnate 1:n cambiano disegno con la scala e a scale lontane spariscono.'
   },
   'texture-misura': {
-    titolo: 'Misura vera e misura sulla carta',
+    titolo: 'Misura delle texture',
     breve: 'Misura vera: il modulo ha una misura nel disegno, e una piastrella 60 x 60 resta 60 x 60 cm a ogni scala. Sulla carta: il modulo ha una misura stampata, e un tratteggio a 2 mm resta a 2 mm sul foglio a ogni scala.',
     serve: 'Usa la misura vera per ciò che si posa e si conta, come piastrelle, listoni e tegole. Usa quella sulla carta per i segni che dicono solo il materiale, come i tratteggi delle sezioni.',
     come: 'Ogni texture nasce con la sua misura; il pulsante la cambia per i prossimi tratteggi. A 1:100 le due misure si vedono uguali.',
@@ -22302,8 +22302,12 @@ TEX_PAGINA.scegli = () => {
 };
 function texImporta(contenuto) { const esito = texPersonale({ azione: 'importa', contenuto }); if (esito.ok) { TEX_STATO.categoria = 'personali'; TEX_STATO.cerca = ''; notizia('texture'); } }
 function texPersonale(argomenti) {
-  const esito = faiComando('texturepersonali', argomenti, 'pannello');
-  if (esito.ok && (argomenti.azione !== 'importa' || argomenti.contenuto)) avviso(esito.messaggio, { durata: 6 });
+  const esito = faiComando('texturepersonali', argomenti, 'pannello'), fuori = esito.ok && argomenti.contenuto ? esito.esito.scartate : [];
+  // ciò che del file non è entrato si legge con calma, una riga per motivo
+  if (fuori.length) {
+    const f = finestra('Importa texture', el('h2', { testo: conta(esito.esito.texture.length, 'texture importata', 'texture importate') }), el('p', { testo: 'Lasciate fuori:' }), el('ul.esp-rapporto', { id: 'tex-fuori' }, fuori.map(x => el('li', { testo: x }))),
+      el('div.azioni', {}, el('button.btn.principale', { type: 'button', id: 'tex-fuori-chiudi', testo: 'Ho capito', onclick: () => f.close() })));
+  } else if (esito.ok && (argomenti.azione !== 'importa' || argomenti.contenuto)) avviso(esito.messaggio, { durata: 6 });
   return esito;
 }
 

@@ -145,6 +145,11 @@ test('personali: salvate dall\'editor restano alla riapertura, si esportano, via
   assert.equal(await p.evaluate(() => Object.keys(TEX_PERSONALI.voci).length), 0);
   assert.equal(await p.evaluate(t => texCopiaMetti(apriPacchetto(t).texture, false), testo), true);
   assert.equal(await p.evaluate(() => Object.keys(TEX_PERSONALI.voci).join()), 'GRES-BAGNO');
+  // un file .pat con un motivo che non va: entrano gli altri, e una finestra dice perché
+  const [scelta] = await Promise.all([p.waitForEvent('filechooser'), p.click('#tex-importa')]);
+  await scelta.setFiles({ name: 'miei.pat', mimeType: 'text/plain', buffer: Buffer.from('*CORSI, corsi\n0, 0,0, 0,3\n*ROTTO\n45, 0,0, 0\n') });
+  await finestraAperta(p); assert.match(await p.textContent('#tex-fuori'), /ROTTO \(riga 3: alla riga 4 servono almeno cinque numeri/);
+  await p.click('#tex-fuori-chiudi'); await finestraChiusa(p); assert.deepEqual((await voci(p)).sort(), ['texture:CORSI', 'texture:GRES-BAGNO']);
   await chiudi();
 });
 

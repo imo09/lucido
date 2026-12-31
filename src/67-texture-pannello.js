@@ -93,8 +93,12 @@ TEX_PAGINA.scegli = () => {
 };
 function texImporta(contenuto) { const esito = texPersonale({ azione: 'importa', contenuto }); if (esito.ok) { TEX_STATO.categoria = 'personali'; TEX_STATO.cerca = ''; notizia('texture'); } }
 function texPersonale(argomenti) {
-  const esito = faiComando('texturepersonali', argomenti, 'pannello');
-  if (esito.ok && (argomenti.azione !== 'importa' || argomenti.contenuto)) avviso(esito.messaggio, { durata: 6 });
+  const esito = faiComando('texturepersonali', argomenti, 'pannello'), fuori = esito.ok && argomenti.contenuto ? esito.esito.scartate : [];
+  // ciò che del file non è entrato si legge con calma, una riga per motivo
+  if (fuori.length) {
+    const f = finestra('Importa texture', el('h2', { testo: conta(esito.esito.texture.length, 'texture importata', 'texture importate') }), el('p', { testo: 'Lasciate fuori:' }), el('ul.esp-rapporto', { id: 'tex-fuori' }, fuori.map(x => el('li', { testo: x }))),
+      el('div.azioni', {}, el('button.btn.principale', { type: 'button', id: 'tex-fuori-chiudi', testo: 'Ho capito', onclick: () => f.close() })));
+  } else if (esito.ok && (argomenti.azione !== 'importa' || argomenti.contenuto)) avviso(esito.messaggio, { durata: 6 });
   return esito;
 }
 
