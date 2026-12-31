@@ -64,6 +64,7 @@ function importa() {
       el('p', { testo: novita ? `Unisci: ${novita}. Il resto non cambia.` : 'Il file non porta nulla di nuovo: non c\'è niente da unire.' }),
       el('p', { testo: soloPreferenze ? 'Sostituisci: entrano le preferenze del file, i disegni restano. Prima, in ogni caso, si esporta una copia dei dati di adesso.'
         : 'Sostituisci: resta solo il contenuto del file. Prima, in ogni caso, si esporta una copia dei dati di adesso.' }),
+      !soloPreferenze && sincConto() && el('p', { id: 'importa-avviso-sincronia', testo: 'Sincronizzazione accesa: i disegni che Sostituisci toglie da qui spariscono anche dagli altri dispositivi.' }),
       el('div.azioni', {},
         el('button.btn', { type: 'button', testo: 'Annulla', onclick: () => f.close() }),
         el('button.btn', { type: 'button', id: 'sostituisci', testo: 'Sostituisci', onclick: () => { f.close(); applicaImportazione(nuovi, true); } }),
