@@ -16,7 +16,7 @@ Che cosa fa, come è fatto, che cosa devono sapere gli altri moduli, limiti e pu
 | `src/47-aiuto-libreria.js` | voci di aiuto `libreria` ed `edilizia` |
 | `src/67-edilizia-comandi.js`, `src/67-libreria-comandi.js` | comandi, provati con node |
 | `src/67-libreria-pannello.js`, `src/67-libreria-scheda.js` | pannello Libreria, menu, icone; miniature, riquadri, scheda della voce scelta, preferiti e recenti |
-| `prove/libreria*.test.mjs` | `libreria`, `-dati`, `-comandi`, `-formati` senza browser; `-schermo` nel browser |
+| `prove/libreria*.test.mjs` | `libreria`, `-dati`, `-comandi`, `-formati`, `-finestre` senza browser; `-schermo` nel browser |
 
 ## B. Comandi
 
@@ -26,7 +26,7 @@ Che cosa fa, come è fatto, che cosa devono sapere gli altri moduli, limiti e pu
 | `porta` | PO | edilizia | porta in un muro: un clic per il cardine, un clic dalla parte in cui apre |
 | `finestra` | FIN | edilizia | finestra in un muro, centrata sul punto |
 | `aprimuro` | AM | edilizia | vano senza serramento |
-| `etichettavani` | EV | edilizia | scrive nome e superficie dentro i vani; rinomina un vano |
+| `etichettavani` | EV | edilizia | scrive nome (2 mm sulla carta) e superficie (1,60 mm) dentro i vani; rinomina un vano |
 | `vani` | VA | interroga | sola lettura: vani chiusi dai muri, con nome, superficie netta, perimetro, dimensioni, contorno, centro, pareti con il lato |
 | `inserisci` | I | blocchi | inserisce un blocco, della libreria o del disegno; anche in un vano, contro una parete |
 | `libreria` | LIB | blocchi | sola lettura: l'elenco dei blocchi, leggibile da una macchina |
@@ -60,7 +60,7 @@ Che cosa fa, come è fatto, che cosa devono sapere gli altri moduli, limiti e pu
 
 ## D. Modifiche a file comuni
 
-`22-documento` (versione 2, controllo dei blocchi, area della polilinea), `23-transazioni` (`t.blocco.cambia`), `32-disegno` (archi e aree lontano dall'origine), `35-dxf` (specchio, tipi di linea, motivi), `36-riferimenti` (porte unite), `45-aiuto-guida`, `62-disegno` (valori del motivo).
+`22-documento` (versione 2, controllo dei blocchi, area della polilinea, `riga` dei testi), `23-transazioni` (`t.blocco.cambia`), `32-disegno` (archi e aree lontano dall'origine), `33-modifica` (ESPLODI alla scala che si vede), `35-dxf` (specchio, tipi di linea, motivi), `36-riferimenti` (porte unite), `45-aiuto-guida`, `60-comandi-base` (`descrizione` in LUCIDO), `62-disegno` (valori del motivo), `37-legende` e `67-legende-*` (voci della libreria, finestre).
 
 In `prove/nucleo.test.mjs`: la prova delle descrizioni elencava per esteso i comandi di sola lettura e ammetteva solo lo zoom. Ora controlla che lo zoom ci sia. Senza questa modifica nessun modulo può aggiungere un comando di sola lettura.
 
@@ -71,7 +71,7 @@ In `prove/nucleo.test.mjs`: la prova delle descrizioni elencava per esteso i com
 3. I muri dei lucidi nascosti contano ancora per angoli e incontri di quelli visibili.
 4. Cancellato un muro, le sue aperture restano tratteggiate e la riga di comando lo dice: non vengono cancellate da sole.
 5. Vani: un tramezzo che non chiude e un pilastro o un'isola in mezzo al vano non vengono tolti dalla superficie netta. Il nome è il primo testo trovato dentro il vano, esclusi quelli che finiscono con "m²". La superficie scritta da EV è un testo e non si aggiorna da sola.
-6. I testi e le quote già scritti non cambiano altezza con SD.
+6. Con SD i testi e le quote in millimetri di carta cambiano grandezza con la scala; quelli in metri restano come sono.
 7. I segni di alberi, confini, strade e simili sono convenzioni di questa app, non di una norma o di una carta tecnica. Le misure di stalli, corsie, campi e arredi sono indicative e vanno verificate. I simboli elettrici seguono l'uso corrente dei disegni italiani, non sono una copia delle tavole di una norma.
 8. I blocchi non hanno attributi: il segno di sezione e la quota altimetrica non portano lettera e numero, che si scrivono a parte.
 9. Durante l'inserimento un blocco da parete si appoggia al muro anche se il punto è stato scritto: per un punto esatto si usa l'opzione Libero.

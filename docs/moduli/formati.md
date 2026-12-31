@@ -7,7 +7,7 @@ File del modulo: `src/14-formati.css`, `src/35-dxf.js`, `src/35-dwg.js`, `src/35
 1. **DXF, scritto da noi** (`35-dxf.js`, senza librerie). Legge i DXF in testo da R12 a 2018; scrive in formato AutoCAD 2004 (sigla AC1018), in metri, con le sezioni e le tabelle che AutoCAD pretende: testata, classi, tabelle (viste, tipi di linea, lucidi, stili, applicazioni, stili di quota, registri dei blocchi), blocchi, oggetti, dizionari, una maniglia per ogni voce.
 2. **DWG con LibreDWG** (`35-dwg.js`, `lib/libredwg/`). LibreDWG, compilata in WebAssembly, traduce fra DWG e DXF; il DXF passa dal nostro lettore e dal nostro scrittore. Legge i DWG da R13 a 2018, scrive in formato 2000. Un DWG si apre sempre in copia.
 3. **SVG e PNG** (`35-esporta.js`, `65-formati.js`): tutto il disegno o ciò che si vede. `espImmagine(doc, { zona, largo })` dà il disegno in PNG a una misura data, per chi deve "vederlo" (l'assistente).
-4. **Stampa**: finestra con foglio (da A4 ad A0), orientamento, scala (1:50, 1:100, 1:200, Adatta), che cosa stampare, colori. Il foglio è un SVG in millimetri veri; la stampa è quella del browser, da cui si salva anche in PDF.
+4. **Stampa**: sta nel modulo delle tavole (`65-tavole-stampa.js`, `docs/moduli/tavole.md`). Finestra con foglio (da A4 ad A0), orientamento, scala (1:50, 1:100, 1:200, Adatta), che cosa stampare, colori; con le tavole, una o più in un documento solo. Il foglio è un SVG in millimetri veri; la stampa è quella del browser, da cui si salva anche in PDF.
 5. **Comandi**: `IMPORTA` (sigla IMP), `ESPORTA` (ESP), `STAMPA` (anche Ctrl+P), nei tre modi. Voci nel menu File: Importa DXF o DWG, Esporta in DXF, in DWG, in SVG, in PNG, Stampa.
 
 ## B. Dal DXF al disegno
@@ -85,7 +85,7 @@ In `src/00-pagina.html` la riga della regola ha due aggiunte: `'wasm-unsafe-eval
 | scrivere | `formatoScrivi('dxf' o 'dwg', doc)`; con gli avvisi `dxfScrivi(doc)` che dà `{ testo, avvisi }` e `dwgScrivi(doc)` che dà `{ dati, avvisi, rapporto }` |
 | un'immagine del disegno | `espImmagine(doc, { zona, largo, alto, griglia, vista })` dà `{ dati, mime, largo, alto, zona, pixelPerMetro }`: PNG in base64, reso come sulla tela (tema di adesso, sottofondi compresi). `zona` è `'estensioni'`, `'vista'` o `{ x1, y1, x2, y2 }`. Il punto `[x, y]` sta nel pixel `[(x - zona.x1) * pixelPerMetro, (zona.y2 - y) * pixelPerMetro]` |
 | un SVG | `espSvg(doc, { zona, colori, fondo, largoPx })` dà `{ svg, zona, oggetti, avvisi }`; funziona anche senza pagina |
-| stampare | `faiComando('stampa', { foglio, orientamento, scala, zona, colori })`, oppure `stampaFinestra()` |
+| stampare | `faiComando('stampa', { foglio, orientamento, scala, zona, tavole, colori })`, oppure `stampaFinestra({ tavole })` |
 | provare il DWG senza browser | `dwgUsa((fai, dati) => esito)`: vedi `conDwg` in `prove/formati.test.mjs` |
 
 Un modulo che ha un'altra libreria in `lib/` e vuole provarla a schermo può copiare `libreriaNelBanco` da `prove/formati-schermo.test.mjs`: il banco non copia `lib/`.
@@ -99,7 +99,7 @@ Un modulo che ha un'altra libreria in `lib/` e vuole provarla a schermo può cop
 5. **Tratteggi**: un contorno solo per oggetto, le isole restano fuori; i motivi di AutoCAD diventano linee o incrociato con passo e angolo della prima linea del motivo.
 6. **Testi**: un carattere solo; i testi lunghi non vanno a capo sulla larghezza; fattore di larghezza e inclinazione non si leggono.
 7. **Non si leggono**: punti, solidi e superfici in tre dimensioni, immagini, tabelle, multilinee, richiami multipli, tolleranze, spazio carta e finestre, attributi non ancora compilati (ATTDEF), DXF binari. Gli xref sono dichiarati ma non caricati: vanno collegati come sottofondi (modulo 7).
-8. **Tavole**: la stampa prende foglio, orientamento e scala dalla tavola aperta, ma cartiglio e finestre non ci sono (versione 0.2 nel progetto). I sottofondi non si stampano e non entrano in SVG; entrano nel PNG.
+8. **Tavole**: in DXF e DWG va il Modello intero, senza tavole, finestre né cartigli; una tavola esce in SVG e in stampa. I sottofondi si stampano solo nelle finestre che li mostrano e non entrano in SVG; entrano nel PNG.
 9. **Stampa del browser**: scala e margini della finestra del browser non si possono imporre dalla pagina: vanno lasciati al 100% e su "Nessuno" (è scritto nella Guida). Provato con Chromium: una pagina della misura giusta.
 10. **Peso**: 11,5 MB di wasm nella repo. Con l'ottimizzazione per la misura (`-Os`) scende solo a 10,7 MB: lasciata `-O2`.
 11. **Service worker**: i file di `lib/libredwg/` non stanno nell'elenco `FILE` (peserebbero sull'installazione di tutti): entrano nella memoria dopo il primo uso.

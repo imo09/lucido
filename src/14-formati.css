@@ -4,6 +4,11 @@
 .finestra-testa { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .stampa-scelte { display: grid; gap: 10px; }
 .stampa-scelte .errore:empty { display: none; }
+.stampa-tavole { margin: 0; padding: 0; list-style: none; max-height: 40vh; overflow-y: auto; border: 1px solid var(--linea); border-radius: 8px; }
+.stampa-tavole .tav-spunta { width: 100%; min-height: 44px; padding: 0 12px; }
+.stampa-tavole li + li { border-top: 1px solid var(--linea); }
+.stampa-tavole .nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stampa-tavole small { color: var(--testo-2); }
 .esp-rapporto { margin: 0; padding: 0 0 0 20px; display: grid; gap: 6px; max-height: 50vh; overflow-y: auto; }
 #stampa-carta { display: none; }
 @media print {
@@ -11,4 +16,6 @@
   html, body, body[data-vista="lavoro"] { display: block; height: auto; margin: 0; padding: 0; overflow: visible; background: none; }
   #stampa-carta { display: block; color: var(--ink-nero); break-inside: avoid; }
   #stampa-carta svg { display: block; }
+  .stampa-pagina { break-after: page; break-inside: avoid; }
+  .stampa-pagina:last-child { break-after: auto; }
 }

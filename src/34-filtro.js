@@ -291,6 +291,7 @@ function propCambia(doc, t, ids, { lucido, colore, tipoLinea, penna, campi = {} 
       const trovato = propCampo(o, nome);
       if (!trovato) continue;
       nuovi[trovato[0]] = propValore(trovato[1], campi[nome], { attuale: o[trovato[0]], doc, nome: trovato[0] });
+      if (trovato[0] === 'altezza' && o.altezzaCarta) nuovi.altezzaCarta = undefined;   // un'altezza scritta in metri prende il posto di quella sulla carta
       visti.add(trovato[0]);
     }
     if (!Object.keys(nuovi).length) { senza++; continue; }

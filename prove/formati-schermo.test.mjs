@@ -126,7 +126,7 @@ test('esporta in DXF, SVG e PNG dal menu e dalla riga di comando; l\'immagine de
   await avvisoIntero(p, 'Il disegno è vuoto: niente da esportare');
   // i tre comandi hanno i testi per la Guida e si descrivono per l'assistente
   const descritti = await p.evaluate(() => ['importa', 'esporta', 'stampa'].map(n => { const d = comandoDescrizione(comandoTrova(n)), a = aiutoComando(comandoTrova(n)); return [d.sigla, d.gruppo, d.solaLettura, Object.keys(d.schema.properties).join(' '), !!(a.titolo && a.breve && a.come && a.esempio)]; }));
-  assert.deepEqual(descritti, [['IMP', 'file', true, 'formato unita', true], ['ESP', 'file', true, 'formato zona largo', true], ['STAMPA', 'file', true, 'foglio orientamento scala zona colori', true]]);
+  assert.deepEqual(descritti, [['IMP', 'file', true, 'formato unita', true], ['ESP', 'file', true, 'formato zona largo', true], ['STAMPA', 'file', true, 'foglio orientamento scala zona tavole colori', true]]);
   await chiudi();
 });
 

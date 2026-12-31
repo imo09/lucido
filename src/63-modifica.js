@@ -17,14 +17,20 @@ function modUsabili(ctx, ids, verbo) {
   if (!buoni.length) throw erroreUtente('Nulla da ' + verbo + ': gli oggetti scelti sono ' + (bloccati ? 'su lucidi bloccati' : 'di un tipo che questa versione non conosce'), bloccati ? 'bloccato' : 'no');
   return { buoni, coda: (bloccati ? ', ' + bloccati + ' su lucidi bloccati' : '') + (ignoti ? ', ' + ignoti + ' di un tipo sconosciuto' : '') };
 }
-// modApplica(ctx, oggetti, matrice, copia) -> gli id cambiati, oppure quelli delle copie
+// modApplica(ctx, oggetti, matrice, copia) -> gli id cambiati, oppure quelli delle copie, nello stesso ordine degli oggetti
 function modApplica(ctx, oggetti, m, copia = false) {
-  return oggetti.map(o => {
-    const nuovo = oggettoTrasformato(ctx.doc, o, m);
-    if (!copia) { ctx.t.cambia(o.id, modCampi(nuovo)); return o.id; }
-    const { id, ...dati } = nuovo;
-    return ctx.t.aggiungi(dati);
-  });
+  const nuovi = oggetti.map(o => oggettoTrasformato(ctx.doc, o, m));
+  if (copia) return modAggiungiTutti(ctx, nuovi);
+  return oggetti.map((o, i) => { ctx.t.cambia(o.id, modDiversi(o, nuovi[i])); return o.id; });
+}
+// modAggiungiTutti(ctx, oggetti, altrimenti) -> gli id nuovi. Gli oggetti portano ancora l'id che avevano: chi ne indica un altro dello stesso
+// gruppo (la porta il suo muro) segue la copia di quello. Se l'altro non è nel gruppo il legame resta com'era, oppure diventa "altrimenti".
+function modAggiungiTutti(ctx, oggetti, altrimenti) {
+  const nuovi = new Map(), rif = o => Object.keys(TIPI[o.tipo] ? TIPI[o.tipo].campi : {}).filter(k => TIPI[o.tipo].campi[k].tipo === 'rif' && o[k]);
+  const metti = o => { const { id, ...dati } = o; for (const k of rif(o)) dati[k] = nuovi.has(o[k]) ? nuovi.get(o[k]) : altrimenti === undefined ? o[k] : altrimenti; nuovi.set(id, ctx.t.aggiungi(dati)); };
+  for (const o of oggetti) if (!rif(o).length) metti(o);
+  for (const o of oggetti) if (rif(o).length) metti(o);
+  return oggetti.map(o => nuovi.get(o.id));
 }
 // modFantasmi(ctx, ids, matrice) -> gli oggetti come sarebbero dopo la trasformazione, per l'anteprima (al massimo 80: oltre, il mouse rallenterebbe)
 const modFantasmi = (ctx, ids, m) => ids.slice(0, 80).map(id => docOggetto(ctx.doc, id)).filter(o => o && TIPI[o.tipo]).map(o => oggettoTrasformato(ctx.doc, o, m));

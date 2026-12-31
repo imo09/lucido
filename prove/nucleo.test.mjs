@@ -611,7 +611,7 @@ test('strato dei formati: un convertitore si registra dal suo file, può caricar
 
 // ---------- vista ----------
 
-test('vista: dal disegno allo schermo e ritorno, zoom sul punto del cursore, inquadra, foglio di una tavola', () => {
+test('vista: dal disegno allo schermo e ritorno, zoom sul punto del cursore, inquadra', () => {
   const m = nucleo(), v = { cx: 5, cy: 3, zoom: 100, largo: 1000, alto: 600 };
   uguale(m('vistaSchermo')(v, [5, 3]), [500, 300]);
   uguale(m('vistaSchermo')(v, [6, 4]), [600, 200], 'nel disegno la Y sale, sullo schermo scende');
@@ -625,15 +625,13 @@ test('vista: dal disegno allo schermo e ritorno, zoom sul punto del cursore, inq
   uguale([v.cx, v.cy, v.zoom], [5, 1.5, 100]);
   m('vistaInquadra')(v, m('rqVuoto')());
   assert.equal(v.zoom, 100, 'un riquadro vuoto lascia la vista com\'è');
-  const doc = m('docNuovo')('Prova'), rq = m('tavolaRiquadro')(doc, { formato: 'A3', orientamento: 'orizzontale', scala: 100, centro: [0, 0] });
-  uguale(semplice(rq), { x1: -21, y1: -14.85, x2: 21, y2: 14.85 }, 'un A3 a 1:100 copre 42 x 29,70 m');
 });
 
 test('TAVOLA: crea ed elimina una tavola, come passo che si annulla', () => {
   const b = banchetto(), { doc } = b;
   const e = b.esegui('tavola', { nome: 'Pianta', formato: 'A1', scala: 50 });
-  uguale(semplice(doc.tavole), [{ nome: 'Pianta', formato: 'A1', orientamento: 'orizzontale', scala: 50, centro: null, id: e.esito.tavola }]);
-  b.riga('TV N', '', '');
+  uguale((({ id, nome, formato, orientamento, scala, finestre }) => [id, nome, formato, orientamento, scala, finestre.length])(semplice(doc.tavole[0])), [e.esito.tavola, 'Pianta', 'A1', 'orizzontale', 50, 1]);
+  b.riga('TV N', '', '', '', '');
   uguale([doc.tavole[1].nome, doc.tavole[1].formato, doc.tavole[1].scala], ['Tavola 2', 'A3', 100]);
   assert.equal(b.esegui('tavola', { azione: 'elimina', nome: 'pianta' }).ok, true);
   b.riga('U');

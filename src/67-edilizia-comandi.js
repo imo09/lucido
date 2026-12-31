@@ -210,16 +210,18 @@ comando({
     breve: 'Scrive dentro ogni vano il suo nome e la superficie netta. Con un nome nuovo, rinomina un vano.',
     passi: ['Scrivi EV e Invio per etichettare tutti i vani.', 'Oppure scrivi il nome di un vano e, dopo, il nome nuovo da dargli.'],
     esempio: 'EV Invio Invio',
-    attenzione: 'La superficie scritta è un testo: se poi sposti i muri non cambia da sola. Cancellala e ripeti il comando.'
+    attenzione: 'La superficie scritta è un testo: se poi sposti i muri non cambia da sola. Cancellala e ripeti il comando. Le scritte sono in millimetri di carta: 2 il nome, 1,60 la superficie, a ogni scala.'
   },
   esegui(ctx, { vano, nome, lucido }) {
     if (nome && !vano) throw erroreUtente('Per dare un nome serve dire a quale vano', 'argomento');
-    const vani = vano ? [edilVanoDi(ctx.doc, vano)] : edilVani(ctx.doc), h = 0.2 * ctx.doc.scala / 100, dove = edilSuLucido(ctx.doc, lucido, 'TESTI'), creati = [], cambiati = [];
+    const vani = vano ? [edilVanoDi(ctx.doc, vano)] : edilVani(ctx.doc), dove = edilSuLucido(ctx.doc, lucido, 'TESTI'), creati = [], cambiati = [];
     if (!vani.length) throw erroreUtente('Nessun vano chiuso dai muri');
+    // altezze in millimetri di carta: 2 per il nome, 1,6 per la superficie. I due testi hanno lo stesso punto e si scostano con "riga"
+    const scrivi = (v, testo, mm, riga) => creati.push(ctx.t.aggiungi({ tipo: 'testo', pos: v.centro, testo, altezza: edilTondo(mm * ctx.doc.scala / 1000), altezzaCarta: mm, riga, all: 'centro', ...dove }));
     for (const v of vani) {
       if (v.etichetta && nome && nome.trim() !== v.nome) { ctx.t.cambia(v.etichetta, { testo: nome.trim() }); cambiati.push(v.etichetta); }
-      if (!v.etichetta) creati.push(ctx.t.aggiungi({ tipo: 'testo', pos: [v.centro[0], v.centro[1] + h * 0.3], testo: (nome || v.nome).trim(), altezza: h, all: 'centro', ...dove }));
-      if (!v.superficieScritta) creati.push(ctx.t.aggiungi({ tipo: 'testo', pos: [v.centro[0], v.centro[1] - h * 1.1], testo: misura(v.area) + ' m²', altezza: edilTondo(h * 0.8), all: 'centro', ...dove }));
+      if (!v.etichetta) scrivi(v, (nome || v.nome).trim(), 2, -0.3);
+      if (!v.superficieScritta) scrivi(v, misura(v.area) + ' m²', 1.6, 1.375);
     }
     if (!creati.length && !cambiati.length) throw erroreUtente('I vani hanno già nome e superficie', 'vuoto');
     return { creati, cambiati, messaggio: nome ? 'Il vano ' + vano + ' ora si chiama ' + nome.trim() : conta(vani.length, 'vano etichettato', 'vani etichettati') };

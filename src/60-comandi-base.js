@@ -1,4 +1,4 @@
-// COMANDI DI BASE: linea, cerchio, cancella, annulla, ripeti, zoom, lucido, tavola. Non toccano la pagina: si provano con node.
+// COMANDI DI BASE: linea, cerchio, cancella, annulla, ripeti, zoom, lucido. Non toccano la pagina: si provano con node.
 // Sono anche l'esempio da seguire per scrivere gli altri (docs/contratti.md, sezione D): la funzione esegui è l'unico punto
 // in cui un comando scrive, guida raccoglie le risposte e chiama ctx.esegui, i testi di aiuto stanno nella registrazione.
 
@@ -137,6 +137,7 @@ comando({
       if (!(fattore > 0)) throw erroreUtente('Zoom: il fattore deve essere maggiore di zero');
       vistaZooma(ctx.vista, fattore);
     } else {
+      if (ctx.lavoro.tavola) { tavInquadra(ctx.lavoro); notizia('vista'); return {}; }   // su una tavola: tutto il foglio
       const tutto = docIngombro(ctx.doc);
       if (rqEVuoto(tutto)) { Object.assign(ctx.vista, { cx: 5, cy: 3.5, zoom: 60 }); notizia('vista'); return { messaggio: 'Il disegno è vuoto: vista di partenza' }; }
       vistaInquadra(ctx.vista, tutto);
@@ -164,17 +165,19 @@ comando({
     bloccato: { tipo: 'booleano', facoltativo: true, descrizione: 'true impedisce di cambiare i suoi oggetti' },
     tipoLinea: { tipo: 'scelta', valori: TIPI_LINEA, facoltativo: true, descrizione: 'Il tipo di linea' },
     penna: { tipo: 'numero', facoltativo: true, descrizione: 'Lo spessore della penna sulla carta, in millimetri' },
-    rinomina: { tipo: 'testo', facoltativo: true, descrizione: 'Con imposta: il nuovo nome' }
+    rinomina: { tipo: 'testo', facoltativo: true, descrizione: 'Con imposta: il nuovo nome' },
+    descrizione: { tipo: 'testo', facoltativo: true, descrizione: 'Il nome per esteso, che compare nelle legende: Muratura portante. Vuoto per toglierlo' }
   },
   aiuto: {
     breve: 'Crea un lucido, lo rende corrente, ne cambia nome, colore, visibilità e blocco, oppure lo elimina.',
     passi: ['Scegli l\'azione: Corrente, Nuovo, Imposta, Elimina.', 'Scrivi il nome del lucido.', 'Con Imposta scegli che cosa cambiare e il nuovo valore.'],
-    opzioni: 'Corrente: da ora si disegna lì. Nuovo: crea il lucido e lo rende corrente. Imposta: colore, visibile, bloccato, nome. Elimina: solo se il lucido è vuoto e non è quello corrente.',
+    opzioni: 'Corrente: da ora si disegna lì. Nuovo: crea il lucido e lo rende corrente. Imposta: colore, visibile, bloccato, nome, descrizione per le legende. Elimina: solo se il lucido è vuoto e non è quello corrente.',
     esempio: 'LA N IMPIANTI-ELETTRICI Invio',
     attenzione: 'Su un lucido bloccato non si disegna e non si cancella. Un lucido nascosto non si vede e i suoi oggetti non si selezionano.'
   },
   esegui(ctx, { azione, nome, rinomina, ...stile }) {
     const t = ctx.t, doc = ctx.doc, campi = Object.fromEntries(Object.entries(stile).filter(([, v]) => v !== undefined));
+    if (campi.descrizione !== undefined) campi.descrizione = campi.descrizione.trim() || undefined;
     if (azione === 'nuovo') {
       const id = t.lucido.aggiungi({ nome, ...campi });
       t.documento({ corrente: id });
@@ -185,53 +188,18 @@ comando({
     if (azione === 'corrente') { if (doc.corrente !== l.id) t.documento({ corrente: l.id }); return { lucido: l.id, messaggio: 'Lucido corrente: ' + l.nome }; }
     if (azione === 'elimina') { t.lucido.togli(l.id); return { messaggio: 'Lucido ' + l.nome + ' eliminato' }; }
     if (rinomina !== undefined) campi.nome = rinomina;
-    if (!Object.keys(campi).length) throw erroreUtente('Lucido: manca che cosa cambiare (colore, visibile, bloccato, rinomina, tipoLinea, penna)');
+    if (!Object.keys(campi).length) throw erroreUtente('Lucido: manca che cosa cambiare (colore, visibile, bloccato, rinomina, descrizione, tipoLinea, penna)');
     t.lucido.cambia(l.id, campi);
-    return { lucido: l.id, messaggio: 'Lucido ' + l.nome + ': ' + Object.entries(campi).map(([k, v]) => ({ nome: 'ora si chiama ' + v, colore: 'colore ' + v, visibile: v ? 'visibile' : 'nascosto', bloccato: v ? 'bloccato' : 'sbloccato', tipoLinea: 'linea ' + v, penna: 'penna ' + misura(v) + ' mm' }[k])).join(', ') };
+    return { lucido: l.id, messaggio: 'Lucido ' + l.nome + ': ' + Object.entries(campi).map(([k, v]) => ({ nome: 'ora si chiama ' + v, colore: 'colore ' + v, visibile: v ? 'visibile' : 'nascosto', bloccato: v ? 'bloccato' : 'sbloccato', tipoLinea: 'linea ' + v, penna: 'penna ' + misura(v || 0) + ' mm', descrizione: v ? 'nelle legende "' + v + '"' : 'senza descrizione' }[k])).join(', ') };
   },
   *guida(ctx) {
     const azione = (yield chiedi.opzione('Azione', ['Corrente', 'Nuovo', 'Imposta', 'Elimina'], { predefinito: 'Corrente' })).toLowerCase();
     const nome = yield chiedi.testo(azione === 'nuovo' ? 'Nome del nuovo lucido' : 'Nome del lucido');
     if (azione !== 'imposta') return void ctx.esegui({ azione, nome });
-    const cosa = yield chiedi.opzione('Che cosa cambiare', ['Colore', 'Visibile', 'Bloccato', 'Rinomina']);
+    const cosa = yield chiedi.opzione('Che cosa cambiare', ['Colore', 'Visibile', 'Bloccato', 'Rinomina', 'Descrizione']);
     if (cosa === 'Colore') ctx.esegui({ azione, nome, colore: yield chiedi.opzione('Colore', INCHIOSTRI) });
     else if (cosa === 'Rinomina') ctx.esegui({ azione, nome, rinomina: yield chiedi.testo('Nuovo nome') });
+    else if (cosa === 'Descrizione') ctx.esegui({ azione, nome, descrizione: (yield chiedi.testo('Descrizione per le legende; Invio per toglierla', { facoltativo: true })) || '' });
     else ctx.esegui({ azione, nome, [cosa.toLowerCase()]: (yield chiedi.opzione(cosa, ['Sì', 'No'])) === 'Sì' });
-  }
-});
-
-// ---------- TAVOLA: per ora crea ed elimina; impaginazione e stampa arrivano con il modulo delle tavole ----------
-comando({
-  nome: 'tavola', sigla: 'TV', titolo: 'Tavola', gruppo: 'tavole', ordine: 10,
-  parametri: {
-    azione: { tipo: 'scelta', valori: ['nuova', 'elimina'], predefinito: 'nuova', descrizione: 'nuova: crea una tavola; elimina: la toglie' },
-    nome: { tipo: 'testo', facoltativo: true, descrizione: 'Il nome della tavola' },
-    formato: { tipo: 'scelta', valori: Object.keys(FOGLI), predefinito: 'A3', descrizione: 'Il formato del foglio' },
-    scala: { tipo: 'numero', min: 1, facoltativo: true, descrizione: 'Il denominatore della scala: 100 per 1:100. Se manca, la scala del disegno' }
-  },
-  aiuto: {
-    breve: 'Crea una tavola: un foglio in un formato e a una scala, di cui si vede il contorno sul disegno.',
-    passi: ['Scegli Nuova o Elimina.', 'Scrivi il nome, poi il formato del foglio.'],
-    esempio: 'TV N Pianta A3 Invio',
-    attenzione: 'In questa versione la tavola mostra quale parte del disegno sta sul foglio; cartiglio, impaginazione e stampa non ci sono ancora.'
-  },
-  esegui(ctx, { azione, nome, formato, scala }) {
-    if (azione === 'elimina') {
-      const tavola = ctx.doc.tavole.find(v => v.nome.toLowerCase() === String(nome || '').toLowerCase() || v.id === nome);
-      if (!tavola) throw erroreUtente('La tavola ' + (nome || '') + ' non esiste');
-      ctx.t.tavola.togli(tavola.id);
-      if (ctx.lavoro.tavola === tavola.id) ctx.lavoro.tavola = null;
-      return { messaggio: 'Tavola ' + tavola.nome + ' eliminata' };
-    }
-    const id = ctx.t.tavola.aggiungi({ ...(nome && nome.trim() ? { nome: nome.trim() } : {}), formato, scala: scala || ctx.doc.scala });
-    const tavola = ctx.doc.tavole.find(v => v.id === id);
-    return { tavola: id, messaggio: 'Tavola ' + tavola.nome + ' creata: ' + tavola.formato + ', scala 1:' + tavola.scala };
-  },
-  *guida(ctx) {
-    const azione = (yield chiedi.opzione('Azione', ['Nuova', 'Elimina'], { predefinito: 'Nuova' })).toLowerCase();
-    const nome = yield chiedi.testo('Nome della tavola', { facoltativo: azione === 'nuova' });
-    if (azione === 'elimina') return void ctx.esegui({ azione, nome });
-    const formato = yield chiedi.opzione('Formato', Object.keys(FOGLI), { predefinito: 'A3' });
-    ctx.esegui({ azione, nome: nome || undefined, formato });
   }
 });

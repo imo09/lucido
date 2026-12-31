@@ -201,7 +201,7 @@ test('coordinate di una carta tecnica: tela, zoom e agganci come vicino all\'ori
     await riga(p, `MU ${a(1, 1)} ${a(6, 1)} ${a(6, 5)}`, '');
     await esegui(p, 'porta', { punto: [x + 3, y + 1] });
     await esegui(p, 'inserisci', { blocco: 'LAVABO', punto: [x + 2, y + 3], angolo: 30 });
-    await esegui(p, 'tracciato', { linea: 'siepe', punti: [[x + 1, y + 6], [x + 6, y + 6]] });
+    await esegui(p, 'tracciato', { segno: 'siepe', punti: [[x + 1, y + 6], [x + 6, y + 6]] });
     await p.evaluate(([x, y, zoom]) => { Object.assign(W.vista, { cx: x + 3.5, cy: y + 3.5, zoom }); notizia('vista'); }, [x, y, zoom]);
     await tela(p);
   };

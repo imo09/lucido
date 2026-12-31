@@ -3,8 +3,13 @@
 
 const DIS_LUCIDO = { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido su cui disegnare; se manca, quello corrente' };
 const disSu = lucido => (lucido ? { lucido } : {});
+// disAltezza(doc, { altezza, carta }, 2) -> i campi dell'altezza di un testo o di una quota. Con l'altezza in metri vale quella; altrimenti
+// l'altezza è sulla carta, in millimetri, e "altezza" porta quanto vale alla scala del disegno (di riserva, per chi legge solo i metri).
+const disAltezza = (doc, { altezza, carta }, predefinita) => (altezza && !carta ? { altezza } : { altezza: Math.round((carta || predefinita) * doc.scala * 1e4) / 1e7, altezzaCarta: carta || predefinita });
+const DIS_CARTA = { tipo: 'numero', min: 0.1, facoltativo: true };
 // Le ultime misure usate restano come proposta per la volta dopo, finché la pagina è aperta.
-const DIS_ULTIMI = { altezzaTesto: 0.2, passo: 0.1, angolo: 45, motivo: 'linee' };
+// Per il testo si propone l'altezza sulla carta (carta, in millimetri) finché non se ne scrive una in metri (altezzaTesto).
+const DIS_ULTIMI = { altezzaTesto: null, carta: 2, passo: 0.1, angolo: 45, motivo: 'linee' };
 
 // ---------- POLILINEA ----------
 comando({
@@ -119,27 +124,32 @@ comando({
   parametri: {
     pos: { tipo: 'punto', descrizione: 'Il punto in cui comincia la riga di testo, sulla linea di base' },
     testo: { tipo: 'testo', descrizione: 'Ciò che va scritto' },
-    altezza: { tipo: 'distanza', predefinito: 0.2, descrizione: 'L\'altezza delle maiuscole nel disegno: 0.2 sono 2 mm sulla carta in scala 1:100' },
+    carta: { ...DIS_CARTA, descrizione: 'L\'altezza delle maiuscole sulla carta, in millimetri: resta la stessa a ogni scala. Se mancano carta e altezza valgono 2 mm' },
+    altezza: { tipo: 'distanza', facoltativo: true, descrizione: 'In alternativa a carta: l\'altezza nel disegno, in metri. 0.2 sono 2 mm sulla carta in scala 1:100, 4 mm in scala 1:50' },
     angolo: { tipo: 'angolo', predefinito: 0, descrizione: 'L\'inclinazione della riga' },
     all: { tipo: 'scelta', valori: ['sx', 'centro', 'dx'], predefinito: 'sx', descrizione: 'Da che parte del punto si stende il testo: sx a destra del punto, centro a cavallo, dx a sinistra' },
     lucido: DIS_LUCIDO
   },
   aiuto: {
     breve: 'Scrive una riga di testo nel disegno.',
-    passi: ['Indica il punto in cui il testo comincia.', 'Scrivi l\'altezza, oppure Invio per quella proposta.', 'Scrivi l\'angolo, oppure Invio per una riga orizzontale.', 'Scrivi il testo e premi Invio.'],
-    esempio: 'T 1;1 0,20 0 Soggiorno',
-    attenzione: 'L\'altezza è in metri nel disegno: in scala 1:100 un testo alto 0,20 è alto 2 mm sulla carta.'
+    passi: ['Indica il punto in cui il testo comincia.', 'Invio per l\'altezza sulla carta proposta, oppure scrivi l\'altezza nel disegno, in metri.', 'Scrivi l\'angolo, oppure Invio per una riga orizzontale.', 'Scrivi il testo e premi Invio.'],
+    opzioni: 'Carta: l\'altezza in millimetri sulla carta. Resta la stessa in ogni finestra di una tavola, a qualunque scala.',
+    esempio: 'T 1;1 Carta 2,50 0 Soggiorno',
+    attenzione: 'Un\'altezza scritta in metri è nel disegno: 0,20 sono 2 mm sulla carta in scala 1:100, 4 mm in scala 1:50.'
   },
-  esegui(ctx, { pos, testo, altezza, angolo, all, lucido }) {
-    const id = ctx.t.aggiungi({ tipo: 'testo', pos, testo: testo.trim(), altezza, angolo, all, ...disSu(lucido) });
+  esegui(ctx, { pos, testo, altezza, carta, angolo, all, lucido }) {
+    const id = ctx.t.aggiungi({ tipo: 'testo', pos, testo: testo.trim(), ...disAltezza(ctx.doc, { altezza, carta }, 2), angolo, all, ...disSu(lucido) });
     return { creati: [id], messaggio: 'Testo "' + testo.trim() + '"' };
   },
   *guida(ctx) {
     const pos = yield chiedi.punto('Punto di inizio del testo');
-    const altezza = yield chiedi.distanza('Altezza', { predefinito: DIS_ULTIMI.altezzaTesto });
+    let carta = null, altezza = yield (DIS_ULTIMI.altezzaTesto ? chiedi.distanza('Altezza', { predefinito: DIS_ULTIMI.altezzaTesto, opzioni: ['Carta'] })
+      : chiedi.distanza('Altezza in metri, Invio per ' + misura(DIS_ULTIMI.carta) + ' mm sulla carta', { facoltativo: true, opzioni: ['Carta'] }));
+    if (altezza === null) carta = DIS_ULTIMI.carta;
+    else if (altezza.opzione) { altezza = null; carta = yield chiedi.numero('Altezza sulla carta, in millimetri', { predefinito: DIS_ULTIMI.carta, min: 0.1 }); }
     const angolo = yield chiedi.angolo('Angolo', { predefinito: 0, da: pos });
     const testo = yield chiedi.testo('Testo');
-    if (ctx.esegui({ pos, testo, altezza, angolo })) DIS_ULTIMI.altezzaTesto = altezza;
+    if (ctx.esegui({ pos, testo, altezza, carta, angolo })) Object.assign(DIS_ULTIMI, { altezzaTesto: altezza }, carta ? { carta } : {});
   }
 });
 
@@ -151,7 +161,8 @@ comando({
     a: { tipo: 'punto', descrizione: 'Il secondo punto misurato' },
     linea: { tipo: 'punto', descrizione: 'Un punto per cui passa la linea di quota' },
     modo: { tipo: 'scelta', valori: ['allineata', 'orizzontale', 'verticale'], predefinito: 'allineata', descrizione: 'allineata: la distanza vera fra i due punti; orizzontale e verticale: solo la parte lungo X o lungo Y' },
-    altezza: { tipo: 'distanza', predefinito: 0.15, descrizione: 'L\'altezza del testo della quota' },
+    carta: { ...DIS_CARTA, descrizione: 'L\'altezza del testo della quota sulla carta, in millimetri: resta la stessa a ogni scala. Se mancano carta e altezza valgono 1,50 mm' },
+    altezza: { tipo: 'distanza', facoltativo: true, descrizione: 'In alternativa a carta: l\'altezza del testo nel disegno, in metri' },
     testo: { tipo: 'testo', facoltativo: true, descrizione: 'Un testo al posto della misura calcolata' },
     lucido: DIS_LUCIDO
   },
@@ -160,11 +171,11 @@ comando({
     passi: ['Indica il primo punto da misurare.', 'Indica il secondo punto.', 'Indica dove far passare la linea di quota.'],
     opzioni: 'Senza scegliere, la quota è lineare: orizzontale o verticale secondo dove si porta il cursore. Allineata: misura la distanza vera fra i due punti. Orizzontale, Verticale: fissano il modo.',
     esempio: 'DIM 0;0 4,40;0 2;-0,60',
-    attenzione: 'La misura si ricalcola da sola quando la quota viene spostata o scalata. La quota va sul lucido corrente: conviene rendere corrente QUOTE.'
+    attenzione: 'La misura si ricalcola da sola quando la quota viene spostata o scalata. La quota va sul lucido corrente: conviene rendere corrente QUOTE. Il testo è alto 1,50 mm sulla carta, a qualunque scala: si cambia da Proprietà.'
   },
-  esegui(ctx, { da, a, linea, modo, altezza, testo, lucido }) {
+  esegui(ctx, { da, a, linea, modo, altezza, carta, testo, lucido }) {
     if (pUguali(da, a)) throw erroreUtente('Quota: i due punti coincidono');
-    const quota = { tipo: 'quota', da, a, linea, modo, altezza, testo: (testo || '').trim(), ...disSu(lucido) }, valore = disQuotaGeometria(quota).valore;
+    const quota = { tipo: 'quota', da, a, linea, modo, ...disAltezza(ctx.doc, { altezza, carta }, 1.5), testo: (testo || '').trim(), ...disSu(lucido) }, valore = disQuotaGeometria(quota).valore;
     if (valore < 1e-7) throw erroreUtente('Quota: in ' + (modo === 'orizzontale' ? 'orizzontale' : 'verticale') + ' fra questi due punti la misura è zero');
     const id = ctx.t.aggiungi(quota);
     return { creati: [id], valore, messaggio: 'Quota ' + modo + ' di ' + misura(valore) + ' m' };
@@ -175,7 +186,7 @@ comando({
     let modo = null;   // finché non si sceglie è lineare: decide la posizione del cursore
     for (;;) {
       const r = yield chiedi.punto('Posizione della linea di quota', { opzioni: ['Allineata', 'Orizzontale', 'Verticale'],
-        anteprima: p => (pUguali(da, a) ? [] : [{ tipo: 'quota', da, a, linea: p, modo: modo || disQuotaModo(da, a, p), altezza: 0.15 }]) });
+        anteprima: p => (pUguali(da, a) ? [] : [{ tipo: 'quota', da, a, linea: p, modo: modo || disQuotaModo(da, a, p), altezzaCarta: 1.5 }]) });
       if (r.opzione) { modo = r.opzione.toLowerCase(); continue; }
       return void ctx.esegui({ da, a, linea: r, modo: modo || disQuotaModo(da, a, r) });
     }
