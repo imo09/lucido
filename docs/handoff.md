@@ -132,11 +132,14 @@ Più blocchi del piano svolti in parallelo e uniti uno alla volta. Il numero di 
 9. [fatto] L, parte edilizia: muri curvi, pilastri, porte e portefinestre: `moduli/libreria.md`, sezioni E e F. La libreria personale entra nella copia di sicurezza e nella sincronizzazione.
 10. [fatto] I, revisione da tablet e telefono: `moduli/revisione.md`. Mai provata su un dispositivo vero: l'elenco delle cose da guardare è nella sezione G.
 11. [fatto] M, affidabilità e disegni grandi: indice spaziale, copia con allegati, ripresa di proposta e conversazione, PDF al primo uso: `moduli/affidabilita.md`.
+12. [fatto] L, geometria e quote: polilinee con archi, tratteggi con isole e legati al contorno, quote angolari, di raggio, in serie, con stili: `moduli/geometria.md`. In corso: il testo delle quote strette, che oggi si accavalla al vicino.
 
-### In corso
+### Aspetta l'autore
 
-1. L, geometria e quote.
-2. [aspetta l'autore] A, marchio: varianti della 6a in `marchio/`. R, stratigrafie: aspetta un testo.
+1. A, marchio: sei varianti della 6a in `marchio/`, da scegliere. Poi icone, testata, schermata di avvio.
+2. R, stratigrafie: serve il testo da cui ricavare strati, nodi e dati termici.
+3. N, computi e stima: da definire.
+4. Le prove a mano: assistente con il servizio vero, DXF e DWG in AutoCAD, tablet e telefono veri, Dropbox con la chiave.
 
 ### Cambiato per tutti
 
@@ -145,3 +148,8 @@ Più blocchi del piano svolti in parallelo e uniti uno alla volta. Il numero di 
 3. Paragrafi, direttrici ed etichette dei vani hanno l'altezza in millimetri di carta.
 4. PT è la sigla di PUNTO e PS un altro nome di VAI: togliere e spostare gli oggetti di una proposta sono PTG e PSP.
 5. Importando con Sostituisci da collegati a Dropbox, i disegni tolti spariscono anche dagli altri dispositivi: la finestra lo dice.
+
+### Da dove riprendere
+
+1. A, appena scelto il marchio.
+2. Prima di aggiungere comandi: alleggerire l'elenco degli strumenti dell'assistente (`progetto.md`, punto 30).

@@ -16,7 +16,7 @@ Le lettere sono nomi, non l'ordine. A ed E non dipendono da nessuno e si possono
 | 6 | E | importazione di un elenco di comandi, elenco degli oggetti di una proposta | - | fatto: `moduli/elenco.md` |
 | 7 | P | studio del modello dei dati: disegno, computo, stima e modello informativo insieme [proposto] | - | fatto: `modello-dati.md` |
 | 8 | F | libreria: definizione per scala, urbanistica e spazi esterni, famiglie, libreria personale | D, P | fatto: `moduli/libreria.md` |
-| 9 | L | geometria, quote, edilizia | G, P | in corso |
+| 9 | L | geometria, quote, edilizia | G, P | fatto: `moduli/geometria.md`, `moduli/libreria.md` |
 | 10 | M | affidabilità e disegni grandi | D | fatto: `moduli/affidabilita.md` |
 | 11 | H | sincronizzazione con Dropbox | D, F | fatto, spento finché manca la chiave: `moduli/sincronizza.md` |
 | 12 | I | revisione da tablet e telefono | - | fatto: `moduli/revisione.md`; da provare su dispositivi veri |

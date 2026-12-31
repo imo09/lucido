@@ -103,9 +103,9 @@ Raccolti dai moduli dopo l'unione. I dettagli di ognuno sono nel file del modulo
 I blocchi di `piano.md` le riprendono, tranne la 23 (più schede), che per ora resta com'è.
 
 11. **Maniglie**: fatto (`moduli/maniglie.md`).
-12. **Polilinee con archi**: il tipo `polilinea` ha solo tratti dritti; quelle di un DXF entrano divise in tratti e archi.
-13. **Quote**: solo lineari e allineate, senza stili; niente quote in serie, angolari, di raggio.
-14. **Tratteggi**: niente isole, niente scelta con un clic dentro l'area, non seguono il contorno.
+12. **Polilinee con archi**: fatto (`moduli/geometria.md`). Raccorda e Cima lavorano solo fra lati dritti.
+13. **Quote**: fatte angolari, di raggio, di diametro, in serie, da una linea di base, con stili. Seguono ciò che misurano; dopo la lettura di un DXF o DWG no.
+14. **Tratteggi**: fatte isole, scelta con un clic e legame al contorno. Un muro nuovo che divide un vano non cambia il tratteggio già fatto.
 15. **Agganci**: fatto, con i tipi scelti uno per uno, tangente, prolungamento e parallela (`moduli/disposizione.md`).
 16. **Edilizia**: fatti muri curvi, pilastri, porte a più ante, scorrevoli e a scomparsa, portefinestre, specchio dei blocchi (`moduli/libreria.md`, con i limiti). Mancano gli attributi dei blocchi, sospesi.
 17. **Sottofondi**: archi e cerchi dei PDF diventano spezzate; con un clic non si scelgono sul foglio di una tavola né al tocco.
@@ -121,3 +121,5 @@ I blocchi di `piano.md` le riprendono, tranne la 23 (più schede), che per ora r
 27. **Lettura su finestre strette**: sotto 1000 px di larghezza o 560 di altezza, o su un dispositivo solo a tocco, tavolozza e menu spariscono e lo dice solo la parola "Lettura" nella barra di stato. L'autore ha creduto che i pulsanti mancassero. Fatto: la parola è un pulsante che spiega perché e come riavere gli strumenti. Resta da decidere il lavoro completo su tablet con tastiera o penna.
 28. **Computi**: l'autore li vuole; come farli è da definire con lui (piano, blocco N). Superfici dei vani, conteggio dei blocchi, metri di muro, da esportare in foglio di calcolo.
 29. **Attributi dei blocchi e modello informativo**: l'autore vuole amalgamare disegno, computo, stima e modello informativo. Se qui o in più app si decide nel blocco P del piano; fino ad allora gli attributi sono sospesi.
+30. **Peso delle istruzioni per gli assistenti**: l'elenco degli strumenti è a 119.086 caratteri su 120.000 e le istruzioni da incollare a 58.313 su 60.000. Prima di aggiungere comandi va deciso come alleggerirli.
+31. **Vani fra muri curvi**: negli angoli molto acuti la superficie può sbagliare fino allo 0,90%.
