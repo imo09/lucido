@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-cpt8JNW6bd4GOTEKUAE8DAxjBb2qdiDfXz2YPhkNM7o=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-ZhchjIgCS6MQBWe46O8C2tN1JGZRfyOSlxEOuRTy4K4='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-DCf7xDC9hgHo/I/Sme3LGBrFQT5xtMe9w5zcWDA2DpM=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-Fr4wdrYjUyaCRLYtSe55eEChr7wFPBwCVF6MsCkfNwU='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
 <meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icone/icona.svg" type="image/svg+xml">
+<link rel="icon" href="icone/icona-piccola.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icone/icona-192.png">
 <style>
 /* STILE: caratteri, temi, componenti. Ogni colore è una variabile a ruolo, definita solo nei due blocchi dei temi (fanno eccezione ombre e velo, neri trasparenti). */
@@ -29,6 +29,7 @@
    contorno: bordi e segni dei controlli (almeno 3,00 sui piani)
    accento, su-accento: campitura dei controlli scelti e del pulsante principale, e il testo che ci sta sopra
    accento-testo: l'accento quando serve per scrivere o per un contorno (almeno 4,50 sui piani); accento-fondo: il fondo di un interruttore acceso
+   marchio: il quarto del marchio, e niente altro (la L ha il colore del testo, ed è lei che si deve leggere)
    ok, no: positivo e negativo, sempre accanto a una parola
    proposta, su-proposta, proposta-fondo, proposta-linea: ciò che l'assistente propone e non è ancora nel disegno; rimozione: ciò che una proposta toglie
    evidenza: gli oggetti selezionati; mirino: il cursore a croce; piano: il fondo intorno al foglio di una tavola; griglia, campitura: segni tenui del tavolo (decorativi)
@@ -47,6 +48,7 @@
   --su-accento: #0E1D2A;
   --accento-testo: #7A4E0E;
   --accento-fondo: #FBE9C8;
+  --marchio: #E39A1F;
   --ok: #1D6F63;
   --no: #A2453C;
   --proposta: #5A3FC0;
@@ -86,6 +88,7 @@
   --su-accento: #1A222C;
   --accento-testo: #F5B041;
   --accento-fondo: #3A2F1A;
+  --marchio: #F5B041;
   --ok: #5FD0B8;
   --no: #FF8A73;
   --proposta: #B9A3FF;
@@ -236,12 +239,13 @@ body:has(.avviso) #vista { padding-bottom: calc(128px + env(safe-area-inset-bott
 [data-avvio] #avvio { display: flex; }
 [data-avvio="tempo"] body > :not(#avvio), [data-avvio="tocco"] body > :not(#avvio) { visibility: hidden; }   /* sotto, l'app non riceve tocchi né tasti */
 [data-avvio="via"] #avvio { opacity: 0; transition: opacity .16s; }
-#avvio .nome-app { font-size: 30px; animation: compare .5s .6s backwards; }
-.tratto { fill: none; stroke: var(--accento-testo); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; animation: disegna .9s ease-out; }
+#avvio .nome-app { font-size: 30px; animation: compare .4s .8s backwards; }
+.tratto { fill: none; stroke: var(--testo); stroke-width: 8; stroke-dasharray: 100 110; animation: disegna .5s ease-out; }   /* prima la L, poi il quarto si apre come una porta */
+.tratto.quarto { stroke: var(--marchio); stroke-width: 36; animation: disegna .6s .4s ease-out backwards; }
 .avvio-entra { display: none; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--testo-2); }   /* un invito, non un pulsante: tutto lo schermo risponde */
 [data-avvio="tocco"] .avvio-entra { display: block; }
 .avvio-piede { position: absolute; left: 0; right: 0; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 4px; justify-items: center; color: var(--testo-2); }
-@keyframes disegna { from { stroke-dashoffset: 100; } }
+@keyframes disegna { from { stroke-dashoffset: 101; } }
 @keyframes compare { from { opacity: 0; } }
 
 /* ---------- riduci movimento (Buona prassi B2): con l'opzione di sistema attiva nulla si muove ---------- */
@@ -259,7 +263,8 @@ body:not([data-vista="lavoro"]) :is(#menu, #disegno, #barra-azioni, .marchio) { 
 body[data-vista="lavoro"] .testata { position: sticky; flex: none; }
 body[data-vista="lavoro"] .barra { max-width: none; padding: 0 8px 0 12px; gap: 4px; }
 body[data-vista="lavoro"] #striscia { max-width: none; }
-.marchio { color: var(--accento-testo); stroke-width: 2; }
+.marchio { flex: none; fill: var(--testo); }
+.marchio .quarto { fill: var(--marchio); }
 #titolo.nome-app { flex: none; margin: 0 8px 0 4px; }
 #menu { display: flex; flex: none; }
 #menu button { height: 44px; padding: 0 10px; border: 0; background: none; color: var(--testo-2); font-size: 14px; }
@@ -1091,7 +1096,7 @@ function applicaTema(nuovo) {
 <header class="testata">
   <div class="barra">
     <a class="bi" id="indietro" href="#" aria-label="Indietro" hidden></a>
-    <svg class="marchio ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20L20 4M4 20h9M4 20v-9"/></svg>
+    <svg class="marchio" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true"><path class="elle" d="M8 8H16V48H56V56H8Z"/><path class="quarto" d="M20 8A36 36 0 0 1 56 44H20Z"/></svg>
     <h1 class="nome-app" id="titolo">lucido</h1>
     <nav id="menu" aria-label="Menu"></nav>
     <div id="disegno" aria-live="polite"></div>
@@ -1105,12 +1110,12 @@ function applicaTema(nuovo) {
 <div id="avvisi" role="status" aria-live="polite"></div>
 <noscript><p class="senza-codice">Questa app ha bisogno di JavaScript per funzionare.</p></noscript>
 
-<!-- SCHERMATA DI AVVIO (Regole R1, R2, R7): marchio provvisorio, nome, firma e versione. La mostra e la toglie il codice in testa alla pagina. -->
+<!-- SCHERMATA DI AVVIO (Regole R1, R2, R7): marchio (da marchio.json), nome, firma e versione. La mostra e la toglie il codice in testa alla pagina. -->
 <div id="avvio">
-  <svg viewBox="0 0 64 64" width="96" height="96" aria-hidden="true"><path class="tratto" d="M12 52L52 12M12 52h22M12 52V30" pathLength="100"/></svg>
+  <svg viewBox="0 0 64 64" width="128" height="128" aria-hidden="true"><path class="tratto elle" d="M12 8V52H56" pathLength="100"/><path class="tratto quarto" d="M20 26A18 18 0 0 1 38 44" pathLength="100"/></svg>
   <span class="nome-app">lucido</span>
   <button type="button" class="avvio-entra">Tocca per continuare</button>
-  <p class="avvio-piede"><span class="mono">versione 0.1.0</span><b>nautargo</b></p>
+  <p class="avvio-piede"><span class="mono">versione 0.6.0</span><b>nautargo</b></p>
 </div>
 <script>
 // ---- 20-formati.js ----
@@ -3281,7 +3286,7 @@ function datiDaParte() { try { return localStorage.getItem(CHIAVE_DA_PARTE); } c
 //   dati          le preferenze;   disegni   tutti i documenti;   illeggibili   [{ id, testo }] dei disegni che l'archivio non riesce a leggere, così come sono
 //   libreria      i blocchi personali (37-libreria-unione.js), se ce ne sono
 function pacchetto(dati, disegni = [], illeggibili = [], quando = new Date(), libreria = undefined) {
-  return JSON.stringify({ app: 'lucido', versione: '0.1.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
+  return JSON.stringify({ app: 'lucido', versione: '0.6.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
 }
 
 // apriPacchetto(testo) -> { dati, disegni, libreria? }: preferenze (null se il file non le porta), documenti, controllati, e i blocchi personali se ci sono. Se il file non va bene
@@ -3797,6 +3802,7 @@ function disAreaDaOggetti(doc, vecchia, contorno, isole) {
 // (prove/disegno-quote.test.mjs). Il tipo quota, fra due punti, sta in 32-disegno.js; i comandi in 63-disegno-quote.js.
 
 const DIS_DIPENDE_QUOTA = ['scala', 'stili'];   // l'altezza sulla carta e lo stile (contratti, C3); ciò che misura è scritto nella quota
+const DIS_QUOTA_CARTA = 1.8;   // altezza sulla carta del testo di una quota nuova, in millimetri
 const DIS_CAMPI_QUOTA = { altezza: { tipo: 'lunghezza', titolo: 'Altezza del testo', predefinito: 0.15 }, altezzaCarta: CAMPO_CARTA, testo: { tipo: 'testo', titolo: 'Testo', predefinito: '' },
   stile: { tipo: 'testo', titolo: 'Stile', facoltativo: true }, segue: { tipo: 'legami', titolo: 'Segue', facoltativo: true }, testoIn: { tipo: 'punto', titolo: 'Centro del testo', facoltativo: true, nascosto: true } };
 // dove va il testo di una quota fra due punti quando non ci sta: vedi "il posto del testo"
@@ -3831,7 +3837,7 @@ const disSegnoTondo = stile => (!stile.segno || stile.segno === 'tratto' ? 'frec
 //          a ciò che si misura, una riga più in là dell'altra, con un filo che parte da metà della linea di quota. Se manca vale 1
 //   lato   -1: dalla parte del primo punto; 1: del secondo; 0: a cavallo del filo. Se manca vale 0
 // testoIn, il centro del testo, vince su tutto: è il posto scelto a mano.
-const DIS_STA = 0.4, DIS_ARIA = 0.25, DIS_RIGA1 = 1.9, DIS_RIGA = 1.5;   // in altezze di testo: l'aria per lato di un testo che ci sta, quella fra testo e filo, la prima riga fuori, il passo fra le righe
+const DIS_STA = 0.4, DIS_ARIA = 0.25, DIS_RIGA1 = 1.6, DIS_RIGA = 1.3;   // in altezze di testo: l'aria per lato di un testo che ci sta, quella fra testo e filo, la prima riga fuori, il passo fra le righe
 // disTelaio(quota) -> { medio, u, n, angolo, lungo, fuori, verso }: il sistema in cui si mette il testo. u è la direzione di lettura, n il
 // suo alto; lungo la linea di quota; fuori +1 se ciò che si misura sta sotto (o sulla linea), -1 se sta sopra; verso +1 se u va dal primo punto al secondo
 function disTelaio(o) {
@@ -5985,7 +5991,7 @@ function dwgChiedi(fai, dati) {
     }
     const n = ++dwgConto;
     dwgAttese.set(n, { ok, no });
-    dwgLavoratore.postMessage({ n, fai, dati, memoria: 'lucido-0.1.0-' });
+    dwgLavoratore.postMessage({ n, fai, dati, memoria: 'lucido-0.6.0-' });
   })).then(esito => {
     // la libreria occupa decine di MB: un minuto dopo l'ultimo uso il lavoratore si chiude, e alla prossima richiesta riparte
     if (dwgLavoratore) { clearTimeout(dwgRiposo); dwgRiposo = setTimeout(() => { if (dwgLavoratore && !dwgAttese.size) { dwgLavoratore.terminate(); dwgLavoratore = null; } }, 60000); }
@@ -15268,8 +15274,8 @@ const DIS_PAR_QUOTA = {
 function disAspetto(doc, { altezza, carta, stile } = {}) {
   const nome = (stile || doc.stileQuota || '').trim(), suo = nome ? disStili(doc).find(s => s.nome.toLowerCase() === nome.toLowerCase()) : null;
   if (stile && !suo) throw erroreUtente('Lo stile di quota ' + stile + ' non c\'è' + (disStili(doc).length ? '. Ci sono: ' + disStili(doc).map(s => s.nome).join(', ') : ''));
-  if (!suo) return disAltezza(doc, { altezza, carta }, 1.5);
-  return { ...(altezza || carta ? disAltezza(doc, { altezza, carta }, 1.5) : { altezza: disAltezza(doc, {}, suo.altezzaCarta).altezza }), stile: suo.nome };
+  if (!suo) return disAltezza(doc, { altezza, carta }, DIS_QUOTA_CARTA);
+  return { ...(altezza || carta ? disAltezza(doc, { altezza, carta }, DIS_QUOTA_CARTA) : { altezza: disAltezza(doc, {}, suo.altezzaCarta).altezza }), stile: suo.nome };
 }
 const disConLegami = (doc, quota, segui) => { const segue = segui === false ? undefined : disLega(doc, quota); return segue ? { ...quota, segue } : quota; };
 // disSistema(ctx, ids) -> gli id cambiati: il posto dei testi nelle file di quote a cui queste appartengono, perché nessuno finisca su quello vicino.
@@ -15296,7 +15302,7 @@ comando({
     a: { tipo: 'punto', descrizione: 'Il secondo punto misurato' },
     linea: { tipo: 'punto', descrizione: 'Un punto per cui passa la linea di quota' },
     modo: { tipo: 'scelta', valori: ['allineata', 'orizzontale', 'verticale'], predefinito: 'allineata', descrizione: 'allineata: la distanza vera fra i due punti; orizzontale e verticale: solo la parte lungo X o lungo Y' },
-    carta: { ...DIS_CARTA, descrizione: 'L\'altezza del testo della quota sulla carta, in millimetri: resta la stessa a ogni scala. Se mancano carta e altezza valgono 1,50 mm' },
+    carta: { ...DIS_CARTA, descrizione: 'L\'altezza del testo della quota sulla carta, in millimetri: resta la stessa a ogni scala. Se mancano carta e altezza valgono 1,80 mm' },
     altezza: { tipo: 'distanza', facoltativo: true, descrizione: 'In alternativa a carta: l\'altezza del testo nel disegno, in metri' },
     testo: { tipo: 'testo', facoltativo: true, descrizione: 'Un testo al posto della misura calcolata' },
     ...DIS_PAR_QUOTA
@@ -15845,7 +15851,7 @@ comando({
     if (azione === 'imposta') {
       if (!pulito) throw erroreUtente('Lo stile deve avere un nome', 'argomento');
       if (decimali !== undefined && !Number.isInteger(decimali)) throw erroreUtente('I decimali sono un numero intero da 0 a 3', 'argomento');
-      const nuovo = { ...(c || { altezzaCarta: 1.5, segno: 'tratto', unita: 'm', decimali: 2 }), nome: c ? c.nome : pulito, ...(carta ? { altezzaCarta: carta } : {}), ...(segno ? { segno } : {}), ...(unita ? { unita } : {}), ...(decimali !== undefined ? { decimali } : {}) };
+      const nuovo = { ...(c || { altezzaCarta: DIS_QUOTA_CARTA, segno: 'tratto', unita: 'm', decimali: 2 }), nome: c ? c.nome : pulito, ...(carta ? { altezzaCarta: carta } : {}), ...(segno ? { segno } : {}), ...(unita ? { unita } : {}), ...(decimali !== undefined ? { decimali } : {}) };
       disScriviStili(ctx, c ? stili.map(s => (s === c ? nuovo : s)) : [...stili, nuovo], nuovo.nome);
       return { messaggio: 'Stile di quota ' + nuovo.nome + ': ' + nuovo.segno + ', ' + misura(nuovo.altezzaCarta) + ' mm, ' + nuovo.unita + ', ' + conta(nuovo.decimali, 'decimale', 'decimali') + '. È quello corrente' };
     }
@@ -15854,7 +15860,7 @@ comando({
     if (azione === 'applica') {
       const quote = (oggetti || []).map(id => docOggetto(ctx.doc, id)).filter(disEQuota);
       if (!quote.length) throw erroreUtente('Stile di quota: seleziona le quote a cui darlo', 'argomento');
-      for (const o of quote) ctx.t.cambia(o.id, c ? { stile: c.nome, altezzaCarta: undefined } : { stile: undefined, altezzaCarta: o.altezzaCarta || 1.5 });
+      for (const o of quote) ctx.t.cambia(o.id, c ? { stile: c.nome, altezzaCarta: undefined } : { stile: undefined, altezzaCarta: o.altezzaCarta || DIS_QUOTA_CARTA });
       return { messaggio: conta(quote.length, 'quota', 'quote') + (c ? ' con lo stile ' + c.nome : ' con l\'aspetto di sempre') };
     }
     if (!c) throw erroreUtente('Scrivi il nome dello stile da eliminare', 'argomento');
@@ -15871,7 +15877,7 @@ comando({
     const proposto = ctx.doc.stileQuota || (azione === 'imposta' ? 'Quote' : (stili[0] || {}).nome), libero = azione === 'corrente' || azione === 'applica';
     const nome = yield chiedi.testo('Nome dello stile' + (libero ? ', oppure un trattino per l\'aspetto di sempre' : ''), { predefinito: proposto });
     if (azione !== 'imposta') return void ctx.esegui({ azione, ...(libero && nome.trim() === '-' ? {} : { nome }), ...(oggetti ? { oggetti } : {}) });
-    const c = stili.find(s => s.nome.toLowerCase() === nome.trim().toLowerCase()) || { altezzaCarta: 1.5, segno: 'tratto', unita: 'm', decimali: 2 };
+    const c = stili.find(s => s.nome.toLowerCase() === nome.trim().toLowerCase()) || { altezzaCarta: DIS_QUOTA_CARTA, segno: 'tratto', unita: 'm', decimali: 2 };
     const segno = (yield chiedi.opzione('Segno', DIS_SEGNI.map(grande), { predefinito: grande(c.segno) })).toLowerCase();
     const carta = yield chiedi.numero('Altezza del testo sulla carta, in millimetri', { predefinito: c.altezzaCarta });
     const unita = yield chiedi.opzione('Unità', Object.keys(DIS_UNITA), { predefinito: c.unita });
@@ -22360,7 +22366,7 @@ function vistaImpostazioni() {
 
     // versione e firma in fondo (R2, R7): lo stesso numero della schermata di avvio, perché arriva dalla stessa fonte (R11).
     // Se una versione nuova aspetta, qui resta il pulsante per passarci anche dopo che l'avviso è andato via (R9).
-    el('footer.piede', {}, el('span', { testo: 'lucido' }), el('span.mono', { id: 'versione', testo: 'versione 0.1.0' }), el('b', { testo: 'nautargo' }),
+    el('footer.piede', {}, el('span', { testo: 'lucido' }), el('span.mono', { id: 'versione', testo: 'versione 0.6.0' }), el('b', { testo: 'nautargo' }),
       aggiorna && el('button.btn', { type: 'button', id: 'aggiorna', testo: 'Aggiorna alla versione nuova', onclick: aggiorna }))
   ];
 }
@@ -23376,7 +23382,7 @@ let aggiorna = null;   // quando una versione nuova è pronta: la funzione che c
 function servizio() {
   // dopo un aggiornamento chiesto da qui, la pagina ricaricata lo conferma
   try {
-    if (sessionStorage.getItem('lucido-aggiornata')) { sessionStorage.removeItem('lucido-aggiornata'); avviso('Aggiornata alla versione 0.1.0'); }
+    if (sessionStorage.getItem('lucido-aggiornata')) { sessionStorage.removeItem('lucido-aggiornata'); avviso('Aggiornata alla versione 0.6.0'); }
   } catch (e) {}
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   const sw = navigator.serviceWorker;

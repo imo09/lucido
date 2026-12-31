@@ -2,8 +2,8 @@
 //
 // 1. legge nome, versione e descrizione da versione.json (l'unico punto in cui si scrivono a mano)
 // 2. unisce src/*.css e src/*.js, in ordine di numero, dentro src/00-pagina.html; i caratteri entrano in base64
-//    e la chiave pubblica dell'app di Dropbox da dropbox.json (vuota: la sincronizzazione resta spenta e la pagina non può chiamare Dropbox)
-// 3. sostituisce i segnaposto {{NOME}}, {{VERSIONE}}, {{DESCRIZIONE}}, {{CHIAVE_DROPBOX}}, {{CSP_DROPBOX}}, {{CSP_SCRIPT}}, {{CSP_STILE}}, {{IMPRONTA}}, {{LIBRERIE}}
+//    e il marchio da marchio.json; la chiave pubblica dell'app di Dropbox da dropbox.json (vuota: la sincronizzazione resta spenta e la pagina non può chiamare Dropbox)
+// 3. sostituisce i segnaposto {{NOME}}, {{VERSIONE}}, {{DESCRIZIONE}}, {{MARCHIO_...}}, {{CHIAVE_DROPBOX}}, {{CSP_DROPBOX}}, {{CSP_SCRIPT}}, {{CSP_STILE}}, {{IMPRONTA}}, {{LIBRERIE}}
 // 4. scrive index.html e copia accanto i file di src/servizio/ (service worker e manifest)
 //
 // Nessuna dipendenza e nessuna trasformazione del codice: i file si uniscono così come sono.
@@ -24,7 +24,10 @@ if (/["<>&\\]/.test(descrizione)) throw new Error('versione.json: la descrizione
 // nelle prove la chiave si dà con LUCIDO_DROPBOX, senza toccare il file
 const dropbox = (process.env.LUCIDO_DROPBOX ?? (fs.existsSync(path.join(QUI, 'dropbox.json')) ? JSON.parse(leggi('dropbox.json')).chiaveApp : '') ?? '').trim();
 if (!/^[a-z0-9]{0,40}$/.test(dropbox)) throw new Error('dropbox.json: la chiave dell\'app (App key) è fatta solo di lettere minuscole e cifre');
-const metti = testo => testo.replaceAll('{{CHIAVE_DROPBOX}}', dropbox).replaceAll('{{CSP_DROPBOX}}', dropbox ? ' https://api.dropboxapi.com https://content.dropboxapi.com' : '').replaceAll('{{NOME}}', nome).replaceAll('{{VERSIONE}}', versione).replaceAll('{{DESCRIZIONE}}', descrizione);
+const marchio = JSON.parse(leggi('marchio.json'));
+const metti = testo => testo.replaceAll('{{MARCHIO_RIQUADRO}}', marchio.riquadro)
+  .replace(/\{\{MARCHIO_(PIENO|TRATTI)_(ELLE|QUARTO)\}\}/g, (_, come, parte) => (come === 'PIENO' ? marchio.pieno[parte.toLowerCase()] : marchio.tratti[parte.toLowerCase()].d))
+  .replaceAll('{{CHIAVE_DROPBOX}}', dropbox).replaceAll('{{CSP_DROPBOX}}', dropbox ? ' https://api.dropboxapi.com https://content.dropboxapi.com' : '').replaceAll('{{NOME}}', nome).replaceAll('{{VERSIONE}}', versione).replaceAll('{{DESCRIZIONE}}', descrizione);
 
 // ---------- 2. stile e codice ----------
 const file = fs.readdirSync(path.join(QUI, 'src')).sort();

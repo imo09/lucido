@@ -117,7 +117,7 @@ Nessuna modifica all'app: solo documenti e bozze.
 
 ## Blocchi dopo la 0.1
 
-Più blocchi del piano svolti in parallelo e uniti uno alla volta. Il numero di versione non è cambiato: lo cambia chi chiude la versione. Lo stato di ogni blocco è in `piano.md`, sezione A; limiti e scelte di ognuno nel suo file in `docs/moduli/`.
+Più blocchi del piano svolti in parallelo e uniti uno alla volta. Escono insieme come versione 0.6.0. Lo stato di ogni blocco è in `piano.md`, sezione A; limiti e scelte di ognuno nel suo file in `docs/moduli/`.
 
 ### Unito
 
@@ -134,12 +134,17 @@ Più blocchi del piano svolti in parallelo e uniti uno alla volta. Il numero di 
 11. [fatto] M, affidabilità e disegni grandi: indice spaziale, copia con allegati, ripresa di proposta e conversazione, PDF al primo uso: `moduli/affidabilita.md`.
 12. [fatto] L, geometria e quote: polilinee con archi, tratteggi con isole e legati al contorno, quote angolari, di raggio, in serie, con stili: `moduli/geometria.md`.
 
+13. [fatto] A, marchio: la 6a2, disegnata in `marchio.json`; icone, testata, schermata di avvio (piano, sezione B).
+
+### In corso
+
+1. S, texture: menu, scala libera, editor.
+
 ### Aspetta l'autore
 
-1. A, marchio: sei varianti della 6a in `marchio/`, da scegliere. Poi icone, testata, schermata di avvio.
-2. R, stratigrafie: serve il testo da cui ricavare strati, nodi e dati termici.
-3. N, computi e stima: da definire.
-4. Le prove a mano: assistente con il servizio vero, DXF e DWG in AutoCAD, tablet e telefono veri, Dropbox con la chiave.
+1. R, stratigrafie: serve il testo da cui ricavare strati, nodi e dati termici.
+2. N, computi e stima: da definire.
+3. Le prove a mano: assistente con il servizio vero, DXF e DWG in AutoCAD, tablet e telefono veri, Dropbox con la chiave.
 
 ### Cambiato per tutti
 
@@ -148,8 +153,8 @@ Più blocchi del piano svolti in parallelo e uniti uno alla volta. Il numero di 
 3. Paragrafi, direttrici ed etichette dei vani hanno l'altezza in millimetri di carta.
 4. PT è la sigla di PUNTO e PS un altro nome di VAI: togliere e spostare gli oggetti di una proposta sono PTG e PSP.
 5. Importando con Sostituisci da collegati a Dropbox, i disegni tolti spariscono anche dagli altri dispositivi: la finestra lo dice.
+6. Il testo delle quote nuove è alto 1,80 mm sulla carta, invece di 1,50. Quelle già disegnate restano com'erano.
 
 ### Da dove riprendere
 
-1. A, appena scelto il marchio.
-2. Prima di aggiungere comandi: alleggerire l'elenco degli strumenti dell'assistente (`progetto.md`, punto 30).
+1. S, texture.

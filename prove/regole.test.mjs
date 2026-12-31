@@ -159,3 +159,15 @@ test('il comando di tutte le prove passa ogni larghezza della dotazione comune',
   const misure = [...leggi('prove/banco.mjs').match(/const MISURE = (\[\[.*?\]\]);/)[1].matchAll(/\[(\d+),/g)].map(m => m[1]);
   assert.deepEqual(larghezze(leggi('prove/tutte.mjs').match(/LARGHEZZE = \[([^\]]+)\]/)[1]).sort(), misure.sort());
 });
+
+test('marchio: disegnato in un punto solo, icone e varianti rifatte da lì', async () => {
+  const { DISEGNI } = await import('../strumenti/marchio.mjs'), M = JSON.parse(leggi('marchio.json')), stile = leggi('src/10-stile.css');
+  for (const [f, testo] of Object.entries(DISEGNI)) assert.equal(leggi(f), testo, f + ': rifallo con node strumenti/marchio.mjs');
+  for (const d of [...Object.values(M.pieno), ...Object.values(M.tratti).map(t => t.d)]) assert.ok(leggi('index.html').includes(`d="${d}"`), 'nella pagina: ' + d);
+  for (const [tema, blocco] of [['chiaro', stile.slice(stile.indexOf(':root {'))], ['scuro', stile.slice(stile.indexOf(':root[data-tema="scuro"] {'))]])
+    assert.deepEqual(['testo', 'marchio'].map(r => blocco.match(new RegExp(`--${r}: (#\\w+);`))[1]), [M.colori[tema].elle, M.colori[tema].quarto], tema);
+  for (const [f, lato] of [['icona-192', 192], ['icona-512', 512], ['icona-maschera-512', 512]]) {
+    const b = fs.readFileSync(path.join(RADICE, 'icone', f + '.png'));
+    assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], [lato, lato], f);
+  }
+});

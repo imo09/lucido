@@ -74,8 +74,8 @@ Il lavoro è diviso in blocchi, con le scelte e l'ordine in `piano.md`. Le versi
 | 0.3 | spazio carta, importazione di un elenco di comandi, studio del modello dei dati, libreria per scala con urbanistica e spazi esterni, legende automatiche | D, E, P, F, Q |
 | 0.4 | geometria, quote, edilizia; affidabilità e disegni grandi | L, M |
 | 0.5 | sincronizzazione con Dropbox, facoltativa | H |
-| 0.6 | revisione da tablet e telefono: misura, nuvole, note | I |
-| 0.7 | computi e stima | N |
+| 0.6 | revisione da tablet e telefono: misura, nuvole, note. Le versioni da 0.2 a 0.6 escono insieme, come 0.6.0 | I |
+| 0.7 | texture, computi e stima | S, N |
 | 1.0 | dopo la prova fisica su computer, tablet e telefono e la revisione indipendente prevista dal Metodo di fabbrica | - |
 
 ## F. Punti aperti
@@ -91,7 +91,7 @@ Raccolti dai moduli dopo l'unione. I dettagli di ognuno sono nel file del modulo
 ### Da decidere con l'autore
 
 4. **Modello predefinito dell'assistente**: scelto dall'autore: Sonnet 5.6, con Opus 5.6, Haiku 5.5 e Fable 5.2 a scelta nelle Impostazioni. Restano da confermare i prezzi usati per la stima della spesa.
-5. **Marchio**: quello di adesso è provvisorio. Scelta la 6a, Quarto, con una L come base; sei varianti in `docs/marchio/`, da scegliere (piano, blocco A).
+5. **Marchio**: fatto, per ora la 6a2 (piano, sezione B). Le altre versioni sono nella storia della repo.
 6. **Indirizzo proprio**: fatto. La repo è `lucido` e il sottodominio è `lucido.nautargo.com` (file `CNAME`), da GitHub Pages, ramo main, cartella radice. L'archivio del browser vale per indirizzo: i disegni fatti su `test2.nautargo.com` vanno scaricati da lì e riaperti qui.
 7. **Allegati e copia di sicurezza**: fatto, la copia li include a scelta e dice il peso (`moduli/affidabilita.md`).
 8. **Peso delle librerie**: fatto, LibreDWG e lettore di PDF si caricano al primo uso.

@@ -23,10 +23,10 @@ test('altezza sulla carta: testi e quote la portano in millimetri e seguono la s
   assert.match(b.riga('T 1;1').richiesta.messaggio, /Invio per 3,50 mm/, 'l\'ultima altezza resta proposta');
   b.riga('0,30 0', 'Studio');
   assert.deepEqual([ultimo(b).altezza, ultimo(b).altezzaCarta], [0.3, undefined]);
-  // la quota: 1,50 mm se non si dice altro
+  // la quota: 1,80 mm se non si dice altro
   b.esegui('quota', { da: [0, 0], a: [4, 0], linea: [2, -1] });
-  uguale([ultimo(b).altezza, ultimo(b).altezzaCarta], [0.15, 1.5]);
-  vicino(alto({ ...b.doc, scala: 20 }, ultimo(b)), 0.03);
+  uguale([ultimo(b).altezza, ultimo(b).altezzaCarta], [0.18, 1.8]);
+  vicino(alto({ ...b.doc, scala: 20 }, ultimo(b)), 0.036);
   // da Proprietà: un'altezza in metri prende il posto di quella sulla carta, e viceversa
   const quota = ultimo(b).id, o = () => m('docOggetto')(b.doc, quota);
   assert.ok(b.esegui('proprieta', { oggetti: [quota], campo: 'altezza', valore: '0,40' }).ok);

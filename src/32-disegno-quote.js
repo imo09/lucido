@@ -2,6 +2,7 @@
 // (prove/disegno-quote.test.mjs). Il tipo quota, fra due punti, sta in 32-disegno.js; i comandi in 63-disegno-quote.js.
 
 const DIS_DIPENDE_QUOTA = ['scala', 'stili'];   // l'altezza sulla carta e lo stile (contratti, C3); ciò che misura è scritto nella quota
+const DIS_QUOTA_CARTA = 1.8;   // altezza sulla carta del testo di una quota nuova, in millimetri
 const DIS_CAMPI_QUOTA = { altezza: { tipo: 'lunghezza', titolo: 'Altezza del testo', predefinito: 0.15 }, altezzaCarta: CAMPO_CARTA, testo: { tipo: 'testo', titolo: 'Testo', predefinito: '' },
   stile: { tipo: 'testo', titolo: 'Stile', facoltativo: true }, segue: { tipo: 'legami', titolo: 'Segue', facoltativo: true }, testoIn: { tipo: 'punto', titolo: 'Centro del testo', facoltativo: true, nascosto: true } };
 // dove va il testo di una quota fra due punti quando non ci sta: vedi "il posto del testo"
@@ -36,7 +37,7 @@ const disSegnoTondo = stile => (!stile.segno || stile.segno === 'tratto' ? 'frec
 //          a ciò che si misura, una riga più in là dell'altra, con un filo che parte da metà della linea di quota. Se manca vale 1
 //   lato   -1: dalla parte del primo punto; 1: del secondo; 0: a cavallo del filo. Se manca vale 0
 // testoIn, il centro del testo, vince su tutto: è il posto scelto a mano.
-const DIS_STA = 0.4, DIS_ARIA = 0.25, DIS_RIGA1 = 1.9, DIS_RIGA = 1.5;   // in altezze di testo: l'aria per lato di un testo che ci sta, quella fra testo e filo, la prima riga fuori, il passo fra le righe
+const DIS_STA = 0.4, DIS_ARIA = 0.25, DIS_RIGA1 = 1.6, DIS_RIGA = 1.3;   // in altezze di testo: l'aria per lato di un testo che ci sta, quella fra testo e filo, la prima riga fuori, il passo fra le righe
 // disTelaio(quota) -> { medio, u, n, angolo, lungo, fuori, verso }: il sistema in cui si mette il testo. u è la direzione di lettura, n il
 // suo alto; lungo la linea di quota; fuori +1 se ciò che si misura sta sotto (o sulla linea), -1 se sta sopra; verso +1 se u va dal primo punto al secondo
 function disTelaio(o) {

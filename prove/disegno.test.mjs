@@ -86,7 +86,7 @@ test('quota: geometria, misura in metri con la virgola, tratti a 45 gradi, modi,
   const id = ultimo(b).id;
   b.esegui('scala', { oggetti: [id], centro: [0, 0], fattore: 2 });
   uguale(b.m('oggettoProprieta')(b.doc, ultimo(b)).find(r => r.chiave === 'misura-misura').testo, '8,80 m');
-  vicino(ultimo(b).altezza, 0.3);
+  vicino(ultimo(b).altezza, 0.36);
   assert.match(b.m('oggettoDescrivi')(b.doc, ultimo(b)), /^Quota su 0, 8,80 m$/);
 });
 
@@ -205,7 +205,7 @@ test('QUOTA: lineare guidata dal cursore, allineata, in un colpo; misura zero ri
   b.riga('0;2');
   assert.equal(b.storia().at(-1), 'esito: Quota allineata di 5,00 m');
   const esito = b.esegui('quota', { da: [0, 0], a: [4.4, 0], linea: [2, -0.6], modo: 'orizzontale', lucido: 'QUOTE', testo: 'L' });
-  uguale([esito.ok, esito.esito.valore, ultimo(b).lucido, ultimo(b).testo, ultimo(b).altezza], [true, 4.4, 'l5', 'L', 0.15]);
+  uguale([esito.ok, esito.esito.valore, ultimo(b).lucido, ultimo(b).testo, ultimo(b).altezza], [true, 4.4, 'l5', 'L', 0.18]);
   assert.equal(b.esegui('quota', { da: [0, 0], a: [0, 3], linea: [1, 1], modo: 'orizzontale' }).errore, 'Quota: in orizzontale fra questi due punti la misura è zero');
   assert.equal(b.esegui('quota', { da: [1, 1], a: [1, 1], linea: [1, 2] }).ok, false);
   assert.equal(b.esegui('quota', { da: [0, 0], a: [1, 0], linea: [0, 1], modo: 'obliqua' }).codice, 'argomento');
