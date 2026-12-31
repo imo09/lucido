@@ -134,10 +134,7 @@ Più blocchi del piano svolti in parallelo e uniti uno alla volta. Escono insiem
 11. [fatto] M, affidabilità e disegni grandi: indice spaziale, copia con allegati, ripresa di proposta e conversazione, PDF al primo uso: `moduli/affidabilita.md`.
 12. [fatto] L, geometria e quote: polilinee con archi, tratteggi con isole e legati al contorno, quote angolari, di raggio, in serie, con stili: `moduli/geometria.md`.
 13. [fatto] A, marchio: la 6a2, disegnata in `marchio.json`; icone, testata, schermata di avvio (piano, sezione B).
-
-### In corso
-
-1. S, texture: menu, scala libera, editor.
+14. [fatto] S, texture: menu unico con motivi e superfici, scala libera, editor, texture personali, `.pat`: `moduli/texture.md`. Dopo la 0.6, non ancora pubblicato.
 
 ### Aspetta l'autore
 
@@ -156,4 +153,5 @@ Più blocchi del piano svolti in parallelo e uniti uno alla volta. Escono insiem
 
 ### Da dove riprendere
 
-1. S, texture.
+1. Pubblicare le texture: versione nuova, build, prove.
+2. Poi R o N, quando l'autore ha dato il testo o deciso i computi.

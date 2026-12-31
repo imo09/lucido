@@ -23,7 +23,7 @@ Le lettere sono nomi, non l'ordine. A ed E non dipendono da nessuno e si possono
 | 13 | N | computi e stima | F, L, P | da definire |
 | - | Q | legende automatiche per aree, simboli, linee e lucidi | - | fatto: `moduli/legende.md` |
 | - | R | stratigrafie, nodi e verifica termica e igrometrica | P, L | aspetta un testo dell'autore |
-| - | S | texture: menu, scala libera, editor per crearle | - | in corso |
+| - | S | texture: menu, scala libera, editor per crearle | - | fatto: `moduli/texture.md` |
 | - | - | attributi dei blocchi e modello informativo | P | sospeso |
 
 ## B. Blocco A - marchio

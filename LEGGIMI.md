@@ -15,7 +15,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 |---|---|
 | `docs/progetto.md` | perimetro, scelte, deroghe a fabbrica, tappe, punti aperti |
 | `docs/contratti.md` | il patto fra i pezzi: forma del documento, comandi, transazioni e proposte, registri dell'interfaccia, formati, intervalli dei file per ogni modulo |
-| `docs/moduli/*.md` | un file per modulo: che cosa fa, come è fatto, limiti e punti aperti (`disegno`, `selezione`, `formati`, `guida`, `assistente`, `libreria`, `riferimenti`, `maniglie`, `legende`, `elenco`, `tavole`, `sincronizza`, `disposizione`, `revisione`, `affidabilita`, `geometria`) |
+| `docs/moduli/*.md` | un file per modulo: che cosa fa, come è fatto, limiti e punti aperti (`disegno`, `selezione`, `formati`, `guida`, `assistente`, `libreria`, `riferimenti`, `maniglie`, `legende`, `elenco`, `tavole`, `sincronizza`, `disposizione`, `revisione`, `affidabilita`, `geometria`, `texture`) |
 | `docs/piano.md` | i blocchi di lavoro, in ordine, con le scelte già prese per ognuno |
 | `docs/importazione-comandi.md` | analisi e scelte per importare un elenco di comandi (blocco E) |
 | `docs/marchio/` | il marchio su scuro, su chiaro e a un colore |
@@ -86,7 +86,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 | `strumenti/misura.mjs` `strumenti/caratteri.mjs` | tempi su disegni grandi; larghezze delle lettere per l'ingombro dei testi |
 | `prove/` | prove automatiche |
 
-La mappa degli intervalli è in `docs/contratti.md`, sezione B, con i moduli venuti dopo i primi sette (disposizione, maniglie, legende, elenco di comandi, tavole, sincronizzazione, revisione, affidabilità): i file di ognuno sono elencati nel suo documento in `docs/moduli/`.
+La mappa degli intervalli è in `docs/contratti.md`, sezione B, con i moduli venuti dopo i primi sette (disposizione, maniglie, legende, elenco di comandi, tavole, sincronizzazione, revisione, affidabilità, texture): i file di ognuno sono elencati nel suo documento in `docs/moduli/`.
 
 ## Come è scritto
 
