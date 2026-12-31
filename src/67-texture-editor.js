@@ -56,6 +56,7 @@ const txedEsci = () => txedChiedi(() => { location.hash = '#'; });
 function txedVista(chiave = '') {
   const torna = testo => [el('p', { testo }), el('a.btn', { href: '#', testo: 'Torna al disegno' })];
   if (!W) return torna('Apri prima un disegno.');
+  if (!dispDesktop()) return torna('L\'editor delle texture si usa al computer.');
   if ((TXED.chiave !== chiave || !TXED.def) && !txedApri(chiave)) return torna('Questa texture non c\'è più.');
   TXED.nodo = el('div.txed', { id: 'texture-editor', onkeydown: txedTasto });
   setTimeout(txedDisegna);

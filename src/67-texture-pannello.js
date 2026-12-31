@@ -80,9 +80,9 @@ alla('stato', id => {
   if (id === 'libreria' && statoAcceso('libreria') && statoAcceso('texture')) statoCambia('texture', false);
 });
 azioneBarra({ id: 'texture', titolo: 'Texture', icona: 'texture', ordine: 41, fai: () => texApriChiudi(), premuto: () => statoAcceso('texture') });
-voceMenu({ menu: 'Inserisci', id: 'texture-menu', titolo: 'Menu delle texture', icona: 'texture', ordine: 230, gruppo: null, fai: () => texApriChiudi(true) });
-voceMenu({ menu: 'Inserisci', id: 'texture-gruppo', titolo: 'Texture', raccoglie: true, ordine: 231 });
-[['texture', 10], ['cambiatexture', 20], ['texturecrea', 30], ['editortexture', 40], ['aggiornatexture', 50], ['texturepersonali', 60]].forEach(([comando, ordine]) => voceMenu({ menu: 'Inserisci', comando, dentro: 'texture-gruppo', ordine }));
+voceMenu({ menu: 'Inserisci', id: 'texture-menu', titolo: 'Menu delle texture', icona: 'texture', dentro: 'texture-gruppo', ordine: 5, gruppo: null, fai: () => texApriChiudi(true) });
+voceMenu({ menu: 'Inserisci', id: 'texture-gruppo', titolo: 'Texture', raccoglie: true, ordine: 50 });
+[['tratteggio', 3], ['texture', 10], ['cambiatexture', 20], ['texturecrea', 30], ['editortexture', 40], ['aggiornatexture', 50], ['texturepersonali', 60]].forEach(([comando, ordine]) => voceMenu({ menu: 'Inserisci', comando, dentro: 'texture-gruppo', ordine }));
 TEX_PAGINA.menu = () => { if (dispDesktop()) texApriChiudi(true); };
 TEX_PAGINA.scarica = (nome, contenuto) => scarica(nome, contenuto, /\.pat$/.test(nome) ? 'text/plain' : 'application/json');
 TEX_PAGINA.scegli = () => {
@@ -141,7 +141,8 @@ function texVoci() {
     : scelta === 'preferiti' || scelta === 'recenti' ? texMiei()[scelta].map(texVoceDi).filter(Boolean) : scelta === 'personali' ? tutte.filter(v => v.propria) : scelta === 'disegno' ? tutte.filter(v => v.nelDisegno) : tutte.filter(v => v.categoria === scelta);
   const vuoto = cerca ? 'Nessuna texture con questo nome' : { preferiti: 'Nessun preferito. Scegli una texture e tocca la stella', recenti: 'Qui compaiono le texture che usi', personali: 'Nessuna texture personale. Creane una nell\'editor, oppure importa un file', disegno: 'In questo disegno non ci sono ancora texture' }[scelta] || 'Nessuna texture';
   return [...(scelta === 'personali' && !cerca ? [el('div.lib-azioni', {}, el('button.btn', { type: 'button', id: 'tex-importa', testo: 'Importa', title: 'Importa un file di texture, o un .pat di AutoCAD', onclick: () => texPersonale({ azione: 'importa' }) }), el('button.btn', { type: 'button', id: 'tex-esporta', disabled: !voci.length, testo: 'Esporta', onclick: () => texPersonale({ azione: 'esporta' }) }),
-    el('button.btn', { type: 'button', id: 'tex-crea', testo: 'Nuova', onclick: () => faiComando('editortexture', {}, 'pannello') }))] : []),
+    el('button.btn', { type: 'button', id: 'tex-crea', testo: 'Nuova', onclick: () => faiComando('editortexture', {}, 'pannello') }),
+    el('button.btn', { type: 'button', id: 'tex-da-scelti', testo: 'Dagli oggetti scelti', title: 'Una texture dagli oggetti scelti nel disegno (TXN)', onclick: () => { if (W.selezione.quanti()) avviaComando('texturecrea', 'pannello'); else avviso('Scegli prima gli oggetti nel disegno'); } }))] : []),
     voci.length ? el('div.lib-griglia', { id: 'tex-griglia' }, voci.map(texRiquadro)) : el('p.pannello-nota', { id: 'tex-vuoto', testo: vuoto })];
 }
 // texScegli(voce): la mostra nella scheda. Senza oggetti scelti parte subito il comando: un clic dentro un'area la riempie.
@@ -250,7 +251,6 @@ function texMenuScelte(ids) {
 voceContesto({ dove: 'selezione', id: 'texture-cambia', titolo: 'Cambia texture', icona: 'cambiatexture', ordine: 41, quando: ({ ids }) => texSelezione(ids).length > 0, attiva: () => !ctxSpenta('cambiatexture'), sotto: ({ ids }) => texMenuScelte(ids) });
 voceContesto({ dove: 'selezione', id: 'texture-prendi', titolo: 'Usa questa texture', icona: 'texture', ordine: 42, quando: ({ ids }) => texSelezione(ids).length === 1, fai: ({ ids }) => texPrendi(texSelezione(ids)[0]) });
 voceContesto({ dove: 'selezione', id: 'texture-editor', titolo: 'Modifica la texture', icona: 'editortexture', ordine: 43, quando: ({ ids }) => texSelezione(ids).length === 1 && !!texDi(W.doc, texSelezione(ids)[0].texture), fai: ({ ids }) => faiComando('editortexture', { texture: texSelezione(ids)[0].texture }, 'menu') });
-voceContesto({ dove: 'selezione', id: 'texture-crea', comando: 'texturecrea', titolo: 'Crea una texture da questi', icona: 'texturecrea', ordine: 340, quando: ({ ids }) => texSelezione(ids).length < ids.length });
 
 // il capitolo della Guida (45b-guida-indice.js)
 gdCapitolo({ id: 'texture', titolo: 'Texture', ordine: 112, intro: 'Riempire le aree con materiali, pavimenti, rivestimenti e verde, e disegnare le proprie texture.', voci: ['texture', 'texture-misura', 'texture-editor'], parole: ['textur'] });

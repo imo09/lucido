@@ -89,12 +89,19 @@ test('indice: dopo ogni operazione a caso, annulla, ripeti, proposta, scala, luc
     seguaci: t => { for (let i = 0; i < 3; i++) seguaci(t, caso, punto, fra, m); },
     seguito: t => { const chi = t.doc.oggetti.filter(o => o.segue).flatMap(o => Object.values(o.segue).flat()).filter(id => m('docOggetto')(t.doc, id)); if (chi.length) { const o = m('docOggetto')(t.doc, chi[Math.floor(caso() * chi.length)]), g = caso(); if (g < 0.2) return void t.togli(o.id); if (o.raggio) return void t.cambia(o.id, { raggio: fra(0.1, 0.8) }); if (o.tipo === 'polilinea' && g < 0.6) return void t.cambia(o.id, { archi: o.archi && o.archi.length === o.punti.length ? o.archi.map(a => a && fra(0.1, 1.2)) : undefined }); const nuovo = m('oggettoTrasformato')(t.doc, o, m('matTrasla')(fra(-9, 9), fra(-9, 9))), campi = {}; for (const k of Object.keys(m('TIPI')[o.tipo].campi)) campi[k] = nuovo[k]; t.cambia(o.id, campi); } },
     stile: t => t.op({ su: 'doc', fa: 'cambia', campi: { stiliQuota: caso() < 0.2 ? undefined : [{ nome: 'Minuto', altezzaCarta: fra(1, 6), segno: 'freccia', unita: 'cm', decimali: 1 }] } }),
-    dettaglio: t => t.blocco.cambia('SEDIA', { dettagli: { 200: [{ tipo: 'linea', lucido: 'l0', da: [0, 0], a: [fra(0.2, 4), 0.2] }] } })
+    dettaglio: t => t.blocco.cambia('SEDIA', { dettagli: { 200: [{ tipo: 'linea', lucido: 'l0', da: [0, 0], a: [fra(0.2, 4), 0.2] }] } }),
+    // texture: un'area che ne usa una, la scala e la misura che cambiano, la definizione che cambia sotto ai tratteggi
+    texture: t => {
+      const suoi = t.doc.oggetti.filter(o => o.tipo === 'tratteggio' && o.texture), g = caso(), p = punto(), nomi = ['PIASTRELLE-60X60', 'PALLADIANA', 'COPPI'], nome = nomi[Math.floor(caso() * 3)];
+      if (g < 0.5 || !suoi.length) { t.op({ su: 'doc', fa: 'cambia', campi: { texture: { ...t.doc.texture, [nome]: (t.doc.texture || {})[nome] || semplice(m('texPronta')(nome)) } } }); t.aggiungi({ tipo: 'tratteggio', lucido: t.doc.lucidi[0].id, contorno: [p, [p[0] + fra(1, 4), p[1]], [p[0] + 3, p[1] + fra(1, 3)]], motivo: 'linee', passo: 0.1, angolo: fra(0, 90), texture: nome, fattore: fra(0.5, 2), carta: caso() < 0.3, partenza: [0, 0] }); }
+      else if (g < 0.75) t.cambia(suoi[Math.floor(caso() * suoi.length)].id, { fattore: fra(0.5, 3), carta: caso() < 0.5, angolo: fra(0, 180) });
+      else { const chi = suoi[Math.floor(caso() * suoi.length)].texture, def = t.doc.texture[chi]; t.op({ su: 'doc', fa: 'cambia', campi: { texture: { ...t.doc.texture, [chi]: { ...semplice(def), sfalso: fra(0, 0.3) } } } }); }
+    }
   };
   // ciò che segue è dove sta ciò che è seguito: il tratteggio ha il contorno della sua figura, le quote stanno sui suoi punti
   const seguono = dove => { let quanti = 0; for (const o of doc.oggetti) if (o.tipo === 'tratteggio' && o.segue && o.segue.contorno.every(id => m('docOggetto')(doc, id))) { const area = m('disAreaDaOggetti')(doc, o, o.segue.contorno, (o.segue.isole || []).filter(id => m('docOggetto')(doc, id))); assert.ok(m('disStessaArea')(area, o), dove + ': il tratteggio ' + o.id + ' segue il contorno'); quanti++; } return quanti; };
   const nomi = Object.keys(mosse);
-  let seguiti = 0;
+  let seguiti = 0, conTexture = 0;
   for (let giro = 0; giro < 130; giro++) {
     const che = caso(), nome = nomi[Math.floor(caso() * nomi.length)];
     if (che < 0.15 && r.fatti.length > 1) { r.annulla(); confronta(m, doc, caso, giro + ' annulla'); }
@@ -106,9 +113,10 @@ test('indice: dopo ogni operazione a caso, annulla, ripeti, proposta, scala, luc
       if (caso() < 0.5) p.accetta(); else p.rifiuta();
       confronta(m, doc, caso, giro + ' dopo la proposta');
     } else { r.esegui(nome, mosse[nome]); confronta(m, doc, caso, giro + ' ' + nome); }
-    seguiti += seguono(giro + ' ' + nome);
+    seguiti += seguono(giro + ' ' + nome); conTexture += doc.oggetti.filter(o => o.texture).length;
   }
   assert.ok(seguiti > 200, 'la prova passa davvero da oggetti che ne seguono altri: ' + seguiti);
+  assert.ok(conTexture > 100, 'e dalle texture: ' + conTexture);
 });
 
 // ---------- copia di sicurezza con gli allegati ----------

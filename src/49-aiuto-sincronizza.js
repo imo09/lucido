@@ -5,7 +5,7 @@ Object.assign(AIUTO, {
     breve: 'Con il tuo Dropbox gli stessi disegni si trovano su tutti i dispositivi che colleghi. È facoltativa: senza, i disegni restano solo qui.',
     serve: 'Cominciare un disegno in studio, aprirlo sul tablet in cantiere, continuarlo a casa, senza esportare e importare file.',
     come: 'Nelle Impostazioni, alla voce Sincronizzazione, tocca Collega Dropbox e dai il permesso nella pagina di Dropbox: si torna qui da soli. Fai lo stesso sugli altri dispositivi. I disegni partono mezzo minuto dopo l\'ultima modifica e arrivano quando apri l\'app, quando ci torni e ogni due minuti mentre la usi. Sincronizza ora, lì o nel menu File, lo fa subito.',
-    opzioni: 'Vanno su Dropbox i disegni, i file messi sotto come sottofondo e i blocchi della libreria personale. Restano su ogni dispositivo le preferenze, la chiave dell\'assistente e il permesso di Dropbox. Scollega ferma tutto senza cancellare nulla, né qui né là.',
+    opzioni: 'Vanno su Dropbox i disegni, i file messi sotto come sottofondo e i blocchi e le texture personali. Restano su ogni dispositivo le preferenze, la chiave dell\'assistente e il permesso di Dropbox. Scollega ferma tutto senza cancellare nulla, né qui né là.',
     attenzione: 'L\'app vede solo la cartella che Dropbox le riserva. Se la sezione dice Spenta, in questa versione dell\'app la sincronizzazione non è ancora accesa. Non è una copia di sicurezza: ciò che elimini sparisce anche altrove. Un disegno vuoto, appena creato, parte quando ci metti qualcosa.'
   },
   sincConflitti: {

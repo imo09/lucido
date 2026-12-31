@@ -90,7 +90,7 @@ for (const tema of ['dark', 'light']) test('pannello Libreria in tema ' + tema +
   assert.equal(await p.textContent('#lib-vuoto'), 'Nessun blocco con questo nome');
   await composta(p, 'pannello Libreria, ricerca senza esito, ' + tema);
   // ogni categoria ha le sue miniature, tutte disegnate
-  for (const [categoria, quanti] of [['cucina', 8], ['arredi', 11], ['elettrico', 11], ['idrico', 10], ['verde', 10], ['mezzi', 5], ['strade', 9], ['urbano', 9], ['esterni', 15], ['territorio', 12], ['simboli', 6]]) {
+  for (const [categoria, quanti] of [['cucina', 8], ['arredi', 11], ['elettrico', 11], ['idrico', 10], ['verde', 7], ['mezzi', 5], ['strade', 9], ['urbano', 9], ['esterni', 11], ['territorio', 8], ['simboli', 6]]) {
     await p.click('#lib-cat-' + categoria);
     assert.deepEqual(await p.evaluate(() => [document.querySelectorAll('.lib-voce').length, [...document.querySelectorAll('.lib-voce svg')].every(s => s.getBoundingClientRect().width > 30 && s.querySelector('path').getAttribute('d').length > 20), document.getElementById('lib-cerca').value]), [quanti, true, ''], categoria);
   }

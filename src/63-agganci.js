@@ -132,7 +132,7 @@ Object.assign(ICONE, {
 });
 
 // Voci dei menu: titolo e sigla vengono dal registro dei comandi.
-[['linea', 10], ['polilinea', 20], ['cerchio', 25], ['arco', 30], ['rettangolo', 40], ['tratteggio', 50]].forEach(([nome, ordine]) => voceMenu({ menu: 'Inserisci', comando: nome, ordine }));
+[['linea', 10], ['polilinea', 20], ['cerchio', 25], ['arco', 30], ['rettangolo', 40]].forEach(([nome, ordine]) => voceMenu({ menu: 'Inserisci', comando: nome, ordine }));
 voceMenu({ menu: 'Inserisci', id: 'sep-annota', separatore: true, ordine: 60 });
 voceMenu({ menu: 'Inserisci', comando: 'testo', ordine: 70 });
 voceMenu({ menu: 'Modifica', id: 'sep-trasforma', separatore: true, ordine: 100 });

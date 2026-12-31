@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-3ZPcHTrPAnonJLf6cikwLMBPValxQ/InJO9+VB8CvA0=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-bi7a6opPh0JXSMQ9aAyuz0vlfdrsS+HoY2Iw/oVlo9k='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-b3ja91Za0YuuPeiPWeSFxF88owTAM4CJlhe6CiOv8bk=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-5rzjfuz45w+c6MqruYkZtntNxwnXEJQC38QsSht+Xeg='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -915,6 +915,7 @@ body[data-modo]:not([data-modo="desktop"]) #laterali:not(:has(> :not(#pannello-t
 .tex-voce .lib-niente { height: 58px; }
 #tex-scheda { flex: none; max-height: 66%; overflow-y: auto; border-top: 1px solid var(--linea); padding-bottom: 6px; }
 #tex-scheda:empty { display: none; }
+#tex-scheda .lib-azioni .btn { min-height: 30px; }
 #tex-scheda .lib-azioni { position: sticky; bottom: -6px; padding: 6px 8px 8px 12px; background: var(--pannello, var(--fondo)); }
 #tex-preferito[aria-pressed="true"] { color: var(--accento-testo); }
 #tex-preferito[aria-pressed="true"] svg { fill: currentColor; }
@@ -935,35 +936,35 @@ body[data-vista="texture"] #vista { max-width: 1240px; }
 .txed-riga { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 12px; }
 .txed-campo { display: grid; gap: 4px; flex: 0 1 130px; min-width: 0; }
 .txed-campo.largo { flex: 1 1 220px; }
-.txed-campo .casella { height: 36px; min-height: 0; }
 .txed-campo.misura { flex: 0 0 auto; }
 .txed-campo .etichetta { min-height: 0; font-size: 13px; }
 .txed-campo.misura .etichetta { display: flex; align-items: center; height: 20px; }
-.txed-campo .segmenti { padding: 2px; }
-.txed-campo .segmenti button { min-height: 30px; padding: 0 12px; font-size: 13px; }
+.txed-campo .segmenti { padding: 0; }
+.txed-campo .segmenti button { padding: 0 12px; font-size: 14px; }
 .txed-fine { position: sticky; bottom: 0; margin: 0; padding: 10px 0; border-top: 1px solid var(--linea); background: var(--fondo); }
 .txed-piano { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; }
 .txed-riquadro { display: grid; gap: 8px; align-content: start; min-width: 0; padding: 10px; border: 1px solid var(--linea); border-radius: 12px; background: var(--piano); }
 .txed-riquadro h2 { margin: 0; font-size: 13px; }
-.txed-riquadro canvas { display: block; width: 100%; height: 380px; border: 1px solid var(--linea); border-radius: 8px; }
+.txed-riquadro canvas { display: block; width: 100%; height: 350px; border: 1px solid var(--linea); border-radius: 8px; }
 .txed-riquadro canvas:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 1px; }
 #txed-tela { touch-action: none; cursor: crosshair; }
 #txed-tela[data-strumento="scegli"] { cursor: default; }
 .txed-strumenti { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.txed-strumenti button { min-height: 30px; padding: 2px 9px; border: 1px solid var(--contorno); border-radius: 6px; background: var(--rialzo); color: var(--testo); font-size: 12px; }
+.txed-strumenti button { min-height: 44px; min-width: 44px; padding: 2px 10px; border: 1px solid var(--contorno); border-radius: 6px; background: var(--rialzo); color: var(--testo); font-size: 12px; }
 .txed-strumenti button[aria-pressed="true"] { border-color: var(--accento-testo); background: var(--accento-fondo); color: var(--accento-testo); font-weight: 600; }
-.txed-strumenti button:disabled { opacity: .45; }
+.txed-strumenti button:disabled { border-color: var(--linea); background: none; color: var(--testo-2); }
 .txed-strumenti label { display: flex; align-items: center; gap: 4px; margin-left: 6px; color: var(--testo-2); font-size: 12px; }
 .txed-strumenti select.casella { width: 150px; }
 .txed-strumenti input.casella { width: 74px; }
-.txed-strumenti .casella { height: 30px; min-height: 0; padding: 0 6px; font-size: 12px; }
+.txed-strumenti .casella { padding: 0 8px; font-size: 13px; }
 .txed-stato { min-height: 17px; margin: 0; color: var(--testo-2); font-size: 12px; }
-.txed-elenco { max-height: 190px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
-.txed-elenco button { display: block; width: 100%; padding: 4px 8px; border: 0; border-radius: 4px; background: none; color: var(--testo); font-size: 12px; text-align: left; font-variant-numeric: tabular-nums; }
+.txed-elenco { max-height: 230px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.txed-elenco button { display: block; width: 100%; min-height: 44px; padding: 4px 8px; border: 0; border-radius: 4px; background: none; color: var(--testo); font-size: 12px; text-align: left; font-variant-numeric: tabular-nums; }
 .txed-elenco button:hover { background: var(--rialzo); }
 .txed-elenco button[aria-pressed="true"] { background: var(--accento-fondo); color: var(--accento-testo); }
 .txed-scrivi { display: flex; gap: 6px; }
-.txed-scrivi .casella { flex: 1; min-width: 0; height: 34px; min-height: 0; }
+.txed-scrivi { align-items: center; }
+.txed-scrivi .casella { flex: 1; min-width: 0; }
 @media (max-width: 860px) { .txed-piano { grid-template-columns: minmax(0, 1fr); } .txed-riquadro canvas { height: 320px; } }
 
 /* SOTTOFONDI: il pannello a destra e la finestra che fa scegliere un disegno da collegare. Solo ruoli dei temi, nessun colore scritto. */
@@ -12714,7 +12715,7 @@ Object.assign(AIUTO, {
 Object.assign(AIUTO, {
   libreria: {
     titolo: 'Libreria',
-    breve: 'I blocchi pronti, le linee e le superfici per la pianta e gli spazi esterni, a misure reali. Scegli una categoria o cerca per nome, tocca una voce e poi fai clic sul disegno.',
+    breve: 'I blocchi pronti e le linee per la pianta e gli spazi esterni, a misure reali. Prato, ghiaia, piastrelle e gli altri riempimenti stanno nel menu delle texture. Scegli una categoria o cerca per nome, tocca una voce e poi fai clic sul disegno.',
     serve: 'Mettere nel disegno sanitari, cucina, arredi, simboli degli impianti, alberi, stalli, arredo urbano, piscine, strade e confini senza ridisegnarli ogni volta.',
     come: 'Il pannello si apre e si chiude con il pulsante Libreria in barra, oppure dal menu Inserisci. Le categorie vanno dagli interni agli esterni e al territorio; Disegno raccoglie i blocchi salvati in questo disegno, Personali i tuoi, pronti in ogni disegno, poi ci sono Preferiti e Recenti. Un numero sulla miniatura dice quante varianti ci sono. Un tocco avvia il comando con quella voce e apre in basso la sua scheda, con le altre misure e il disegno a ogni scala: muovendo il mouse se ne vede l\'anteprima, un clic lo posa. Un blocco da parete, come un lavabo, un letto o una presa, vicino a un muro ci si appoggia e si gira da solo. Il blocco finisce sul lucido consigliato: ARREDI per sanitari e arredi, IMPIANTI per gli impianti, VERDE, STRADE, ESTERNI e altri per il resto, creati quando servono.',
     opzioni: 'Durante l\'inserimento, nella riga di comando: Ruota gira di 90 gradi, Specchia ribalta da destra a sinistra, Angolo e Fattore chiedono un valore, Libero spegne l\'appoggio al muro. Il pulsante con il più nella testata del pannello salva gli oggetti selezionati come blocco del disegno. Nella scheda la stella mette la voce fra i preferiti, e Al posto dei selezionati cambia i blocchi già inseriti.',
@@ -12834,7 +12835,7 @@ Object.assign(AIUTO, {
     breve: 'Con il tuo Dropbox gli stessi disegni si trovano su tutti i dispositivi che colleghi. È facoltativa: senza, i disegni restano solo qui.',
     serve: 'Cominciare un disegno in studio, aprirlo sul tablet in cantiere, continuarlo a casa, senza esportare e importare file.',
     come: 'Nelle Impostazioni, alla voce Sincronizzazione, tocca Collega Dropbox e dai il permesso nella pagina di Dropbox: si torna qui da soli. Fai lo stesso sugli altri dispositivi. I disegni partono mezzo minuto dopo l\'ultima modifica e arrivano quando apri l\'app, quando ci torni e ogni due minuti mentre la usi. Sincronizza ora, lì o nel menu File, lo fa subito.',
-    opzioni: 'Vanno su Dropbox i disegni, i file messi sotto come sottofondo e i blocchi della libreria personale. Restano su ogni dispositivo le preferenze, la chiave dell\'assistente e il permesso di Dropbox. Scollega ferma tutto senza cancellare nulla, né qui né là.',
+    opzioni: 'Vanno su Dropbox i disegni, i file messi sotto come sottofondo e i blocchi e le texture personali. Restano su ogni dispositivo le preferenze, la chiave dell\'assistente e il permesso di Dropbox. Scollega ferma tutto senza cancellare nulla, né qui né là.',
     attenzione: 'L\'app vede solo la cartella che Dropbox le riserva. Se la sezione dice Spenta, in questa versione dell\'app la sincronizzazione non è ancora accesa. Non è una copia di sicurezza: ciò che elimini sparisce anche altrove. Un disegno vuoto, appena creato, parte quando ci metti qualcosa.'
   },
   sincConflitti: {
@@ -14617,11 +14618,12 @@ interruttoreStato({ id: 'penne', titolo: 'PENNE', ordine: 90, descrizione: 'Most
 //       via          insieme di id da disegnare con stileVia (ciò che una proposta toglie o cambia)
 //       stile        uno stile solo per tutti (la selezione);   resa   come in tracciaOggetto: dallo stile dell'oggetto a { colore, largo, tratto }
 //   resaRapida(c, vista)    durante uno zoom o un trascinamento di un disegno pesante: l'ultima immagine spostata e ingrandita, al posto di un ridisegno
-// Il risultato è lo stesso di tracciaOggetto uno per uno, con due sole economie: i tratti di fila con lo stesso stile si tracciano insieme; ciò
+// Il risultato è lo stesso di tracciaOggetto uno per uno, con tre sole economie: una texture troppo fitta per lo schermo si vede come tinta; i tratti di fila con lo stesso stile si tracciano insieme; ciò
 // che sullo schermo è più piccolo di un punto, o un blocco più piccolo di RESA_BLOCCO punti, si riduce al suo ingombro.
 
 const RESA_INSIEME = 60;     // quanti tratti al massimo in un colpo: di più, il browser rallenta
 const RESA_BLOCCO = 4;       // punti sullo schermo sotto cui un oggetto fatto di molti segni si vede come un riquadro
+const RESA_FITTA = 1500;    // da quanti tratti in su una texture si guarda se sullo schermo si leggerebbe ancora
 const RESA_NORMALE = v => doc => s => ({ colore: inchiostro(s.colore), tratto: TRATTI[s.tipoLinea], largo: statoAcceso('penne') ? Math.max(1, s.penna / 1000 * doc.scala * v.zoom) : 1 });
 
 function resaOggetti(c, doc, oggetti, v, { via = null, stileVia = null, stile = null, resa = RESA_NORMALE(v)(doc), insieme = RESA_INSIEME } = {}) {
@@ -14647,7 +14649,9 @@ function resaOggetti(c, doc, oggetti, v, { via = null, stileVia = null, stile = 
     const largo = (rq.x2 - rq.x1) * k, alto = (rq.y2 - rq.y1) * k;
     if (largo < 1 && alto < 1) { const [x, y] = punto([rq.x1, rq.y1]); prepara(suo); c.moveTo(x - 0.5, y); c.lineTo(x + 0.5, y); continue; }
     if (prim.length > 4 && largo < RESA_BLOCCO && alto < RESA_BLOCCO) { const [x, y] = punto([rq.x1, rq.y2]); prepara(suo); c.rect(x, y, largo, alto); continue; }
-    for (const p of prim) {
+    // una texture così lontana che i tratti cadrebbero uno sull'altro: la sua tinta, come quando è troppo fitta sulla carta
+    const segni = o.texture && prim.length > RESA_FITTA && largo * alto < prim.length * 3 ? texTinta(o) : prim;
+    for (const p of segni) {
       const qui = !s && (p.tipoLinea || p.colore || p.penna) ? resa(primStile(p, base.suo)) : suo;
       if (p.p === 'testo' || p.riempi || p.tenue || (p.tipoLinea && qui === suo)) { chiudi(); attuale = null; traccia(c, p, v, qui); continue; }
       prepara(qui);
@@ -16415,7 +16419,7 @@ Object.assign(ICONE, {
 });
 
 // Voci dei menu: titolo e sigla vengono dal registro dei comandi.
-[['linea', 10], ['polilinea', 20], ['cerchio', 25], ['arco', 30], ['rettangolo', 40], ['tratteggio', 50]].forEach(([nome, ordine]) => voceMenu({ menu: 'Inserisci', comando: nome, ordine }));
+[['linea', 10], ['polilinea', 20], ['cerchio', 25], ['arco', 30], ['rettangolo', 40]].forEach(([nome, ordine]) => voceMenu({ menu: 'Inserisci', comando: nome, ordine }));
 voceMenu({ menu: 'Inserisci', id: 'sep-annota', separatore: true, ordine: 60 });
 voceMenu({ menu: 'Inserisci', comando: 'testo', ordine: 70 });
 voceMenu({ menu: 'Modifica', id: 'sep-trasforma', separatore: true, ordine: 100 });
@@ -21888,6 +21892,7 @@ const txedEsci = () => txedChiedi(() => { location.hash = '#'; });
 function txedVista(chiave = '') {
   const torna = testo => [el('p', { testo }), el('a.btn', { href: '#', testo: 'Torna al disegno' })];
   if (!W) return torna('Apri prima un disegno.');
+  if (!dispDesktop()) return torna('L\'editor delle texture si usa al computer.');
   if ((TXED.chiave !== chiave || !TXED.def) && !txedApri(chiave)) return torna('Questa texture non c\'è più.');
   TXED.nodo = el('div.txed', { id: 'texture-editor', onkeydown: txedTasto });
   setTimeout(txedDisegna);
@@ -22151,7 +22156,7 @@ function txedDisegna() {
   const modello = d.modello && TEX_MODELLI[d.modello.tipo] ? d.modello : null, positivo = n => n > 0;
   const tela = libera || d.righe ? el('canvas', { id: 'txed-tela', tabindex: '0', role: 'img', 'aria-label': 'Il modulo della texture. I segni si scrivono anche nella casella sotto', 'data-strumento': TXED.strumento }) : null;
   if (tela) txedPuntatore(tela);
-  nodo.replaceChildren(
+  nodo.replaceChildren(...[
     el('div.txed-riga', {},
       riquadro('Nome', 'txed-nome', casella('txed-nome', d.titolo, t => txedCambia(x => { x.titolo = t.trim(); }), { placeholder: 'Per esempio Gres 30 x 60', maxlength: 60 }), '.largo'),
       riquadro('Categoria', 'txed-categoria', menu('txed-categoria', TEX_CATEGORIE, d.categoria, c => txedCambia(x => { x.categoria = c; })), '.largo'),
@@ -22178,7 +22183,7 @@ function txedDisegna() {
         onkeydown: e => { if (e.key !== 'Enter' || !e.target.value.trim()) return; e.preventDefault(); let nuovi; try { nuovi = txedLeggi(e.target.value); nuovi.map(txedPulito); } catch (x) { return void avviso(/^Scrivi/.test(x.message) ? x.message : 'Quel segno non va', { durata: 5 }); } e.target.value = ''; const solo = txedScelti(); if (solo.length === 1) txedCambia(x => { x.oggetti.splice(solo[0], 1, ...nuovi.map(txedPulito)); }, { disegnato: true }); else txedAggiungi(nuovi); } }), info('texture-editor')),
       d.oggetti.length ? el('ul.txed-elenco', { 'aria-label': 'I segni del modulo' }, d.oggetti.slice(0, 200).map((o, i) => el('li', {}, el('button', { type: 'button', id: 'txed-o-' + i, 'aria-pressed': String(TXED.scelti.has(i)), testo: txedScrivi(o), onclick: e => { TXED.strumento = 'scegli'; if (e.shiftKey || e.ctrlKey) { if (TXED.scelti.has(i)) TXED.scelti.delete(i); else TXED.scelti.add(i); } else TXED.scelti = new Set([i]); txedDisegna(); } })))) : null) : null,
     el('div.azioni.txed-fine', {}, el('button.btn', { type: 'button', id: 'txed-annulla', testo: 'Annulla', title: 'Annulla l\'ultimo passo dell\'editor (Ctrl+Z)', disabled: !TXED.passi.length, onclick: txedAnnulla }), el('button.btn', { type: 'button', id: 'txed-ripeti', testo: 'Ripeti', title: 'Ripeti (Ctrl+Y)', disabled: !TXED.avanti.length, onclick: txedRipeti }),
-      el('button.btn', { type: 'button', id: 'txed-esci', testo: 'Esci', onclick: txedEsci }), el('button.btn', { type: 'button', id: 'txed-tieni', testo: 'Salva fra le personali', title: 'La mette nel disegno e la tiene pronta per tutti gli altri', onclick: () => txedSalva(true) }), el('button.btn.principale', { type: 'button', id: 'txed-salva', testo: 'Salva nel disegno', onclick: () => txedSalva(false) })));
+      el('button.btn', { type: 'button', id: 'txed-esci', testo: 'Esci', onclick: txedEsci }), el('button.btn', { type: 'button', id: 'txed-tieni', testo: 'Salva fra le personali', title: 'La mette nel disegno e la tiene pronta per tutti gli altri', onclick: () => txedSalva(true) }), el('button.btn.principale', { type: 'button', id: 'txed-salva', testo: 'Salva nel disegno', onclick: () => txedSalva(false) }))].filter(Boolean));
   riprendi();
   txedTela(); txedProva();
 }
@@ -22284,9 +22289,9 @@ alla('stato', id => {
   if (id === 'libreria' && statoAcceso('libreria') && statoAcceso('texture')) statoCambia('texture', false);
 });
 azioneBarra({ id: 'texture', titolo: 'Texture', icona: 'texture', ordine: 41, fai: () => texApriChiudi(), premuto: () => statoAcceso('texture') });
-voceMenu({ menu: 'Inserisci', id: 'texture-menu', titolo: 'Menu delle texture', icona: 'texture', ordine: 230, gruppo: null, fai: () => texApriChiudi(true) });
-voceMenu({ menu: 'Inserisci', id: 'texture-gruppo', titolo: 'Texture', raccoglie: true, ordine: 231 });
-[['texture', 10], ['cambiatexture', 20], ['texturecrea', 30], ['editortexture', 40], ['aggiornatexture', 50], ['texturepersonali', 60]].forEach(([comando, ordine]) => voceMenu({ menu: 'Inserisci', comando, dentro: 'texture-gruppo', ordine }));
+voceMenu({ menu: 'Inserisci', id: 'texture-menu', titolo: 'Menu delle texture', icona: 'texture', dentro: 'texture-gruppo', ordine: 5, gruppo: null, fai: () => texApriChiudi(true) });
+voceMenu({ menu: 'Inserisci', id: 'texture-gruppo', titolo: 'Texture', raccoglie: true, ordine: 50 });
+[['tratteggio', 3], ['texture', 10], ['cambiatexture', 20], ['texturecrea', 30], ['editortexture', 40], ['aggiornatexture', 50], ['texturepersonali', 60]].forEach(([comando, ordine]) => voceMenu({ menu: 'Inserisci', comando, dentro: 'texture-gruppo', ordine }));
 TEX_PAGINA.menu = () => { if (dispDesktop()) texApriChiudi(true); };
 TEX_PAGINA.scarica = (nome, contenuto) => scarica(nome, contenuto, /\.pat$/.test(nome) ? 'text/plain' : 'application/json');
 TEX_PAGINA.scegli = () => {
@@ -22345,7 +22350,8 @@ function texVoci() {
     : scelta === 'preferiti' || scelta === 'recenti' ? texMiei()[scelta].map(texVoceDi).filter(Boolean) : scelta === 'personali' ? tutte.filter(v => v.propria) : scelta === 'disegno' ? tutte.filter(v => v.nelDisegno) : tutte.filter(v => v.categoria === scelta);
   const vuoto = cerca ? 'Nessuna texture con questo nome' : { preferiti: 'Nessun preferito. Scegli una texture e tocca la stella', recenti: 'Qui compaiono le texture che usi', personali: 'Nessuna texture personale. Creane una nell\'editor, oppure importa un file', disegno: 'In questo disegno non ci sono ancora texture' }[scelta] || 'Nessuna texture';
   return [...(scelta === 'personali' && !cerca ? [el('div.lib-azioni', {}, el('button.btn', { type: 'button', id: 'tex-importa', testo: 'Importa', title: 'Importa un file di texture, o un .pat di AutoCAD', onclick: () => texPersonale({ azione: 'importa' }) }), el('button.btn', { type: 'button', id: 'tex-esporta', disabled: !voci.length, testo: 'Esporta', onclick: () => texPersonale({ azione: 'esporta' }) }),
-    el('button.btn', { type: 'button', id: 'tex-crea', testo: 'Nuova', onclick: () => faiComando('editortexture', {}, 'pannello') }))] : []),
+    el('button.btn', { type: 'button', id: 'tex-crea', testo: 'Nuova', onclick: () => faiComando('editortexture', {}, 'pannello') }),
+    el('button.btn', { type: 'button', id: 'tex-da-scelti', testo: 'Dagli oggetti scelti', title: 'Una texture dagli oggetti scelti nel disegno (TXN)', onclick: () => { if (W.selezione.quanti()) avviaComando('texturecrea', 'pannello'); else avviso('Scegli prima gli oggetti nel disegno'); } }))] : []),
     voci.length ? el('div.lib-griglia', { id: 'tex-griglia' }, voci.map(texRiquadro)) : el('p.pannello-nota', { id: 'tex-vuoto', testo: vuoto })];
 }
 // texScegli(voce): la mostra nella scheda. Senza oggetti scelti parte subito il comando: un clic dentro un'area la riempie.
@@ -22454,7 +22460,6 @@ function texMenuScelte(ids) {
 voceContesto({ dove: 'selezione', id: 'texture-cambia', titolo: 'Cambia texture', icona: 'cambiatexture', ordine: 41, quando: ({ ids }) => texSelezione(ids).length > 0, attiva: () => !ctxSpenta('cambiatexture'), sotto: ({ ids }) => texMenuScelte(ids) });
 voceContesto({ dove: 'selezione', id: 'texture-prendi', titolo: 'Usa questa texture', icona: 'texture', ordine: 42, quando: ({ ids }) => texSelezione(ids).length === 1, fai: ({ ids }) => texPrendi(texSelezione(ids)[0]) });
 voceContesto({ dove: 'selezione', id: 'texture-editor', titolo: 'Modifica la texture', icona: 'editortexture', ordine: 43, quando: ({ ids }) => texSelezione(ids).length === 1 && !!texDi(W.doc, texSelezione(ids)[0].texture), fai: ({ ids }) => faiComando('editortexture', { texture: texSelezione(ids)[0].texture }, 'menu') });
-voceContesto({ dove: 'selezione', id: 'texture-crea', comando: 'texturecrea', titolo: 'Crea una texture da questi', icona: 'texturecrea', ordine: 340, quando: ({ ids }) => texSelezione(ids).length < ids.length });
 
 // il capitolo della Guida (45b-guida-indice.js)
 gdCapitolo({ id: 'texture', titolo: 'Texture', ordine: 112, intro: 'Riempire le aree con materiali, pavimenti, rivestimenti e verde, e disegnare le proprie texture.', voci: ['texture', 'texture-misura', 'texture-editor'], parole: ['textur'] });
