@@ -13,9 +13,36 @@ body[data-modo]:not([data-modo="desktop"]) #laterali:not(:has(> :not(#pannello-l
 .lib-cat { height: 24px; min-width: 24px; padding: 0 5px; border: 1px solid var(--contorno); border-radius: 4px; background: none; color: var(--testo); font-size: 11px; }
 .lib-cat[aria-pressed="true"] { background: var(--accento-fondo); border-color: var(--accento-testo); color: var(--accento-testo); font-weight: 600; }
 .lib-griglia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 2px 8px 2px 12px; }
-.lib-voce { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 4px 2px; border: 1px solid var(--linea); border-radius: 6px; background: var(--rialzo); color: var(--testo); }
+.lib-voce { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 4px 0; border: 1px solid var(--linea); border-radius: 6px; background: var(--rialzo); color: var(--testo); }
 .lib-voce:hover { border-color: var(--accento-testo); }
 .lib-voce[aria-pressed="true"] { border-color: var(--accento-testo); background: var(--accento-fondo); color: var(--accento-testo); }
 .lib-mini { width: 56px; height: 46px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linejoin: round; }
 .lib-mini text { fill: currentColor; stroke: none; }
-.lib-voce span { width: 100%; height: 24px; overflow: hidden; font-size: 10px; line-height: 12px; text-align: center; overflow-wrap: anywhere; }
+.lib-voce span { width: 100%; height: 24px; overflow: hidden; font-size: 10px; line-height: 12px; letter-spacing: -0.1px; text-align: center; overflow-wrap: anywhere; }
+.lib-voce { position: relative; }
+.lib-quante { position: absolute; top: 2px; right: 3px; min-width: 14px; padding: 0 3px; border-radius: 7px; background: var(--accento-fondo); color: var(--accento-testo); font-size: 9px; font-weight: 600; line-height: 14px; text-align: center; }
+.lib-mini .lib-piena { fill: currentColor; }
+.lib-mini .lib-tenue { fill: var(--campitura); }
+.lib-mini .lib-tratti { stroke-dasharray: 4 2; }
+.lib-niente { display: grid; place-items: center; width: 100%; height: 34px; color: var(--testo-2); font-size: 10px; }
+.lib-voce .lib-niente { height: 46px; }
+.lib-azioni { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px 6px 12px; }
+.lib-azioni:empty { display: none; }
+.lib-azioni .btn { height: 26px; padding: 0 8px; font-size: 11px; }
+/* la scheda della voce scelta: in fondo al pannello, con le varianti e il disegno a ogni scala */
+#lib-scheda { flex: none; max-height: 52%; overflow-y: auto; border-top: 1px solid var(--linea); }
+#lib-scheda:empty { display: none; }
+.lib-testa { display: flex; align-items: center; gap: 2px; padding: 6px 6px 4px 12px; }
+.lib-testa > div { flex: 1; min-width: 0; }
+.lib-testa strong, .lib-testa small { display: block; font-size: 12px; overflow-wrap: anywhere; }
+.lib-testa small { color: var(--testo-2); font-size: 11px; }
+#lib-preferito[aria-pressed="true"] { color: var(--accento-testo); }
+#lib-preferito[aria-pressed="true"] svg { fill: currentColor; }
+.lib-varianti { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 6px 12px; }
+.lib-scale { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 0 8px 8px 12px; }
+.lib-scala { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 3px 1px 1px; border: 1px solid var(--linea); border-radius: 4px; background: var(--rialzo); color: var(--testo); }
+.lib-scala .lib-mini { width: 44px; height: 34px; }
+.lib-scala small { color: var(--testo-2); font-size: 10px; }
+.lib-scala[aria-current="true"] { border-color: var(--accento-testo); }
+.lib-scala[aria-current="true"] small { color: var(--accento-testo); font-weight: 600; }
+.lib-nota { margin: 0; padding: 0 12px 8px; color: var(--testo-2); font-size: 11px; }

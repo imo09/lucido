@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-pSjrwHJO3nRVfqCNKk6WBoGzFDwJNDP8otJR2fdC8uY=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-JgJkfBykAtg3z/YCvNHciWaKOG4o4uP4AzMsayiLqGQ='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-z6clUkmxuHOqevbbuWlP4oJw9C3fA0QnNBNq+XAt9cw=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-nj+9UMGP7tnBrUQ5iXf4NFFKYkoBHMmKmGVcQQAMQBE='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -604,12 +604,39 @@ body[data-modo]:not([data-modo="desktop"]) #laterali:not(:has(> :not(#pannello-l
 .lib-cat { height: 24px; min-width: 24px; padding: 0 5px; border: 1px solid var(--contorno); border-radius: 4px; background: none; color: var(--testo); font-size: 11px; }
 .lib-cat[aria-pressed="true"] { background: var(--accento-fondo); border-color: var(--accento-testo); color: var(--accento-testo); font-weight: 600; }
 .lib-griglia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 2px 8px 2px 12px; }
-.lib-voce { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 4px 2px; border: 1px solid var(--linea); border-radius: 6px; background: var(--rialzo); color: var(--testo); }
+.lib-voce { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 4px 0; border: 1px solid var(--linea); border-radius: 6px; background: var(--rialzo); color: var(--testo); }
 .lib-voce:hover { border-color: var(--accento-testo); }
 .lib-voce[aria-pressed="true"] { border-color: var(--accento-testo); background: var(--accento-fondo); color: var(--accento-testo); }
 .lib-mini { width: 56px; height: 46px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linejoin: round; }
 .lib-mini text { fill: currentColor; stroke: none; }
-.lib-voce span { width: 100%; height: 24px; overflow: hidden; font-size: 10px; line-height: 12px; text-align: center; overflow-wrap: anywhere; }
+.lib-voce span { width: 100%; height: 24px; overflow: hidden; font-size: 10px; line-height: 12px; letter-spacing: -0.1px; text-align: center; overflow-wrap: anywhere; }
+.lib-voce { position: relative; }
+.lib-quante { position: absolute; top: 2px; right: 3px; min-width: 14px; padding: 0 3px; border-radius: 7px; background: var(--accento-fondo); color: var(--accento-testo); font-size: 9px; font-weight: 600; line-height: 14px; text-align: center; }
+.lib-mini .lib-piena { fill: currentColor; }
+.lib-mini .lib-tenue { fill: var(--campitura); }
+.lib-mini .lib-tratti { stroke-dasharray: 4 2; }
+.lib-niente { display: grid; place-items: center; width: 100%; height: 34px; color: var(--testo-2); font-size: 10px; }
+.lib-voce .lib-niente { height: 46px; }
+.lib-azioni { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px 6px 12px; }
+.lib-azioni:empty { display: none; }
+.lib-azioni .btn { height: 26px; padding: 0 8px; font-size: 11px; }
+/* la scheda della voce scelta: in fondo al pannello, con le varianti e il disegno a ogni scala */
+#lib-scheda { flex: none; max-height: 52%; overflow-y: auto; border-top: 1px solid var(--linea); }
+#lib-scheda:empty { display: none; }
+.lib-testa { display: flex; align-items: center; gap: 2px; padding: 6px 6px 4px 12px; }
+.lib-testa > div { flex: 1; min-width: 0; }
+.lib-testa strong, .lib-testa small { display: block; font-size: 12px; overflow-wrap: anywhere; }
+.lib-testa small { color: var(--testo-2); font-size: 11px; }
+#lib-preferito[aria-pressed="true"] { color: var(--accento-testo); }
+#lib-preferito[aria-pressed="true"] svg { fill: currentColor; }
+.lib-varianti { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 6px 12px; }
+.lib-scale { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 0 8px 8px 12px; }
+.lib-scala { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 3px 1px 1px; border: 1px solid var(--linea); border-radius: 4px; background: var(--rialzo); color: var(--testo); }
+.lib-scala .lib-mini { width: 44px; height: 34px; }
+.lib-scala small { color: var(--testo-2); font-size: 10px; }
+.lib-scala[aria-current="true"] { border-color: var(--accento-testo); }
+.lib-scala[aria-current="true"] small { color: var(--accento-testo); font-weight: 600; }
+.lib-nota { margin: 0; padding: 0 12px 8px; color: var(--testo-2); font-size: 11px; }
 
 /* SOTTOFONDI: il pannello a destra e la finestra che fa scegliere un disegno da collegare. Solo ruoli dei temi, nessun colore scritto. */
 .sotto { height: 30px; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 10px; }
@@ -5344,7 +5371,7 @@ const LIB_LINEE = {
   marciapiede: { titolo: 'Marciapiede', categoria: 'strade', lucido: 'STRADE', larghezza: 1.5, fasi: [{ fino: 200, disegno: [['bordi', 0], ['bordi', 0.12]] }, { fino: 1000, disegno: [['bordi', 0]] }] },
   'pista-ciclabile': { titolo: 'Pista ciclabile', categoria: 'strade', lucido: 'STRADE', larghezza: 2.5, fasi: [{ fino: 200, disegno: [['bordi', 0], ['asse', 'tratteggiata'], ['ripeti', 12, ['cerchio', -0.5, 0.6, 0.33], ['cerchio', 0.5, 0.6, 0.33], ['linea', -0.5, 0.6, -0.15, 1.05, 0.35, 1.05, 0.05, 0.6, -0.5, 0.6], ['linea', 0.5, 0.6, 0.3, 1.2]]] },
     { fino: 1000, disegno: [['bordi', 0], ['asse', 'tratteggiata']] }, { fino: 5000, carta: true, disegno: [['asse', 'tratti-fitti']] }] },
-  attraversamento: { titolo: 'Attraversamento pedonale', categoria: 'strade', lucido: 'STRADE', larghezza: 4, fasi: [{ fino: 1000, disegno: [['strisce', 0.5, 0.5]] }] },
+  attraversamento: { titolo: 'Strisce pedonali', categoria: 'strade', lucido: 'STRADE', larghezza: 4, fasi: [{ fino: 1000, disegno: [['strisce', 0.5, 0.5]] }] },
   sentiero: { titolo: 'Sentiero', categoria: 'strade', lucido: 'STRADE', larghezza: 0, fasi: [{ fino: 10000, carta: true, disegno: [['asse', 'tratti-fitti']] }] },
   ferrovia: { titolo: 'Ferrovia', categoria: 'territorio', lucido: 'TERRITORIO', larghezza: 1.435, fasi: [{ fino: 200, disegno: [['bordi', 0], ['bordi', -0.07], ['ripeti', 0.6, ['chiusa', -0.12, -1.3, 0.12, -1.3, 0.12, 1.3, -0.12, 1.3]]] },
     { fino: 500, disegno: [['bordi', 0], ['ripeti', 1.2, ['linea', 0, -1.3, 0, 1.3]]] }, { fino: 20000, carta: true, disegno: [['asse'], ['ripeti', 4, ['linea', 0, -0.9, 0, 0.9]]] }] },
@@ -5708,7 +5735,7 @@ const LIB_URBANA = [
     [libUrbano('SABBIERA', 'Sabbiera 3,00 x 3,00', 3, 3, l => [libR(-1.5, -1.5, 3, 3), ...(l <= 200 ? [libR(-1.3, -1.3, 2.6, 2.6)] : []), ...(l <= 100 ? [[-0.8, 0.5], [0.2, 0.9], [0.7, -0.2], [-0.3, -0.4], [-0.9, -0.9], [0.5, -0.9], [-0.1, 0.3], [1, 0.5]].map(([x, y]) => libC(x, y, 0.03)) : [])], { segno: 'gioco' }), { tipo: 'sabbiera' }]]),
   // spazi privati
   ...libFamiglia('piscina', [[8, 4], [10, 5], [12, 6]].map(([w, h]) => [libEsterno('PISCINA-' + w + 'X' + h, 'Piscina ' + misura(w) + ' x ' + misura(h), w, h, l => libPiscina(l, w, h), { finoA: { misura: 1000, segno: 5000 }, segno: 'piscina', lontano: true }), { larghezza: w, profondita: h }])),
-  libEsterno('IDROMASSAGGIO', 'Vasca idromassaggio 2,10', 2.1, 2.1, l => [libRA(-1.05, -1.05, 2.1, 2.1, 0.25), ...(l <= 200 ? [libC(0, 0, 0.75)] : []), ...(l <= 100 ? [0, 60, 120, 180, 240, 300].map(a => { const p = pPolare([0, 0], 0.85, a); return libC(p[0], p[1], 0.035); }) : []), ...(l <= 50 ? [libRA(-0.95, -0.95, 1.9, 1.9, 0.2)] : [])], { finoA: { misura: 500, segno: 500 } }),
+  libEsterno('IDROMASSAGGIO', 'Idromassaggio 2,10', 2.1, 2.1, l => [libRA(-1.05, -1.05, 2.1, 2.1, 0.25), ...(l <= 200 ? [libC(0, 0, 0.75)] : []), ...(l <= 100 ? [0, 60, 120, 180, 240, 300].map(a => { const p = pPolare([0, 0], 0.85, a); return libC(p[0], p[1], 0.035); }) : []), ...(l <= 50 ? [libRA(-0.95, -0.95, 1.9, 1.9, 0.2)] : [])], { finoA: { misura: 500, segno: 500 } }),
   ...libFamiglia('pergola', [[4, 3], [5, 3], [6, 4]].map(([w, h]) => [libEsterno('PERGOLA-' + w + 'X' + h, 'Pergola ' + misura(w) + ' x ' + misura(h), w, h, l => libPergola(l, w, h), { finoA: { misura: 500, segno: 500 } }), { larghezza: w, profondita: h }])),
   libEsterno('GAZEBO', 'Gazebo 3,00 x 3,00', 3, 3, l => [libR(-1.5, -1.5, 3, 3), libL(-1.5, -1.5, 1.5, 1.5), libL(-1.5, 1.5, 1.5, -1.5), ...(l <= 100 ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => libR(a * 1.42 - 0.05, b * 1.42 - 0.05, 0.1, 0.1)) : []), ...(l <= 50 ? [libR(-0.25, -0.25, 0.5, 0.5)] : [])], { finoA: { misura: 500, segno: 500 } }),
   libEsterno('OMBRELLONE', 'Ombrellone 3,00', 3, 3, l => [{ tipo: 'polilinea', chiusa: true, punti: libCurva(0, 0, 1.5, 1.5, 0, 315, 7) }, libC(0, 0, 0.06), ...(l <= 200 ? [0, 45, 90, 135, 180, 225, 270, 315].map(a => { const p = pPolare([0, 0], 0.06, a), q = pPolare([0, 0], 1.5, a); return libL(p[0], p[1], q[0], q[1]); }) : [])], { finoA: { misura: 200, segno: 200 } }),
@@ -6819,7 +6846,7 @@ Object.assign(AIUTO, {
     breve: 'La libreria raccoglie gli elementi più usati già pronti da inserire: muri, porte, finestre e blocchi per impianti, arredi fissi, arredi mobili e sanitari.',
     serve: 'Non ridisegnare ogni volta ciò che è sempre uguale, e avere elementi coerenti fra un disegno e l\'altro.',
     come: 'Muro (MU), porta (PO), finestra (FIN) e apri muro (AM) sono oggetti veri, con le loro misure: spessore e filo per il muro, larghezza, mano e verso per la porta. Porte e finestre aprono da sole il vano nel muro e lo seguono se il muro si sposta. Gli altri elementi sono blocchi raccolti per categoria: si scelgono dal pannello Libreria, che si apre dal pulsante in barra o dal menu Inserisci, oppure con INSERISCI (I). VANI (VA) elenca le stanze chiuse dai muri con la loro superficie, ed EV la scrive nel disegno.',
-    attenzione: 'I blocchi hanno tre livelli di dettaglio, scelti dalla scala del disegno: 1:50, 1:100 e 1:200. Un blocco inserito resta nel disegno anche se lo apri altrove. BLOCCO (B) salva la selezione come blocco del disegno. Vedi le voci Libreria e Muri, porte e finestre.'
+    attenzione: 'I blocchi cambiano disegno con la scala, da 1:20 a 1:5000: la scala si cambia con SCALADISEGNO (SD). Un blocco inserito resta nel disegno anche se lo apri altrove. BLOCCO (B) salva la selezione come blocco del disegno. Vedi le voci Libreria e Muri, porte e finestre.'
   },
 
   // ----- Assistente -----
@@ -7128,12 +7155,12 @@ Object.assign(AIUTO, {
 Object.assign(AIUTO, {
   libreria: {
     titolo: 'Libreria',
-    breve: 'I blocchi pronti dell\'edilizia, disegnati in pianta a misure reali. Scegli una categoria o cerca per nome, tocca un blocco e poi fai clic sul disegno.',
-    serve: 'Mettere nel disegno sanitari, cucina, arredi, simboli degli impianti e segni di disegno senza ridisegnarli ogni volta.',
-    come: 'Il pannello si apre e si chiude con il pulsante Libreria in barra, oppure dal menu Inserisci. Le categorie sono Sanitari, Cucina, Arredi, Elettrico, Idrico, Simboli e Disegno, che raccoglie i blocchi salvati in questo disegno. Un tocco su una miniatura avvia il comando Inserisci con quel blocco: muovendo il mouse se ne vede l\'anteprima, un clic lo posa. Un blocco da parete, come un lavabo, un letto o una presa, vicino a un muro ci si appoggia e si gira da solo. Il blocco finisce sul lucido consigliato: ARREDI per sanitari e arredi, IMPIANTI per gli impianti.',
-    opzioni: 'Durante l\'inserimento, nella riga di comando: Ruota gira di 90 gradi, Specchia ribalta da destra a sinistra, Angolo e Fattore chiedono un valore, Libero spegne l\'appoggio al muro. Il pulsante con il più nella testata del pannello salva gli oggetti selezionati come blocco del disegno.',
+    breve: 'I blocchi pronti, le linee e le superfici per la pianta e gli spazi esterni, a misure reali. Scegli una categoria o cerca per nome, tocca una voce e poi fai clic sul disegno.',
+    serve: 'Mettere nel disegno sanitari, cucina, arredi, simboli degli impianti, alberi, stalli, arredo urbano, piscine, strade e confini senza ridisegnarli ogni volta.',
+    come: 'Il pannello si apre e si chiude con il pulsante Libreria in barra, oppure dal menu Inserisci. Le categorie vanno dagli interni agli esterni e al territorio; Disegno raccoglie i blocchi salvati in questo disegno, Personali quelli tenuti su questo dispositivo, poi ci sono Preferiti e Recenti. Un numero sulla miniatura dice quante varianti ci sono. Un tocco avvia il comando con quella voce e apre in basso la sua scheda, con le altre misure e il disegno a ogni scala: muovendo il mouse se ne vede l\'anteprima, un clic lo posa. Un blocco da parete, come un lavabo, un letto o una presa, vicino a un muro ci si appoggia e si gira da solo. Il blocco finisce sul lucido consigliato: ARREDI per sanitari e arredi, IMPIANTI per gli impianti, VERDE, STRADE, ESTERNI e altri per il resto, creati quando servono.',
+    opzioni: 'Durante l\'inserimento, nella riga di comando: Ruota gira di 90 gradi, Specchia ribalta da destra a sinistra, Angolo e Fattore chiedono un valore, Libero spegne l\'appoggio al muro. Il pulsante con il più nella testata del pannello salva gli oggetti selezionati come blocco del disegno. Nella scheda la stella mette la voce fra i preferiti, e Al posto dei selezionati cambia i blocchi già inseriti.',
     esempio: 'Nella riga di comando: I LAVABO Invio, poi un clic vicino a un muro del bagno.',
-    attenzione: 'Il dettaglio segue la scala del disegno: ricco fino a 1:70, medio fino a 1:150, semplificato oltre. I simboli degli impianti e i segni di disegno hanno una misura fissa sulla carta, quindi sul disegno cambiano grandezza con la scala.'
+    attenzione: 'Il disegno segue la scala (comando SD): più lontana è la scala e più è semplice, poi diventa un segno, poi sparisce; la scheda lo mostra. I segni di alberi, confini e simili sono convenzioni di questa app, non di una legenda ufficiale. Le misure sono indicative e vanno verificate con il prodotto o la norma. I simboli degli impianti e i segni di disegno hanno una misura fissa sulla carta, quindi sul disegno cambiano grandezza con la scala.'
   },
   edilizia: {
     titolo: 'Muri, porte e finestre',
@@ -11170,7 +11197,8 @@ comando({
 });
 
 // ---- 67-libreria-pannello.js ----
-// LIBRERIA A SCHERMO: il pannello Libreria con le miniature, le voci dei menu, le icone, e i due agganci dell'edilizia alla pagina.
+// LIBRERIA A SCHERMO: il pannello Libreria, le voci dei menu, le icone, e i due agganci dell'edilizia alla pagina.
+// Le miniature, i riquadri e la scheda del blocco scelto stanno in 67-libreria-scheda.js.
 // Tutto ciò che cambia il disegno passa dai comandi di 67-edilizia-comandi.js: qui si avvia Inserisci con il blocco scelto.
 
 Object.assign(ICONE, {
@@ -11179,7 +11207,8 @@ Object.assign(ICONE, {
   libreria: 'M4 4h7v7H4zM13 13h7v7h-7zM16.5 4a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7M4 20l3.5-7l3.5 7z'
 });
 // Una primitiva con tipoLinea 'nessuna' ha solo la campitura: il tratto non lascia segno (37-edilizia.js, i muri).
-Object.assign(TRATTI, { nessuna: [0, 100000] });
+// I tipi di linea della libreria (37-libreria-segni.js), in punti dello schermo come quelli della tela.
+Object.assign(TRATTI, { nessuna: [0, 100000] }, Object.fromEntries(Object.entries(LIB_TRATTI).map(([nome, t]) => [nome, t.mm.map(v => Math.max(1.5, v * 2))])));
 
 // Le aperture seguono il loro muro (37-edilizia.js): a ogni disegno aperto si ascolta il suo registro.
 alla('aperto', () => edilSegui(W.registro, testo => W.sessione.scrivi('nota', testo)));
@@ -11194,42 +11223,17 @@ voceMenu({ menu: 'Inserisci', id: 'sep-libreria', separatore: true, ordine: 190 
 voceMenu({ menu: 'Inserisci', comando: 'inserisci', ordine: 200 });
 voceMenu({ menu: 'Inserisci', comando: 'blocco', ordine: 210 });
 voceMenu({ menu: 'Inserisci', id: 'libreria', titolo: 'Libreria dei blocchi', ordine: 220, fai: () => libApriChiudi(true) });
+voceMenu({ menu: 'Inserisci', comando: 'sostituisciblocco', ordine: 221 });
+voceMenu({ menu: 'Inserisci', comando: 'aggiornablocchi', ordine: 222 });
+voceMenu({ menu: 'Inserisci', comando: 'tracciato', ordine: 224 });
+voceMenu({ menu: 'Inserisci', comando: 'superficie', ordine: 225 });
+voceMenu({ menu: 'Inserisci', comando: 'puntoquotato', ordine: 226 });
+voceMenu({ menu: 'Vista', comando: 'scaladisegno', ordine: 90 });
 voceMenu({ menu: 'Strumenti', comando: 'vani', ordine: 40 });
 voceMenu({ menu: 'Strumenti', comando: 'etichettavani', ordine: 41 });
 
-// ---------- miniature ----------
-// libMiniatura(blocco) -> il disegno del blocco in piccolo, al livello di dettaglio medio, nel colore del testo che ha accanto
-function libMiniatura(blocco) {
-  const SVG = 'http://www.w3.org/2000/svg', nodo = (nome, attributi) => { const n = document.createElementNS(SVG, nome); for (const [k, v] of Object.entries(attributi)) n.setAttribute(k, v); return n; };
-  const prim = blocco.oggetti.flatMap(o => { try { return TIPI[o.tipo] ? TIPI[o.tipo].primitive(o, W.doc, 1) : []; } catch (e) { return []; } });
-  let rq = prim.reduce((r, x) => rqUnisci(r, primIngombro(x)), rqVuoto());
-  if (rqEVuoto(rq)) rq = { x1: 0, y1: 0, x2: 1, y2: 1 };
-  const margine = Math.max(rq.x2 - rq.x1, rq.y2 - rq.y1, 0.001) * 0.06, n = v => +v.toFixed(4);
-  const svg = nodo('svg', { class: 'lib-mini', viewBox: [rq.x1 - margine, -rq.y2 - margine, rq.x2 - rq.x1 + 2 * margine, rq.y2 - rq.y1 + 2 * margine].map(n).join(' '), 'aria-hidden': 'true' });
-  const tratto = prim.filter(x => x.p !== 'testo').map(x => primSpezzata(x).map((p, i) => (i ? 'L' : 'M') + n(p[0]) + ' ' + n(-p[1])).join('')).join('');
-  svg.append(nodo('path', { d: tratto, 'vector-effect': 'non-scaling-stroke' }));
-  for (const x of prim.filter(x => x.p === 'testo')) { const t = nodo('text', { x: n(x.pos[0]), y: n(-x.pos[1]), 'font-size': n(x.h / 0.72), 'text-anchor': x.all === 'centro' ? 'middle' : x.all === 'dx' ? 'end' : 'start' }); t.textContent = x.testo; svg.append(t); }
-  return svg;
-}
-
 // ---------- pannello ----------
-const LIB_STATO = { categoria: 'sanitari', cerca: '' };
-const LIB_BREVI = { sanitari: 'Sanitari', cucina: 'Cucina', arredi: 'Arredi', elettrico: 'Elettrico', idrico: 'Idrico', simboli: 'Simboli', disegno: 'Disegno' };
-
-// libInserisci('LAVABO'): avvia il comando Inserisci con quel blocco; il punto si dà poi con un clic sul disegno
-function libInserisci(nome) {
-  if (avviaComando('inserisci', 'pannello')) W.sessione.riga(nome);
-}
-function libVoci() {
-  const cerca = LIB_STATO.cerca.trim(), voci = libElenco(W.doc, cerca ? { cerca } : { categoria: LIB_STATO.categoria });
-  if (!voci.length) return [el('p.pannello-nota', { id: 'lib-vuoto', testo: cerca ? 'Nessun blocco con questo nome' : 'Nessun blocco salvato in questo disegno' })];
-  return [el('div.lib-griglia', { id: 'lib-griglia' }, voci.map(v => {
-    const blocco = W.doc.blocchi[v.nome] || libBlocco(v.nome), misure = v.simbolo ? 'simbolo' : v.misure ? misura(v.misure[0]) + ' x ' + misura(v.misure[1]) + ' m' : '';
-    const nome = v.titolo + (misure ? ', ' + misure : '');
-    return el('button.lib-voce', { type: 'button', id: 'lib-voce-' + v.nome, 'data-blocco': v.nome, 'aria-label': 'Inserisci ' + nome, title: nome + ' (' + v.nome + ')', onclick: () => libInserisci(v.nome) },
-      libMiniatura(blocco), el('span', { testo: v.titolo }));
-  }))];
-}
+const LIB_STATO = { categoria: 'sanitari', cerca: '', scelta: '' };
 // libAggiornaVoci(): rifà solo l'elenco, lasciando al suo posto la casella di ricerca e il fuoco
 function libAggiornaVoci() {
   const posto = document.getElementById('lib-voci');
@@ -11253,18 +11257,164 @@ pannello({
   azioni: () => [el('button.bq', { type: 'button', id: 'lib-nuovo', 'aria-label': 'Crea blocco dalla selezione', title: 'Crea blocco dalla selezione (B)', 'data-comando': 'blocco', onclick: () => avviaComando('blocco', 'pannello') }, icona('aggiungi')),
     el('button.bq', { type: 'button', id: 'lib-chiudi', 'aria-label': 'Chiudi la libreria', title: 'Chiudi la libreria', onclick: () => libApriChiudi(false) }, icona('indietro'))],
   disegna: () => [
-    el('div.lib-cerca', {}, el('input', { type: 'search', id: 'lib-cerca', 'aria-label': 'Cerca nella libreria', placeholder: 'Cerca un blocco', autocomplete: 'off', value: LIB_STATO.cerca,
+    el('div.lib-cerca', {}, el('input', { type: 'search', id: 'lib-cerca', 'aria-label': 'Cerca nella libreria', placeholder: 'Cerca blocchi, linee, superfici', autocomplete: 'off', value: LIB_STATO.cerca,
       oninput: e => { LIB_STATO.cerca = e.target.value; libAggiornaVoci(); for (const b of document.querySelectorAll('.lib-cat')) b.setAttribute('aria-pressed', String(!LIB_STATO.cerca.trim() && b.dataset.categoria === LIB_STATO.categoria)); },
       onkeydown: e => e.stopPropagation() })),
-    el('div.lib-categorie', { role: 'group', 'aria-label': 'Categorie della libreria' }, LIB_CATEGORIE.map(([id, titolo]) =>
-      el('button.lib-cat', { type: 'button', id: 'lib-cat-' + id, 'data-categoria': id, 'aria-pressed': String(!LIB_STATO.cerca.trim() && id === LIB_STATO.categoria), title: titolo, testo: LIB_BREVI[id],
+    el('div.lib-categorie', { role: 'group', 'aria-label': 'Categorie della libreria' }, libCategorie().map(([id, titolo, breve]) =>
+      el('button.lib-cat', { type: 'button', id: 'lib-cat-' + id, 'data-categoria': id, 'aria-pressed': String(!LIB_STATO.cerca.trim() && id === LIB_STATO.categoria), title: titolo, testo: breve,
         onclick: () => { LIB_STATO.categoria = id; LIB_STATO.cerca = ''; notizia('libreria'); } }))),
-    el('div', { id: 'lib-voci' }, libVoci())
+    el('div', { id: 'lib-voci' }, libVoci()),
+    el('div', { id: 'lib-scheda' }, libScheda())
   ]
 });
 alla('libreria', () => pannelliAggiorna('libreria'));
 // i blocchi salvati nel disegno cambiano con il disegno
 alla('documento', () => { if (LIB_STATO.categoria === 'disegno' || LIB_STATO.cerca.trim()) libAggiornaVoci(); });
+
+// ---- 67-libreria-scheda.js ----
+// LIBRERIA A SCHERMO, le voci: miniature, riquadri (uno per famiglia, più le linee e le superfici) e la scheda della voce scelta, con le
+// varianti, il disegno a ogni scala, i preferiti. Il pannello che le tiene insieme sta in 67-libreria-pannello.js.
+// Una voce si indica con la sua chiave: 'LAVABO' per un blocco, 'linea:siepe', 'superficie:prato'.
+// Preferiti e recenti stanno nelle preferenze: D.imp.libreria = { preferiti: [chiavi], recenti: [chiavi] }.
+
+Object.assign(ICONE, { stella: 'M12 4l2.4 5.2l5.6.7l-4.1 3.9l1 5.6l-4.9-2.7l-4.9 2.7l1-5.6l-4.1-3.9l5.6-.7z', 'lib-giu': 'M6 9l6 6l6-6' });
+libPersonaliLeggi();
+LIB_PAGINA.scarica = (nome, contenuto) => scarica(nome, contenuto);
+LIB_PAGINA.scegli = () => {
+  if (document.getElementById('scelta-libreria')) document.getElementById('scelta-libreria').remove();
+  const scelta = el('input', { type: 'file', id: 'scelta-libreria', hidden: true, accept: '.json,application/json', onchange: async () => {
+    scelta.remove();
+    if (scelta.files[0]) libPersonale({ azione: 'importa', contenuto: await scelta.files[0].text() });
+  } });
+  document.body.append(scelta); scelta.click();
+};
+// libPersonale({ azione, blocco }): il comando, con l'esito in un avviso e il pannello rifatto
+function libPersonale(argomenti) {
+  const esito = faiComando('libreriapersonale', argomenti, 'pannello');
+  if (esito.ok && argomenti.azione !== 'importa' || argomenti.contenuto) avviso(esito.ok ? esito.messaggio : esito.errore, { durata: 6 });
+  LIB_ELENCO.chiave = ''; notizia('libreria');
+}
+
+// ---------- categorie ----------
+const LIB_BREVI = { sanitari: 'Sanitari', cucina: 'Cucina', arredi: 'Arredi', elettrico: 'Elettrico', idrico: 'Idrico', verde: 'Verde', mezzi: 'Sosta', strade: 'Strade', urbano: 'Urbano', esterni: 'Esterni', territorio: 'Territorio', simboli: 'Simboli', personali: 'Personali', disegno: 'Disegno' };
+// libCategorie() -> [[id, titolo, titolo breve]]: quelle della libreria, poi le scorciatoie di chi disegna
+const libCategorie = () => [...LIB_CATEGORIE.map(([id, titolo]) => [id, titolo, LIB_BREVI[id] || titolo]), ['preferiti', 'I tuoi preferiti', 'Preferiti'], ['recenti', 'Usati di recente', 'Recenti']];
+const libMiei = () => { const m = D.imp.libreria && typeof D.imp.libreria === 'object' ? D.imp.libreria : {}; return { preferiti: Array.isArray(m.preferiti) ? m.preferiti : [], recenti: Array.isArray(m.recenti) ? m.recenti : [] }; };
+function libMieiCambia(campi) { D.imp.libreria = { ...libMiei(), ...campi }; salva(); }
+
+// ---------- voci ----------
+// Di ogni famiglia il riquadro mostra una variante, la più comune; le altre si aprono nella scheda.
+const LIB_CAPI = { lavabo: 'LAVABO', vasca: 'VASCA-170X70', 'base-cucina': 'BASE-60', letto: 'LETTO-MATRIMONIALE', tavolo: 'TAVOLO-4-POSTI', divano: 'DIVANO-3-POSTI', radiatore: 'RADIATORE-80', albero: 'ALBERO-6', automobile: 'AUTO', 'mezzo-pesante': 'AUTOBUS', rotatoria: 'ROTATORIA-24', cancello: 'CANCELLO-CARRAIO-4' };
+const libLineaDiProva = scala => [[0, 0], [14, 1.5], [24, 10]].map(p => [p[0] * scala / 1000, p[1] * scala / 1000]);
+const libQuadroDiProva = scala => [[0, 0], [20, 0], [20, 14], [0, 14]].map(p => [p[0] * scala / 1000, p[1] * scala / 1000]);
+// una voce: { chiave, nome, titolo, sotto, categoria, famiglia, simbolo, prim(scala), avvia() }
+function libVoceBlocco(v) {
+  const misure = v.simbolo ? 'simbolo' : v.misure ? misura(v.misure[0]) + ' x ' + misura(v.misure[1]) + ' m' : '';
+  return { ...v, chiave: v.nome, sotto: misure, prim: scala => { const b = libDi(W.doc, v.nome); return b ? TIPI.inserimento.primitive({ tipo: 'inserimento', blocco: v.nome, pos: b.base || [0, 0], angolo: 0, scala: 1 }, { ...W.doc, scala }) : []; }, avvia: () => libInserisci(v.nome) };
+}
+const libVociSegni = () => [
+  ...Object.entries(LIB_LINEE).map(([id, l]) => ({ chiave: 'linea:' + id, nome: id, titolo: l.titolo, sotto: 'linea', categoria: l.categoria, famiglia: null,
+    prim: scala => libTracciatoPrimitive({ segno: id, punti: libLineaDiProva(scala), larghezza: l.larghezza || undefined, morbida: !!l.morbida, ...(l.quota ? { quota: 100 } : {}) }, scala), avvia: () => libAvvia('tracciato', id) })),
+  ...Object.entries(LIB_SUPERFICI).map(([id, s]) => ({ chiave: 'superficie:' + id, nome: id, titolo: s.titolo, sotto: 'superficie', categoria: s.categoria, famiglia: null,
+    prim: scala => { const contorno = libQuadroDiProva(scala); return [...TIPI.tratteggio.primitive({ tipo: 'tratteggio', superficie: id, contorno, motivo: 'linee', passo: 1, angolo: 0 }, { ...W.doc, scala })]; }, avvia: () => libAvvia('superficie', id) }))];
+// l'elenco intero si rifà solo quando cambiano i blocchi del disegno o quelli personali
+const LIB_ELENCO = { chiave: '', voci: [] };
+function libTutte() {
+  const chiave = Object.keys(W.doc.blocchi).join('|') + '#' + Object.keys(LIB_PERSONALI.blocchi).join('|') + '#' + W.doc.id;
+  if (LIB_ELENCO.chiave !== chiave) Object.assign(LIB_ELENCO, { chiave, voci: [...libElenco(W.doc).map(libVoceBlocco), ...libVociSegni()] });
+  return LIB_ELENCO.voci;
+}
+const libVoceDi = chiave => libTutte().find(v => v.chiave === chiave);
+const libFratelli = v => v.famiglia ? libTutte().filter(x => x.famiglia === v.famiglia) : [v];
+
+// libInserisci('LAVABO'): avvia il comando Inserisci con quel blocco; il punto si dà poi con un clic sul disegno
+function libInserisci(nome) { libAvvia('inserisci', nome); }
+function libAvvia(comando, risposta) { if (avviaComando(comando, 'pannello')) W.sessione.riga(risposta); }
+// libScegli(voce): la mostra nella scheda, la segna fra le recenti e avvia il suo comando
+function libScegli(v) {
+  LIB_STATO.scelta = v.chiave;
+  libMieiCambia({ recenti: [v.chiave, ...libMiei().recenti.filter(k => k !== v.chiave)].slice(0, 12) });
+  libAggiornaScheda();
+  v.avvia();
+}
+function libAggiornaScheda() {
+  const posto = document.getElementById('lib-scheda');
+  if (posto && W) posto.replaceChildren(...libScheda());
+  const scelta = LIB_STATO.scelta && libVoceDi(LIB_STATO.scelta), stessa = scelta ? libFratelli(scelta).map(v => v.chiave) : [];
+  for (const b of document.querySelectorAll('.lib-voce')) b.setAttribute('aria-pressed', String(stessa.includes(b.dataset.blocco)));
+}
+
+// ---------- miniature ----------
+// libMiniatura(primitive) -> il disegno in piccolo, nel colore del testo che ha accanto; null se non c'è nulla da disegnare
+function libMiniatura(prim) {
+  const SVG = 'http://www.w3.org/2000/svg', nodo = (nome, attributi) => { const n = document.createElementNS(SVG, nome); for (const [k, v] of Object.entries(attributi)) n.setAttribute(k, v); return n; };
+  const rq = prim.reduce((r, x) => rqUnisci(r, primIngombro(x)), rqVuoto());
+  if (rqEVuoto(rq)) return null;
+  const lato = Math.max(rq.x2 - rq.x1, rq.y2 - rq.y1, 1e-6), k = 100 / lato, n = v => +v.toFixed(2), X = p => n((p[0] - rq.x1) * k), Y = p => n((rq.y2 - p[1]) * k);
+  const svg = nodo('svg', { class: 'lib-mini', viewBox: [-5, -5, (rq.x2 - rq.x1) * k + 10, (rq.y2 - rq.y1) * k + 10].map(n).join(' '), 'aria-hidden': 'true' });
+  const tratto = scelte => scelte.map(x => primSpezzata(x).map((p, i) => (i ? 'L' : 'M') + X(p) + ' ' + Y(p)).join('') + (x.chiusa ? 'Z' : '')).join(''), segni = prim.filter(x => x.p !== 'testo');
+  for (const [classe, scelte] of [['lib-piena', segni.filter(x => x.riempi === 'pieno')], ['lib-tenue', segni.filter(x => x.riempi === 'campitura')], ['lib-tratti', segni.filter(x => !x.riempi && x.tipoLinea && x.tipoLinea !== 'continua' && x.tipoLinea !== 'nessuna')], ['', segni.filter(x => !(x.riempi && x.tipoLinea === 'nessuna') && (!x.tipoLinea || x.tipoLinea === 'continua') && x.riempi !== 'campitura')]])
+    if (scelte.length) svg.append(nodo('path', { ...(classe ? { class: classe } : {}), d: tratto(scelte), 'vector-effect': 'non-scaling-stroke' }));
+  for (const x of prim.filter(x => x.p === 'testo')) { const t = nodo('text', { x: X(x.pos), y: Y(x.pos), 'font-size': n(x.h * k / 0.72), 'text-anchor': x.all === 'centro' ? 'middle' : x.all === 'dx' ? 'end' : 'start', ...(x.angolo ? { transform: `rotate(${-n(x.angolo)} ${X(x.pos)} ${Y(x.pos)})` } : {}) }); t.textContent = x.testo; svg.append(t); }
+  return svg;
+}
+// la miniatura di un riquadro è a 1:100; ciò che a 1:100 non si vede bene (strade, ferrovie) si mostra a una scala più lontana
+const LIB_MINI_SCALA = { linea: 500, superficie: 100 };
+const libMini = v => { const scala = LIB_MINI_SCALA[v.chiave.split(':')[0]] || 100; return libMiniatura(v.prim(scala)) || el('span.lib-niente'); };
+
+// ---------- riquadri ----------
+function libRiquadro(v, insieme) {
+  const fratelli = insieme ? libFratelli(v) : [v], altre = fratelli.length - 1, titolo = altre ? LIB_FAMIGLIE[v.famiglia] || v.titolo : v.titolo, nome = v.titolo + (v.sotto ? ', ' + v.sotto : '');
+  const scelta = LIB_STATO.scelta && fratelli.some(x => x.chiave === LIB_STATO.scelta);
+  return el('button.lib-voce', { type: 'button', id: 'lib-voce-' + v.chiave.replace(':', '-'), 'data-blocco': v.chiave, 'aria-pressed': String(!!scelta), 'aria-label': (v.chiave.includes(':') ? 'Disegna ' : 'Inserisci ') + nome + (altre ? '. Altre varianti: ' + altre : ''),
+    title: nome + ' (' + v.nome + ')', onclick: () => libScegli(v) }, libMini(v), el('span', { testo: titolo }), altre ? el('b.lib-quante', { 'aria-hidden': 'true', testo: String(fratelli.length) }) : null);
+}
+function libVoci() {
+  const cerca = LIB_STATO.cerca.trim(), tutte = libTutte(), miei = libMiei(), scelta = LIB_STATO.categoria, viste = new Set();
+  let voci, insieme = false;
+  if (cerca) voci = tutte.filter(v => libCorrisponde(v, cerca));
+  else if (scelta === 'preferiti' || scelta === 'recenti') voci = miei[scelta].map(libVoceDi).filter(Boolean);
+  else {
+    insieme = true;
+    voci = tutte.filter(v => v.categoria === scelta).flatMap(v => { if (!v.famiglia) return [v]; if (viste.has(v.famiglia)) return []; viste.add(v.famiglia); const f = libFratelli(v); return [f.find(x => x.nome === LIB_CAPI[v.famiglia]) || f[0]]; });
+  }
+  const vuoto = cerca ? 'Nessun blocco con questo nome' : { preferiti: 'Nessun preferito. Scegli una voce e tocca la stella', recenti: 'Qui compaiono le voci che usi', personali: 'Nessun blocco personale. Salva un blocco del disegno, oppure importa una libreria' }[scelta] || 'Nessun blocco salvato in questo disegno';
+  return [...(scelta === 'personali' && !cerca ? [el('div.lib-azioni', {}, el('button.btn', { type: 'button', id: 'lib-importa', testo: 'Importa', onclick: () => libPersonale({ azione: 'importa' }) }), el('button.btn', { type: 'button', id: 'lib-esporta', disabled: !Object.keys(LIB_PERSONALI.blocchi).length, testo: 'Esporta', onclick: () => libPersonale({ azione: 'esporta' }) }))] : []),
+    voci.length ? el('div.lib-griglia', { id: 'lib-griglia' }, voci.map(v => libRiquadro(v, insieme))) : el('p.pannello-nota', { id: 'lib-vuoto', testo: vuoto })];
+}
+
+// ---------- scheda della voce scelta ----------
+function libScheda() {
+  const v = LIB_STATO.scelta && libVoceDi(LIB_STATO.scelta);
+  if (!v) return [];
+  const preferita = libMiei().preferiti.includes(v.chiave), fratelli = libFratelli(v), blocco = v.chiave.includes(':') ? null : libDi(W.doc, v.nome), adesso = libLivello(W.doc.scala);
+  const scelti = blocco ? W.selezione.elenco().map(id => docOggetto(W.doc, id)).filter(o => o && o.tipo === 'inserimento' && o.blocco !== v.nome).length : 0;
+  return [
+    el('div.lib-testa', {}, el('div', {}, el('strong', { testo: v.titolo }), v.sotto ? el('small', { testo: v.sotto }) : null),
+      el('button.bq', { type: 'button', id: 'lib-preferito', 'aria-pressed': String(preferita), 'aria-label': preferita ? 'Togli dai preferiti' : 'Metti fra i preferiti', title: preferita ? 'Togli dai preferiti' : 'Metti fra i preferiti',
+        onclick: () => { const p = libMiei().preferiti; libMieiCambia({ preferiti: preferita ? p.filter(k => k !== v.chiave) : [...p, v.chiave] }); if (LIB_STATO.categoria === 'preferiti') libAggiornaVoci(); libAggiornaScheda(); document.getElementById('lib-preferito').focus(); } }, icona('stella')),
+      el('button.bq', { type: 'button', id: 'lib-scheda-chiudi', 'aria-label': 'Chiudi la scheda', title: 'Chiudi la scheda', onclick: () => { LIB_STATO.scelta = ''; libAggiornaScheda(); } }, icona('lib-giu'))),
+    fratelli.length > 1 ? el('div.lib-varianti', { role: 'group', 'aria-label': 'Varianti' }, fratelli.map(x => el('button.lib-cat', { type: 'button', id: 'lib-variante-' + x.nome, 'aria-pressed': String(x.chiave === v.chiave), title: x.titolo + (x.sotto ? ', ' + x.sotto : ''), testo: libVarianteTesto(x), onclick: () => libScegli(x) }))) : null,
+    v.simbolo && (!v.finoA || v.finoA.misura === 0) ? el('p.lib-nota', { testo: 'Ha la stessa misura sulla carta a ogni scala' + (v.finoA && v.finoA.segno < 5000 ? ', fino a 1:' + v.finoA.segno : '') })
+      : el('div.lib-scale', { role: 'group', 'aria-label': 'Come si disegna a ogni scala' }, LIB_LIVELLI.map(l => { const disegno = libMiniatura(v.prim(l)); return el('div.lib-scala', { 'data-scala': l, 'aria-current': l === adesso ? 'true' : false, title: disegno ? 'In scala 1:' + l : 'In scala 1:' + l + ' non si disegna' }, disegno || el('span.lib-niente', { testo: 'no' }), el('small', { testo: '1:' + l })); })),
+    el('div.lib-azioni', {},
+      scelti ? el('button.btn', { type: 'button', id: 'lib-sostituisci', testo: 'Al posto dei selezionati', onclick: () => { faiComando('sostituisciblocco', { oggetti: W.selezione.elenco(), blocco: v.nome }, 'pannello'); } }) : null,
+      blocco && v.categoria === 'disegno' ? el('button.btn', { type: 'button', id: 'lib-salva', testo: 'Tieni fra i personali', onclick: () => libPersonale({ azione: 'salva', blocco: v.nome }) }) : null,
+      blocco && v.categoria === 'personali' ? el('button.btn', { type: 'button', id: 'lib-togli', testo: 'Togli dai personali', onclick: () => { LIB_STATO.scelta = ''; libPersonale({ azione: 'togli', blocco: v.nome }); } }) : null)
+  ].filter(Boolean);
+}
+// il testo breve di una variante: la misura che la distingue, o il tipo
+function libVarianteTesto(v) {
+  const c = v.variante || {}, num = x => typeof x === 'number' ? misura(x) : String(x);
+  if (c.tipo) return c.tipo + (c.angolo ? ' ' + c.angolo : c.luce ? ' ' + misura(c.luce) : '');
+  if (c.larghezza && c.profondita) return misura(Math.min(c.larghezza, c.profondita)) + ' x ' + misura(Math.max(c.larghezza, c.profondita));
+  if (c.posti) return (c.forma ? c.forma + ' ' : '') + c.posti;
+  if (c.ante) return c.ante + (typeof c.ante === 'number' ? ' ante' : '');
+  return [c.forma, ...['larghezza', 'profondita', 'chioma', 'lunghezza', 'diametro'].map(k => c[k])].filter(x => x !== undefined).map(num).join(' ') || (c.bracci ? (c.bracci === 1 ? 'un braccio' : 'due bracci') : c.verso) || (c.sport && LIB_CAMPI[c.sport] ? LIB_CAMPI[c.sport].titolo.replace(/^Campo da /, '') : v.titolo);
+}
+alla('selezione', () => { if (LIB_STATO.scelta && !LIB_STATO.scelta.includes(':')) libAggiornaScheda(); });
+// la scala segnata nella scheda è quella del disegno
+alla('documento', () => { const adesso = document.querySelector('.lib-scala[aria-current]'); if (adesso && Number(adesso.dataset.scala) !== libLivello(W.doc.scala)) libAggiornaScheda(); });
 
 // ---- 68-assistente.js ----
 // ASSISTENTE, LA PAGINA: il pannello a destra (a tutto schermo su tablet e telefono), gli allegati, la sezione delle Impostazioni

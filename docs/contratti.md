@@ -75,7 +75,7 @@ Le prove che attraversano più moduli stanno in `prove/insieme.test.mjs` e `prov
 
 ```js
 doc = {
-  formato: 'lucido', versione: 1,        // VERSIONE_DOC: sale quando cambia la forma; docControlla converte le versioni di prima
+  formato: 'lucido', versione: 2,        // VERSIONE_DOC: sale quando cambia la forma o un elenco chiuso; un disegno di versione 1 è già valido
   id: 'dmy9g39akdwols',                  // non cambia mai
   nome: 'Palazzina B - Pianta piano primo',
   creato: 1798593430988, modificato: 1798593430990,   // millisecondi; modificato lo scrive il magazzino a ogni salvataggio
@@ -95,7 +95,7 @@ doc = {
 2. **Id**: oggetti `o<n>`, lucidi `l<n>`, tavole `t<n>`, sottofondi `s<n>`, tutti dallo stesso contatore `doc.prossimo`. Sono corti apposta: si scrivono nella riga di comando e l'assistente li usa nei suoi argomenti.
 3. **Stile di un oggetto**: `colore`, `tipoLinea`, `penna` sono facoltativi sull'oggetto; se mancano o sono `null` vale il lucido. `oggettoStile(doc, o)` dà quelli che valgono.
 4. **Inchiostri** (`INCHIOSTRI`): `nero grigio piombo rosso arancio giallo verde acqua azzurro blu magenta marrone`. Sono nomi, non valori: ogni tema ha il suo valore (`--ink-nome`). `nero` è l'inchiostro di base, chiaro sul tavolo scuro e scuro sul foglio chiaro. Un colore `#rrggbb` è ammesso solo come dato arrivato da un file: la tela lo usa com'è, salvo quando sul tavolo non si vedrebbe.
-5. **Tipi di linea** (`TIPI_LINEA`): `continua tratteggiata puntinata tratto-punto`. **Penne** (`PENNE`): millimetri sulla carta.
+5. **Tipi di linea** (`TIPI_LINEA`): `continua tratteggiata puntinata tratto-punto`, più quelli di `LIB_TRATTI` (`37-libreria-segni.js`): `tratto-due-punti tratti-lunghi tratti-fitti`. **Penne** (`PENNE`): millimetri sulla carta.
 6. **Blocchi**: gli oggetti dentro un blocco hanno la stessa forma degli altri, in coordinate proprie del blocco; `base` è il punto che finisce sulla posizione dell'inserimento. Campi facoltativi, del modulo 6 (`docs/moduli/libreria.md`, D):
    - `titolo`, `descrizione`, `categoria`: parole per chi legge; ogni blocco creato dall'app li ha. `categoria` è uno degli id di `LIB_CATEGORIE`, `disegno` per i blocchi di questo disegno.
    - `dettagli: { 20, 50, 200, 500, 1000, 2000, 5000 }`: gli oggetti agli altri livelli di scala; `oggetti` è il livello 1:100. Se un livello manca vale il primo meno dettagliato, poi il primo più dettagliato.
@@ -118,7 +118,9 @@ Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli 
 | `testo` | `pos`, `testo`, `altezza` (0,20 m: altezza delle maiuscole nel disegno), `angolo` (0), `all` (`sx`, `centro`, `dx`) | nucleo |
 | `inserimento` | `blocco` (nome), `pos`, `angolo` (0), `scala` (1), `specchio` (facoltativo: `true` ribalta il blocco da destra a sinistra prima della rotazione) | nucleo; il modulo 6 lo registra di nuovo, con gli stessi campi, per lo specchio e per il livello di dettaglio dei blocchi della libreria |
 | `quota` | `da`, `a` (i due punti misurati), `linea` (punto per cui passa la linea di quota), `modo` (`allineata`, `orizzontale`, `verticale`), `altezza` (del testo), `testo` (`''` = la misura calcolata) | modulo 1 |
-| `tratteggio` | `contorno` (punti, chiuso), `motivo` (`linee`, `incrociato`, `pieno`), `passo`, `angolo` | modulo 1 |
+| `tratteggio` | `contorno` (punti, chiuso), `motivo` (`linee`, `incrociato`, `pieno`, più quelli di `LIB_MOTIVI`: `prato bosco acqua ghiaia sabbia mattoni solchi`), `passo`, `angolo`, `superficie` (facoltativo: id in `LIB_SUPERFICI`; allora motivo, passo e angolo li dà la scala, `libTratteggioPerScala(o, scala)`) | modulo 1; il modulo 6 lo registra di nuovo |
+| `tracciato` | `segno` (id in `LIB_LINEE`: siepe, strada, confine, ...), `punti`, `chiusa`, `larghezza` (facoltativo), `morbida`, `ribalta`, `quota` (facoltativo) | modulo 6 |
+| `puntoquotato` | `pos`, `quota` | modulo 6 |
 | `muro` | `da`, `a`, `spessore`, `filo` (`asse`, `sinistra`, `destra`) | modulo 6 |
 | `porta` | `pos` (cardine), `larghezza`, `angolo` (direzione del muro), `mano` (`sx`, `dx`), `verso` (1 o -1: da che parte apre), `muro` (id o `null`) | modulo 6 |
 | `finestra` | `pos`, `larghezza`, `angolo`, `spessore`, `muro` (id o `null`) | modulo 6 |

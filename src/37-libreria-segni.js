@@ -71,7 +71,7 @@ const LIB_LINEE = {
   marciapiede: { titolo: 'Marciapiede', categoria: 'strade', lucido: 'STRADE', larghezza: 1.5, fasi: [{ fino: 200, disegno: [['bordi', 0], ['bordi', 0.12]] }, { fino: 1000, disegno: [['bordi', 0]] }] },
   'pista-ciclabile': { titolo: 'Pista ciclabile', categoria: 'strade', lucido: 'STRADE', larghezza: 2.5, fasi: [{ fino: 200, disegno: [['bordi', 0], ['asse', 'tratteggiata'], ['ripeti', 12, ['cerchio', -0.5, 0.6, 0.33], ['cerchio', 0.5, 0.6, 0.33], ['linea', -0.5, 0.6, -0.15, 1.05, 0.35, 1.05, 0.05, 0.6, -0.5, 0.6], ['linea', 0.5, 0.6, 0.3, 1.2]]] },
     { fino: 1000, disegno: [['bordi', 0], ['asse', 'tratteggiata']] }, { fino: 5000, carta: true, disegno: [['asse', 'tratti-fitti']] }] },
-  attraversamento: { titolo: 'Attraversamento pedonale', categoria: 'strade', lucido: 'STRADE', larghezza: 4, fasi: [{ fino: 1000, disegno: [['strisce', 0.5, 0.5]] }] },
+  attraversamento: { titolo: 'Strisce pedonali', categoria: 'strade', lucido: 'STRADE', larghezza: 4, fasi: [{ fino: 1000, disegno: [['strisce', 0.5, 0.5]] }] },
   sentiero: { titolo: 'Sentiero', categoria: 'strade', lucido: 'STRADE', larghezza: 0, fasi: [{ fino: 10000, carta: true, disegno: [['asse', 'tratti-fitti']] }] },
   ferrovia: { titolo: 'Ferrovia', categoria: 'territorio', lucido: 'TERRITORIO', larghezza: 1.435, fasi: [{ fino: 200, disegno: [['bordi', 0], ['bordi', -0.07], ['ripeti', 0.6, ['chiusa', -0.12, -1.3, 0.12, -1.3, 0.12, 1.3, -0.12, 1.3]]] },
     { fino: 500, disegno: [['bordi', 0], ['ripeti', 1.2, ['linea', 0, -1.3, 0, 1.3]]] }, { fino: 20000, carta: true, disegno: [['asse'], ['ripeti', 4, ['linea', 0, -0.9, 0, 0.9]]] }] },

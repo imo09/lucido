@@ -75,19 +75,19 @@ for (const tema of ['dark', 'light']) test('pannello Libreria in tema ' + tema +
   await p.click('#azione-libreria');
   await finche(p, v => W.vista.largo === v - 248, largo);
   assert.deepEqual(await p.evaluate(() => [document.body.dataset.libreria, document.getElementById('azione-libreria').getAttribute('aria-pressed'), D.imp.stati.libreria, Math.round(document.getElementById('pannello-libreria').getBoundingClientRect().height) > 600]), ['aperta', 'true', true, true]);
-  // il pannello: testata con la "i", ricerca, sette categorie, miniature della prima
+  // il pannello: testata con la "i", ricerca, categorie, un riquadro per famiglia, miniature della prima
   assert.deepEqual(await p.evaluate(() => [document.querySelector('#pannello-libreria h2').textContent, !!document.querySelector('#pannello-libreria [data-i="libreria"]'), [...document.querySelectorAll('.lib-cat')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')),
     document.querySelectorAll('.lib-voce').length, document.querySelector('#lib-voce-WC').getAttribute('aria-label'), document.querySelector('#lib-voce-WC svg path').getAttribute('d').length > 50]),
-    ['Libreria', true, ['Sanitari*', 'Cucina', 'Arredi', 'Elettrico', 'Idrico', 'Simboli', 'Disegno'], 10, 'Inserisci Vaso con cassetta, 0,38 x 0,57 m', true]);
+    ['Libreria', true, ['Sanitari*', 'Cucina', 'Arredi', 'Elettrico', 'Idrico', 'Verde', 'Sosta', 'Strade', 'Urbano', 'Esterni', 'Territorio', 'Simboli', 'Disegno', 'Personali', 'Preferiti', 'Recenti'], 6, 'Inserisci Vaso con cassetta, 0,38 x 0,57 m. Altre varianti: 2', true]);
   await composta(p, 'pannello Libreria, sanitari, ' + tema);
   // la ricerca vale su tutte le categorie e lascia il fuoco nella casella
   await p.fill('#lib-cerca', 'letto');
-  assert.deepEqual(await p.evaluate(() => [[...document.querySelectorAll('.lib-voce')].map(b => b.dataset.blocco), document.activeElement.id, document.querySelectorAll('.lib-cat[aria-pressed="true"]').length]), [['LETTO-SINGOLO', 'LETTO-PIAZZA-E-MEZZA', 'LETTO-MATRIMONIALE'], 'lib-cerca', 0]);
+  assert.deepEqual(await p.evaluate(() => [[...document.querySelectorAll('.lib-voce')].map(b => b.dataset.blocco), document.activeElement.id, document.querySelectorAll('.lib-cat[aria-pressed="true"]').length]), [['LETTO-80', 'LETTO-SINGOLO', 'LETTO-PIAZZA-E-MEZZA', 'LETTO-140', 'LETTO-MATRIMONIALE', 'LETTO-180'], 'lib-cerca', 0]);
   await p.fill('#lib-cerca', 'zzz');
   assert.equal(await p.textContent('#lib-vuoto'), 'Nessun blocco con questo nome');
   await composta(p, 'pannello Libreria, ricerca senza esito, ' + tema);
   // ogni categoria ha le sue miniature, tutte disegnate
-  for (const [categoria, quanti] of [['cucina', 9], ['arredi', 17], ['elettrico', 11], ['idrico', 10], ['simboli', 6]]) {
+  for (const [categoria, quanti] of [['cucina', 8], ['arredi', 11], ['elettrico', 11], ['idrico', 10], ['verde', 10], ['mezzi', 5], ['strade', 9], ['urbano', 9], ['esterni', 15], ['territorio', 12], ['simboli', 6]]) {
     await p.click('#lib-cat-' + categoria);
     assert.deepEqual(await p.evaluate(() => [document.querySelectorAll('.lib-voce').length, [...document.querySelectorAll('.lib-voce svg')].every(s => s.getBoundingClientRect().width > 30 && s.querySelector('path').getAttribute('d').length > 20), document.getElementById('lib-cerca').value]), [quanti, true, ''], categoria);
   }
@@ -145,5 +145,49 @@ for (const tema of ['dark', 'light']) test('pannello Libreria in tema ' + tema +
   await p.click('#menu-inserisci'); await p.click('.menu button:has-text("Libreria dei blocchi")');
   assert.equal(await p.evaluate(() => document.body.dataset.libreria), 'aperta');
   await composta(p, 'pannello Libreria riaperto, ' + tema);
+  await chiudi();
+});
+
+test('scheda della voce scelta: varianti, disegno a ogni scala, preferiti, recenti, sostituzione, linee, libreria personale', async () => {
+  const { p, chiudi } = await pagina();
+  await p.click('#azione-libreria');
+  assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('lib-scheda')).display), 'none', 'senza una voce scelta la scheda non c\'è');
+  await p.click('#lib-voce-LAVABO');
+  const scheda = () => p.evaluate(() => [document.querySelector('.lib-testa strong').textContent, [...document.querySelectorAll('.lib-varianti button')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')),
+    [...document.querySelectorAll('.lib-scala')].map(s => s.dataset.scala + (s.querySelector('svg') ? '' : ' no') + (s.getAttribute('aria-current') ? '*' : ''))]);
+  assert.deepEqual(await scheda(), ['Lavabo', ['0,40', '0,60*', '0,80', '1,20'], ['20', '50', '100*', '200', '500', '1000 no', '2000 no', '5000 no']]);
+  // un'altra variante: il comando riparte con quella
+  await p.click('#lib-variante-LAVABO-80');
+  assert.equal((await stato(p)).invito, 'INSERISCI BLOCCO  Punto d\'inserimento di LAVABO-80 [Ruota/Specchia/Angolo/Fattore/Libero]:');
+  await clicDisegno(p, [3, 3]);
+  // la scala del disegno si segna nella scheda; cambia con il comando
+  await riga(p, 'SD 1:20');
+  assert.deepEqual((await scheda())[2].slice(0, 3), ['20*', '50', '100']);
+  // preferiti e recenti restano nelle preferenze
+  await p.click('#lib-preferito');
+  assert.equal(await p.getAttribute('#lib-preferito', 'aria-pressed'), 'true');
+  const elenco = async id => { await p.click('#lib-cat-' + id); return p.evaluate(() => [...document.querySelectorAll('.lib-voce')].map(b => b.dataset.blocco)); };
+  assert.deepEqual([await elenco('preferiti'), await elenco('recenti'), await p.evaluate(() => JSON.parse(JSON.stringify(D.imp.libreria)))], [['LAVABO-80'], ['LAVABO-80', 'LAVABO'], { preferiti: ['LAVABO-80'], recenti: ['LAVABO-80', 'LAVABO'] }]);
+  // al posto dei selezionati
+  await p.click('#lib-voce-LAVABO'); await p.keyboard.press('Escape');
+  await p.evaluate(() => W.selezione.solo([W.doc.oggetti.at(-1).id]));
+  await p.click('#lib-sostituisci');
+  assert.equal((await oggetti(p)).at(-1).blocco, 'LAVABO');
+  // una linea: il riquadro avvia TRACCIATO con quel segno
+  await p.click('#lib-cat-verde'); await p.click('#lib-voce-linea-siepe');
+  assert.deepEqual((({ comando, richiesta }) => [comando, richiesta])(await stato(p)), ['tracciato', 'punto']);
+  await clicDisegno(p, [1, 1]); await clicDisegno(p, [5, 1]); await riga(p, '');
+  const siepe = (await oggetti(p)).at(-1);
+  assert.deepEqual([siepe.tipo, siepe.segno, siepe.punti.length], ['tracciato', 'siepe', 2]);
+  await composta(p, 'scheda della libreria');
+  // libreria personale: dal disegno al dispositivo, e resta riaprendo l'app
+  await riga(p, 'C 9;3 0,40', 'B POZZETTO', (await oggetti(p)).at(-1).id, '');
+  if ((await stato(p)).comando) { await riga(p, (await oggetti(p)).at(-1).id, '', '9;3'); }
+  await p.click('#lib-cat-disegno'); await p.click('#lib-voce-POZZETTO'); await p.keyboard.press('Escape');
+  await p.click('#lib-salva');
+  await finche(p, () => Object.keys(LIB_PERSONALI.blocchi).length === 1);
+  await salvato(p); await p.reload();
+  await finche(p, () => typeof W !== 'undefined' && W && document.querySelector('#lib-cat-personali'));
+  assert.deepEqual(await p.evaluate(() => Object.keys(LIB_PERSONALI.blocchi)), ['POZZETTO']);
   await chiudi();
 });

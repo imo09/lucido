@@ -235,7 +235,7 @@ Object.assign(AIUTO, {
     breve: 'La libreria raccoglie gli elementi più usati già pronti da inserire: muri, porte, finestre e blocchi per impianti, arredi fissi, arredi mobili e sanitari.',
     serve: 'Non ridisegnare ogni volta ciò che è sempre uguale, e avere elementi coerenti fra un disegno e l\'altro.',
     come: 'Muro (MU), porta (PO), finestra (FIN) e apri muro (AM) sono oggetti veri, con le loro misure: spessore e filo per il muro, larghezza, mano e verso per la porta. Porte e finestre aprono da sole il vano nel muro e lo seguono se il muro si sposta. Gli altri elementi sono blocchi raccolti per categoria: si scelgono dal pannello Libreria, che si apre dal pulsante in barra o dal menu Inserisci, oppure con INSERISCI (I). VANI (VA) elenca le stanze chiuse dai muri con la loro superficie, ed EV la scrive nel disegno.',
-    attenzione: 'I blocchi hanno tre livelli di dettaglio, scelti dalla scala del disegno: 1:50, 1:100 e 1:200. Un blocco inserito resta nel disegno anche se lo apri altrove. BLOCCO (B) salva la selezione come blocco del disegno. Vedi le voci Libreria e Muri, porte e finestre.'
+    attenzione: 'I blocchi cambiano disegno con la scala, da 1:20 a 1:5000: la scala si cambia con SCALADISEGNO (SD). Un blocco inserito resta nel disegno anche se lo apri altrove. BLOCCO (B) salva la selezione come blocco del disegno. Vedi le voci Libreria e Muri, porte e finestre.'
   },
 
   // ----- Assistente -----
