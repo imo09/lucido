@@ -10,7 +10,7 @@ body[data-modo]:not([data-modo="desktop"]) #laterali:not(:has(> :not(#pannello-t
 #tex-scheda { flex: none; max-height: 66%; overflow-y: auto; border-top: 1px solid var(--linea); padding-bottom: 6px; }
 #tex-scheda:empty { display: none; }
 #tex-scheda .lib-azioni .btn { min-height: 30px; }
-#tex-scheda .lib-azioni { position: sticky; bottom: -6px; padding: 6px 8px 8px 12px; background: var(--pannello, var(--fondo)); }
+#tex-scheda .lib-azioni { position: sticky; bottom: -6px; padding: 6px 8px 8px 12px; background: var(--fondo); }
 #tex-preferito[aria-pressed="true"] { color: var(--accento-testo); }
 #tex-preferito[aria-pressed="true"] svg { fill: currentColor; }
 .tex-tela { display: block; width: 240px; height: 110px; margin: 0 auto; border: 1px solid var(--linea); border-radius: 6px; }

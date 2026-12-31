@@ -251,6 +251,3 @@ function texMenuScelte(ids) {
 voceContesto({ dove: 'selezione', id: 'texture-cambia', titolo: 'Cambia texture', icona: 'cambiatexture', ordine: 41, quando: ({ ids }) => texSelezione(ids).length > 0, attiva: () => !ctxSpenta('cambiatexture'), sotto: ({ ids }) => texMenuScelte(ids) });
 voceContesto({ dove: 'selezione', id: 'texture-prendi', titolo: 'Usa questa texture', icona: 'texture', ordine: 42, quando: ({ ids }) => texSelezione(ids).length === 1, fai: ({ ids }) => texPrendi(texSelezione(ids)[0]) });
 voceContesto({ dove: 'selezione', id: 'texture-editor', titolo: 'Modifica la texture', icona: 'editortexture', ordine: 43, quando: ({ ids }) => texSelezione(ids).length === 1 && !!texDi(W.doc, texSelezione(ids)[0].texture), fai: ({ ids }) => faiComando('editortexture', { texture: texSelezione(ids)[0].texture }, 'menu') });
-
-// il capitolo della Guida (45b-guida-indice.js)
-gdCapitolo({ id: 'texture', titolo: 'Texture', ordine: 112, intro: 'Riempire le aree con materiali, pavimenti, rivestimenti e verde, e disegnare le proprie texture.', voci: ['texture', 'texture-misura', 'texture-editor'], parole: ['textur'] });

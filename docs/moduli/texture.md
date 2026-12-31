@@ -11,7 +11,7 @@ Le campiture disegnate a tratti che riempiono un'area: menu, scala, texture prop
 | `src/37-texture-personale.js` | texture personali, copia di sicurezza, elenco unico delle voci, file `.json` e `.pat` |
 | `src/37-texture-file.js` | andata e ritorno con DXF e DWG |
 | `src/67-texture-comandi.js` | comandi, provati con node |
-| `src/67-texture-pannello.js` | menu delle texture (pannello `texture`), scheda con anteprima, clic destro, voci di menu, capitolo della Guida |
+| `src/67-texture-pannello.js` | menu delle texture (pannello `texture`), scheda con anteprima, clic destro, voci di menu |
 | `src/67-texture-editor.js` | schermata `#texture` |
 | `src/67-texture-voce.js` | voce `texture` della sincronizzazione |
 | `src/17-texture.css`, `src/47-aiuto-texture.js` | stile e aiuti |

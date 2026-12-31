@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-b3ja91Za0YuuPeiPWeSFxF88owTAM4CJlhe6CiOv8bk=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-5rzjfuz45w+c6MqruYkZtntNxwnXEJQC38QsSht+Xeg='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-Bt72AKUK0EyT301pg/6JlFZ+SPr8c1jcRMAZZ5gDOtw=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-jaCwdwhgONRheEKte9cmfhKXSWJJcne9Kz2wAuFpgfU='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -916,7 +916,7 @@ body[data-modo]:not([data-modo="desktop"]) #laterali:not(:has(> :not(#pannello-t
 #tex-scheda { flex: none; max-height: 66%; overflow-y: auto; border-top: 1px solid var(--linea); padding-bottom: 6px; }
 #tex-scheda:empty { display: none; }
 #tex-scheda .lib-azioni .btn { min-height: 30px; }
-#tex-scheda .lib-azioni { position: sticky; bottom: -6px; padding: 6px 8px 8px 12px; background: var(--pannello, var(--fondo)); }
+#tex-scheda .lib-azioni { position: sticky; bottom: -6px; padding: 6px 8px 8px 12px; background: var(--fondo); }
 #tex-preferito[aria-pressed="true"] { color: var(--accento-testo); }
 #tex-preferito[aria-pressed="true"] svg { fill: currentColor; }
 .tex-tela { display: block; width: 240px; height: 110px; margin: 0 auto; border: 1px solid var(--linea); border-radius: 6px; }
@@ -12437,8 +12437,8 @@ gdCapitolo({ id: 'file', titolo: 'File e formati', ordine: 90, intro: 'Come un d
   voci: ['gd-file-lucido', 'gd-file-dxf', 'gd-file-dwg', 'gd-file-esporta', 'salvataggio'], parole: ['file', 'format', 'dxf', 'dwg', 'esp', 'stamp', 'tavol', 'pdf'] });
 gdCapitolo({ id: 'sottofondi', titolo: 'Sottofondi e riferimenti esterni', ordine: 100, intro: 'Disegni collegati, immagini e pagine di PDF messi sotto il modello, da leggere o da ricalcare.',
   voci: ['gd-sottofondi', 'gd-sottofondi-collegati', 'gd-sottofondi-ricalco'], parole: ['sotto', 'rif', 'xref', 'immagin', 'ricalc'] });
-gdCapitolo({ id: 'libreria', titolo: 'Libreria edilizia', ordine: 110, intro: 'Muri, porte, finestre e blocchi pronti per impianti e arredi.',
-  voci: ['gd-libreria'], parole: ['legend', 'lib', 'edil', 'blocc', 'mur', 'port', 'finestr'] });
+gdCapitolo({ id: 'libreria', titolo: 'Libreria edilizia', ordine: 110, intro: 'Muri, porte, finestre, blocchi pronti per impianti e arredi, texture per riempire le aree.',
+  voci: ['gd-libreria'], parole: ['legend', 'lib', 'edil', 'blocc', 'mur', 'port', 'finestr', 'textur'] });
 gdCapitolo({ id: 'assistente', titolo: 'Assistente', ordine: 120, intro: 'Chiedere le modifiche a parole: l\'assistente le prepara come proposta e tu decidi.',
   voci: ['gd-assistente', 'proposta', 'gd-assistente-allegati', 'gd-assistente-chiave'], parole: ['ass', 'propost', 'chiave'] });
 gdCapitolo({ id: 'tablet', titolo: 'Tablet e telefono', ordine: 130, intro: 'Sugli schermi piccoli il disegno si legge e si rivede; le modifiche passano dall\'assistente.',
@@ -12715,9 +12715,9 @@ Object.assign(AIUTO, {
 Object.assign(AIUTO, {
   libreria: {
     titolo: 'Libreria',
-    breve: 'I blocchi pronti e le linee per la pianta e gli spazi esterni, a misure reali. Prato, ghiaia, piastrelle e gli altri riempimenti stanno nel menu delle texture. Scegli una categoria o cerca per nome, tocca una voce e poi fai clic sul disegno.',
+    breve: 'I blocchi pronti e le linee per la pianta e gli spazi esterni, a misure reali. Scegli una categoria o cerca per nome, tocca una voce e poi fai clic sul disegno.',
     serve: 'Mettere nel disegno sanitari, cucina, arredi, simboli degli impianti, alberi, stalli, arredo urbano, piscine, strade e confini senza ridisegnarli ogni volta.',
-    come: 'Il pannello si apre e si chiude con il pulsante Libreria in barra, oppure dal menu Inserisci. Le categorie vanno dagli interni agli esterni e al territorio; Disegno raccoglie i blocchi salvati in questo disegno, Personali i tuoi, pronti in ogni disegno, poi ci sono Preferiti e Recenti. Un numero sulla miniatura dice quante varianti ci sono. Un tocco avvia il comando con quella voce e apre in basso la sua scheda, con le altre misure e il disegno a ogni scala: muovendo il mouse se ne vede l\'anteprima, un clic lo posa. Un blocco da parete, come un lavabo, un letto o una presa, vicino a un muro ci si appoggia e si gira da solo. Il blocco finisce sul lucido consigliato: ARREDI per sanitari e arredi, IMPIANTI per gli impianti, VERDE, STRADE, ESTERNI e altri per il resto, creati quando servono.',
+    come: 'Il pannello si apre e si chiude con il pulsante Libreria in barra, oppure dal menu Inserisci. Le categorie vanno dagli interni agli esterni e al territorio; Disegno raccoglie i blocchi salvati in questo disegno, Personali i tuoi, pronti in ogni disegno, poi ci sono Preferiti e Recenti. Un numero sulla miniatura dice quante varianti ci sono. Un tocco avvia il comando con quella voce e apre in basso la sua scheda, con le altre misure e il disegno a ogni scala: muovendo il mouse se ne vede l\'anteprima, un clic lo posa. Prato, ghiaia, piastrelle e gli altri riempimenti stanno nel menu delle texture. Un blocco da parete, come un lavabo, un letto o una presa, vicino a un muro ci si appoggia e si gira da solo. Il blocco finisce sul lucido consigliato: ARREDI per sanitari e arredi, IMPIANTI per gli impianti, VERDE, STRADE, ESTERNI e altri per il resto, creati quando servono.',
     opzioni: 'Durante l\'inserimento, nella riga di comando: Ruota gira di 90 gradi, Specchia ribalta da destra a sinistra, Angolo e Fattore chiedono un valore, Libero spegne l\'appoggio al muro. Il pulsante con il più nella testata del pannello salva gli oggetti selezionati come blocco del disegno. Nella scheda la stella mette la voce fra i preferiti, e Al posto dei selezionati cambia i blocchi già inseriti.',
     esempio: 'Nella riga di comando: I LAVABO Invio, poi un clic vicino a un muro del bagno.',
     attenzione: 'Il disegno segue la scala (comando SD): più lontana è la scala e più è semplice, poi diventa un segno, poi sparisce; la scheda lo mostra. I segni di alberi, confini e simili sono convenzioni di questa app, non di una legenda ufficiale. Le misure sono indicative e vanno verificate con il prodotto o la norma. I simboli degli impianti e i segni di disegno hanno una misura fissa sulla carta, quindi sul disegno cambiano grandezza con la scala.'
@@ -22460,9 +22460,6 @@ function texMenuScelte(ids) {
 voceContesto({ dove: 'selezione', id: 'texture-cambia', titolo: 'Cambia texture', icona: 'cambiatexture', ordine: 41, quando: ({ ids }) => texSelezione(ids).length > 0, attiva: () => !ctxSpenta('cambiatexture'), sotto: ({ ids }) => texMenuScelte(ids) });
 voceContesto({ dove: 'selezione', id: 'texture-prendi', titolo: 'Usa questa texture', icona: 'texture', ordine: 42, quando: ({ ids }) => texSelezione(ids).length === 1, fai: ({ ids }) => texPrendi(texSelezione(ids)[0]) });
 voceContesto({ dove: 'selezione', id: 'texture-editor', titolo: 'Modifica la texture', icona: 'editortexture', ordine: 43, quando: ({ ids }) => texSelezione(ids).length === 1 && !!texDi(W.doc, texSelezione(ids)[0].texture), fai: ({ ids }) => faiComando('editortexture', { texture: texSelezione(ids)[0].texture }, 'menu') });
-
-// il capitolo della Guida (45b-guida-indice.js)
-gdCapitolo({ id: 'texture', titolo: 'Texture', ordine: 112, intro: 'Riempire le aree con materiali, pavimenti, rivestimenti e verde, e disegnare le proprie texture.', voci: ['texture', 'texture-misura', 'texture-editor'], parole: ['textur'] });
 
 // ---- 67-texture-voce.js ----
 // TEXTURE PERSONALI SU DROPBOX: la voce che viaggia con i disegni (contratti, K4), come quella dei blocchi (67-libreria-voce.js). Senza pagina:
