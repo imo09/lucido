@@ -85,11 +85,11 @@ const AIUTO = {
   },
   copia: {
     titolo: 'Copia di sicurezza',
-    breve: 'Esporta scarica in un file tutti i disegni e le preferenze. Importa li riporta dentro, unendoli a quelli presenti o sostituendoli.',
+    breve: 'Esporta scarica in un file tutti i disegni, i blocchi personali e le preferenze. Importa li riporta dentro, unendoli a quelli presenti o sostituendoli.',
     serve: 'Tenere al sicuro i disegni e portarli su un altro dispositivo. I disegni stanno solo qui: senza una copia, cancellando i dati del browser si perdono.',
     come: 'Esporta crea un file di testo .json, leggibile anche fuori dall\'app, e lo conferma con un avviso. Importa mostra prima che cosa cambierebbe, poi chiede di scegliere.',
-    opzioni: 'Unisci: aggiunge i disegni nuovi e, per quelli presenti da tutte e due le parti, tiene il più recente; le preferenze restano le tue. Sostituisci: tiene solo il contenuto del file, preferenze comprese.',
-    attenzione: 'Prima di importare, l\'app esporta da sola una copia dei dati di adesso. L\'avviso in basso offre Annulla per 6 secondi, e solo finché non cambi altro: dopo, per tornare indietro si importa quella copia. Unisci non conosce le eliminazioni: un disegno eliminato qui torna, se è nel file. I file messi sotto il disegno come sottofondo non entrano nella copia.'
+    opzioni: 'Unisci: aggiunge i disegni nuovi e, per quelli presenti da tutte e due le parti, tiene il più recente; aggiunge i blocchi personali che mancano e, se uno è cambiato da tutte e due le parti, li tiene tutti e due; le preferenze restano le tue. Sostituisci: tiene solo il contenuto del file, preferenze comprese.',
+    attenzione: 'Prima di importare, l\'app esporta da sola una copia dei dati di adesso. L\'avviso in basso offre Annulla per 6 secondi, e solo finché non cambi altro: dopo, per tornare indietro si importa quella copia. Unisci non conosce le eliminazioni: un disegno o un blocco personale eliminato qui torna, se è nel file. Una copia fatta prima che ci fossero i blocchi personali si apre ancora, e quelli di qui restano. I file messi sotto il disegno come sottofondo non entrano nella copia.'
   },
   protezione: {
     titolo: 'Archiviazione protetta',

@@ -5,6 +5,9 @@
 
 Object.assign(ICONE, { stella: 'M12 4l2.4 5.2l5.6.7l-4.1 3.9l1 5.6l-4.9-2.7l-4.9 2.7l1-5.6l-4.1-3.9l5.6-.7z', 'lib-giu': 'M6 9l6 6l6-6' });
 libPersonaliLeggi();
+// cambiata da qui, da un altro dispositivo, da una copia di sicurezza o da un'altra scheda
+alla('libreria-cambiata', () => { LIB_ELENCO.chiave = ''; notizia('libreria'); });
+addEventListener('storage', e => { if (e.key === LIB_CHIAVE) { libPersonaliLeggi(); notizia('libreria-cambiata'); } });
 LIB_PAGINA.scarica = (nome, contenuto) => scarica(nome, contenuto);
 LIB_PAGINA.scegli = () => {
   if (document.getElementById('scelta-libreria')) document.getElementById('scelta-libreria').remove();

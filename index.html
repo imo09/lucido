@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-ZOD8q+dcLcitkV4ECnqJcrE0/ROj+Iossm3oGNrWmc4=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-QcaJPk0JkO4XCqsc/IMH6NETV0VTped+oj75Lbhi6mg='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-eCG6ZNC0r9e5M1JYj3n4RR461p2XnuQ56cjEF4EsOEw=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-QcaJPk0JkO4XCqsc/IMH6NETV0VTped+oj75Lbhi6mg='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -2542,11 +2542,12 @@ function datiDaParte() { try { return localStorage.getItem(CHIAVE_DA_PARTE); } c
 
 // pacchetto(dati, disegni, illeggibili) -> il testo del file .json da scaricare: si legge anche fuori dall'app.
 //   dati          le preferenze;   disegni   tutti i documenti;   illeggibili   [{ id, testo }] dei disegni che l'archivio non riesce a leggere, così come sono
-function pacchetto(dati, disegni = [], illeggibili = [], quando = new Date()) {
-  return JSON.stringify({ app: 'lucido', versione: '0.1.0', esportato: quando.toISOString(), dati, disegni, ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
+//   libreria      i blocchi personali (37-libreria-unione.js), se ce ne sono
+function pacchetto(dati, disegni = [], illeggibili = [], quando = new Date(), libreria = undefined) {
+  return JSON.stringify({ app: 'lucido', versione: '0.1.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
 }
 
-// apriPacchetto(testo) -> { dati, disegni }: preferenze (null se il file non le porta) e documenti, controllati. Se il file non va bene
+// apriPacchetto(testo) -> { dati, disegni, libreria? }: preferenze (null se il file non le porta), documenti, controllati, e i blocchi personali se ci sono. Se il file non va bene
 // lancia un errore il cui messaggio dice perché, con parole da mostrare a schermo. Accetta anche le sole preferenze senza involucro
 // (il file scaricato dalla schermata di recupero) e un disegno singolo nel formato proprio.
 function apriPacchetto(testo) {
@@ -2554,8 +2555,9 @@ function apriPacchetto(testo) {
   try { p = JSON.parse(testo); } catch (e) { throw new Error('Questo file non si legge'); }
   if (p && p.app && p.app !== 'lucido') throw new Error('È la copia di un\'altra app');
   const singolo = p && p.formato === FORMATO_DOC, dati = singolo ? null : p && p.app ? p.dati : p;
-  if ((dati && dati.schema > SCHEMA) || (singolo ? [p] : p && Array.isArray(p.disegni) ? p.disegni : []).some(d => d && d.versione > VERSIONE_DOC)) throw new Error('Copia più nuova: aggiorna l\'app');
-  try { return { dati: singolo ? null : controlla(dati), disegni: (singolo ? [p] : p.app && Array.isArray(p.disegni) ? p.disegni : []).map(docControlla) }; }
+  const libreria = p && p.app && p.libreria && typeof p.libreria === 'object' && p.libreria.blocchi && typeof p.libreria.blocchi === 'object' ? p.libreria : null;
+  if ((dati && dati.schema > SCHEMA) || (libreria && libreria.versione > 1) || (singolo ? [p] : p && Array.isArray(p.disegni) ? p.disegni : []).some(d => d && d.versione > VERSIONE_DOC)) throw new Error('Copia più nuova: aggiorna l\'app');
+  try { return { dati: singolo ? null : controlla(dati), disegni: (singolo ? [p] : p.app && Array.isArray(p.disegni) ? p.disegni : []).map(docControlla), ...(libreria ? { libreria } : {}) }; }
   catch (e) { throw new Error('Questo file non è una copia'); }
 }
 
@@ -6900,6 +6902,7 @@ const LIB_FAMIGLIE_INTERNI = { vaso: 'Vasi', bidet: 'Bidet', lavabo: 'Lavabi', d
 // I blocchi personali stanno su questo dispositivo, in una voce di localStorage tutta loro, e valgono per tutti i disegni. Un disegno che ne usa
 // uno se ne porta dentro una copia, quindi si apre uguale anche altrove. Il file per scambiarli:
 //   { formato: 'lucido-libreria', versione: 1, blocchi: [{ nome, titolo, descrizione, base, oggetti, misure, ... }] }
+// Nel deposito c'è in più la storia dei blocchi, che serve a unire due dispositivi: 37-libreria-unione.js.
 
 const LIB_CHIAVE = 'lucido-libreria', LIB_FORMATO = 'lucido-libreria', LIB_VERSIONE = 1;
 const LIB_PERSONALI = { blocchi: {}, letto: false };
@@ -6909,19 +6912,25 @@ function libPersonaliLeggi() {
   LIB_PERSONALI.letto = true;
   let testo = null;
   try { testo = libDeposito() && libDeposito().getItem(LIB_CHIAVE); } catch (e) { return false; }
-  LIB_PERSONALI.blocchi = {};
+  libPersonaliAccogli([]); delete LIB_PERSONALI.guasto;
   if (!testo) return true;
-  try { for (const b of libFileLeggi(testo).blocchi) LIB_PERSONALI.blocchi[b.nome] = b; return true; } catch (e) { LIB_PERSONALI.guasto = testo; return false; }
+  try { libFileLeggi(testo); libPersonaliAccogli(JSON.parse(testo).blocchi); return true; } catch (e) { LIB_PERSONALI.guasto = testo; return false; }
+}
+// in memoria: blocchi, quelli che si possono usare; fuori, i nomi di quelli scritti ma che questa versione non sa usare, da non perdere
+function libPersonaliAccogli(elenco) {
+  const { blocchi, scartati } = libBlocchiBuoni(elenco);
+  LIB_PERSONALI.blocchi = Object.fromEntries(blocchi.map(b => [b.nome, b])); LIB_PERSONALI.fuori = scartati;
 }
 // libPersonaliScrivi(blocchi) -> li mette al posto di quelli di prima, sul dispositivo e in memoria; se non c'è spazio non cambia nulla
 function libPersonaliScrivi(blocchi) {
-  const dep = libDeposito();
   try {
-    if (dep && LIB_PERSONALI.guasto) dep.setItem(LIB_CHIAVE + '-da-parte', LIB_PERSONALI.guasto);
-    if (dep) dep.setItem(LIB_CHIAVE, libFileScrivi(Object.values(blocchi)));
+    libGuastaDaParte();
+    const qui = libQui(), fuori = Object.fromEntries((LIB_PERSONALI.fuori || []).filter(n => qui.blocchi[n]).map(n => [n, qui.blocchi[n]]));
+    libGrezzaScrivi(libConStoria(qui, { ...fuori, ...blocchi }));
   } catch (e) { throw erroreUtente('Sul dispositivo non c\'è posto per la libreria personale: esportala e togli qualche blocco'); }
-  delete LIB_PERSONALI.guasto; LIB_PERSONALI.blocchi = blocchi;
+  notizia('sincronizza-voce', 'libreria');
 }
+function libGuastaDaParte() { const dep = libDeposito(); if (dep && LIB_PERSONALI.guasto) dep.setItem(LIB_CHIAVE + '-da-parte', LIB_PERSONALI.guasto); }
 const libFileScrivi = blocchi => JSON.stringify({ formato: LIB_FORMATO, versione: LIB_VERSIONE, blocchi });
 // libFileLeggi(testo) -> { blocchi, scartati: [nomi] }: ogni blocco passa dallo stesso controllo dei blocchi di un disegno
 function libFileLeggi(testo) {
@@ -6929,8 +6938,11 @@ function libFileLeggi(testo) {
   try { dati = JSON.parse(testo); } catch (e) { throw erroreUtente('Il file non è una libreria: non si legge'); }
   if (!dati || dati.formato !== LIB_FORMATO || !Array.isArray(dati.blocchi)) throw erroreUtente('Il file non è una libreria di lucido');
   if (dati.versione > LIB_VERSIONE) throw erroreUtente('La libreria è di una versione più nuova: aggiorna l\'app');
+  return libBlocchiBuoni(dati.blocchi);
+}
+function libBlocchiBuoni(elenco) {
   const blocchi = [], scartati = [];
-  for (const b of dati.blocchi) {
+  for (const b of elenco) {
     try { if (!b || typeof b.nome !== 'string' || !b.nome.trim() || libBlocco(b.nome)) throw new Error('nome'); const pronto = bloccoControlla(b); if (!pronto.oggetti.length) throw new Error('vuoto'); blocchi.push(pronto); }
     catch (e) { scartati.push(b && typeof b.nome === 'string' ? b.nome : 'senza nome'); }
   }
@@ -7239,6 +7251,127 @@ if (LIB_TRATTEGGIO) tipoOggetto({
     return tratti.length ? tratti.map(punti => ({ p: 'linea', punti })) : [{ p: 'linea', punti: v.contorno, chiusa: true }];
   }
 });
+
+// ---- 37-libreria-unione.js ----
+// LIBRERIA PERSONALE SU PIÙ DISPOSITIVI: la forma scritta, la storia di ogni blocco e l'unione di due librerie. Senza pagina: si prova con node.
+// Il valore, uguale nel deposito, nella copia di sicurezza e su Dropbox (voci/libreria.json):
+//   { versione: 1, blocchi: { NOME: blocco }, storia: { NOME: { viste: [versioni superate], ultima: 3, quando: ms, tolto: true } } }
+// Una versione è "edizione-impronta del contenuto". La storia dice quali versioni sono già state superate o tolte: così, senza guardare gli orologi,
+// si distingue chi è rimasto indietro (prende il nuovo) da chi ha cambiato per conto suo (e allora restano tutti e due).
+
+const LIB_VALORE = 1, LIB_STORIA = 40, LIB_GIORNI = 90;   // versioni ricordate per blocco; giorni in cui si ricorda un'eliminazione, come per i disegni
+function libImpronta(testo) {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < testo.length; i++) { const c = testo.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+const libContenuto = ({ origine, categoria, libreria, ...b }) => sincTesto(b);
+const libEdizione = b => (b && b.origine && b.origine.edizione) || 1;
+const libVersione = b => libEdizione(b) + '-' + libImpronta(libContenuto(b));
+const libConEdizione = (b, edizione) => ({ ...b, origine: { ...b.origine, libreria: 'personale', nome: b.nome, edizione } });
+const libServono = b => { try { return libDentro(b); } catch (e) { return []; } };   // un blocco che qui non si legge si conserva com'è
+const libViste = (...elenchi) => [...new Set(elenchi.flat())].slice(-LIB_STORIA);
+
+// ---------- nel deposito ----------
+// libGrezza() -> il valore com'è scritto adesso, anche da un'altra scheda, con i blocchi che questa versione non sa leggere; null se non c'è mai stato nulla.
+// Lancia un errore se il testo non si legge: chi chiama non ci scrive sopra.
+function libGrezza() {
+  const dep = libDeposito(), testo = dep && dep.getItem(LIB_CHIAVE);
+  if (!testo) return null;
+  const d = JSON.parse(testo);
+  if (!d || d.formato !== LIB_FORMATO || !Array.isArray(d.blocchi) || d.versione > LIB_VERSIONE) throw new Error('libreria illeggibile');
+  return { versione: LIB_VALORE, blocchi: Object.fromEntries(d.blocchi.filter(b => b && typeof b.nome === 'string').map(b => [b.nome, b])), storia: d.storia && typeof d.storia === 'object' ? d.storia : {} };
+}
+// libGrezzaScrivi(valore): lo scrive e lo rilegge in memoria. Lancia l'errore del deposito, e allora non è cambiato nulla.
+function libGrezzaScrivi(valore) {
+  const dep = libDeposito();
+  if (dep) dep.setItem(LIB_CHIAVE, JSON.stringify({ formato: LIB_FORMATO, versione: LIB_VERSIONE, blocchi: Object.values(valore.blocchi), storia: valore.storia }));
+  delete LIB_PERSONALI.guasto;
+  libPersonaliAccogli(Object.values(valore.blocchi));
+  notizia('libreria-cambiata');
+}
+// libConStoria(vecchio, blocchi) -> il valore in cui i blocchi sono questi: ciò che cambia supera la versione di prima, ciò che manca è tolto
+function libConStoria(vecchio, blocchi, adesso = Date.now()) {
+  const v = vecchio || { blocchi: {}, storia: {} }, fuori = { versione: LIB_VALORE, blocchi: {}, storia: libPotata(v.storia, adesso) };
+  for (const n of new Set([...Object.keys(v.blocchi), ...Object.keys(blocchi)])) {
+    const prima = v.blocchi[n], dopo = blocchi[n], s = fuori.storia[n] || { viste: [], ultima: prima ? libEdizione(prima) : 0 };
+    if (prima && dopo && libVersione(prima) === libVersione(dopo)) { fuori.blocchi[n] = prima; continue; }
+    const viste = libViste(s.viste, prima ? libVersione(prima) : []);
+    if (dopo) { const edizione = Math.max(libEdizione(dopo), s.ultima + 1); fuori.blocchi[n] = libConEdizione(dopo, edizione); fuori.storia[n] = { viste, ultima: edizione, quando: adesso }; }
+    else fuori.storia[n] = { viste, ultima: s.ultima, quando: adesso, tolto: true };
+  }
+  return fuori;
+}
+const libPotata = (storia, adesso) => Object.fromEntries(Object.entries(storia || {}).filter(([, s]) => s && Array.isArray(s.viste) && !(s.tolto && adesso - (s.quando || 0) > LIB_GIORNI * 86400000)).map(([n, s]) => [n, { ...s, ultima: s.ultima || 1 }]));
+
+// ---------- due librerie ----------
+// libUnisci(mio, altro) -> la libreria con tutto. Blocco per blocco: chi è rimasto indietro prende il nuovo; se è cambiato da tutte e due le parti
+// tiene il nome quello di altro, e il mio resta con la data nel nome; tolto da una parte, sparisce solo se dall'altra non è cambiato.
+// ritorna: true (copia di sicurezza): le eliminazioni non contano, ciò che c'è da una parte sola torna.
+function libUnisci(mio, altro, { ritorna = false, adesso = Date.now() } = {}) {
+  const A = { b: mio.blocchi, s: libPotata(mio.storia, adesso) }, B = { b: altro.blocchi, s: libPotata(altro.storia, adesso) };
+  const blocchi = {}, storia = {}, miei = new Set(), copie = {};
+  for (const n of new Set([...Object.keys(B.b), ...Object.keys(A.b), ...Object.keys(B.s), ...Object.keys(A.s)])) {
+    const a = A.b[n], b = B.b[n], sa = A.s[n] || { viste: [] }, sb = B.s[n] || { viste: [] };
+    const va = a && libVersione(a), vb = b && libVersione(b), s = storia[n] = { viste: libViste(sa.viste, sb.viste), ultima: Math.max(sa.ultima || 0, sb.ultima || 0, a ? libEdizione(a) : 0, b ? libEdizione(b) : 0), quando: Math.max(sa.quando || 0, sb.quando || 0) };
+    const prendi = (x, perso) => { blocchi[n] = x; if (x === a && x !== b) miei.add(n); if (perso) s.viste = libViste(s.viste, perso); };
+    if (a && b) {
+      const vecchioA = sb.viste.includes(va), vecchioB = sa.viste.includes(vb);
+      if (va === vb) prendi(b);
+      else if (libContenuto(a) === libContenuto(b)) prendi(libEdizione(a) > libEdizione(b) ? a : b, libEdizione(a) > libEdizione(b) ? vb : va);
+      else if (vecchioA !== vecchioB) prendi(vecchioA ? b : a);
+      else { prendi(b, va); copie[n] = a; }
+    } else if (a || b) {
+      const v = va || vb, tolto = a ? sb : sa;
+      if (!ritorna && tolto.tolto && tolto.viste.includes(v)) s.tolto = true; else prendi(a || b);
+    } else if (sa.tolto || sb.tolto) s.tolto = true;
+  }
+  // le copie: nome con la data, e quelli fra i miei che le contengono continuano a contenere loro
+  const nomi = {};
+  for (const n of Object.keys(copie)) {
+    const base = sincNomeCopia(n, (A.s[n] && A.s[n].quando) || adesso), uguale = x => blocchi[x] && libContenuto({ ...blocchi[x], nome: n }) === libContenuto(copie[n]);
+    let nome = base;
+    for (let i = 2; Object.values(nomi).includes(nome) || ((blocchi[nome] || copie[nome]) && !uguale(nome)); i++) nome = base + ' ' + i;
+    nomi[n] = nome;
+  }
+  const punta = b => { const giro = o => (Array.isArray(o) ? o.map(x => x && x.tipo === 'inserimento' && nomi[x.blocco] ? { ...x, blocco: nomi[x.blocco] } : x) : o); return { ...b, oggetti: giro(b.oggetti), ...(b.dettagli ? { dettagli: Object.fromEntries(Object.entries(b.dettagli).map(([k, v]) => [k, giro(v)])) } : {}) }; };
+  const avanza = (n, b) => { const s = storia[n], v = blocchi[n] && libVersione(blocchi[n]); s.viste = libViste(s.viste, v || []); blocchi[n] = libConEdizione(b, ++s.ultima); delete s.tolto; s.quando = adesso; };
+  for (const n of miei) if (libServono(blocchi[n]).some(x => nomi[x])) avanza(n, punta(blocchi[n]));
+  for (const [n, nome] of Object.entries(nomi)) if (!blocchi[nome]) {
+    const { origine, ...b } = punta(copie[n]);
+    blocchi[nome] = libConEdizione({ ...b, nome, ...(b.titolo ? { titolo: b.titolo + nome.slice(n.length) } : {}) }, 1);
+    storia[nome] = { viste: [], ultima: 1, quando: (A.s[n] && A.s[n].quando) || adesso };
+  }
+  // un blocco tolto da una parte ma che serve a uno che resta, resta
+  for (let ancora = true; ancora;) {
+    ancora = false;
+    for (const n of new Set(Object.values(blocchi).flatMap(libServono))) if (!blocchi[n] && (A.b[n] || B.b[n])) { avanza(n, A.b[n] || B.b[n]); ancora = true; }
+  }
+  for (const n of Object.keys(blocchi)) if (storia[n].viste.includes(libVersione(blocchi[n]))) avanza(n, blocchi[n]);   // tornato dopo essere stato tolto: è una versione nuova
+  return { versione: LIB_VALORE, blocchi, storia };
+}
+
+// ---------- copia di sicurezza ----------
+// libCopia() -> ciò che la copia di sicurezza porta con sé, o undefined se non ci sono blocchi personali
+function libCopia() { let v = null; try { v = libGrezza(); } catch (e) { /* la porta com'è chi esporta */ } return v && Object.keys(v.blocchi).length ? v : undefined; }
+const libCopiaGuasta = () => { try { libGrezza(); return []; } catch (e) { return [{ id: 'libreria', testo: libDeposito().getItem(LIB_CHIAVE) }]; } };
+const libQui = () => { try { return libGrezza() || { blocchi: {}, storia: {} }; } catch (e) { return { blocchi: {}, storia: {} }; } };
+const libQuanti = v => (v ? conta(Object.keys(v.blocchi).length, 'blocco personale', 'blocchi personali') : '');
+// libCopiaUnita(valore del file) -> la libreria di qui con quella del file; a cambi da tutte e due le parti il nome resta a quella di qui
+const libCopiaUnita = valore => libUnisci(valore, libQui(), { ritorna: true });
+// libCopiaNovita(valore) -> che cosa porterebbe unirla, a parole: "1 blocco personale nuovo, 2 aggiornati"
+function libCopiaNovita(valore) {
+  if (!valore) return '';
+  const qui = libQui().blocchi, poi = libCopiaUnita(valore).blocchi, nomi = Object.keys(poi), nuovi = nomi.filter(n => !qui[n]).length, cambiati = nomi.filter(n => qui[n] && libContenuto(qui[n]) !== libContenuto(poi[n])).length;
+  return [nuovi && conta(nuovi, 'blocco personale nuovo', 'blocchi personali nuovi'), cambiati && conta(cambiati, 'blocco personale aggiornato', 'blocchi personali aggiornati')].filter(Boolean).join(', ');
+}
+// libCopiaMetti(valore, sostituisci) -> true se è stata scritta. Sostituisci: restano solo i blocchi del valore, e gli altri risultano tolti anche altrove.
+function libCopiaMetti(valore, sostituisci) {
+  try { libGuastaDaParte(); libGrezzaScrivi(sostituisci ? libConStoria(libQui(), valore.blocchi) : libCopiaUnita(valore)); } catch (e) { return false; }
+  notizia('sincronizza-voce', 'libreria');
+  return true;
+}
 
 // ---- 37-libreria-urbana.js ----
 // CATALOGO DEGLI ESTERNI: verde, sosta e mezzi, strade, arredo urbano, spazi privati, territorio. Motore, senza pagina: si prova con node.
@@ -8768,11 +8901,11 @@ const AIUTO = {
   },
   copia: {
     titolo: 'Copia di sicurezza',
-    breve: 'Esporta scarica in un file tutti i disegni e le preferenze. Importa li riporta dentro, unendoli a quelli presenti o sostituendoli.',
+    breve: 'Esporta scarica in un file tutti i disegni, i blocchi personali e le preferenze. Importa li riporta dentro, unendoli a quelli presenti o sostituendoli.',
     serve: 'Tenere al sicuro i disegni e portarli su un altro dispositivo. I disegni stanno solo qui: senza una copia, cancellando i dati del browser si perdono.',
     come: 'Esporta crea un file di testo .json, leggibile anche fuori dall\'app, e lo conferma con un avviso. Importa mostra prima che cosa cambierebbe, poi chiede di scegliere.',
-    opzioni: 'Unisci: aggiunge i disegni nuovi e, per quelli presenti da tutte e due le parti, tiene il più recente; le preferenze restano le tue. Sostituisci: tiene solo il contenuto del file, preferenze comprese.',
-    attenzione: 'Prima di importare, l\'app esporta da sola una copia dei dati di adesso. L\'avviso in basso offre Annulla per 6 secondi, e solo finché non cambi altro: dopo, per tornare indietro si importa quella copia. Unisci non conosce le eliminazioni: un disegno eliminato qui torna, se è nel file. I file messi sotto il disegno come sottofondo non entrano nella copia.'
+    opzioni: 'Unisci: aggiunge i disegni nuovi e, per quelli presenti da tutte e due le parti, tiene il più recente; aggiunge i blocchi personali che mancano e, se uno è cambiato da tutte e due le parti, li tiene tutti e due; le preferenze restano le tue. Sostituisci: tiene solo il contenuto del file, preferenze comprese.',
+    attenzione: 'Prima di importare, l\'app esporta da sola una copia dei dati di adesso. L\'avviso in basso offre Annulla per 6 secondi, e solo finché non cambi altro: dopo, per tornare indietro si importa quella copia. Unisci non conosce le eliminazioni: un disegno o un blocco personale eliminato qui torna, se è nel file. Una copia fatta prima che ci fossero i blocchi personali si apre ancora, e quelli di qui restano. I file messi sotto il disegno come sottofondo non entrano nella copia.'
   },
   protezione: {
     titolo: 'Archiviazione protetta',
@@ -9507,7 +9640,7 @@ Object.assign(AIUTO, {
     titolo: 'Libreria',
     breve: 'I blocchi pronti, le linee e le superfici per la pianta e gli spazi esterni, a misure reali. Scegli una categoria o cerca per nome, tocca una voce e poi fai clic sul disegno.',
     serve: 'Mettere nel disegno sanitari, cucina, arredi, simboli degli impianti, alberi, stalli, arredo urbano, piscine, strade e confini senza ridisegnarli ogni volta.',
-    come: 'Il pannello si apre e si chiude con il pulsante Libreria in barra, oppure dal menu Inserisci. Le categorie vanno dagli interni agli esterni e al territorio; Disegno raccoglie i blocchi salvati in questo disegno, Personali quelli tenuti su questo dispositivo, poi ci sono Preferiti e Recenti. Un numero sulla miniatura dice quante varianti ci sono. Un tocco avvia il comando con quella voce e apre in basso la sua scheda, con le altre misure e il disegno a ogni scala: muovendo il mouse se ne vede l\'anteprima, un clic lo posa. Un blocco da parete, come un lavabo, un letto o una presa, vicino a un muro ci si appoggia e si gira da solo. Il blocco finisce sul lucido consigliato: ARREDI per sanitari e arredi, IMPIANTI per gli impianti, VERDE, STRADE, ESTERNI e altri per il resto, creati quando servono.',
+    come: 'Il pannello si apre e si chiude con il pulsante Libreria in barra, oppure dal menu Inserisci. Le categorie vanno dagli interni agli esterni e al territorio; Disegno raccoglie i blocchi salvati in questo disegno, Personali i tuoi, pronti in ogni disegno, poi ci sono Preferiti e Recenti. Un numero sulla miniatura dice quante varianti ci sono. Un tocco avvia il comando con quella voce e apre in basso la sua scheda, con le altre misure e il disegno a ogni scala: muovendo il mouse se ne vede l\'anteprima, un clic lo posa. Un blocco da parete, come un lavabo, un letto o una presa, vicino a un muro ci si appoggia e si gira da solo. Il blocco finisce sul lucido consigliato: ARREDI per sanitari e arredi, IMPIANTI per gli impianti, VERDE, STRADE, ESTERNI e altri per il resto, creati quando servono.',
     opzioni: 'Durante l\'inserimento, nella riga di comando: Ruota gira di 90 gradi, Specchia ribalta da destra a sinistra, Angolo e Fattore chiedono un valore, Libero spegne l\'appoggio al muro. Il pulsante con il più nella testata del pannello salva gli oggetti selezionati come blocco del disegno. Nella scheda la stella mette la voce fra i preferiti, e Al posto dei selezionati cambia i blocchi già inseriti.',
     esempio: 'Nella riga di comando: I LAVABO Invio, poi un clic vicino a un muro del bagno.',
     attenzione: 'Il disegno segue la scala (comando SD): più lontana è la scala e più è semplice, poi diventa un segno, poi sparisce; la scheda lo mostra. I segni di alberi, confini e simili sono convenzioni di questa app, non di una legenda ufficiale. Le misure sono indicative e vanno verificate con il prodotto o la norma. I simboli degli impianti e i segni di disegno hanno una misura fissa sulla carta, quindi sul disegno cambiano grandezza con la scala.'
@@ -9571,7 +9704,7 @@ Object.assign(AIUTO, {
     breve: 'Con il tuo Dropbox gli stessi disegni si trovano su tutti i dispositivi che colleghi. È facoltativa: senza, i disegni restano solo qui.',
     serve: 'Cominciare un disegno in studio, aprirlo sul tablet in cantiere, continuarlo a casa, senza esportare e importare file.',
     come: 'Nelle Impostazioni, alla voce Sincronizzazione, tocca Collega Dropbox e dai il permesso nella pagina di Dropbox: si torna qui da soli. Fai lo stesso sugli altri dispositivi. I disegni partono mezzo minuto dopo l\'ultima modifica e arrivano quando apri l\'app, quando ci torni e ogni due minuti mentre la usi. Sincronizza ora, lì o nel menu File, lo fa subito.',
-    opzioni: 'Vanno su Dropbox i disegni e i file messi sotto come sottofondo. Restano su ogni dispositivo le preferenze, la chiave dell\'assistente e il permesso di Dropbox. Scollega ferma tutto senza cancellare nulla, né qui né là.',
+    opzioni: 'Vanno su Dropbox i disegni, i file messi sotto come sottofondo e i blocchi della libreria personale. Restano su ogni dispositivo le preferenze, la chiave dell\'assistente e il permesso di Dropbox. Scollega ferma tutto senza cancellare nulla, né qui né là.',
     attenzione: 'L\'app vede solo la cartella che Dropbox le riserva. Se la sezione dice Spenta, in questa versione dell\'app la sincronizzazione non è ancora accesa. Non è una copia di sicurezza: ciò che elimini sparisce anche altrove. Un disegno vuoto, appena creato, parte quando ci metti qualcosa.'
   },
   sincConflitti: {
@@ -9579,7 +9712,7 @@ Object.assign(AIUTO, {
     breve: 'Se lo stesso disegno cambia su due dispositivi prima di allinearsi, restano tutti e due: il secondo diventa una copia con la data nel nome.',
     serve: 'Non perdere lavoro quando si disegna senza rete o su due dispositivi insieme.',
     come: 'La versione arrivata per prima su Dropbox tiene il nome; quella di questo dispositivo diventa, per esempio, "Pianta (copia del 31-12-2026 10.42)". Se era aperta resta aperta, e continui a lavorare sulla copia. Aprile, scegli che cosa tenere ed elimina l\'altra.',
-    opzioni: 'Un disegno eliminato sparisce anche dagli altri dispositivi, che lo vengono a sapere per 90 giorni. Se nel frattempo un altro dispositivo lo ha cambiato, il disegno resta. Se è aperto sparisce solo quando ne apri un altro.',
+    opzioni: 'Un disegno eliminato sparisce anche dagli altri dispositivi, che lo vengono a sapere per 90 giorni. Se nel frattempo un altro dispositivo lo ha cambiato, il disegno resta. Se è aperto sparisce solo quando ne apri un altro. Per i blocchi della libreria personale vale lo stesso, uno per uno: se lo stesso blocco cambia da due parti, uno dei due prende la data nel nome.',
     attenzione: 'Un disegno che non si legge, o scritto da una versione più nuova dell\'app, viene lasciato com\'è e compare fra quelli lasciati com\'erano. Un dispositivo rimasto spento più di 90 giorni può riportare un disegno eliminato.'
   }
 });
@@ -15842,15 +15975,15 @@ comando({
     contenuto: { tipo: 'testo', facoltativo: true, descrizione: 'Con importa: il testo del file della libreria. Se manca, l\'app chiede di scegliere il file' }
   },
   aiuto: {
-    breve: 'I tuoi blocchi, pronti in tutti i disegni di questo dispositivo. Si portano altrove con un file.',
-    passi: ['Crea il blocco con B, poi scrivi LP, scegli Salva e scrivi il suo nome.', 'In un altro disegno lo trovi nel pannello Libreria, categoria Personali, e lo inserisci con I.', 'Con Esporta scarichi il file, con Importa lo leggi su un altro dispositivo.'],
+    breve: 'I tuoi blocchi, pronti in tutti i disegni. Con la sincronizzazione arrivano anche sugli altri tuoi dispositivi; a chi non è collegato si danno con un file.',
+    passi: ['Crea il blocco con B, poi scrivi LP, scegli Salva e scrivi il suo nome.', 'In un altro disegno lo trovi nel pannello Libreria, categoria Personali, e lo inserisci con I.', 'Con Esporta scarichi il file, con Importa lo leggi altrove.'],
     opzioni: 'Elenco, Salva, Togli, Esporta, Importa.',
     esempio: 'LP Salva CUCINA-TIPO',
-    attenzione: 'Salvare di nuovo un blocco con lo stesso nome lo sostituisce. I disegni che lo usano non cambiano finché non si usa AB. La copia di sicurezza dei disegni non comprende questi blocchi: esportali a parte.'
+    attenzione: 'Salvare di nuovo un blocco con lo stesso nome lo sostituisce. I disegni che lo usano non cambiano finché non si usa AB. Se lo stesso blocco cambia su due dispositivi restano tutti e due: uno prende la data nel nome. Tolto da un dispositivo, sparisce anche dagli altri. La copia di sicurezza comprende anche questi blocchi.'
   },
   esegui(ctx, { azione, blocco, contenuto }) {
     if (ctx.fonte === 'assistente' && azione !== 'elenco' && azione !== 'esporta') throw erroreUtente('La libreria personale la cambia solo chi disegna: ' + azione + ' si fa dalla riga di comando con LP');
-    if (!LIB_PERSONALI.letto) libPersonaliLeggi();
+    libPersonaliLeggi();   // ogni volta: può averla cambiata un'altra scheda o un altro dispositivo
     const suoi = LIB_PERSONALI.blocchi, trova = () => { const n = Object.keys(suoi).find(k => k === blocco) || Object.keys(suoi).find(k => libChiave(k) === libChiave(blocco || '')); if (!n) throw erroreUtente(blocco ? 'Nella libreria personale non c\'è ' + blocco : 'Serve il nome del blocco', 'argomento'); return n; };
     if (azione === 'salva') {
       const b = blocco && (ctx.doc.blocchi[blocco] || Object.values(ctx.doc.blocchi).find(x => libChiave(x.nome) === libChiave(blocco)));
@@ -16087,6 +16220,9 @@ alla('documento', () => { if (LIB_STATO.categoria === 'disegno' || LIB_STATO.cer
 
 Object.assign(ICONE, { stella: 'M12 4l2.4 5.2l5.6.7l-4.1 3.9l1 5.6l-4.9-2.7l-4.9 2.7l1-5.6l-4.1-3.9l5.6-.7z', 'lib-giu': 'M6 9l6 6l6-6' });
 libPersonaliLeggi();
+// cambiata da qui, da un altro dispositivo, da una copia di sicurezza o da un'altra scheda
+alla('libreria-cambiata', () => { LIB_ELENCO.chiave = ''; notizia('libreria'); });
+addEventListener('storage', e => { if (e.key === LIB_CHIAVE) { libPersonaliLeggi(); notizia('libreria-cambiata'); } });
 LIB_PAGINA.scarica = (nome, contenuto) => scarica(nome, contenuto);
 LIB_PAGINA.scegli = () => {
   if (document.getElementById('scelta-libreria')) document.getElementById('scelta-libreria').remove();
@@ -16223,6 +16359,27 @@ function libVarianteTesto(v) {
 alla('selezione', () => { if (LIB_STATO.scelta && !LIB_STATO.scelta.includes(':')) libAggiornaScheda(); });
 // la scala segnata nella scheda è quella del disegno
 alla('documento', () => { const adesso = document.querySelector('.lib-scala[aria-current]'); if (adesso && Number(adesso.dataset.scala) !== libLivello(W.doc.scala)) libAggiornaScheda(); });
+
+// ---- 67-libreria-voce.js ----
+// LIBRERIA PERSONALE SU DROPBOX: la voce che viaggia con i disegni (contratti, K4; docs/moduli/sincronizza.md). Senza pagina: si provano con node.
+// Che cosa c'è dentro e come si uniscono due librerie: 37-libreria-unione.js.
+function libVoceBuona(v) {
+  if (v && v.versione > LIB_VALORE) throw new SincErrore('piuNuovo', 'Scritto da una versione più nuova: aggiorna l\'app');
+  if (!v || !v.blocchi || typeof v.blocchi !== 'object' || Array.isArray(v.blocchi)) throw new SincErrore('illeggibile', 'Su Dropbox c\'è un file che non si legge');
+  return v;
+}
+function libVoceMia() { try { return libGrezza(); } catch (e) { throw new SincErrore('illeggibile', 'La libreria personale di questo dispositivo non si legge'); } }
+sincVoce({
+  nome: 'libreria', titolo: 'Libreria personale',
+  leggi: async () => libVoceMia(),
+  scrivi: async (valore, letto) => {
+    libVoceBuona(valore);
+    if (sincTesto(libVoceMia()) !== sincTesto(letto)) return false;
+    try { libGrezzaScrivi(valore); } catch (e) { throw new SincErrore('spazio', 'Sul dispositivo non c\'è posto per la libreria personale'); }
+    return true;
+  },
+  unisci: async (mio, altro) => libUnisci(mio, libVoceBuona(altro))
+});
 
 // ---- 68-assistente.js ----
 // ASSISTENTE, LA PAGINA: il pannello a destra (a tutto schermo su tablet e telefono), gli allegati, la sezione delle Impostazioni
@@ -17719,7 +17876,7 @@ function vistaImpostazioni() {
 async function esporta(nomeFile = 'lucido-copia-' + giorno() + '.json') {
   const tutto = await magazzinoTutti(), disegni = tutto.disegni.filter(d => !W || d.id !== W.doc.id);
   if (W) disegni.unshift(W.doc);
-  scarica(nomeFile, pacchetto(D, disegni, tutto.illeggibili));
+  scarica(nomeFile, pacchetto(D, disegni, tutto.illeggibili.concat(libCopiaGuasta()), undefined, libCopia()));
   avviso('Copia esportata: ' + nomeFile);
 }
 
@@ -17735,14 +17892,14 @@ function importa() {
     try { nuovi = apriPacchetto(await scelta.files[0].text()); }
     catch (errore) { avviso(errore.message, { durata: 6 }); return; }   // il messaggio dice che cosa non va nel file
     await aggiornaIndice();
-    const soloPreferenze = !nuovi.disegni.length && nuovi.dati, novita = novitaDisegni(INDICE, nuovi.disegni);
+    const soloPreferenze = !nuovi.disegni.length && nuovi.dati, blocchi = libQuanti(nuovi.libreria), novita = [novitaDisegni(INDICE, nuovi.disegni), libCopiaNovita(nuovi.libreria)].filter(Boolean).join(', ');
     const f = finestra('Importa',
       el('h2', { testo: 'Importa' }),
-      el('p', { testo: `Nel file: ${soloPreferenze ? 'solo le preferenze' : riassuntoDati(nuovi.dati, nuovi.disegni.length)}. Qui: ${riassuntoDati(D)}.` }),
+      el('p', { testo: `Nel file: ${soloPreferenze ? (blocchi ? 'le preferenze' : 'solo le preferenze') : riassuntoDati(nuovi.dati, nuovi.disegni.length)}${blocchi && ' e ' + blocchi}. Qui: ${riassuntoDati(D)}${libCopia() ? ' e ' + libQuanti(libCopia()) : ''}.` }),
       el('p', { testo: novita ? `Unisci: ${novita}. Il resto non cambia.` : 'Il file non porta nulla di nuovo: non c\'è niente da unire.' }),
-      el('p', { testo: soloPreferenze ? 'Sostituisci: entrano le preferenze del file, i disegni restano. Prima, in ogni caso, si esporta una copia dei dati di adesso.'
-        : 'Sostituisci: resta solo il contenuto del file. Prima, in ogni caso, si esporta una copia dei dati di adesso.' }),
-      !soloPreferenze && sincConto() && el('p', { id: 'importa-avviso-sincronia', testo: 'Sincronizzazione accesa: i disegni che Sostituisci toglie da qui spariscono anche dagli altri dispositivi.' }),
+      el('p', { testo: soloPreferenze ? `Sostituisci: entrano le preferenze${blocchi && ' e i blocchi personali'} del file, i disegni restano. Prima, in ogni caso, si esporta una copia dei dati di adesso.`
+        : `Sostituisci: resta solo il contenuto del file${!blocchi && libCopia() ? ', con i tuoi blocchi personali, che il file non porta' : ''}. Prima, in ogni caso, si esporta una copia dei dati di adesso.` }),
+      (!soloPreferenze || blocchi) && sincConto() && el('p', { id: 'importa-avviso-sincronia', testo: 'Sincronizzazione accesa: i disegni e i blocchi personali che Sostituisci toglie da qui spariscono anche dagli altri dispositivi.' }),
       el('div.azioni', {},
         el('button.btn', { type: 'button', testo: 'Annulla', onclick: () => f.close() }),
         el('button.btn', { type: 'button', id: 'sostituisci', testo: 'Sostituisci', onclick: () => { f.close(); applicaImportazione(nuovi, true); } }),
@@ -17765,19 +17922,20 @@ async function mettiDisegni(disegni, sostituisci) {
 
 async function applicaImportazione(nuovi, sostituisci) {
   inCorso++;
-  const prima = { dati: D, disegni: (await magazzinoTutti()).disegni.filter(d => !W || d.id !== W.doc.id).concat(W ? [copia(W.doc)] : []), aperto: W ? W.doc.id : null };
+  const prima = { dati: D, disegni: (await magazzinoTutti()).disegni.filter(d => !W || d.id !== W.doc.id).concat(W ? [copia(W.doc)] : []), aperto: W ? W.doc.id : null, libreria: libQui() };
   await esporta('lucido-prima-di-importare-' + giorno() + '.json');   // la copia di sicurezza, sempre (B22)
   // metti(): scrive preferenze e disegni, riapre il disegno che era aperto (o il più recente) e ridisegna. Risponde se tutto è salvato.
-  const metti = async (dati, disegni, tutto) => {
+  const metti = async (dati, disegni, tutto, libreria) => {
     clearTimeout(orologioDisegno);
     const cambiaDisegni = tutto ? disegni.length > 0 || !dati : true, scritti = !cambiaDisegni || archivioChiuso || await mettiDisegni(disegni, tutto);
+    const blocchi = !libreria || libCopiaMetti(libreria, tutto);
     if (dati) D = dati;
     const salvato = salva();
     if (cambiaDisegni && !archivioChiuso) { W = null; await apriUltimo(); }
     applicaPreferenze(); disegna();
-    return scritti && salvato;
+    return scritti && blocchi && salvato;
   };
-  const riuscito = await metti(sostituisci ? nuovi.dati : null, nuovi.disegni, sostituisci);
+  const riuscito = await metti(sostituisci ? nuovi.dati : null, nuovi.disegni, sostituisci, nuovi.libreria);
   inCorso--;
   const esito = riuscito ? (sostituisci ? 'Dati sostituiti' : 'Dati uniti') : (sostituisci ? 'Sostituiti, non salvati' : 'Uniti, non salvati');   // non dice "fatto" se il salvataggio non è riuscito
   const segno = modifiche;
@@ -17787,7 +17945,7 @@ async function applicaImportazione(nuovi, sostituisci) {
     if (modifiche !== segno) { avviso('Non più annullabile: c\'è la copia', { durata: 6 }); return; }
     try { if (prima.aperto) localStorage.setItem('lucido-ultimo', prima.aperto); } catch (e) { /* si riaprirà il più recente */ }
     inCorso++;
-    try { await metti(prima.dati, prima.disegni, true); } finally { inCorso--; }
+    try { await metti(prima.dati, prima.disegni, true, nuovi.libreria && prima.libreria); } finally { inCorso--; }
   } } });
 }
 

@@ -536,6 +536,7 @@ convertitore({
 | allegati dei sottofondi | IndexedDB, negozio `allegati` | `31-magazzino.js` |
 | ultimo disegno aperto, tema, avvio | localStorage, voci `lucido-ultimo`, `lucido-tema`, `lucido-avvio` | |
 | segreti dei moduli (chiave dell'assistente, gettoni di Dropbox) | localStorage, voci proprie `lucido-assistente`, `lucido-dropbox` (e `lucido-dropbox-attesa` mentre si collega); mai in `D`, mai nei disegni, mai nella copia di sicurezza, mai nella cartella su Dropbox | del modulo |
+| libreria personale (blocchi e loro storia) | localStorage, voce `lucido-libreria`; entra nella copia di sicurezza (campo facoltativo `libreria`) e viaggia con la voce `libreria` (K4) | `libPersonaliScrivi` |
 | memoria della sincronizzazione (revisioni e impronte dell'ultimo allineamento, eliminazioni da portare su Dropbox) | localStorage, voce `lucido-sincronizza`; non entra nella copia di sicurezza | `39-sincronizza.js` |
 
 ### H3. Magazzino

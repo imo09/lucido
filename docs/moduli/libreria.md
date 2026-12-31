@@ -12,6 +12,7 @@ Che cosa fa, come è fatto, che cosa devono sapere gli altri moduli, limiti e pu
 | `src/37-libreria-interni.js`, `src/37-libreria-urbana.js` | il catalogo: 182 blocchi, in 40 famiglie circa |
 | `src/37-libreria.js` | forma delle voci, livelli di scala, `libBlocco`, `libOggettiPerScala`, ricerca; il tipo `inserimento` registrato di nuovo |
 | `src/37-libreria-tracciati.js` | tipi `tracciato` e `puntoquotato`; `tratteggio` registrato di nuovo con i motivi e le superfici |
+| `src/37-libreria-unione.js`, `src/67-libreria-voce.js` | libreria personale su più dispositivi: storia dei blocchi, unione, copia di sicurezza; la voce per Dropbox |
 | `src/37-libreria-personale.js` | libreria personale (dispositivo e file), varianti, lucidi creati quando servono, blocchi da aggiornare |
 | `src/47-aiuto-libreria.js` | voci di aiuto `libreria` ed `edilizia` |
 | `src/67-edilizia-comandi.js`, `src/67-libreria-comandi.js` | comandi, provati con node |
@@ -56,11 +57,12 @@ Che cosa fa, come è fatto, che cosa devono sapere gli altri moduli, limiti e pu
 8. **Legende**: un `tratteggio` con `superficie` e un `tracciato` hanno il loro nome in `LIB_SUPERFICI[id].titolo` e `LIB_LINEE[id].titolo`, con la categoria accanto.
 9. **Porte, finestre e muri per scala**: 1:20 telaio, coprifili, cerniera, maniglia, vetro doppio; 1:50 e 1:100 come prima; 1:200 l'anta aperta a 45 gradi senza arco e una linea per la finestra; da 1:500 il muro è una fascia piena senza vani e le aperture non si disegnano.
 10. **Lucidi**: `libSulLucido(ctx, scelto, consigliato)` crea il lucido consigliato se è uno di `LIB_LUCIDI` e manca, nello stesso passo.
-11. **Coordinate grandi**: le aree, il centro dei vani e gli archi per tre punti si contano da un punto vicino, non dall'origine. Provato a 1,5 e 4,9 milioni di metri.
+11. **Libreria personale su più dispositivi**. Il valore è uno solo, nel deposito, nella copia di sicurezza (campo facoltativo `libreria`) e su Dropbox (`voci/libreria.json`): `{ versione, blocchi, storia }`. La storia ricorda per ogni blocco le versioni superate o tolte (le ultime 40; un'eliminazione per 90 giorni), quindi l'unione non guarda gli orologi: chi ha una versione superata prende la nuova, chi l'ha tolta la toglie anche altrove, e se un blocco è cambiato da due parti restano tutti e due, il secondo con la data nel nome (`BAGNO (copia del 31-12-2026 10.42)`); i blocchi di chi l'ha cambiato puntano alla sua copia. Un blocco tolto ma usato da uno che resta, resta. Un blocco che questa versione non sa leggere si conserva e viaggia com'è. Chi cambia la libreria passa da `libPersonaliScrivi`, che tiene la storia e avvisa la sincronizzazione; quando cambia arriva `notizia('libreria-cambiata')`.
+12. **Coordinate grandi**: le aree, il centro dei vani e gli archi per tre punti si contano da un punto vicino, non dall'origine. Provato a 1,5 e 4,9 milioni di metri.
 
 ## D. Modifiche a file comuni
 
-`22-documento` (versione 2, controllo dei blocchi, area della polilinea, `riga` dei testi), `23-transazioni` (`t.blocco.cambia`), `32-disegno` (archi e aree lontano dall'origine), `33-modifica` (ESPLODI alla scala che si vede), `35-dxf` (specchio, tipi di linea, motivi), `36-riferimenti` (porte unite), `45-aiuto-guida`, `60-comandi-base` (`descrizione` in LUCIDO), `62-disegno` (valori del motivo), `37-legende` e `67-legende-*` (voci della libreria, finestre).
+`30-archivio` e `70-impostazioni` (i blocchi personali nella copia di sicurezza), `22-documento` (versione 2, controllo dei blocchi, area della polilinea, `riga` dei testi), `23-transazioni` (`t.blocco.cambia`), `32-disegno` (archi e aree lontano dall'origine), `33-modifica` (ESPLODI alla scala che si vede), `35-dxf` (specchio, tipi di linea, motivi), `36-riferimenti` (porte unite), `45-aiuto-guida`, `60-comandi-base` (`descrizione` in LUCIDO), `62-disegno` (valori del motivo), `37-legende` e `67-legende-*` (voci della libreria, finestre).
 
 In `prove/nucleo.test.mjs`: la prova delle descrizioni elencava per esteso i comandi di sola lettura e ammetteva solo lo zoom. Ora controlla che lo zoom ci sia. Senza questa modifica nessun modulo può aggiungere un comando di sola lettura.
 
@@ -80,7 +82,7 @@ In `prove/nucleo.test.mjs`: la prova delle descrizioni elencava per esteso i com
 11. Un tracciato esce in DXF e DWG come linee e testi: riletto, non è più una siepe o una strada. Una superficie esce con il motivo e il passo della scala del disegno e si rilegge come tratteggio, senza `superficie`.
 12. Se la scala è quella in cui una linea o una superficie non si disegna, l'oggetto c'è ma non si vede né si seleziona con un clic: lo dice il comando che lo crea.
 13. Con contorni enormi e passi piccoli il motivo si allarga da solo, per non bloccare il disegno.
-14. La libreria personale sta in una voce di `localStorage` sua (`lucido-libreria`): la copia di sicurezza dell'app non la comprende, si porta altrove con Esporta.
+14. La libreria personale sta tutta in `localStorage` (`lucido-libreria`), che è piccolo: con molti blocchi grandi lo spazio finisce, e l'app lo dice. Preferiti e recenti non viaggiano.
 15. Le strade non si raccordano fra loro: gli incroci si disegnano a mano.
 
 ## F. Punti aperti
