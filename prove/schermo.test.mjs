@@ -26,7 +26,7 @@ giri('dotazione comune', async ({ t, p, contesto, ascolta, largo, alto, tema, sc
     await p.goto(INDIRIZZO, { waitUntil: 'domcontentloaded' });
     const s = await p.evaluate(() => {
       const a = document.getElementById('avvio'), r = a.getBoundingClientRect(), b = a.querySelector('b');
-      return { modo: document.documentElement.dataset.avvio, copre: r.width === innerWidth && r.height === innerHeight, marchio: !!a.querySelector('svg .tratto'),
+      return { modo: document.documentElement.dataset.avvio, copre: r.width === innerWidth && r.height === innerHeight, marchio: a.querySelectorAll('svg .tratto').length === 2,
         nome: a.querySelector('.nome-app').textContent, versione: a.querySelector('.mono').textContent, firma: b.textContent, peso: +getComputedStyle(b).fontWeight,
         sotto: getComputedStyle(document.querySelector('.testata')).visibility, entra: getComputedStyle(a.querySelector('.avvio-entra')).display };
     });

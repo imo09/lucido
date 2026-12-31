@@ -7,10 +7,10 @@ const tondo = v => JSON.parse(JSON.stringify(v, (_, x) => (typeof x === 'number'
 const fai = (b, nome, argomenti) => { const r = b.esegui(nome, argomenti); assert.ok(r.ok, nome + ': ' + r.errore); return r; };
 const quote = d => d.oggetti.filter(o => o.tipo === 'quota');
 const testo = (b, d, o) => b.m('oggettoPrimitive')(d, o).find(x => x.p === 'testo');
-const imposta = (b, scala, segno = 'tratto', unita = 'm') => b.lavoro.registro.esegui('Prepara', t => { t.documento({ scala }); t.op({ su: 'doc', fa: 'cambia', campi: { stiliQuota: [{ nome: 'S', altezzaCarta: 1.5, segno, unita, decimali: 2 }], stileQuota: 'S' } }); });
+const imposta = (b, scala, segno = 'tratto', unita = 'm') => b.lavoro.registro.esegui('Prepara', t => { t.documento({ scala }); t.op({ su: 'doc', fa: 'cambia', campi: { stiliQuota: [{ nome: 'S', altezzaCarta: 1.8, segno, unita, decimali: 2 }], stileQuota: 'S' } }); });
 // guarda(b, d, girate): i riquadri veri dei testi, visti lungo la linea di quota; dice quali coppie si toccano e quali linee passano su un testo
 function guarda(b, d, girate = 0) {
-  const { m } = b, torna = p => m('matPunto')(m('matRuota')(-girate), p), h = 1.5 * d.scala / 1000, prim = quote(d).map(o => m('oggettoPrimitive')(d, o)), male = [];
+  const { m } = b, torna = p => m('matPunto')(m('matRuota')(-girate), p), h = 1.8 * d.scala / 1000, prim = quote(d).map(o => m('oggettoPrimitive')(d, o)), male = [];
   const box = prim.map(ps => {
     const t = ps.find(x => x.p === 'testo'), p = torna(t.pos), w = m('carLargo')(t.testo, h) / 2, [su, giu] = m('carAlto')(t.testo, h), dritto = Math.cos((t.angolo - girate) * Math.PI / 180) > 0;
     return { x1: p[0] - w, x2: p[0] + w, y1: p[1] - (dritto ? giu : su), y2: p[1] + (dritto ? su : giu) };
@@ -57,9 +57,9 @@ test('file a caso: in serie o una alla volta, in ordine o no, dritte, in piedi, 
 test('un testo che ci sta non si muove; da sola una stretta scrive fuori, sopra o sotto secondo dove sta ciò che misura', () => {
   const b = banchetto(); imposta(b, 100);
   const una = (a, linea) => { fai(b, 'quota', { da: [0, 0], a, linea }); const o = quote(b.doc).at(-1), t = tondo(testo(b, b.doc, o).pos); fai(b, 'annulla', {}); return [o.lato, o.riga, ...t]; };
-  assert.deepEqual(una([3, 0], [0, 1]), [undefined, undefined, 1.5, 1.0525]);
-  assert.deepEqual(una([0.1, 0], [0, 1]), [undefined, undefined, 0.05, 1.285]);    // 1,9 altezze sopra la linea
-  assert.deepEqual(una([0.1, 0], [0, -1]), [undefined, undefined, 0.05, -1.285]);
+  assert.deepEqual(una([3, 0], [0, 1]), [undefined, undefined, 1.5, 1.063]);
+  assert.deepEqual(una([0.1, 0], [0, 1]), [undefined, undefined, 0.05, 1.288]);    // 1,6 altezze sopra la linea
+  assert.deepEqual(una([0.1, 0], [0, -1]), [undefined, undefined, 0.05, -1.288]);
   // le quote di prima non hanno i campi: valgono lo stesso, e il comando le mette in ordine
   const vecchie = [[0, 0.3], [0.3, 0.4], [0.4, 0.5]].map(([x, y]) => b.lavoro.registro.esegui('Vecchia', t => t.aggiungi({ tipo: 'quota', da: [x, 0], a: [y, 0], linea: [0, 1], modo: 'allineata', stile: 'S' })) && quote(b.doc).at(-1).id);
   assert.notDeepEqual(guarda(b, b.doc), []);

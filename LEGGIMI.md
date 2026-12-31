@@ -18,7 +18,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 | `docs/moduli/*.md` | un file per modulo: che cosa fa, come è fatto, limiti e punti aperti (`disegno`, `selezione`, `formati`, `guida`, `assistente`, `libreria`, `riferimenti`, `maniglie`, `legende`, `elenco`, `tavole`, `sincronizza`, `disposizione`, `revisione`, `affidabilita`, `geometria`) |
 | `docs/piano.md` | i blocchi di lavoro, in ordine, con le scelte già prese per ognuno |
 | `docs/importazione-comandi.md` | analisi e scelte per importare un elenco di comandi (blocco E) |
-| `docs/marchio/` | le bozze del marchio e le versioni di quella scelta |
+| `docs/marchio/` | il marchio su scuro, su chiaro e a un colore |
 | `docs/handoff.md` | lo stato del lavoro, versione per versione |
 | `CLAUDE.md` | istruzioni brevi per chi riprende il lavoro: che cosa leggere, comandi, vincoli |
 
@@ -35,6 +35,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 | File | Cosa contiene |
 |---|---|
 | `versione.json` | nome, versione, descrizione |
+| `marchio.json` | il marchio, disegnato solo qui; `node strumenti/marchio.mjs` rifà le icone |
 | `build.mjs` | unisce i sorgenti e sostituisce i segnaposto |
 | `src/00-pagina.html` | scheletro, barra, schermata di avvio, codice che gira prima del primo disegno |
 | `src/10-stile.css` `11-stile-lavoro.css` | caratteri, temi a ruoli, componenti; area di lavoro |
@@ -78,7 +79,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 | `src/70-impostazioni.js` | Impostazioni, esporta e importa |
 | `src/80-aggiornamento.js` `90-avvio.js` | service worker e versione nuova; percorsi, recupero, partenza |
 | `src/servizio/` | service worker e manifest, copiati dalla build |
-| `font/` `icone/` | caratteri (licenza OFL) e icone provvisorie |
+| `font/` `icone/` | caratteri (licenza OFL) e icone |
 | `lib/pdfjs/` | lettore di PDF (pdf.js, Apache 2.0), con licenza e provenienza |
 | `lib/libredwg/` | LibreDWG compilata in WebAssembly (GPL-3.0) e il suo lavoratore |
 | `strumenti/libredwg/` | come rifare la compilazione di LibreDWG, con le correzioni applicate |

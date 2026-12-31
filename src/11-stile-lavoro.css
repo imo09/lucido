@@ -8,7 +8,8 @@ body:not([data-vista="lavoro"]) :is(#menu, #disegno, #barra-azioni, .marchio) { 
 body[data-vista="lavoro"] .testata { position: sticky; flex: none; }
 body[data-vista="lavoro"] .barra { max-width: none; padding: 0 8px 0 12px; gap: 4px; }
 body[data-vista="lavoro"] #striscia { max-width: none; }
-.marchio { color: var(--accento-testo); stroke-width: 2; }
+.marchio { flex: none; fill: var(--testo); }
+.marchio .quarto { fill: var(--marchio); }
 #titolo.nome-app { flex: none; margin: 0 8px 0 4px; }
 #menu { display: flex; flex: none; }
 #menu button { height: 44px; padding: 0 10px; border: 0; background: none; color: var(--testo-2); font-size: 14px; }

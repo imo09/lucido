@@ -14,6 +14,7 @@
    contorno: bordi e segni dei controlli (almeno 3,00 sui piani)
    accento, su-accento: campitura dei controlli scelti e del pulsante principale, e il testo che ci sta sopra
    accento-testo: l'accento quando serve per scrivere o per un contorno (almeno 4,50 sui piani); accento-fondo: il fondo di un interruttore acceso
+   marchio: il quarto del marchio, e niente altro (la L ha il colore del testo, ed è lei che si deve leggere)
    ok, no: positivo e negativo, sempre accanto a una parola
    proposta, su-proposta, proposta-fondo, proposta-linea: ciò che l'assistente propone e non è ancora nel disegno; rimozione: ciò che una proposta toglie
    evidenza: gli oggetti selezionati; mirino: il cursore a croce; piano: il fondo intorno al foglio di una tavola; griglia, campitura: segni tenui del tavolo (decorativi)
@@ -32,6 +33,7 @@
   --su-accento: #0E1D2A;
   --accento-testo: #7A4E0E;
   --accento-fondo: #FBE9C8;
+  --marchio: #E39A1F;
   --ok: #1D6F63;
   --no: #A2453C;
   --proposta: #5A3FC0;
@@ -71,6 +73,7 @@
   --su-accento: #1A222C;
   --accento-testo: #F5B041;
   --accento-fondo: #3A2F1A;
+  --marchio: #F5B041;
   --ok: #5FD0B8;
   --no: #FF8A73;
   --proposta: #B9A3FF;
@@ -221,12 +224,13 @@ body:has(.avviso) #vista { padding-bottom: calc(128px + env(safe-area-inset-bott
 [data-avvio] #avvio { display: flex; }
 [data-avvio="tempo"] body > :not(#avvio), [data-avvio="tocco"] body > :not(#avvio) { visibility: hidden; }   /* sotto, l'app non riceve tocchi né tasti */
 [data-avvio="via"] #avvio { opacity: 0; transition: opacity .16s; }
-#avvio .nome-app { font-size: 30px; animation: compare .5s .6s backwards; }
-.tratto { fill: none; stroke: var(--accento-testo); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; animation: disegna .9s ease-out; }
+#avvio .nome-app { font-size: 30px; animation: compare .4s .8s backwards; }
+.tratto { fill: none; stroke: var(--testo); stroke-width: 8; stroke-dasharray: 100 110; animation: disegna .5s ease-out; }   /* prima la L, poi il quarto si apre come una porta */
+.tratto.quarto { stroke: var(--marchio); stroke-width: 36; animation: disegna .6s .4s ease-out backwards; }
 .avvio-entra { display: none; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--testo-2); }   /* un invito, non un pulsante: tutto lo schermo risponde */
 [data-avvio="tocco"] .avvio-entra { display: block; }
 .avvio-piede { position: absolute; left: 0; right: 0; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 4px; justify-items: center; color: var(--testo-2); }
-@keyframes disegna { from { stroke-dashoffset: 100; } }
+@keyframes disegna { from { stroke-dashoffset: 101; } }
 @keyframes compare { from { opacity: 0; } }
 
 /* ---------- riduci movimento (Buona prassi B2): con l'opzione di sistema attiva nulla si muove ---------- */

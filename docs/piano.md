@@ -8,7 +8,7 @@ Le lettere sono nomi, non l'ordine. A ed E non dipendono da nessuno e si possono
 
 | Ordine | Blocco | Contenuto | Dipende da | Stato |
 |---|---|---|---|---|
-| 1 | A | marchio, icone, schermata di avvio | scelta fra le versioni della porta | varianti della 6a pronte: aspetta la scelta |
+| 1 | A | marchio, icone, schermata di avvio | varianti della 6a | fatto: 6a2 per ora, in `marchio.json` |
 | 2 | B | interfaccia modificabile, disposizione classica e a schede, spiegazione di "Lettura" | - | fatto: `moduli/disposizione.md` |
 | 3 | G | maniglie e comandi mancanti | - | fatto: `moduli/maniglie.md` |
 | 4 | C | icone in basso, clic destro, passi e tipi di aggancio | B | fatto: `moduli/disposizione.md` |
@@ -23,14 +23,15 @@ Le lettere sono nomi, non l'ordine. A ed E non dipendono da nessuno e si possono
 | 13 | N | computi e stima | F, L, P | da definire |
 | - | Q | legende automatiche per aree, simboli, linee e lucidi | - | fatto: `moduli/legende.md` |
 | - | R | stratigrafie, nodi e verifica termica e igrometrica | P, L | aspetta un testo dell'autore |
+| - | S | texture: menu, scala libera, editor per crearle | - | in corso |
 | - | - | attributi dei blocchi e modello informativo | P | sospeso |
 
 ## B. Blocco A - marchio
 
-1. **Scelta dell'autore**: la 6a, Quarto, con una L come base del quarto. Varianti da `porta-6a1` a `porta-6a6` in `docs/marchio/`: resta da scegliere quale. Prima: la porta (bozza 6), ma più concettuale. Ci sono cinque versioni in `docs/marchio/`, da `porta-6a` a `porta-6e`: Quarto, Vuoto, Giro, Passaggio, Un tratto solo.
-2. **Da rifare con quella scelta**: `icone/icona.svg`, `icone/icona-maschera.svg` e i tre PNG (192, 512, maschera 512), il segno in testata e la schermata di avvio in `src/00-pagina.html`. Il marchio si disegna in un punto solo, con le varianti su scuro, su chiaro e a un colore.
-3. **Schermata di avvio**: il marchio si disegna tratto per tratto, come oggi; ferma con "riduci movimento".
-4. **Fatto quando**: si riconosce a 16 pixel nella linguetta del browser e nella barra alta, in chiaro e in scuro; la cartella `docs/marchio/` resta solo con la versione scelta.
+1. **Scelta dell'autore**: per ora la 6a2, Quarto con la L intera. La L fa da anta e da soglia, il quarto pieno ci poggia dentro.
+2. **Un punto solo**: `marchio.json`. `node strumenti/marchio.mjs` rifà le icone e le varianti di `docs/marchio/` (su scuro, su chiaro, a un colore); la build mette il segno in testata e nella schermata di avvio. Per cambiarlo si cambia quel file.
+3. **Schermata di avvio**: si traccia la L, poi il quarto si apre come una porta. Ferma con "riduci movimento".
+4. **A 16 pixel** c'è un'icona a parte, `icone/icona-piccola.svg`, disegnata su pixel interi.
 
 ## C. Blocco B - interfaccia modificabile
 

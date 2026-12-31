@@ -1,0 +1,8 @@
+{
+  "titolo": "Quarto con la L",
+  "riquadro": "0 0 64 64",
+  "pieno": { "elle": "M8 8H16V48H56V56H8Z", "quarto": "M20 8A36 36 0 0 1 56 44H20Z" },
+  "tratti": { "elle": { "d": "M12 8V52H56", "largo": 8 }, "quarto": { "d": "M20 26A18 18 0 0 1 38 44", "largo": 36 } },
+  "piccolo": { "elle": "M3 3H5V11H13V13H3Z", "quarto": "M6 3A7 7 0 0 1 13 10H6Z" },
+  "colori": { "scuro": { "fondo": "#1A222C", "elle": "#E8EDF2", "quarto": "#F5B041" }, "chiaro": { "elle": "#0E1D2A", "quarto": "#E39A1F" } }
+}

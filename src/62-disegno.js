@@ -185,8 +185,8 @@ const DIS_PAR_QUOTA = {
 function disAspetto(doc, { altezza, carta, stile } = {}) {
   const nome = (stile || doc.stileQuota || '').trim(), suo = nome ? disStili(doc).find(s => s.nome.toLowerCase() === nome.toLowerCase()) : null;
   if (stile && !suo) throw erroreUtente('Lo stile di quota ' + stile + ' non c\'è' + (disStili(doc).length ? '. Ci sono: ' + disStili(doc).map(s => s.nome).join(', ') : ''));
-  if (!suo) return disAltezza(doc, { altezza, carta }, 1.5);
-  return { ...(altezza || carta ? disAltezza(doc, { altezza, carta }, 1.5) : { altezza: disAltezza(doc, {}, suo.altezzaCarta).altezza }), stile: suo.nome };
+  if (!suo) return disAltezza(doc, { altezza, carta }, DIS_QUOTA_CARTA);
+  return { ...(altezza || carta ? disAltezza(doc, { altezza, carta }, DIS_QUOTA_CARTA) : { altezza: disAltezza(doc, {}, suo.altezzaCarta).altezza }), stile: suo.nome };
 }
 const disConLegami = (doc, quota, segui) => { const segue = segui === false ? undefined : disLega(doc, quota); return segue ? { ...quota, segue } : quota; };
 // disSistema(ctx, ids) -> gli id cambiati: il posto dei testi nelle file di quote a cui queste appartengono, perché nessuno finisca su quello vicino.
@@ -213,7 +213,7 @@ comando({
     a: { tipo: 'punto', descrizione: 'Il secondo punto misurato' },
     linea: { tipo: 'punto', descrizione: 'Un punto per cui passa la linea di quota' },
     modo: { tipo: 'scelta', valori: ['allineata', 'orizzontale', 'verticale'], predefinito: 'allineata', descrizione: 'allineata: la distanza vera fra i due punti; orizzontale e verticale: solo la parte lungo X o lungo Y' },
-    carta: { ...DIS_CARTA, descrizione: 'L\'altezza del testo della quota sulla carta, in millimetri: resta la stessa a ogni scala. Se mancano carta e altezza valgono 1,50 mm' },
+    carta: { ...DIS_CARTA, descrizione: 'L\'altezza del testo della quota sulla carta, in millimetri: resta la stessa a ogni scala. Se mancano carta e altezza valgono 1,80 mm' },
     altezza: { tipo: 'distanza', facoltativo: true, descrizione: 'In alternativa a carta: l\'altezza del testo nel disegno, in metri' },
     testo: { tipo: 'testo', facoltativo: true, descrizione: 'Un testo al posto della misura calcolata' },
     ...DIS_PAR_QUOTA

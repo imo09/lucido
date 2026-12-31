@@ -251,7 +251,7 @@ comando({
     if (azione === 'imposta') {
       if (!pulito) throw erroreUtente('Lo stile deve avere un nome', 'argomento');
       if (decimali !== undefined && !Number.isInteger(decimali)) throw erroreUtente('I decimali sono un numero intero da 0 a 3', 'argomento');
-      const nuovo = { ...(c || { altezzaCarta: 1.5, segno: 'tratto', unita: 'm', decimali: 2 }), nome: c ? c.nome : pulito, ...(carta ? { altezzaCarta: carta } : {}), ...(segno ? { segno } : {}), ...(unita ? { unita } : {}), ...(decimali !== undefined ? { decimali } : {}) };
+      const nuovo = { ...(c || { altezzaCarta: DIS_QUOTA_CARTA, segno: 'tratto', unita: 'm', decimali: 2 }), nome: c ? c.nome : pulito, ...(carta ? { altezzaCarta: carta } : {}), ...(segno ? { segno } : {}), ...(unita ? { unita } : {}), ...(decimali !== undefined ? { decimali } : {}) };
       disScriviStili(ctx, c ? stili.map(s => (s === c ? nuovo : s)) : [...stili, nuovo], nuovo.nome);
       return { messaggio: 'Stile di quota ' + nuovo.nome + ': ' + nuovo.segno + ', ' + misura(nuovo.altezzaCarta) + ' mm, ' + nuovo.unita + ', ' + conta(nuovo.decimali, 'decimale', 'decimali') + '. È quello corrente' };
     }
@@ -260,7 +260,7 @@ comando({
     if (azione === 'applica') {
       const quote = (oggetti || []).map(id => docOggetto(ctx.doc, id)).filter(disEQuota);
       if (!quote.length) throw erroreUtente('Stile di quota: seleziona le quote a cui darlo', 'argomento');
-      for (const o of quote) ctx.t.cambia(o.id, c ? { stile: c.nome, altezzaCarta: undefined } : { stile: undefined, altezzaCarta: o.altezzaCarta || 1.5 });
+      for (const o of quote) ctx.t.cambia(o.id, c ? { stile: c.nome, altezzaCarta: undefined } : { stile: undefined, altezzaCarta: o.altezzaCarta || DIS_QUOTA_CARTA });
       return { messaggio: conta(quote.length, 'quota', 'quote') + (c ? ' con lo stile ' + c.nome : ' con l\'aspetto di sempre') };
     }
     if (!c) throw erroreUtente('Scrivi il nome dello stile da eliminare', 'argomento');
@@ -277,7 +277,7 @@ comando({
     const proposto = ctx.doc.stileQuota || (azione === 'imposta' ? 'Quote' : (stili[0] || {}).nome), libero = azione === 'corrente' || azione === 'applica';
     const nome = yield chiedi.testo('Nome dello stile' + (libero ? ', oppure un trattino per l\'aspetto di sempre' : ''), { predefinito: proposto });
     if (azione !== 'imposta') return void ctx.esegui({ azione, ...(libero && nome.trim() === '-' ? {} : { nome }), ...(oggetti ? { oggetti } : {}) });
-    const c = stili.find(s => s.nome.toLowerCase() === nome.trim().toLowerCase()) || { altezzaCarta: 1.5, segno: 'tratto', unita: 'm', decimali: 2 };
+    const c = stili.find(s => s.nome.toLowerCase() === nome.trim().toLowerCase()) || { altezzaCarta: DIS_QUOTA_CARTA, segno: 'tratto', unita: 'm', decimali: 2 };
     const segno = (yield chiedi.opzione('Segno', DIS_SEGNI.map(grande), { predefinito: grande(c.segno) })).toLowerCase();
     const carta = yield chiedi.numero('Altezza del testo sulla carta, in millimetri', { predefinito: c.altezzaCarta });
     const unita = yield chiedi.opzione('Unità', Object.keys(DIS_UNITA), { predefinito: c.unita });
