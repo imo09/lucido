@@ -1,7 +1,7 @@
 // AFFIDABILITÀ E DISEGNI GRANDI, senza browser: l'indice delle posizioni e i conti tenuti da parte dicono sempre ciò che direbbe un disegno riletto da capo.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { banchetto, semplice } from './carica.mjs';
+import { banchetto, semplice, nucleo, magazzinoFinto } from './carica.mjs';
 
 // numeri a caso, ma sempre gli stessi
 const sorte = seme => () => { seme = seme + 0x6D2B79F5 | 0; let t = Math.imul(seme ^ seme >>> 15, 1 | seme); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -71,4 +71,60 @@ test('indice: dopo ogni operazione a caso, annulla, ripeti, proposta, scala, luc
       confronta(m, doc, caso, giro + ' dopo la proposta');
     } else { r.esegui(nome, mosse[nome]); confronta(m, doc, caso, giro + ' ' + nome); }
   }
+});
+
+// ---------- copia di sicurezza con gli allegati ----------
+const conMagazzino = () => { const m = nucleo({ Blob, TextEncoder, TextDecoder }), dep = magazzinoFinto(); m('magazzinoUsa')(dep); return { m, dep }; };
+const byte = (n, v) => new Uint8Array(n).fill(v);
+async function disegnoConSfondo(m, nome, dati) {
+  const doc = m('docNuovo')(nome), id = await m('allegatoMetti')({ disegno: doc.id, nome: nome + '.png', tipo: 'image/png', dati, creato: 1000 });
+  m('registroNuovo')(doc).esegui('Sotto', t => t.sottofondo.aggiungi({ genere: 'immagine', allegato: id, nome, pos: [0, 0], larghezza: 10 }));
+  await m('magazzinoSalva')(doc);
+  return { doc, id };
+}
+
+test('copia con gli allegati: andata e ritorno con gli stessi id e gli stessi byte; quella senza e quella di prima si leggono ancora', async () => {
+  const { m } = conMagazzino(), a = await disegnoConSfondo(m, 'Pianta', new Blob([byte(3000, 7)])), b = await disegnoConSfondo(m, 'Prospetto', byte(500, 9).buffer);
+  await m('allegatoMetti')({ disegno: 'dEliminato', nome: 'orfano.png', dati: byte(10, 1).buffer });
+  const disegni = (await m('magazzinoTutti')()).disegni, testo = m('pacchetto')(m('datiNuovi')(), disegni), voci = m('copAllegatiDi')(disegni, await m('allegatiTutti')());
+  assert.deepEqual([...voci.map(v => v.id)].sort(), [a.id, b.id].sort(), 'l\'allegato di un disegno eliminato resta fuori');
+  const { pezzi, mancanti } = await m('copComponi')(testo, voci, m('allegatoLeggi')), file = new Blob(pezzi);
+  assert.equal(mancanti, 0);
+  assert.ok(Math.abs(file.size - Buffer.byteLength(testo) - 3500) < 800, 'il peso detto prima è quello vero');
+  // su un altro dispositivo
+  const altro = conMagazzino().m, letto = await altro('copApri')(file);
+  assert.deepEqual([letto.disegni.length, letto.allegati.length, letto.dati.schema], [2, 2, 1]);
+  assert.equal(await altro('copMetti')(altro('copDaMettere')(letto.allegati, letto.disegni, [])), true);
+  for (const [chi, n, v] of [[a, 3000, 7], [b, 500, 9]]) {
+    const r = await altro('allegatoLeggi')(chi.id);
+    assert.deepEqual([r.disegno, r.creato, r.peso, Buffer.from(await r.dati.arrayBuffer()).equals(Buffer.from(byte(n, v)))], [chi.doc.id, 1000, n, true]);
+  }
+  assert.equal(altro('copDaMettere')(letto.allegati, letto.disegni, await altro('allegatiTutti')()).length, 0, 'ciò che c\'è già non si riscrive');
+  // la copia di prima, senza allegati
+  const vecchia = await altro('copApri')(new Blob([testo]));
+  assert.deepEqual([vecchia.disegni.length, vecchia.allegati.length], [2, 0]);
+  // file rovinati: ognuno con il suo motivo
+  await assert.rejects(altro('copApri')(file.slice(0, file.size - 5)), /File incompleto: mancano allegati/);
+  await assert.rejects(altro('copApri')(new Blob(['LUCIDOCOPIA 2 10\n{}'])), /Copia più nuova/);
+  await assert.rejects(altro('copApri')(new Blob(['LUCIDOCOPIA 1 4\nboh!'])), /non si legge/);
+});
+
+test('copia: se gli allegati non ci stanno tutti non ne entra nessuno', async () => {
+  const { m, dep } = conMagazzino(), pezzo = id => ({ id, disegno: 'd1', nome: id, tipo: '', creato: 1, dati: new Blob([byte(5, 1)]) }), vera = dep.scrivi;
+  let volte = 0;
+  dep.scrivi = async (voci, se) => { if (voci[0][2] !== undefined && ++volte === 3) throw new Error('pieno'); return vera(voci, se); };
+  assert.equal(await m('copMetti')([pezzo('a1'), pezzo('a2'), pezzo('a3')]), false);
+  assert.equal(dep.negozi.allegati.size, 0);
+});
+
+test('promemoria: solo se si è disegnato dopo l\'ultima copia, dopo i giorni scelti, una volta al giorno', () => {
+  const vecchia = conMagazzino().m('copVecchia'), G = 86400000, ora = 100 * G, v = (creato, modificato, oggetti = 5) => ({ creato: creato * G, modificato: modificato * G, oggetti });
+  assert.equal(vecchia([], {}, 14, ora), 0);
+  assert.equal(vecchia([v(50, 50, 0)], {}, 14, ora), 0, 'un disegno vuoto non conta');
+  assert.equal(vecchia([v(80, 99)], {}, 14, ora), 20, 'mai fatta una copia: contano i giorni dal primo disegno');
+  assert.equal(vecchia([v(90, 99)], {}, 14, ora), 0);
+  assert.equal(vecchia([v(10, 99)], { quando: 70 * G }, 14, ora), 30);
+  assert.equal(vecchia([v(10, 60)], { quando: 70 * G }, 14, ora), 0, 'nulla di nuovo dopo la copia');
+  assert.equal(vecchia([v(10, 99)], { quando: 70 * G, ricordato: 99.5 * G }, 14, ora), 0, 'già detto oggi');
+  assert.equal(vecchia([v(10, 99)], { quando: 70 * G }, 0, ora), 0, 'Mai');
 });

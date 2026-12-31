@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-aALo16h6B2v8IsdRYMGyXFhE39uoJ7HRZ328g2kGd6Q=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-2UEn/PgFU/5fYscsvOeRQHw6xX3WXOj9HWvCHZ81f6s='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-bU3hxchGIE7yOynRgh40s5S+pBW5ayPimux4WWfCql8=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-2UEn/PgFU/5fYscsvOeRQHw6xX3WXOj9HWvCHZ81f6s='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -2710,6 +2710,79 @@ function apriPacchetto(testo) {
   if ((dati && dati.schema > SCHEMA) || (singolo ? [p] : p && Array.isArray(p.disegni) ? p.disegni : []).some(d => d && d.versione > VERSIONE_DOC)) throw new Error('Copia più nuova: aggiorna l\'app');
   try { return { dati: singolo ? null : controlla(dati), disegni: (singolo ? [p] : p.app && Array.isArray(p.disegni) ? p.disegni : []).map(docControlla) }; }
   catch (e) { throw new Error('Questo file non è una copia'); }
+}
+
+// ---- 31-copia.js ----
+// COPIA DI SICUREZZA CON GLI ALLEGATI, e promemoria quando la copia è vecchia. Motore senza pagina (prove/affidabilita.test.mjs).
+// La copia senza allegati è il file .json di sempre (pacchetto e apriPacchetto, 30-archivio.js). Quella con gli allegati è un file .lucidocopia:
+//   la riga "LUCIDOCOPIA 1 <n>", poi il JSON della copia di sempre lungo n byte, con in più
+//   allegati: [{ id, disegno, nome, tipo, creato, peso, da }], poi i contenuti uno dopo l'altro (da: dove comincia ognuno, dopo il JSON).
+// Gli allegati tengono il loro id: i disegni li nominano con quello, qui e sugli altri dispositivi (39-sincronizza.js).
+
+const COP_TESTA = 'LUCIDOCOPIA', COP_ESTENSIONE = '.lucidocopia', COP_VOCE = 'lucido-ultima-copia', COP_GIORNO = 86400000;
+PREFERENZE.promemoria = [14, 7, 30, 0];   // ogni quanti giorni ricordare la copia; 0: mai
+
+// copAllegatiDi(disegni, allegati) -> le voci degli allegati che servono a questi disegni: quelli messi per loro, o nominati da loro
+function copAllegatiDi(disegni, allegati) {
+  const ids = new Set(disegni.map(d => d.id)), nominati = new Set(disegni.flatMap(d => (d.sottofondi || []).map(s => s.allegato)));
+  return allegati.filter(a => ids.has(a.disegno) || nominati.has(a.id));
+}
+// copComponi(testo, voci, contenuto) -> promessa di { pezzi, mancanti }: i pezzi del file, da mettere in un Blob. testo: la copia di sempre;
+// contenuto(id) -> promessa dell'allegato con i suoi dati. Un allegato che non si legge più resta fuori e si conta.
+async function copComponi(testo, voci, contenuto) {
+  const elenco = [], dati = [];
+  let da = 0, mancanti = 0;
+  for (const v of voci) {
+    const a = await contenuto(v.id), corpo = a && a.dati, peso = corpo ? (corpo.size !== undefined ? corpo.size : corpo.byteLength) : 0;
+    if (!corpo) { mancanti++; continue; }
+    elenco.push({ id: v.id, disegno: v.disegno, nome: v.nome, tipo: v.tipo, creato: v.creato, peso, da });
+    dati.push(corpo); da += peso;
+  }
+  const testa = new TextEncoder().encode(testo.replace(/\s*\}\s*$/, ',\n "allegati": ' + JSON.stringify(elenco) + '\n}'));
+  return { pezzi: [COP_TESTA + ' 1 ' + testa.length + '\n', testa, ...dati], mancanti };
+}
+// copApri(file) -> promessa di { dati, disegni, allegati: [{ ..., dati: Blob }] }. Legge i due formati; con quello grande non porta in memoria
+// i contenuti. Come apriPacchetto, se il file non va lancia un errore con parole da mostrare a schermo.
+async function copApri(file) {
+  const m = new RegExp('^' + COP_TESTA + ' (\\d+) (\\d+)\n').exec(await file.slice(0, 64).text());
+  if (!m) return { ...apriPacchetto(await file.text()), allegati: [] };
+  if (Number(m[1]) > 1) throw new Error('Copia più nuova: aggiorna l\'app');
+  const fine = m[0].length + Number(m[2]), testo = await file.slice(m[0].length, fine).text(), letto = apriPacchetto(testo), allegati = JSON.parse(testo).allegati;
+  if (!Array.isArray(allegati) || allegati.some(a => !a || typeof a.id !== 'string' || !(a.da >= 0) || !(a.peso >= 0))) throw new Error('Questo file non è una copia');
+  if (allegati.some(a => fine + a.da + a.peso > file.size)) throw new Error('File incompleto: mancano allegati');
+  return { ...letto, allegati: allegati.map(a => ({ ...a, dati: file.slice(fine + a.da, fine + a.da + a.peso, a.tipo || '') })) };
+}
+// copDaMettere(allegati, disegni, presenti) -> quelli del file che qui mancano e che serviranno a un disegno. Un allegato non cambia mai: se c'è, è quello.
+function copDaMettere(allegati, disegni, presenti) {
+  const qui = new Set(presenti.map(a => a.id));
+  return copAllegatiDi(disegni, allegati).filter(a => !qui.has(a.id));
+}
+// copMetti(allegati) -> promessa di true se sono entrati tutti. Se uno non entra (lo spazio è finito) toglie quelli appena messi: o tutti o nessuno.
+async function copMetti(allegati) {
+  const messi = [];
+  for (const a of allegati) {
+    let id = null;
+    try { id = await allegatoMetti({ id: a.id, disegno: a.disegno, nome: a.nome, tipo: a.tipo, creato: a.creato, dati: new Blob([await a.dati.arrayBuffer()], { type: a.tipo || '' }) }); } catch (e) { /* il file non si legge più */ }
+    if (!id) { for (const m of messi) await allegatoTogli(m); return false; }
+    messi.push(id);
+  }
+  return true;
+}
+// copPeso(24500000) -> "24,50 MB"
+const copPeso = byte => misura(Math.max(byte, 10000) / 1e6) + ' MB';
+
+// ---------- promemoria ----------
+// L'ultima copia sta in una voce sua: { quando, ricordato }. È di questo dispositivo: non entra nelle preferenze né nella copia.
+function copMemoria() { try { const v = JSON.parse(localStorage.getItem(COP_VOCE)); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+function copSegna(campi) { try { localStorage.setItem(COP_VOCE, JSON.stringify({ ...copMemoria(), ...campi })); } catch (e) { /* senza archivio non si ricorda */ } }
+// copVecchia(indice, memoria, ogni, adesso) -> i giorni passati dall'ultima copia (o dal primo disegno, se non ce n'è mai stata una), quando è ora di
+// ricordarlo; altrimenti 0. Conta solo se dopo l'ultima copia si è disegnato; non si ripete nello stesso giorno.
+function copVecchia(indice, memoria, ogni, adesso = Date.now()) {
+  const pieni = indice.filter(v => v.oggetti > 0);
+  if (!ogni || !pieni.length || adesso - (memoria.ricordato || 0) < COP_GIORNO) return 0;
+  if (memoria.quando && !pieni.some(v => v.modificato > memoria.quando)) return 0;
+  const giorni = Math.floor((adesso - (memoria.quando || Math.min(...pieni.map(v => v.creato || v.modificato)))) / COP_GIORNO);
+  return giorni >= ogni ? giorni : 0;
 }
 
 // ---- 31-magazzino.js ----
@@ -8157,9 +8230,9 @@ const AIUTO = {
     titolo: 'Copia di sicurezza',
     breve: 'Esporta scarica in un file tutti i disegni e le preferenze. Importa li riporta dentro, unendoli a quelli presenti o sostituendoli.',
     serve: 'Tenere al sicuro i disegni e portarli su un altro dispositivo. I disegni stanno solo qui: senza una copia, cancellando i dati del browser si perdono.',
-    come: 'Esporta crea un file di testo .json, leggibile anche fuori dall\'app, e lo conferma con un avviso. Importa mostra prima che cosa cambierebbe, poi chiede di scegliere.',
+    come: 'Esporta crea un file di testo .json, leggibile anche fuori dall\'app, e lo conferma con un avviso. Se sotto i disegni ci sono immagini, PDF o disegni collegati, prima chiede se portarli e dice quanto pesa il file: con gli allegati è un file .lucidocopia. Importa legge tutti e due i tipi, mostra prima che cosa cambierebbe, poi chiede di scegliere.',
     opzioni: 'Unisci: aggiunge i disegni nuovi e, per quelli presenti da tutte e due le parti, tiene il più recente; le preferenze restano le tue. Sostituisci: tiene solo il contenuto del file, preferenze comprese.',
-    attenzione: 'Prima di importare, l\'app esporta da sola una copia dei dati di adesso. L\'avviso in basso offre Annulla per 6 secondi, e solo finché non cambi altro: dopo, per tornare indietro si importa quella copia. Unisci non conosce le eliminazioni: un disegno eliminato qui torna, se è nel file. I file messi sotto il disegno come sottofondo non entrano nella copia.'
+    attenzione: 'Prima di importare, l\'app esporta da sola una copia dei dati di adesso. L\'avviso in basso offre Annulla per 6 secondi, e solo finché non cambi altro: dopo, per tornare indietro si importa quella copia. Unisci non conosce le eliminazioni: un disegno eliminato qui torna, se è nel file. Una copia senza allegati lascia fuori i file messi sotto il disegno: vanno collegati di nuovo.'
   },
   protezione: {
     titolo: 'Archiviazione protetta',
@@ -8523,7 +8596,7 @@ Object.assign(AIUTO, {
     breve: 'Un sottofondo è qualcosa di esterno messo sotto il modello, da leggere o da ricalcare: un altro disegno, un\'immagine o una pagina di PDF. Non fa parte degli oggetti del disegno.',
     come: 'Si mette dal pannello Sottofondi con il più, dal menu Inserisci, trascinando un file sul disegno, incollando un\'immagine con Ctrl+V oppure con il comando SOTTOFONDO (SF). Si disegna prima di tutto il resto e non entra nella selezione degli oggetti. Ha posizione, scala, rotazione e opacità e segue la visibilità del suo lucido, che di norma è SOTTOFONDI.',
     opzioni: 'SFS lo porta in misura su due punti di cui si conosce la distanza; SFA lo allinea su due coppie di punti; SFM lo sposta, SFR lo ruota, SFT lo ritaglia, SFX lo toglie. Dal pannello si regolano opacità e visibilità, e il lucchetto lo blocca perché non si sposti per sbaglio.',
-    attenzione: 'I file messi come sottofondo non entrano nella copia di sicurezza: per portarli con il disegno c\'è Scarica con allegati, nel menu File. Su tablet e telefono i sottofondi si vedono ma non si mettono né si spostano.'
+    attenzione: 'I file messi come sottofondo entrano nella copia di sicurezza solo se lo scegli; per portarli con un disegno solo c\'è Scarica con allegati, nel menu File. Su tablet e telefono i sottofondi si vedono ma non si mettono né si spostano.'
   },
   'gd-sottofondi-collegati': {
     titolo: 'Disegni collegati',
@@ -8796,6 +8869,19 @@ function scorcTabella(scorciatoie = {}, stati = {}) {
   return SCORC_GRUPPI.map(([id, titolo]) => ({ id, titolo, righe: gruppi[id] })).filter(g => g.righe.length);
 }
 
+// ---- 46-aiuto-affidabilita.js ----
+// AIUTO del modulo affidabilità. Le chiavi che cominciano con "copia" vanno da sole nel capitolo Copia di sicurezza (45b-guida-indice.js).
+Object.assign(AIUTO, {
+  'copia-promemoria': {
+    titolo: 'Promemoria della copia',
+    breve: 'Se hai disegnato e l\'ultima copia è più vecchia dei giorni scelti, all\'apertura un avviso propone di farla.',
+    serve: 'I disegni stanno solo nel browser di questo dispositivo: una copia recente è l\'unico modo di riaverli se i dati del browser si cancellano.',
+    come: 'L\'avviso compare al massimo una volta al giorno, con il pulsante Esporta. Se dall\'ultima copia non è cambiato nessun disegno non compare.',
+    opzioni: '7, 14 o 30 giorni, oppure Mai.',
+    attenzione: 'Conta le copie fatte da questo dispositivo con Esporta. Quella che l\'app fa da sola prima di importare non conta.'
+  }
+});
+
 // ---- 46-aiuto-assistente.js ----
 // AIUTO DELL'ASSISTENTE: le voci delle "i" e della Guida (formato in 40-aiuto.js). Qui, e solo qui, si dice da dove viene il servizio.
 Object.assign(AIUTO, {
@@ -8946,7 +9032,7 @@ Object.assign(AIUTO, {
     breve: 'Immagini e PDF messi sotto un disegno stanno nell\'archivio del browser, accanto al disegno. Per portarli su un altro dispositivo si usa Scarica con allegati, nel menu File.',
     serve: 'Spostare un disegno con i suoi sottofondi su un altro computer, o tenerne una copia completa.',
     come: 'Scarica con allegati scrive un solo file con il disegno, le immagini, i PDF e i disegni collegati. Apri un file lo riconosce e rimette tutto al suo posto. Il file scaricato con Scarica il disegno porta invece solo il disegno: aperto altrove, i sottofondi risultano "non trovati" finché non si collegano di nuovo i file.',
-    attenzione: 'La copia di sicurezza delle Impostazioni non porta gli allegati. I disegni collegati che viaggiano nel file con allegati diventano copie: sul nuovo dispositivo non seguono più l\'origine. Gli allegati di un disegno eliminato vengono tolti dall\'archivio dopo un giorno, se nessun altro disegno li usa.'
+    attenzione: 'La copia di sicurezza delle Impostazioni porta gli allegati di tutti i disegni, se lo scegli. I disegni collegati che viaggiano nel file con allegati diventano copie: sul nuovo dispositivo non seguono più l\'origine. Gli allegati di un disegno eliminato vengono tolti dall\'archivio dopo un giorno, se nessun altro disegno li usa.'
   }
 });
 
@@ -16722,6 +16808,60 @@ voceMenu({ menu: 'Strumenti', comando: 'sottofondo-allinea', ordine: 61 });
 voceMenu({ menu: 'Strumenti', comando: 'sottofondo-vettori', ordine: 62 });
 voceMenu({ menu: 'File', id: 'scarica-con-allegati', titolo: 'Scarica con allegati', ordine: 61, attiva: () => W.doc.sottofondi.length > 0, fai: () => scaricaDisegno('lucidopacco') });
 
+// ---- 70-copia.js ----
+// COPIA DI SICUREZZA A SCHERMO (Buona prassi B22): esportare con o senza allegati, con il peso detto prima, e il promemoria. Il motore è 31-copia.js.
+
+// esporta(): scarica un file con le preferenze e tutti i disegni. Il disegno aperto entra com'è adesso in memoria, anche se
+// l'ultimo salvataggio non è riuscito: è il rimedio che la striscia propone. Se in archivio ci sono allegati chiede se portarli, e dice quanto pesa.
+// con (vero o falso) decide senza chiedere; prima: la copia che si fa da sola prima di importare. Risponde quando il file è partito.
+async function esporta({ con, prima = false } = {}) {
+  const tutto = await magazzinoTutti(), disegni = tutto.disegni.filter(d => !W || d.id !== W.doc.id), allegati = await allegatiTutti();
+  if (W) disegni.unshift(W.doc);
+  const nome = 'lucido-' + (prima ? 'prima-di-importare-' : 'copia-') + giorno(), testo = pacchetto(D, disegni, tutto.illeggibili);
+  // con un disegno che non si legge non si sa quali allegati usa: allora viaggiano tutti
+  const voci = tutto.illeggibili.length ? allegati : copAllegatiDi(disegni, allegati), leggero = new Blob([testo]).size, pesante = leggero + voci.reduce((s, a) => s + (a.peso || 0), 0);
+  const fai = async tutti => {
+    let nomeFile = nome + '.json', mancanti = 0;
+    if (tutti) {
+      nomeFile = nome + COP_ESTENSIONE;
+      const fatto = await copComponi(testo, voci, allegatoLeggi);
+      mancanti = fatto.mancanti;
+      scarica(nomeFile, new Blob(fatto.pezzi), 'application/octet-stream');
+    } else scarica(nomeFile, testo);
+    if (!prima) { copSegna({ quando: Date.now() }); if (percorso()[0] === 'impostazioni') disegna(); }
+    avviso(mancanti ? conta(mancanti, 'allegato non si legge', 'allegati non si leggono') + ': copia senza' : 'Copia esportata: ' + nomeFile, mancanti ? { durata: 6 } : {});
+  };
+  if (!voci.length) return fai(false);
+  if (con !== undefined) return fai(con);
+  const scegli = tutti => { f.close(); fai(tutti); };
+  const f = finestra('Esporta la copia',
+    el('h2', { testo: 'Copia di sicurezza' }),
+    el('p', { testo: conta(disegni.length, 'disegno', 'disegni') + ' e ' + conta(voci.length, 'allegato', 'allegati') + ': immagini, PDF e disegni messi sotto.' }),
+    el('p', { testo: `Con gli allegati il file pesa ${copPeso(pesante)}, senza ${copPeso(leggero)}. Senza, i sottofondi vanno collegati di nuovo.` }),
+    el('div.azioni', {},
+      el('button.btn', { type: 'button', testo: 'Annulla', onclick: () => f.close() }),
+      el('button.btn', { type: 'button', id: 'copia-senza', testo: 'Senza', onclick: () => scegli(false) }),
+      el('button.btn.principale', { type: 'button', id: 'copia-con', testo: 'Con allegati', onclick: () => scegli(true) })));
+}
+
+// copRifai(allegati): gli allegati appena arrivati che il disegno aperto ha sotto si rileggono, perché un momento fa mancavano
+function copRifai(allegati) { const ids = new Set(allegati.map(a => a.id)); if (W) for (const s of W.doc.sottofondi) if (ids.has(s.allegato)) rifPrepara(s.allegato, s.pagina, { daCapo: true }); }
+
+// copUltima() -> "Ultima copia: 12/12/2026, 10:42", per le Impostazioni
+function copUltima() { const { quando: q } = copMemoria(); return q ? 'Ultima copia: ' + quando(q) : 'Nessuna copia fatta da qui'; }
+const COP_OGNI = [[7, '7 giorni'], [14, '14 giorni'], [30, '30 giorni'], [0, 'Mai']];
+
+// Il promemoria: poco dopo l'avvio, un avviso con il pulsante Esporta. Al massimo una volta al giorno.
+function copRicorda() {
+  const giorni = D && !archivioChiuso ? copVecchia(INDICE, copMemoria(), D.imp.promemoria) : 0;
+  if (!giorni) return false;
+  avviso(copMemoria().quando ? `Ultima copia: ${giorni} giorni fa` : 'Disegni senza copia di sicurezza', { azione: { testo: 'Esporta', fai: () => esporta() }, durata: 12 });
+  copSegna({ ricordato: Date.now() });
+  return true;
+}
+setTimeout(copRicorda, 6000);
+voceMenu({ menu: 'File', id: 'copia-sicurezza', titolo: 'Copia di sicurezza', ordine: 63, fai: () => esporta() });
+
 // ---- 70-impostazioni.js ----
 // IMPOSTAZIONI. Si aprono solo dall'ingranaggio in barra (Regola R3). La Guida (R5) è la schermata di 66-guida.js.
 // Le sezioni dei moduli arrivano da sezioneImpostazioni (54-registri.js) e stanno fra Dati e il piede.
@@ -16747,6 +16887,8 @@ function vistaImpostazioni() {
       campo('Copia di sicurezza', info('copia'), el('div.azioni', {},
         el('button.btn', { type: 'button', id: 'esporta', testo: 'Esporta', onclick: () => esporta() }),
         el('button.btn', { type: 'button', id: 'importa', testo: 'Importa', onclick: importa }))),
+      el('ul.sinc-righe', {}, el('li', { id: 'copia-ultima', testo: copUltima() })),
+      campo('Ricorda la copia', info('copia-promemoria'), segmenti('promemoria', 'Ricorda la copia', COP_OGNI, D.imp.promemoria, v => imposta('promemoria', v))),
       daParte !== null && el('div.riga', {}, el('span.etichetta.cresce', { testo: 'Dati messi da parte' }),
         el('button.btn', { type: 'button', id: 'scarica-da-parte', testo: 'Scarica i dati', onclick: () => scaricaDaParte(daParte) }))),
 
@@ -16761,14 +16903,7 @@ function vistaImpostazioni() {
 
 // ---------- copia di sicurezza (Buona prassi B22) ----------
 
-// esporta(): scarica un file con le preferenze e tutti i disegni. Il disegno aperto entra com'è adesso in memoria, anche se
-// l'ultimo salvataggio non è riuscito: è il rimedio che la striscia propone.
-async function esporta(nomeFile = 'lucido-copia-' + giorno() + '.json') {
-  const tutto = await magazzinoTutti(), disegni = tutto.disegni.filter(d => !W || d.id !== W.doc.id);
-  if (W) disegni.unshift(W.doc);
-  scarica(nomeFile, pacchetto(D, disegni, tutto.illeggibili));
-  avviso('Copia esportata: ' + nomeFile);
-}
+// esporta() e il promemoria sono in 70-copia.js.
 
 function scaricaDaParte(grezzo) { scarica('lucido-dati-da-parte-' + giorno() + '.txt', grezzo, 'text/plain'); }
 
@@ -16776,19 +16911,21 @@ function scaricaDaParte(grezzo) { scarica('lucido-dati-da-parte-' + giorno() + '
 // In tutti e due i casi prima si esporta una copia dei dati di adesso: è da lì che si torna indietro quando "Annulla" non c'è più.
 function importa() {
   if (document.getElementById('scelta-file')) document.getElementById('scelta-file').remove();
-  const scelta = el('input', { type: 'file', id: 'scelta-file', hidden: true, accept: '.json,.txt,.' + FORMATO_DOC + ',application/json', onchange: async () => {
+  const scelta = el('input', { type: 'file', id: 'scelta-file', hidden: true, accept: '.json,.txt,.' + FORMATO_DOC + ',' + COP_ESTENSIONE + ',application/json', onchange: async () => {
     scelta.remove();
     let nuovi;
-    try { nuovi = apriPacchetto(await scelta.files[0].text()); }
+    try { nuovi = await copApri(scelta.files[0]); }
     catch (errore) { avviso(errore.message, { durata: 6 }); return; }   // il messaggio dice che cosa non va nel file
     await aggiornaIndice();
-    const soloPreferenze = !nuovi.disegni.length && nuovi.dati, novita = novitaDisegni(INDICE, nuovi.disegni);
+    const soloPreferenze = !nuovi.disegni.length && nuovi.dati, qui = await allegatiTutti(), rimessi = nuovi.allegati.length ? copDaMettere(nuovi.allegati, [...nuovi.disegni, ...(await magazzinoTutti()).disegni], qui).length : 0;
+    const novita = [novitaDisegni(INDICE, nuovi.disegni), rimessi && conta(rimessi, 'allegato', 'allegati')].filter(Boolean).join(', ');
+    const peso = qui.reduce((s, a) => s + (a.peso || 0), 0), copiaPrima = 'Prima, in ogni caso, si esporta una copia dei dati di adesso' + (peso ? `, con gli allegati se sostituisci (${copPeso(peso)}).` : '.');
     const f = finestra('Importa',
       el('h2', { testo: 'Importa' }),
-      el('p', { testo: `Nel file: ${soloPreferenze ? 'solo le preferenze' : riassuntoDati(nuovi.dati, nuovi.disegni.length)}. Qui: ${riassuntoDati(D)}.` }),
+      el('p', { testo: `Nel file: ${soloPreferenze ? 'solo le preferenze' : riassuntoDati(nuovi.dati, nuovi.disegni.length)}${nuovi.allegati.length ? ' e ' + conta(nuovi.allegati.length, 'allegato', 'allegati') : ''}. Qui: ${riassuntoDati(D)}.` }),
       el('p', { testo: novita ? `Unisci: ${novita}. Il resto non cambia.` : 'Il file non porta nulla di nuovo: non c\'è niente da unire.' }),
-      el('p', { testo: soloPreferenze ? 'Sostituisci: entrano le preferenze del file, i disegni restano. Prima, in ogni caso, si esporta una copia dei dati di adesso.'
-        : 'Sostituisci: resta solo il contenuto del file. Prima, in ogni caso, si esporta una copia dei dati di adesso.' }),
+      el('p', { testo: soloPreferenze ? 'Sostituisci: entrano le preferenze del file, i disegni restano. ' + copiaPrima
+        : 'Sostituisci: resta solo il contenuto del file. ' + copiaPrima }),
       !soloPreferenze && sincConto() && el('p', { id: 'importa-avviso-sincronia', testo: 'Sincronizzazione accesa: i disegni che Sostituisci toglie da qui spariscono anche dagli altri dispositivi.' }),
       el('div.azioni', {},
         el('button.btn', { type: 'button', testo: 'Annulla', onclick: () => f.close() }),
@@ -16813,7 +16950,10 @@ async function mettiDisegni(disegni, sostituisci) {
 async function applicaImportazione(nuovi, sostituisci) {
   inCorso++;
   const prima = { dati: D, disegni: (await magazzinoTutti()).disegni.filter(d => !W || d.id !== W.doc.id).concat(W ? [copia(W.doc)] : []), aperto: W ? W.doc.id : null };
-  await esporta('lucido-prima-di-importare-' + giorno() + '.json');   // la copia di sicurezza, sempre (B22)
+  await esporta({ con: sostituisci, prima: true });   // la copia di sicurezza, sempre (B22); con gli allegati quando un disegno può sparire
+  // prima gli allegati, poi i disegni che li nominano. Se non ci stanno non si cambia nulla
+  const mancano = archivioChiuso ? [] : copDaMettere(nuovi.allegati, sostituisci ? nuovi.disegni : [...nuovi.disegni, ...prima.disegni], await allegatiTutti());
+  if (!await copMetti(mancano)) { inCorso--; avviso('Allegati troppo grandi: nulla è cambiato', { durata: 6 }); return; }
   // metti(): scrive preferenze e disegni, riapre il disegno che era aperto (o il più recente) e ridisegna. Risponde se tutto è salvato.
   const metti = async (dati, disegni, tutto) => {
     clearTimeout(orologioDisegno);
@@ -16821,6 +16961,7 @@ async function applicaImportazione(nuovi, sostituisci) {
     if (dati) D = dati;
     const salvato = salva();
     if (cambiaDisegni && !archivioChiuso) { W = null; await apriUltimo(); }
+    copRifai(mancano);
     applicaPreferenze(); disegna();
     return scritti && salvato;
   };

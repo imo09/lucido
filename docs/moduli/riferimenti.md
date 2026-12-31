@@ -140,7 +140,7 @@ Note per chi scrive il modulo dell'assistente:
 6. **Ritaglio**: solo rettangolare. Per un disegno collegato taglia a schermo; l'unione porta comunque tutti gli oggetti dei lucidi accesi.
 7. **Aggancio**: è un tipo solo (`sottofondo`), al punto più vicino: non distingue estremo, medio e centro del sottofondo.
 8. **Allegati**: quelli di un sottofondo tolto restano in archivio finché esiste il loro disegno. La pulizia (una volta per sessione, venti secondi dopo l'avvio) toglie solo gli allegati di disegni eliminati, non usati da nessun altro disegno e vecchi di un giorno; l'elenco viene da `allegatiTutti()` del magazzino.
-9. **Copia di sicurezza**: continua a non portare gli allegati. Il rimedio è "Scarica con allegati" (formato `lucidopacco`), un disegno alla volta.
+9. **Copia di sicurezza**: porta gli allegati se lo si sceglie (`docs/moduli/affidabilita.md`, B). Per un disegno solo c'è "Scarica con allegati" (formato `lucidopacco`).
 10. **Tablet e telefono**: i sottofondi si vedono; il pannello non c'è e a mano non si mettono né si spostano.
 11. **Selezione con il mouse**: un sottofondo si sceglie dal pannello, non con un clic sul disegno; non si trascina con il mouse, si sposta con SFM.
 
@@ -149,5 +149,5 @@ Note per chi scrive il modulo dell'assistente:
 1. (chiuso con l'unione) `allegatiTutti()` è nel magazzino.
 2. Mostrare i sottofondi di una proposta in attesa.
 3. Riconoscere archi e cerchi fra i tracciati di un PDF, e offrire l'estrazione per colore o spessore.
-4. Decidere se la copia di sicurezza debba poter includere gli allegati.
+4. (chiuso) La copia di sicurezza può includere gli allegati.
 5. Precaricare o no il lettore di PDF nel service worker: oggi i suoi file (circa 2,9 MB) entrano nella memoria dell'app all'installazione, come chiede il contratto H7.

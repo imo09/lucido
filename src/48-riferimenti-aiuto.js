@@ -33,6 +33,6 @@ Object.assign(AIUTO, {
     breve: 'Immagini e PDF messi sotto un disegno stanno nell\'archivio del browser, accanto al disegno. Per portarli su un altro dispositivo si usa Scarica con allegati, nel menu File.',
     serve: 'Spostare un disegno con i suoi sottofondi su un altro computer, o tenerne una copia completa.',
     come: 'Scarica con allegati scrive un solo file con il disegno, le immagini, i PDF e i disegni collegati. Apri un file lo riconosce e rimette tutto al suo posto. Il file scaricato con Scarica il disegno porta invece solo il disegno: aperto altrove, i sottofondi risultano "non trovati" finché non si collegano di nuovo i file.',
-    attenzione: 'La copia di sicurezza delle Impostazioni non porta gli allegati. I disegni collegati che viaggiano nel file con allegati diventano copie: sul nuovo dispositivo non seguono più l\'origine. Gli allegati di un disegno eliminato vengono tolti dall\'archivio dopo un giorno, se nessun altro disegno li usa.'
+    attenzione: 'La copia di sicurezza delle Impostazioni porta gli allegati di tutti i disegni, se lo scegli. I disegni collegati che viaggiano nel file con allegati diventano copie: sul nuovo dispositivo non seguono più l\'origine. Gli allegati di un disegno eliminato vengono tolti dall\'archivio dopo un giorno, se nessun altro disegno li usa.'
   }
 });

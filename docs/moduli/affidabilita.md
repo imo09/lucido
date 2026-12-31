@@ -45,3 +45,14 @@ In più: la resa mette insieme i tratti di fila con lo stesso stile; un oggetto 
 **L'indice.** Una griglia di caselle quadrate, larga quanto serve agli oggetti del disegno; quelli molto grandi stanno in un elenco a parte. Non si aggiorna a ogni operazione ma alla prima domanda, leggendo dal giornale del documento gli oggetti toccati, più quelli che dipendono da ciò che è cambiato. Sotto i 400 oggetti non si usa.
 
 **Zoom e trascinamento.** Se l'ultimo ridisegno intero di un disegno con più di 4.000 oggetti è costato più di 60 ms, mentre la vista si muove si vede l'immagine di prima, spostata e ingrandita, e il disegno vero torna 0,13 secondi dopo che ci si ferma.
+
+## B. Copia di sicurezza con gli allegati
+
+`src/31-copia.js` (motore), `src/70-copia.js` (schermo), aiuto in `src/46-aiuto-affidabilita.js`.
+
+1. **Esporta**, nelle Impostazioni o dal menu File: se sotto i disegni ci sono allegati, una finestra dice quanti sono e quanto pesa il file con e senza, poi si sceglie. Senza allegati non chiede nulla: il file è il `.json` di sempre.
+2. **Il file** `.lucidocopia`: la riga `LUCIDOCOPIA 1 <n>`, il JSON della copia di sempre lungo n byte con in più `allegati: [{ id, disegno, nome, tipo, creato, peso, da }]`, poi i contenuti uno dopo l'altro. Entrano gli allegati messi per un disegno dell'archivio o nominati da un suo sottofondo; quelli di disegni eliminati no.
+3. **Importa** legge i due tipi di file. Gli allegati tengono il loro id, entrano prima dei disegni e solo se qui mancano: uno che c'è già non si riscrive. Se non ci stanno tutti non ne entra nessuno e i disegni non cambiano. Unisci rimette anche solo gli allegati, se è ciò che manca.
+4. **Sostituisci** esporta prima una copia con gli allegati, perché i disegni che toglie li perderebbero alla prima pulizia; Unisci ne esporta una senza.
+5. **Con la sincronizzazione**: gli allegati si scrivono con `allegatoMetti`, stesso id e stessa data, come quelli che arrivano da Dropbox. Le scritture condizionate dei disegni non cambiano.
+6. **Promemoria**: preferenza `promemoria` (14, 7, 30 giorni, 0 mai). Sei secondi dopo l'avvio, al massimo una volta al giorno, se si è disegnato dopo l'ultima copia ed è passato il tempo scelto; se una copia non si è mai fatta contano i giorni dal primo disegno.

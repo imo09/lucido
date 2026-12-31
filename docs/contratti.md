@@ -212,7 +212,7 @@ sottofondo = {
 1. Gesti: `t.sottofondo.aggiungi(dati)` dà l'id, `t.sottofondo.cambia(id, campi)`, `t.sottofondo.togli(id)`. Sono passi di annulla come gli altri. `sottofondoControlla`, `sottofondoMatrice(s)`, `sottofondoAngoli(s)`.
 2. Resa: `resaSottofondo({ genere, disegna(c, sottofondo, aiuti) })`. Il nucleo rende `immagine` quando l'allegato è un'immagine (compreso opacità, rotazione e ritaglio). `disegno` e `pdf`, il caricamento dei file, i comandi e i pannelli sono del modulo 7.
 3. Un sottofondo `bloccato` non si sposta con i comandi di modifica; uno non bloccato si seleziona solo con i gesti che il modulo 7 gli dedica.
-4. La copia di sicurezza non porta gli allegati (limite dichiarato): il modulo 7 li esporta con il formato `lucidopacco` ("Scarica con allegati"), un disegno alla volta.
+4. La copia di sicurezza porta gli allegati se chi la fa lo sceglie (file `.lucidocopia`, `31-copia.js`): basta che l'allegato sia messo con l'id del disegno, o nominato da un sottofondo. Il formato `lucidopacco` ("Scarica con allegati") porta un disegno solo, con quelli che collega.
 5. Aggiunte del modulo 7. Sui sottofondi di genere `disegno`: `origine` (il punto del disegno esterno che finisce su `pos`) e `spenti` (nomi dei lucidi del riferimento spenti da qui). I sottofondi nascono sul lucido `SOTTOFONDI`, creato la prima volta, e non bloccati. Il modulo registra la resa di tutti e tre i generi, anche di `immagine`. I contenuti letti stanno in `RIF_CONTENUTI`; un comando che trova un contenuto non ancora letto risponde con il codice `non-pronto` e avvia la lettura. Per chi ha un file fra le mani: `rifAllegatoPronto({ nome, tipo, dati })`, `rifPrepara(chiave, pagina, { vettori })`, `rifImmagineZona({ sottofondo, da, a, lato, disegno })` (dettagli in `docs/moduli/riferimenti.md`).
 
 ### C6. Tavole, finestre, cartiglio
@@ -535,6 +535,7 @@ convertitore({
 | ultimo disegno aperto, tema, avvio | localStorage, voci `lucido-ultimo`, `lucido-tema`, `lucido-avvio` | |
 | segreti dei moduli (chiave dell'assistente, gettoni di Dropbox) | localStorage, voci proprie `lucido-assistente`, `lucido-dropbox` (e `lucido-dropbox-attesa` mentre si collega); mai in `D`, mai nei disegni, mai nella copia di sicurezza, mai nella cartella su Dropbox | del modulo |
 | memoria della sincronizzazione (revisioni e impronte dell'ultimo allineamento, eliminazioni da portare su Dropbox) | localStorage, voce `lucido-sincronizza`; non entra nella copia di sicurezza | `39-sincronizza.js` |
+| quando si è fatta l'ultima copia di sicurezza e quando la si è ricordata | localStorage, voce `lucido-ultima-copia`; di questo dispositivo, non entra nella copia | `31-copia.js` |
 
 ### H3. Magazzino
 

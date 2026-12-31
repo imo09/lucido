@@ -2,7 +2,8 @@
 // subito qualcosa e poi il disegno giusto.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pagina, esegui, tela, finche } from './banco.mjs';
+import fs from 'node:fs';
+import { pagina, esegui, tela, finche, vai, composta, scarico, finestraAperta, avvisoIntero, quieta } from './banco.mjs';
 
 for (const tema of ['light', 'dark']) test('resa a gruppi, ' + tema + ': gli stessi punti della resa oggetto per oggetto, con stili, muri, testi, blocchi e proposta', async () => {
   const { p, chiudi } = await pagina({ tema });
@@ -44,4 +45,49 @@ test('disegno pesante: lo zoom mostra subito l\'immagine di prima, poi il disegn
   assert.ok(esito.dopo >= 1, 'a riposo il disegno si rifà');
   await finche(p, () => !RESA.mossa);
   await chiudi();
+});
+
+// un'immagine vera, piccola, messa sotto il disegno con il comando
+const mettiImmagine = p => p.evaluate(async () => {
+  const c = document.createElement('canvas'); c.width = 200; c.height = 100; const x = c.getContext('2d'); x.fillStyle = 'rgb(200, 40, 40)'; x.fillRect(0, 0, 200, 100);
+  const id = await rifAllegatoPronto({ nome: 'foto.png', tipo: 'image/png', dati: await new Promise(ok => c.toBlob(ok)) }), esito = comandoEsegui(W, 'sottofondo', { allegato: id, pos: [0, 0], larghezza: 10 }, { fonte: 'codice' });
+  if (!esito.ok) throw new Error(esito.errore);
+  await salvaDisegno();
+  return id;
+});
+
+for (const tema of ['light', 'dark']) test('copia di sicurezza, ' + tema + ': dice il peso prima, porta gli allegati, su un altro dispositivo tornano; il promemoria', async () => {
+  const { p, chiudi } = await pagina({ tema });
+  const allegato = await mettiImmagine(p);
+  await vai(p, 'impostazioni');
+  assert.equal(await p.textContent('#copia-ultima'), 'Nessuna copia fatta da qui');
+  await p.click('#esporta'); await finestraAperta(p);
+  assert.match(await p.textContent('dialog'), /1 disegno e 1 allegato: /);
+  assert.match(await p.textContent('dialog'), /Con gli allegati il file pesa \d+,\d\d MB, senza \d+,\d\d MB/);
+  await composta(p, 'finestra della copia');
+  const [file] = await Promise.all([p.waitForEvent('download'), p.click('#copia-con')]);
+  assert.match(file.suggestedFilename(), /^lucido-copia-\d{4}-\d\d-\d\d\.lucidocopia$/);
+  const contenuto = fs.readFileSync(await file.path());
+  await finche(p, () => /^Ultima copia: /.test(document.getElementById('copia-ultima').textContent));
+  await composta(p, 'impostazioni con la copia');
+  // la copia senza allegati è il file di sempre
+  await p.click('#esporta'); await finestraAperta(p);
+  const leggera = await scarico(p, () => p.click('#copia-senza'));
+  assert.equal(JSON.parse(leggera.testo).disegni.length, 1);
+  await chiudi();
+  // un altro dispositivo: si importa con Unisci, il disegno e il suo sfondo ci sono
+  const q = await pagina({ tema });
+  await vai(q.p, 'impostazioni');
+  const [scelta] = await Promise.all([q.p.waitForEvent('filechooser'), q.p.click('#importa')]);
+  await scelta.setFiles({ name: 'copia.lucidocopia', mimeType: 'application/octet-stream', buffer: contenuto });
+  await finestraAperta(q.p);
+  assert.match(await q.p.textContent('dialog'), /Nel file: 1 disegno e 1 allegato\. .*Unisci: 1 disegno nuovo, 1 allegato\./);
+  await scarico(q.p, () => q.p.click('#unisci'));
+  await avvisoIntero(q.p, 'Dati uniti'); await quieta(q.p);
+  assert.equal(await q.p.evaluate(async id => { const a = await allegatoLeggi(id); return a && a.nome; }, allegato), 'foto.png');
+  // il promemoria: un disegno di venti giorni fa, mai copiato
+  await q.p.evaluate(() => { document.getElementById('avvisi').replaceChildren(); INDICE = [{ id: 'x', nome: 'x', oggetti: 3, creato: Date.now() - 20 * 86400000, modificato: Date.now() }]; copRicorda(); });
+  await avvisoIntero(q.p, 'Disegni senza copia di sicurezza');
+  assert.equal(await q.p.evaluate(() => copRicorda()), false, 'una volta al giorno');
+  await q.chiudi();
 });
