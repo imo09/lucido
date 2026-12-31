@@ -1,0 +1,100 @@
+/* REVISIONE: barra degli strumenti al tocco, striscia del comando, tavole da sfogliare, elenco delle revisioni. Solo ruoli dei temi. */
+
+/* ---------- computer: resta solo l'elenco ---------- */
+body[data-modo="desktop"] :is(#rev-barra, #rev-voce, #rev-sfoglia) { display: none; }
+
+/* ---------- barra al tocco, sotto il disegno; su un telefono coricato sta di fianco ---------- */
+#rev-barra { flex: none; height: 56px; display: flex; border-top: 1px solid var(--linea); background: var(--fondo); overflow: hidden; }
+.rev-strumento { flex: 1 1 0; min-width: 44px; min-height: 44px; padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; color: var(--testo); font-size: 11px; line-height: 14px; }
+.rev-strumento .ic { width: 22px; height: 22px; }
+.rev-strumento span { max-width: 100%; white-space: nowrap; }
+.rev-strumento[aria-pressed="true"] { background: var(--accento-fondo); color: var(--accento-testo); font-weight: 600; }
+.rev-strumento:disabled { color: var(--testo-2); }
+body[data-modo="tablet"] #rev-barra { height: 60px; justify-content: center; }
+body[data-modo="tablet"] .rev-strumento { flex: 0 1 96px; font-size: 13px; line-height: 16px; }
+#rev-altro .ic { stroke-width: 3; }
+@media (max-height: 520px) {
+  body[data-vista="lavoro"][data-modo="telefono"] #centro { display: grid; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr) 64px; }
+  body[data-modo="telefono"] #area { grid-area: 1 / 1; }
+  body[data-modo="telefono"] #rev-sfoglia { grid-area: 2 / 1; }
+  body[data-modo="telefono"] #linguette { grid-area: 3 / 1; }
+  body[data-modo="telefono"] #rev-barra { grid-area: 1 / 2 / 4 / 3; height: auto; flex-direction: column; border-top: 0; border-left: 1px solid var(--linea); }
+}
+
+
+/* ---------- striscia: ciò che il comando chiede e ciò che ha detto ---------- */
+#rev-voce { position: absolute; z-index: 1; top: 8px; left: 8px; right: 8px; max-width: 560px; margin: 0 auto; padding: 4px 4px 8px 12px; display: grid; gap: 8px; background: var(--carta); border: 1px solid var(--contorno); border-radius: 12px; font-size: 15px; line-height: 20px; touch-action: manipulation; }
+#rev-voce[hidden] { display: none; }
+#rev-voce:not(:has(.rev-campo, .rev-scelte)) { padding-bottom: 4px; }
+#lavoro[data-lente] #rev-voce { visibility: hidden; }   /* mentre si mira si vede tutto il disegno */
+#area:has(> #proposta:not([hidden])) #rev-voce { top: auto; bottom: 68px; }
+@media (max-height: 520px) { body[data-modo="telefono"] #rev-voce { right: auto; width: min(280px, 60%); } }
+@media (max-height: 520px) and (max-width: 700px) { body[data-modo="telefono"][data-revisioni="aperto"] #rev-voce { display: none; } }   /* coricato: di lato, il disegno resta a destra */
+.rev-riga { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding-right: 48px; position: relative; min-height: 44px; }
+.rev-riga p { flex: 1 1 100%; overflow-wrap: anywhere; max-height: 100px; overflow-y: auto; }
+#rev-errore { color: var(--no); }
+#rev-chiudi { position: absolute; right: 0; top: 0; }
+.rev-campo { display: flex; gap: 8px; align-items: flex-end; padding-right: 8px; }
+.rev-campo :is(textarea, input) { flex: 1; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--contorno); border-radius: 8px; background: var(--tavolo); color: var(--testo); font: inherit; font-size: 16px; resize: none; }   /* 16 px: il telefono non ingrandisce la pagina quando si scrive */
+.rev-scelte { display: flex; flex-wrap: wrap; gap: 8px; padding-right: 8px; }
+.rev-scelte .btn { flex: 1 1 auto; padding: 0 12px; border-radius: 8px; }
+#rev-voce .btn.principale { border-radius: 8px; }
+
+/* ---------- tavole da sfogliare ---------- */
+#rev-sfoglia { display: none; }
+body[data-sfoglia="si"] #linguette { display: none; }
+body[data-sfoglia="si"] #rev-sfoglia { flex: none; height: 47px; display: flex; border-top: 1px solid var(--linea); }
+#rev-sfoglia button { min-width: 48px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--testo); }
+#rev-sfoglia button:disabled { color: var(--testo-2); }
+#rev-sfoglia button:disabled .ic { visibility: hidden; }
+#rev-sfoglia .ic { width: 20px; height: 20px; }
+#rev-sfoglia .rev-nome { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; border-top: 2px solid var(--accento-testo); }
+.rev-nome b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.rev-nome span { flex: none; color: var(--testo-2); }
+
+/* ---------- elenco delle revisioni ---------- */
+body:not([data-revisioni="aperto"]) #pannello-revisioni { display: none; }
+#pannello-revisioni { background: var(--fondo); padding-bottom: 0; border-bottom: 0; }
+#pannello-revisioni .pannello-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.rev-filtro { display: flex; gap: 4px; padding: 0 12px 8px; }
+.rev-filtro .bo { flex: 1; padding: 0 4px; white-space: nowrap; }
+.rev-filtro .bo[aria-pressed="true"] { background: var(--accento-fondo); border-color: var(--accento-testo); color: var(--accento-testo); font-weight: 600; }
+.rev-elenco { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; }
+#rev-vuoto { flex: 1; }
+.rev-voce { padding: 6px 12px 8px; border-top: 1px solid var(--linea); display: grid; gap: 6px; }
+.rev-vai { display: flex; align-items: flex-start; gap: 10px; padding: 4px 0; border: 0; background: none; color: var(--testo); text-align: left; font: inherit; width: 100%; }
+.rev-bollo { flex: none; min-width: 24px; height: 24px; padding: 0 4px; display: grid; place-items: center; border: 1.5px solid var(--ink-rosso); border-radius: 12px; font-size: 12px; font-weight: 600; }
+.rev-voce[data-stato="chiusa"] .rev-bollo { border-style: dotted; font-weight: 400; }
+.rev-dati { min-width: 0; display: grid; gap: 1px; overflow-wrap: anywhere; }
+.rev-dati b { font-weight: 600; }
+.rev-voce[data-stato="chiusa"] .rev-dati { color: var(--testo-2); }
+.rev-dati small { font-size: 11px; color: var(--testo-2); }
+.rev-vai[aria-pressed="true"] b { color: var(--accento-testo); }
+.rev-azioni { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 34px; }
+#pannello-revisioni .rev-campo { padding-left: 34px; padding-right: 0; }
+#pannello-revisioni .rev-campo textarea { font-size: 13px; }
+.rev-firma { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--linea); }
+.rev-firma .casella { flex: 1; min-width: 0; }
+body[data-modo="desktop"] .rev-firma .casella { height: 28px; min-height: 28px; padding: 0 8px; border-radius: 6px; font-size: 12px; }
+body[data-modo="desktop"] #pannello-revisioni .rev-campo .btn { min-height: 32px; min-width: 40px; border-radius: 6px; padding: 0 10px; font-size: 12px; }
+
+/* tablet: una colonna sopra il disegno; telefono: un foglio dal basso, così il disegno resta in vista */
+body[data-modo]:not([data-modo="desktop"]) #pannello-revisioni { pointer-events: auto; font-size: 15px; line-height: 21px; }
+/* la larghezza scritta dal registro vale per il computer; su tablet il disegno si stringe, così niente resta coperto */
+body[data-modo="tablet"] #pannello-revisioni { width: min(360px, 45vw) !important; }
+body[data-modo="tablet"][data-revisioni="aperto"] #centro { margin-right: min(360px, 45vw); }
+body[data-modo="telefono"] #pannello-revisioni { width: 100% !important; height: 62%; align-self: flex-end; border-left: 0; border-top: 1px solid var(--contorno); }
+@media (max-height: 520px) { body[data-modo="telefono"] #pannello-revisioni { width: min(360px, 45vw) !important; height: 100%; align-self: stretch; border-top: 0; border-left: 1px solid var(--linea); } body[data-modo="telefono"][data-revisioni="aperto"] #centro { margin-right: min(360px, 45vw); } }
+body[data-modo]:not([data-modo="desktop"]) #pannello-revisioni .pannello-testa { height: 52px; }
+body[data-modo]:not([data-modo="desktop"]) #pannello-revisioni .pannello-testa h2 { font-size: 16px; }
+body[data-modo]:not([data-modo="desktop"]) #pannello-revisioni .bq { width: 44px; height: 44px; }
+body[data-modo]:not([data-modo="desktop"]) #pannello-revisioni .bq .ic { width: 20px; height: 20px; }
+body[data-modo]:not([data-modo="desktop"]) #pannello-revisioni .bo { height: 44px; padding: 0 12px; font-size: 14px; }
+body[data-modo]:not([data-modo="desktop"]) #pannello-revisioni .rev-filtro .bo { padding: 0 2px; }
+body[data-modo]:not([data-modo="desktop"]) .rev-vai { min-height: 44px; }
+body[data-modo]:not([data-modo="desktop"]) .rev-dati small { font-size: 13px; }
+body[data-modo]:not([data-modo="desktop"]) #pannello-revisioni .rev-campo { padding-left: 0; }
+body[data-modo]:not([data-modo="desktop"]) :is(.rev-firma .casella, #pannello-revisioni .rev-campo textarea) { font-size: 16px; }
+
+/* la barra in basso non finisce sotto la riga del sistema, né di lato sotto la tacca quando il telefono è coricato */
+body[data-modo]:not([data-modo="desktop"]) #lavoro { padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }

@@ -206,9 +206,9 @@ test('oggetti di altri moduli: un tipo che l\'app sa disegnare esce come linee e
     primitive: o => [{ p: 'linea', chiusa: true, punti: [o.da, o.a, [o.a[0], o.a[1] + o.spessore], [o.da[0], o.da[1] + o.spessore]] }, { p: 'arco', c: o.da, r: 0.1, da: 0, a: 90 }, { p: 'testo', pos: o.da, testo: 'M1', h: 0.1 },
       { p: 'linea', chiusa: true, riempi: 'campitura', tipoLinea: 'nessuna', punti: [o.da, o.a, [o.a[0], o.a[1] + o.spessore]] }] });   // la campitura senza tratto, come quella dei muri: non deve lasciare un contorno
   const doc = m('docNuovo')('Altri');
-  doc.oggetti = [{ id: 'o20', tipo: 'muro', lucido: 'l2', da: [0, 0], a: [4, 0], spessore: 0.3 }, { id: 'o21', tipo: 'nuvola', lucido: 'l9', punti: [[0, 0], [1, 1]], nota: 'da rivedere' }];
+  doc.oggetti = [{ id: 'o20', tipo: 'muro', lucido: 'l2', da: [0, 0], a: [4, 0], spessore: 0.3 }, { id: 'o21', tipo: 'ignoto', lucido: 'l9', punti: [[0, 0], [1, 1]], nota: 'da rivedere' }];
   const pronto = m('docControlla')(doc), prima = JSON.stringify(pronto), scritto = m('dxfScrivi')(pronto);
-  assert.deepEqual(semplice(scritto.avvisi), ['1 oggetto non scritto: 1 nuvola.']);
+  assert.deepEqual(semplice(scritto.avvisi), ['1 oggetto non scritto: 1 ignoto.']);
   assert.equal(JSON.stringify(pronto), prima, 'scrivere non cambia il disegno');
   assert.deepEqual(perTipo(semplice(m('dxfLeggi')(scritto.testo).doc.oggetti)), { polilinea: 1, arco: 1, testo: 1 });
   const svg = m('espSvg')(pronto).svg;

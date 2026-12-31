@@ -3,7 +3,7 @@
 
 // ---------- MISURA ----------
 comando({
-  nome: 'misura', sigla: 'DI', alias: ['DIST', 'DISTANZA'], titolo: 'Misura', gruppo: 'interroga', icona: 'misura', ordine: 10, solaLettura: true, tocco: true,
+  nome: 'misura', sigla: 'DI', alias: ['DIST', 'DISTANZA'], titolo: 'Misura', gruppo: 'interroga', icona: 'misura', ordine: 10, solaLettura: true, tocco: true, foglio: 'finestra',
   parametri: {
     da: { tipo: 'punto', descrizione: 'Il primo punto' },
     a: { tipo: 'punto', descrizione: 'Il secondo punto' }
@@ -16,6 +16,7 @@ comando({
   },
   esegui(ctx, { da, a }) {
     const distanza = pDist(da, a), dx = a[0] - da[0], dy = a[1] - da[1], angolo = distanza < EPS ? 0 : pAngolo(da, a);
+    if (ctx.fonte !== 'assistente') ctx.lavoro.misurato = { punti: [da, a], chiusa: false, testo: misura(distanza) + ' m' };   // su tablet e telefono resta segnata (contratti, K2)
     return { distanza, dx, dy, angolo, messaggio: 'Distanza ' + misura(distanza) + ' m, angolo ' + gradi(angolo) + ', lungo X ' + misura(dx) + ' m, lungo Y ' + misura(dy) + ' m' };
   },
   *guida(ctx) {
@@ -27,7 +28,7 @@ comando({
 
 // ---------- AREA ----------
 comando({
-  nome: 'area', sigla: 'AR', titolo: 'Area', gruppo: 'interroga', icona: 'area', ordine: 20, solaLettura: true, tocco: true,
+  nome: 'area', sigla: 'AR', titolo: 'Area', gruppo: 'interroga', icona: 'area', ordine: 20, solaLettura: true, tocco: true, foglio: 'finestra',
   parametri: {
     punti: { tipo: 'punti', min: 3, facoltativo: true, descrizione: 'I vertici della figura da misurare' },
     oggetto: { tipo: 'oggetto', facoltativo: true, descrizione: 'In alternativa ai punti: un oggetto chiuso, per esempio una polilinea chiusa o un cerchio' }
@@ -41,7 +42,7 @@ comando({
   },
   esegui(ctx, { punti, oggetto }) {
     if (!punti && !oggetto) throw erroreUtente('Area: servono i punti della figura oppure un oggetto chiuso', 'argomento');
-    let area, perimetro;
+    let area, perimetro, giroMisurato = punti;
     if (punti) { area = disArea(punti); perimetro = disPerimetro(punti); }
     else {
       const o = docOggetto(ctx.doc, oggetto), tipo = TIPI[o.tipo], misure = tipo && tipo.misure ? tipo.misure(o, ctx.doc) : [];
@@ -50,7 +51,9 @@ comando({
       if (!scritta && !contorno) throw erroreUtente('Area: ' + modTitolo(o) + ' non è una figura chiusa');
       area = scritta ? scritta.valore : disArea(contorno);
       perimetro = giro ? giro.valore : contorno ? disPerimetro(contorno) : null;
+      giroMisurato = contorno || disContorni(ctx.doc, [oggetto]).contorni[0] || [rqCentro(oggettoIngombro(ctx.doc, o))];
     }
+    if (ctx.fonte !== 'assistente') ctx.lavoro.misurato = { punti: giroMisurato, chiusa: true, testo: misura(area) + ' m²' };
     return { area, perimetro, messaggio: 'Area ' + misura(area) + ' m²' + (perimetro === null ? '' : ', perimetro ' + misura(perimetro) + ' m') };
   },
   *guida(ctx) {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-6u8nW7QqcZIP7PeiUhxyqUs7+vfgsi+Sj8xFTQicsu4=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-TGNEeTPpot7KE+IiHgZAigfqjhvEoywzafRZ8AMnplM='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-gsJ9UUQrMZUW5Mvp96nLF74aSUAqKa52KliTdNiGkGM=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-ZhchjIgCS6MQBWe46O8C2tN1JGZRfyOSlxEOuRTy4K4='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -924,6 +924,107 @@ body[data-modo]:not([data-modo="desktop"]) #laterali:not(:has(> :not(#pannello-l
 .sotto-lucido[data-visibile="no"] .nome { color: var(--testo-2); }
 .sotto-disegni { max-height: 50vh; overflow-y: auto; }
 .sotto-disegni .apri { flex: 1; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--testo); text-align: left; }
+
+/* REVISIONE: barra degli strumenti al tocco, striscia del comando, tavole da sfogliare, elenco delle revisioni. Solo ruoli dei temi. */
+
+/* ---------- computer: resta solo l'elenco ---------- */
+body[data-modo="desktop"] :is(#rev-barra, #rev-voce, #rev-sfoglia) { display: none; }
+
+/* ---------- barra al tocco, sotto il disegno; su un telefono coricato sta di fianco ---------- */
+#rev-barra { flex: none; height: 56px; display: flex; border-top: 1px solid var(--linea); background: var(--fondo); overflow: hidden; }
+.rev-strumento { flex: 1 1 0; min-width: 44px; min-height: 44px; padding: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: none; color: var(--testo); font-size: 11px; line-height: 14px; }
+.rev-strumento .ic { width: 22px; height: 22px; }
+.rev-strumento span { max-width: 100%; white-space: nowrap; }
+.rev-strumento[aria-pressed="true"] { background: var(--accento-fondo); color: var(--accento-testo); font-weight: 600; }
+.rev-strumento:disabled { color: var(--testo-2); }
+body[data-modo="tablet"] #rev-barra { height: 60px; justify-content: center; }
+body[data-modo="tablet"] .rev-strumento { flex: 0 1 96px; font-size: 13px; line-height: 16px; }
+#rev-altro .ic { stroke-width: 3; }
+@media (max-height: 520px) {
+  body[data-vista="lavoro"][data-modo="telefono"] #centro { display: grid; grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr) 64px; }
+  body[data-modo="telefono"] #area { grid-area: 1 / 1; }
+  body[data-modo="telefono"] #rev-sfoglia { grid-area: 2 / 1; }
+  body[data-modo="telefono"] #linguette { grid-area: 3 / 1; }
+  body[data-modo="telefono"] #rev-barra { grid-area: 1 / 2 / 4 / 3; height: auto; flex-direction: column; border-top: 0; border-left: 1px solid var(--linea); }
+}
+
+
+/* ---------- striscia: ciò che il comando chiede e ciò che ha detto ---------- */
+#rev-voce { position: absolute; z-index: 1; top: 8px; left: 8px; right: 8px; max-width: 560px; margin: 0 auto; padding: 4px 4px 8px 12px; display: grid; gap: 8px; background: var(--carta); border: 1px solid var(--contorno); border-radius: 12px; font-size: 15px; line-height: 20px; touch-action: manipulation; }
+#rev-voce[hidden] { display: none; }
+#rev-voce:not(:has(.rev-campo, .rev-scelte)) { padding-bottom: 4px; }
+#lavoro[data-lente] #rev-voce { visibility: hidden; }   /* mentre si mira si vede tutto il disegno */
+#area:has(> #proposta:not([hidden])) #rev-voce { top: auto; bottom: 68px; }
+@media (max-height: 520px) { body[data-modo="telefono"] #rev-voce { right: auto; width: min(280px, 60%); } }
+@media (max-height: 520px) and (max-width: 700px) { body[data-modo="telefono"][data-revisioni="aperto"] #rev-voce { display: none; } }   /* coricato: di lato, il disegno resta a destra */
+.rev-riga { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding-right: 48px; position: relative; min-height: 44px; }
+.rev-riga p { flex: 1 1 100%; overflow-wrap: anywhere; max-height: 100px; overflow-y: auto; }
+#rev-errore { color: var(--no); }
+#rev-chiudi { position: absolute; right: 0; top: 0; }
+.rev-campo { display: flex; gap: 8px; align-items: flex-end; padding-right: 8px; }
+.rev-campo :is(textarea, input) { flex: 1; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--contorno); border-radius: 8px; background: var(--tavolo); color: var(--testo); font: inherit; font-size: 16px; resize: none; }   /* 16 px: il telefono non ingrandisce la pagina quando si scrive */
+.rev-scelte { display: flex; flex-wrap: wrap; gap: 8px; padding-right: 8px; }
+.rev-scelte .btn { flex: 1 1 auto; padding: 0 12px; border-radius: 8px; }
+#rev-voce .btn.principale { border-radius: 8px; }
+
+/* ---------- tavole da sfogliare ---------- */
+#rev-sfoglia { display: none; }
+body[data-sfoglia="si"] #linguette { display: none; }
+body[data-sfoglia="si"] #rev-sfoglia { flex: none; height: 47px; display: flex; border-top: 1px solid var(--linea); }
+#rev-sfoglia button { min-width: 48px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--testo); }
+#rev-sfoglia button:disabled { color: var(--testo-2); }
+#rev-sfoglia button:disabled .ic { visibility: hidden; }
+#rev-sfoglia .ic { width: 20px; height: 20px; }
+#rev-sfoglia .rev-nome { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; border-top: 2px solid var(--accento-testo); }
+.rev-nome b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.rev-nome span { flex: none; color: var(--testo-2); }
+
+/* ---------- elenco delle revisioni ---------- */
+body:not([data-revisioni="aperto"]) #pannello-revisioni { display: none; }
+#pannello-revisioni { background: var(--fondo); padding-bottom: 0; border-bottom: 0; }
+#pannello-revisioni .pannello-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.rev-filtro { display: flex; gap: 4px; padding: 0 12px 8px; }
+.rev-filtro .bo { flex: 1; padding: 0 4px; white-space: nowrap; }
+.rev-filtro .bo[aria-pressed="true"] { background: var(--accento-fondo); border-color: var(--accento-testo); color: var(--accento-testo); font-weight: 600; }
+.rev-elenco { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; }
+#rev-vuoto { flex: 1; }
+.rev-voce { padding: 6px 12px 8px; border-top: 1px solid var(--linea); display: grid; gap: 6px; }
+.rev-vai { display: flex; align-items: flex-start; gap: 10px; padding: 4px 0; border: 0; background: none; color: var(--testo); text-align: left; font: inherit; width: 100%; }
+.rev-bollo { flex: none; min-width: 24px; height: 24px; padding: 0 4px; display: grid; place-items: center; border: 1.5px solid var(--ink-rosso); border-radius: 12px; font-size: 12px; font-weight: 600; }
+.rev-voce[data-stato="chiusa"] .rev-bollo { border-style: dotted; font-weight: 400; }
+.rev-dati { min-width: 0; display: grid; gap: 1px; overflow-wrap: anywhere; }
+.rev-dati b { font-weight: 600; }
+.rev-voce[data-stato="chiusa"] .rev-dati { color: var(--testo-2); }
+.rev-dati small { font-size: 11px; color: var(--testo-2); }
+.rev-vai[aria-pressed="true"] b { color: var(--accento-testo); }
+.rev-azioni { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 34px; }
+#pannello-revisioni .rev-campo { padding-left: 34px; padding-right: 0; }
+#pannello-revisioni .rev-campo textarea { font-size: 13px; }
+.rev-firma { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-top: 1px solid var(--linea); }
+.rev-firma .casella { flex: 1; min-width: 0; }
+body[data-modo="desktop"] .rev-firma .casella { height: 28px; min-height: 28px; padding: 0 8px; border-radius: 6px; font-size: 12px; }
+body[data-modo="desktop"] #pannello-revisioni .rev-campo .btn { min-height: 32px; min-width: 40px; border-radius: 6px; padding: 0 10px; font-size: 12px; }
+
+/* tablet: una colonna sopra il disegno; telefono: un foglio dal basso, così il disegno resta in vista */
+body[data-modo]:not([data-modo="desktop"]) #pannello-revisioni { pointer-events: auto; font-size: 15px; line-height: 21px; }
+/* la larghezza scritta dal registro vale per il computer; su tablet il disegno si stringe, così niente resta coperto */
+body[data-modo="tablet"] #pannello-revisioni { width: min(360px, 45vw) !important; }
+body[data-modo="tablet"][data-revisioni="aperto"] #centro { margin-right: min(360px, 45vw); }
+body[data-modo="telefono"] #pannello-revisioni { width: 100% !important; height: 62%; align-self: flex-end; border-left: 0; border-top: 1px solid var(--contorno); }
+@media (max-height: 520px) { body[data-modo="telefono"] #pannello-revisioni { width: min(360px, 45vw) !important; height: 100%; align-self: stretch; border-top: 0; border-left: 1px solid var(--linea); } body[data-modo="telefono"][data-revisioni="aperto"] #centro { margin-right: min(360px, 45vw); } }
+body[data-modo]:not([data-modo="desktop"]) #pannello-revisioni .pannello-testa { height: 52px; }
+body[data-modo]:not([data-modo="desktop"]) #pannello-revisioni .pannello-testa h2 { font-size: 16px; }
+body[data-modo]:not([data-modo="desktop"]) #pannello-revisioni .bq { width: 44px; height: 44px; }
+body[data-modo]:not([data-modo="desktop"]) #pannello-revisioni .bq .ic { width: 20px; height: 20px; }
+body[data-modo]:not([data-modo="desktop"]) #pannello-revisioni .bo { height: 44px; padding: 0 12px; font-size: 14px; }
+body[data-modo]:not([data-modo="desktop"]) #pannello-revisioni .rev-filtro .bo { padding: 0 2px; }
+body[data-modo]:not([data-modo="desktop"]) .rev-vai { min-height: 44px; }
+body[data-modo]:not([data-modo="desktop"]) .rev-dati small { font-size: 13px; }
+body[data-modo]:not([data-modo="desktop"]) #pannello-revisioni .rev-campo { padding-left: 0; }
+body[data-modo]:not([data-modo="desktop"]) :is(.rev-firma .casella, #pannello-revisioni .rev-campo textarea) { font-size: 16px; }
+
+/* la barra in basso non finisce sotto la riga del sistema, né di lato sotto la tacca quando il telefono è coricato */
+body[data-modo]:not([data-modo="desktop"]) #lavoro { padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
 
 /* SINCRONIZZAZIONE: la sezione delle Impostazioni. Solo ruoli dei temi, nessun colore scritto qui. */
 .sinc-pila { display: grid; min-width: 0; }
@@ -2181,6 +2282,7 @@ function comandoEsegui(lavoro, nome, argomenti = {}, { fonte = 'codice', propost
 //   da            il punto di partenza: serve alle coordinate relative, all'elastico a schermo, a ORTO e alle distanze date con un clic
 //   opzioni       parole che si possono scrivere o toccare al posto del valore: la risposta è { opzione: 'Chiudi' }
 //   predefinito   il valore di Invio a vuoto;   facoltativo: true   Invio a vuoto risponde null
+//   agganci       false: il punto resta dove lo si indica, senza cercare spigoli e punti medi
 //   anteprima     p => [oggetti]  ciò che si disegnerebbe con il cursore in p: si vede mentre il mouse si muove, non entra nel disegno
 // Risposte: punto [x,y]; distanza, numero e angolo un numero; testo un testo; opzione la parola scelta;
 //           selezione un elenco di id; oggetto { id, punto } (punto è null se l'id è stato scritto).
@@ -3206,7 +3308,7 @@ function aggTrova(doc, p, tolleranza, { da = null, modi = null, presi = [] } = {
   const notevoli = [], presso = [];
   for (const o of doc.oggetti) {
     const tipo = TIPI[o.tipo];
-    if (!tipo || !lucidoUsabile(doc, o, true)) continue;
+    if (!tipo || tipo.senzaAgganci || !lucidoUsabile(doc, o, true)) continue;
     const tocca = rqSiToccano(oggettoIngombro(doc, o), zona);
     if (!tocca && o.tipo !== 'arco') continue;   // il centro di un arco può stare fuori dal suo ingombro
     const suoi = [...(tipo.agganci ? tipo.agganci(o, doc) : []), ...(tocca && !AGG_SEMPLICI.includes(o.tipo) ? aggDaPrimitive(oggettoPrimitive(doc, o)) : [])];
@@ -3896,11 +3998,12 @@ const ELC_ESEMPIO = [
 ];
 
 // ---------- istruzioni ----------
-const ELC_TIPI = { punto: 'punto [x, y]', punti: 'elenco di punti [[x, y], ...]', distanza: 'numero maggiore di zero, in metri', numero: 'numero', angolo: 'gradi', testo: 'testo', booleano: 'true o false',
-  oggetti: 'elenco di riferimenti ["$nome.0", ...] oppure "$nome" per tutti', oggetto: 'riferimento "$nome.0"', lucido: 'nome di un lucido' };
+// tipo di parametro -> [come si chiama nelle righe dei comandi, che cosa vuol dire]: il significato si scrive una volta sola, in testa ai comandi
+const ELC_TIPI = { punto: ['punto', '[x, y]'], punti: ['punti', 'elenco di punti [[x, y], ...]'], distanza: ['misura', 'numero maggiore di zero, in metri'], numero: ['numero', 'numero'], angolo: ['angolo', 'gradi'],
+  testo: ['testo', 'testo'], booleano: ['sì o no', 'true o false'], oggetti: ['oggetti', 'elenco di riferimenti ["$nome.0", ...], oppure "$nome" per tutti'], oggetto: ['oggetto', 'riferimento "$nome.0"'], lucido: ['lucido', 'nome di un lucido'] };
 // elcComandoTesto(comando) -> le righe che lo descrivono: a che cosa serve e i suoi argomenti
 function elcComandoTesto(def) {
-  const riga = ([chiave, p]) => `- ${chiave} (${p.tipo === 'scelta' ? 'uno fra ' + p.valori.join(', ') : ELC_TIPI[p.tipo]}${p.predefinito !== undefined ? '; se manca vale ' + JSON.stringify(p.predefinito) : p.facoltativo ? '; facoltativo' : '; obbligatorio'}): ${p.descrizione}`;
+  const riga = ([chiave, p]) => `- ${chiave} (${p.tipo === 'scelta' ? 'uno fra ' + p.valori.join(', ') : ELC_TIPI[p.tipo][0]}${p.predefinito !== undefined ? '; se manca ' + JSON.stringify(p.predefinito) : p.facoltativo ? '; facoltativo' : ''}): ${p.descrizione}`;
   return [`### ${def.nome}`, def.aiuto.breve + (def.aiuto.attenzione ? ' ' + def.aiuto.attenzione : ''), ...Object.entries(def.parametri).map(riga)].join('\n');
 }
 function elcIstruzioni(doc) {
@@ -3912,7 +4015,7 @@ function elcIstruzioni(doc) {
     '## Misure', '1. Le lunghezze sono in metri, con il punto per i decimali.\n2. L\'asse X va a destra e l\'asse Y in alto. Gli angoli sono in gradi, in senso antiorario dall\'asse X.\n3. Parti da 0, 0: il disegno si sposta poi dove serve.',
     '## Lucidi', 'Un lucido è un foglio trasparente con un nome. Ci sono già: ' + doc.lucidi.map(l => l.nome).join(', ') + '. Per usarne un altro, crealo prima con il comando lucido, azione nuovo.',
     '## Esempio', '```json\n[\n' + ELC_ESEMPIO.map(v => '  ' + JSON.stringify(v)).join(',\n') + '\n]\n```',
-    '## Comandi', ...comandiElenco().filter(elcAmmesso).map(elcComandoTesto),
+    '## Comandi', 'Accanto a ogni argomento c\'è il tipo. Senza "facoltativo" e senza un valore "se manca", l\'argomento è obbligatorio.\n' + Object.values(ELC_TIPI).filter(([nome, cosa]) => nome !== cosa).map(([nome, cosa]) => `- ${nome}: ${cosa}`).join('\n'), ...comandiElenco().filter(elcAmmesso).map(elcComandoTesto),
     '## Blocchi per il comando inserisci', LIB_CATEGORIE.map(([id, titolo]) => { const voci = libElenco(doc, { categoria: id }); return voci.length ? titolo + ': ' + voci.map(v => `${v.nome} (${v.descrizione || v.titolo})`).join('; ') + '.' : ''; }).filter(Boolean).join('\n\n')
   ].join('\n\n') + '\n';
 }
@@ -7108,7 +7211,7 @@ function legContiene(doc, nome, livello = 0) {
 function legDaContare(doc, oggetti) {
   const visibili = new Set(doc.lucidi.filter(l => l.visibile).map(l => l.id)), blocchi = new Map();
   const conLegenda = nome => { if (!blocchi.has(nome)) blocchi.set(nome, legContiene(doc, nome)); return blocchi.get(nome); };
-  return oggetti.filter(o => o.tipo !== 'legenda' && TIPI[o.tipo] && visibili.has(o.lucido) && !(o.tipo === 'inserimento' && conLegenda(o.blocco)) && oggettoPrimitive(doc, o).length > 0);
+  return oggetti.filter(o => o.tipo !== 'legenda' && TIPI[o.tipo] && !TIPI[o.tipo].senzaLegenda && visibili.has(o.lucido) && !(o.tipo === 'inserimento' && conLegenda(o.blocco)) && oggettoPrimitive(doc, o).length > 0);
 }
 // legGuarda(doc, legenda) -> { doc, oggetti, manca }: il disegno come lo legge la legenda e gli oggetti fra cui sceglie. Di solito è il disegno
 // che la mostra. Se legge una finestra di tavola (da.tavola, da.finestra) sono gli oggetti che la finestra mostra, alla sua scala, ovunque si trovi
@@ -9392,9 +9495,9 @@ const AIUTO = {
   },
   lettura: {
     titolo: 'Tablet e telefono',
-    breve: 'Su tablet e telefono il disegno si legge: si trascina con un dito e si ingrandisce con due. Le modifiche passano dall\'assistente, che le prepara come proposta da accettare.',
-    come: 'Il pulsante in basso a destra mostra tutto il disegno. Le linguette passano dal Modello alle tavole.',
-    attenzione: 'Strumenti di disegno, pannelli e riga di comando ci sono solo su computer.'
+    breve: 'Su tablet e telefono il disegno si legge: si trascina con un dito e si ingrandisce con due. A mano si misura e si lasciano nuvole e note; le altre modifiche passano dall\'assistente, che le prepara come proposta da accettare.',
+    come: 'Gli strumenti stanno nella barra in basso. Il pulsante in basso a destra mostra tutto il disegno. Le linguette passano dal Modello alle tavole.',
+    attenzione: 'Strumenti di disegno, pannello Lucidi e riga di comando ci sono solo su computer.'
   },
 
   // ----- voci comuni a tutte le app: da tenere, adattando le parole -----
@@ -9639,7 +9742,7 @@ Object.assign(AIUTO, {
     titolo: 'Le zone dello schermo',
     breve: 'L\'area di lavoro ha sei zone: barra in alto, tavolozza, disegno, pannelli, riga di comando e barra di stato. Ognuna ha la sua voce qui sotto.',
     come: 'In alto: menu, nome del disegno con l\'esito del salvataggio, Annulla e Ripeti, Assistente, Libreria, Guida, Disegni e Impostazioni. A sinistra: la tavolozza degli strumenti. Al centro: il disegno, con le linguette del Modello e delle tavole. A destra: i pannelli Lucidi, Proprietà e Sottofondi. In basso: la riga di comando con la sua storia, poi la barra di stato.',
-    attenzione: 'Su tablet e telefono restano la barra, il disegno e le linguette: vedi il capitolo Tablet e telefono.'
+    attenzione: 'Su tablet e telefono restano la barra, il disegno, gli strumenti di revisione e le linguette: vedi il capitolo Tablet e telefono.'
   },
   'gd-area-barra': {
     titolo: 'Barra in alto e menu',
@@ -9875,10 +9978,11 @@ Object.assign(AIUTO, {
 
   // ----- Tablet e telefono -----
   'gd-tablet-revisione': {
-    titolo: 'Revisione da tablet',
-    breve: 'Su tablet, oltre a leggere, si potrà misurare e lasciare nuvole di revisione e note sul lucido REVISIONE. Su telefono il disegno si legge soltanto.',
-    come: 'I comandi adatti al tocco sono segnati nel Catalogo dei comandi, alla colonna Tocco. Tutte le altre modifiche passano dall\'assistente, che le prepara come proposta da accettare.',
-    attenzione: 'Misura, nuvole e note sono previste per una versione successiva: in questa, da tablet e telefono si legge e si accettano o rifiutano le proposte.'
+    titolo: 'Revisione da tablet e telefono',
+    breve: 'Su tablet e telefono, oltre a leggere, si misurano distanze e aree e si lasciano nuvole di revisione e note sul lucido REVISIONE.',
+    come: 'Tocca uno strumento nella barra: la striscia in alto dice che cosa indicare. Appoggia il dito sul disegno, trascina finché la lente mostra il punto giusto e alza il dito. Due dita spostano e ingrandiscono il disegno anche con uno strumento attivo.',
+    opzioni: 'Nella barra ci sono i comandi adatti al tocco, gli stessi segnati nella colonna Tocco del Catalogo dei comandi; quelli che non ci stanno sono in Altro.',
+    attenzione: 'Tutte le altre modifiche passano dall\'assistente, che le prepara come proposta da accettare.'
   }
 });
 
@@ -10253,6 +10357,28 @@ Object.assign(AIUTO, {
   }
 });
 
+// ---- 49-aiuto-revisione.js ----
+// AIUTO della revisione. Le chiavi cominciano con "rev": la Guida le mette nel capitolo Tablet e telefono (45b-guida-indice.js).
+Object.assign(AIUTO, {
+  revisioni: {
+    titolo: 'Revisioni',
+    breve: 'L\'elenco delle nuvole e delle note lasciate sul disegno. Toccane una per vederla; quando è risolta si segna chiusa.',
+    serve: 'Dire che cosa cambiare guardando il disegno in cantiere o in riunione, e poi sistemarlo punto per punto al computer.',
+    come: 'Si apre con Elenco nella barra al tocco, dal menu Strumenti o scrivendo RVS. Le nuvole nascono con lo strumento Nuvola (NV), le note con Nota (NT); con il dito, tenendo premuto sul disegno, c\'è anche Nota qui. Ognuna ha un numero e la data del giorno in cui è nata.',
+    opzioni: 'Chiudi: la revisione resta sul disegno, puntinata e più leggera; Riapri la riporta com\'era. Nota cambia il testo. Elimina la toglie dal disegno. Firma: se la scrivi, compare nelle revisioni che lasci da questo dispositivo; altrimenti restano senza autore.',
+    esempio: 'NV 2;1 5;3, poi Porta da spostare di 20 cm',
+    attenzione: 'Le revisioni sono oggetti del disegno, sul lucido REVISIONE: si stampano e si esportano con il resto. Per consegnare una tavola senza, nascondi quel lucido nel disegno o nella finestra della tavola.'
+  },
+  revMira: {
+    titolo: 'Indicare un punto con il dito',
+    breve: 'Appoggia il dito, trascina finché la lente mostra il punto giusto, poi alza il dito: il punto è quello al centro della lente.',
+    serve: 'Prendere gli spigoli con precisione, anche se il dito li copre.',
+    come: 'La lente compare sopra il dito, o di fianco quando in alto non c\'è posto. Quando misuri, vicino a uno spigolo il punto si aggancia da solo e la lente ne dice il nome; nuvole e note restano dove le metti. Dal secondo punto in poi si legge anche la distanza.',
+    opzioni: 'Un secondo dito annulla la mira: le due dita spostano e ingrandiscono il disegno, poi si riprende a indicare. Un tocco breve mette il punto subito.',
+    attenzione: 'Per misurare qualcosa di piccolo ingrandisci prima: gli agganci del dito arrivano a 22 pixel, e due spigoli troppo vicini si confondono.'
+  }
+});
+
 // ---- 49-aiuto-sincronizza.js ----
 // AIUTO della sincronizzazione. Le chiavi cominciano con "sinc": la Guida le mette nel capitolo Copia di sicurezza (45b-guida-indice.js).
 Object.assign(AIUTO, {
@@ -10620,7 +10746,7 @@ function statoCambia(id, valore = !statoAcceso(id)) { D.imp.stati[id] = !!valore
 
 // ---------- clic destro ----------
 // voceContesto({ dove, id, comando, ordine, quando })                    una voce che avvia un comando: titolo e sigla dal registro. Se il comando non c'è, la voce non compare
-// voceContesto({ dove, id, titolo, fai, ordine, quando, attiva, sotto }) una voce con un'azione sua: fai(dati)
+// voceContesto({ dove, id, titolo, fai, ordine, quando, attiva, sotto }) una voce con un'azione sua: fai(dati). tocco: true la mostra anche con la pressione lunga
 //   argomenti  (dati) -> argomenti: il comando si esegue in un colpo, invece di partire guidato;  voci  (dati) -> più voci in fila, al posto di fai
 //   dove     un luogo, o un elenco di luoghi: 'selezione', 'vuoto', 'lucido', 'pulsante', 'gruppo', 'pannello', 'libreria', 'linguetta', 'tavola', 'finestra'
 //            (che cosa portano i dati di ognuno: docs/contratti.md, G8)
@@ -11098,7 +11224,7 @@ function applicaModo() {
   document.body.dataset.dito = soloDito() ? 'si' : 'no';
   if (document.body.dataset.modo === modo) return;
   document.body.dataset.modo = modo;
-  if (W) { if (modo !== 'desktop') W.sessione.termina(); W.lettura = modo !== 'desktop'; }
+  if (W) { if (modo !== 'desktop' && !W.lettura) W.sessione.termina(); W.lettura = modo !== 'desktop'; }
   notizia('modo', modo);
 }
 addEventListener('resize', applicaModo);
@@ -11781,6 +11907,9 @@ function areaCostruisci(contenitore) {
   t.addEventListener('pointerup', puntatoreSu);
   t.addEventListener('pointercancel', puntatoreSu);
   t.addEventListener('pointerleave', () => { if (!AREA.giu) { AREA.schermo = AREA.mondo = AREA.punto = null; emetti('fuori', null, [0, 0]); ridisegnaSopra(); } });
+  // Il disegno si sposta con i puntatori: senza questo, dopo un trascinamento veloce il browser crede a uno scorrimento con inerzia e usa
+  // il tocco seguente per fermarlo, anche se cade su un pulsante, che così non risponde
+  t.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   t.addEventListener('wheel', e => { e.preventDefault(); emetti('rotella', e, posto(e), { delta: e.deltaY }); }, { passive: false });
   t.addEventListener('dblclick', e => emetti('doppio', e, posto(e)));
   t.addEventListener('auxclick', e => { if (e.button === 1 && e.detail === 2) emetti('doppio', e, posto(e)); });
@@ -11943,7 +12072,7 @@ function puntatoreGiu(e) {
   AREA.sopra.setPointerCapture(e.pointerId);
   if (e.pointerType === 'touch') {
     AREA.tocchi.set(e.pointerId, posto(e));
-    if (AREA.tocchi.size === 2) { const [a, b] = [...AREA.tocchi.values()]; AREA.pizzico = { distanza: pDist(a, b), centro: pMedio(a, b) }; AREA.giu = null; return; }
+    if (AREA.tocchi.size === 2) { const [a, b] = [...AREA.tocchi.values()]; AREA.pizzico = { distanza: pDist(a, b), centro: pMedio(a, b) }; AREA.giu = AREA.trascina = null; notizia('pizzico'); return; }
   }
   if (e.button === 1) e.preventDefault();   // il tasto centrale trascina il disegno: niente scorrimento automatico del browser
   AREA.giu = { schermo: posto(e), tasto: e.button, mosso: false };
@@ -12142,6 +12271,7 @@ function contestoVoci(dove, dati) {
   for (const v of perOrdine(Object.fromEntries(Object.entries(VOCI_CONTESTO).filter(([chiave]) => chiave.startsWith(dove + '/'))))) {
     const def = v.comando && comandoTrova(v.comando);
     if ((v.comando && !def) || (v.quando && !v.quando(dati))) continue;
+    if (W.lettura && !v.tocco && !(def && def.tocco && !comandoAmmesso(W, def, { fonte: 'menu' }))) continue;   // con il dito: solo ciò che lì si può fare davvero
     const titolo = typeof v.titolo === 'function' ? v.titolo(dati) : v.titolo || (def && def.titolo), spenta = (v.attiva ? !v.attiva(dati) : false) || (!!def && !!comandoAmmesso(W, def, { fonte: 'menu' }));
     const voci = v.voci ? v.voci(dati).filter(Boolean) : [{ id: v.id, titolo, spenta, icona: v.icona || (def ? dispIcona(def) : null), tasti: v.tasti || (def && !v.argomenti ? scorciatoieDi(def.nome)[0] || def.sigla : ''), comando: def ? def.nome : null,
       sotto: v.sotto ? () => v.sotto(dati) : undefined, fai: def ? () => (v.argomenti ? faiComando(def.nome, v.argomenti(dati), 'menu') : avviaComando(def.nome, 'menu')) : () => v.fai(dati) }];
@@ -12272,7 +12402,7 @@ voceContesto({ dove: 'selezione', id: 'nascondi-qui', comando: 'oggettifinestra'
 voceContesto({ dove: ['selezione', 'vuoto'], id: 'mostra-qui', comando: 'oggettifinestra', titolo: 'Mostra gli oggetti nascosti qui', icona: 'occhio', ordine: 520, quando: () => !!W.finestra && tavDentro(W).nascosti.length > 0, argomenti: () => ({ azione: 'tutti' }) });
 voceContesto({ dove: ['selezione', 'vuoto'], id: 'foglio', comando: 'vai', titolo: 'Torna al foglio', icona: 'tavola', ordine: 530, quando: () => !!W.finestra, argomenti: () => ({ dove: 'foglio' }) });
 voceContesto({ dove: 'vuoto', id: 'tutto', titolo: 'Seleziona tutto', icona: 'selezionatutto', tasti: 'Ctrl+A', ordine: 310, attiva: () => W.doc.oggetti.length > 0, fai: () => SCORCIATOIE['Ctrl+A'].fai() });
-voceContesto({ dove: 'vuoto', id: 'estensioni', titolo: 'Tutto il disegno', icona: 'tutto', tasti: 'Z E', ordine: 410, fai: ctxPannello('zoom', { modo: 'estensioni' }) });
+voceContesto({ dove: 'vuoto', id: 'estensioni', tocco: true, titolo: 'Tutto il disegno', icona: 'tutto', tasti: 'Z E', ordine: 410, fai: ctxPannello('zoom', { modo: 'estensioni' }) });
 voceContesto({ dove: 'vuoto', comando: 'zoom', titolo: 'Zoom a finestra', ordine: 420 });
 
 // ---------- voci: lucidi, Libreria, linguette ----------
@@ -13506,6 +13636,7 @@ comando({
 // Il conto dei punti notevoli sta in 33-agganci.js (aggTrova, aggPolare) e si prova con node.
 
 const AGG_PRESA = 10;   // a quanti pixel dal cursore un punto notevole viene preso
+const AGG_PRESA_DITO = 22;   // con un dito, che copre ciò che indica: solo per i punti veri, non per "vicino"
 let aggSegno = null;    // l'ultimo punto preso: { tipo, titolo, p } e, per la guida polare, anche da
 
 // ---------- quali agganci valgono ----------
@@ -13552,8 +13683,9 @@ aggiustaPunto((p, { da, vista, lavoro }) => {
   aggSegno = null;
   const attiva = lavoro.sessione.attiva();
   if (aggSolo && (!attiva || aggSolo.richiesta !== attiva.richiesta)) aggSolo = null;
-  if (!attiva || !['punto', 'distanza', 'angolo'].includes(attiva.richiesta.tipo) || (!aggSolo && !statoAcceso('aggancio')) || (aggSolo && !aggSolo.tipo)) return p;
-  const modi = aggModi(), presa = AGG_PRESA / vista.zoom, trovato = aggTrova(lavoro.doc, p, presa, { da, modi, presi: AGG_RACCOLTA.presi });
+  if (!attiva || !['punto', 'distanza', 'angolo'].includes(attiva.richiesta.tipo) || (!aggSolo && (attiva.richiesta.agganci === false || !statoAcceso('aggancio'))) || (aggSolo && !aggSolo.tipo)) return p;
+  const modi = aggModi(), presa = AGG_PRESA / vista.zoom, presi = AGG_RACCOLTA.presi,
+    trovato = (AREA.tocchi.size && aggTrova(lavoro.doc, p, AGG_PRESA_DITO / vista.zoom, { da, modi: { ...modi, vicino: false }, presi })) || aggTrova(lavoro.doc, p, presa, { da, modi, presi });
   if (modi.prolungamento || modi.parallela) aggRaccogli(lavoro.doc, trovato && !trovato.rif ? trovato.p : p, presa);
   if (!trovato) return p;
   aggSegno = trovato;
@@ -13600,6 +13732,7 @@ sovrapposizione((c, { schermo, colore, cursore, lavoro }) => {
   else if (s.tipo === 'vicino') { c.moveTo(x - r, y - r); c.lineTo(x + r, y - r); c.lineTo(x - r, y + r); c.lineTo(x + r, y + r); c.closePath(); }
   else { c.moveTo(x - r, y - r); c.lineTo(x + r, y + r); c.moveTo(x + r, y - r); c.lineTo(x - r, y + r); }   // intersezione e guida polare: una croce
   c.stroke();
+  if (AREA.tocchi.size) return;   // con un dito il nome sta nella lente (73-revisione-schermo.js)
   c.font = '11px "Space Grotesk", system-ui, sans-serif';
   const largo = Math.ceil(c.measureText(s.titolo).width) + 12;
   c.lineWidth = 1; c.fillStyle = colore('--rialzo'); c.strokeStyle = colore('--contorno');
@@ -13649,7 +13782,7 @@ voceMenu({ menu: 'Strumenti', comando: 'area', ordine: 20 });
 
 // ---------- MISURA ----------
 comando({
-  nome: 'misura', sigla: 'DI', alias: ['DIST', 'DISTANZA'], titolo: 'Misura', gruppo: 'interroga', icona: 'misura', ordine: 10, solaLettura: true, tocco: true,
+  nome: 'misura', sigla: 'DI', alias: ['DIST', 'DISTANZA'], titolo: 'Misura', gruppo: 'interroga', icona: 'misura', ordine: 10, solaLettura: true, tocco: true, foglio: 'finestra',
   parametri: {
     da: { tipo: 'punto', descrizione: 'Il primo punto' },
     a: { tipo: 'punto', descrizione: 'Il secondo punto' }
@@ -13662,6 +13795,7 @@ comando({
   },
   esegui(ctx, { da, a }) {
     const distanza = pDist(da, a), dx = a[0] - da[0], dy = a[1] - da[1], angolo = distanza < EPS ? 0 : pAngolo(da, a);
+    if (ctx.fonte !== 'assistente') ctx.lavoro.misurato = { punti: [da, a], chiusa: false, testo: misura(distanza) + ' m' };   // su tablet e telefono resta segnata (contratti, K2)
     return { distanza, dx, dy, angolo, messaggio: 'Distanza ' + misura(distanza) + ' m, angolo ' + gradi(angolo) + ', lungo X ' + misura(dx) + ' m, lungo Y ' + misura(dy) + ' m' };
   },
   *guida(ctx) {
@@ -13673,7 +13807,7 @@ comando({
 
 // ---------- AREA ----------
 comando({
-  nome: 'area', sigla: 'AR', titolo: 'Area', gruppo: 'interroga', icona: 'area', ordine: 20, solaLettura: true, tocco: true,
+  nome: 'area', sigla: 'AR', titolo: 'Area', gruppo: 'interroga', icona: 'area', ordine: 20, solaLettura: true, tocco: true, foglio: 'finestra',
   parametri: {
     punti: { tipo: 'punti', min: 3, facoltativo: true, descrizione: 'I vertici della figura da misurare' },
     oggetto: { tipo: 'oggetto', facoltativo: true, descrizione: 'In alternativa ai punti: un oggetto chiuso, per esempio una polilinea chiusa o un cerchio' }
@@ -13687,7 +13821,7 @@ comando({
   },
   esegui(ctx, { punti, oggetto }) {
     if (!punti && !oggetto) throw erroreUtente('Area: servono i punti della figura oppure un oggetto chiuso', 'argomento');
-    let area, perimetro;
+    let area, perimetro, giroMisurato = punti;
     if (punti) { area = disArea(punti); perimetro = disPerimetro(punti); }
     else {
       const o = docOggetto(ctx.doc, oggetto), tipo = TIPI[o.tipo], misure = tipo && tipo.misure ? tipo.misure(o, ctx.doc) : [];
@@ -13696,7 +13830,9 @@ comando({
       if (!scritta && !contorno) throw erroreUtente('Area: ' + modTitolo(o) + ' non è una figura chiusa');
       area = scritta ? scritta.valore : disArea(contorno);
       perimetro = giro ? giro.valore : contorno ? disPerimetro(contorno) : null;
+      giroMisurato = contorno || disContorni(ctx.doc, [oggetto]).contorni[0] || [rqCentro(oggettoIngombro(ctx.doc, o))];
     }
+    if (ctx.fonte !== 'assistente') ctx.lavoro.misurato = { punti: giroMisurato, chiusa: true, testo: misura(area) + ' m²' };
     return { area, perimetro, messaggio: 'Area ' + misura(area) + ' m²' + (perimetro === null ? '' : ', perimetro ' + misura(perimetro) + ' m') };
   },
   *guida(ctx) {
@@ -18816,7 +18952,7 @@ voceMenu({ menu: 'Strumenti', id: 'assistente', titolo: 'Assistente', tasti: 'AS
 // assistente: false lo tiene fuori dagli strumenti dati al modello (38-assistente.js, assComandoAmmesso).
 gruppoComandi({ id: 'assistente', titolo: 'Assistente', ordine: 95 });
 comando({
-  nome: 'assistente', sigla: 'ASS', titolo: 'Assistente', gruppo: 'assistente', icona: 'assistente', ordine: 10, solaLettura: true, tocco: true, assistente: false,
+  nome: 'assistente', sigla: 'ASS', titolo: 'Assistente', gruppo: 'assistente', icona: 'assistente', ordine: 10, solaLettura: true, tocco: true, foglio: true, assistente: false,
   parametri: { richiesta: { tipo: 'testo', facoltativo: true, descrizione: 'Che cosa chiedere, a parole: una misura, un conteggio, una modifica. Se manca, si apre soltanto il pannello' } },
   aiuto: {
     breve: 'Apre il pannello dell\'assistente e gli passa una richiesta scritta a parole. Le modifiche che prepara arrivano come proposta, da accettare o rifiutare.',
@@ -20208,6 +20344,679 @@ if (sincPossibile()) {
   // collegato o scollegato da un'altra scheda
   addEventListener('storage', e => { if (e.key === SINC_CONTO) { if (!sincConto()) { clearTimeout(SINC.orologio); sincFase('spenta'); } else if (SINC.fase === 'spenta') sincProgramma(1500); } });
 }
+
+// ---- 73-revisione-comandi.js ----
+// REVISIONE: le nuvole e le note che si lasciano su un disegno guardandolo, e i comandi che le scrivono, le elencano e le chiudono.
+// Non tocca la pagina: si provano con node (prove/revisione.test.mjs). La barra al tocco e il pannello stanno in 73-revisione-schermo.js.
+//   nuvola       il tipo: un contorno ad archi (dal terzo punto in su) oppure un punto con il suo richiamo; numero, nota, stato, data, autore
+//   revElenco(doc)          le revisioni del disegno, in ordine di numero
+//   revTrova(doc, '3')      una revisione, dal numero o dall'id
+//   revContorno([a, b])     due angoli opposti -> i quattro vertici del riquadro
+
+const REV_LUCIDO = 'REVISIONE';
+// Ciò che la pagina mette al suo posto quando c'è: la firma scritta da chi usa l'app e l'apertura dell'elenco. Senza pagina non fanno nulla.
+const REV = { firma: () => '', apri: () => {} };
+
+// ---------- il tipo ----------
+// Misure in millimetri di carta: nuvole e note si leggono uguali a ogni scala, come i testi delle quote.
+const REV_CARTA = { arco: 5, bollo: 3, testo: 2, interlinea: 1.6, richiamo: 6, punto: 0.8, colonna: 32 };
+const REV_GOBBA = 70;   // metà dell'angolo di ogni arco del contorno, in gradi: più è grande, più la nuvola è gonfia
+const REV_ARCHI = 300;  // quanti archi al massimo, più o meno: su un contorno molto lungo si allargano
+
+const revContorno = punti => punti.length === 2 ? rqAngoli(rqDaPunti(punti)) : punti;
+const revAreaSegno = punti => punti.reduce((s, p, i) => { const q = punti[(i + 1) % punti.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+
+// revArchi(punti, lato) -> gli archi del contorno, tutti con la gobba verso l'esterno
+function revArchi(punti, lato) {
+  const giro = revAreaSegno(punti) < 0 ? [...punti].reverse() : punti, archi = [];
+  const lungo = giro.reduce((s, p, i) => s + pDist(p, giro[(i + 1) % giro.length]), 0), corda = Math.max(lato, lungo / REV_ARCHI);
+  giro.forEach((a, i) => {
+    const b = giro[(i + 1) % giro.length], L = pDist(a, b);
+    if (L < 1e-6) return;
+    const n = Math.max(1, Math.round(L / corda)), verso = pAngolo(a, b), r = L / n / 2 / Math.sin(REV_GOBBA * Math.PI / 180);
+    for (let k = 0; k < n; k++) {
+      const medio = pPolare(a, L * (k + 0.5) / n, verso), c = pPolare(medio, r * Math.cos(REV_GOBBA * Math.PI / 180), verso + 90);
+      archi.push({ p: 'arco', c, r, da: aNorma(verso + 270 - REV_GOBBA), a: aNorma(verso + 270 + REV_GOBBA) });
+    }
+  });
+  return archi;
+}
+// revRighe('una nota lunga', 32) -> le righe, andando a capo fra le parole
+function revRighe(testo, colonna = REV_CARTA.colonna) {
+  return disRighe(testo).flatMap(riga => {
+    const righe = [''];
+    for (const parola of riga.trim().split(/\s+/)) {
+      const ultima = righe[righe.length - 1];
+      if (ultima && ultima.length + 1 + parola.length > colonna) righe.push(parola); else righe[righe.length - 1] = ultima ? ultima + ' ' + parola : parola;
+    }
+    return righe;
+  });
+}
+function revPrimitive(o, doc) {
+  const mm = (doc && doc.scala > 0 ? doc.scala : 100) / 1000, q = REV_CARTA, prim = [], punto = o.punti.length < 3;
+  let bollo;
+  if (punto) {
+    const p = o.punti[0];
+    bollo = [p[0] + q.richiamo * mm, p[1] + q.richiamo * mm];
+    prim.push({ p: 'linea', chiusa: true, riempi: 'pieno', punti: Array.from({ length: 12 }, (_, i) => pPolare(p, q.punto * mm, i * 30)) },
+      { p: 'linea', punti: [p, pPolare(p, Math.max(0, pDist(p, bollo) - (o.numero ? q.bollo * mm : 0)), 45)] });
+  } else {
+    const rq = rqDaPunti(o.punti);
+    prim.push(...revArchi(o.punti, q.arco * mm));
+    bollo = [rq.x2 + (q.bollo + 2) * mm, rq.y2];
+  }
+  if (o.numero) prim.push({ p: 'cerchio', c: bollo, r: q.bollo * mm }, { p: 'testo', pos: [bollo[0], bollo[1] - q.testo * mm / 2], testo: o.numero, h: (o.numero.length > 2 ? 1.6 : 2.2) * mm, angolo: 0, all: 'centro' });
+  if (o.nota.trim()) revRighe(o.nota).forEach((testo, i) => prim.push({ p: 'testo', pos: [bollo[0] + (o.numero ? q.bollo + 1.5 : 1) * mm, bollo[1] - q.testo * mm / 2 - i * q.testo * q.interlinea * mm], testo, h: q.testo * mm, angolo: 0, all: 'sx' }));
+  // una revisione chiusa resta sul disegno, più leggera
+  return o.stato === 'chiusa' ? prim.map(x => ({ ...x, tenue: true, ...(x.p === 'testo' || x.riempi ? {} : { tipoLinea: 'puntinata' }) })) : prim;
+}
+tipoOggetto({
+  nome: 'nuvola', titolo: 'Nuvola di revisione', plurale: 'nuvole di revisione', senzaAgganci: true, senzaLegenda: true,
+  campi: {
+    punti: { tipo: 'punti', titolo: 'Punti' }, numero: { tipo: 'testo', titolo: 'Numero', predefinito: '' }, nota: { tipo: 'testo', titolo: 'Nota', predefinito: '' },
+    stato: { tipo: 'scelta', titolo: 'Stato', valori: ['aperta', 'chiusa'], predefinito: 'aperta' }, data: { tipo: 'testo', titolo: 'Data', predefinito: '' }, autore: { tipo: 'testo', titolo: 'Autore', predefinito: '' }
+  },
+  primitive: revPrimitive
+});
+
+// ---------- leggere le revisioni ----------
+const revElenco = doc => doc.oggetti.filter(o => o.tipo === 'nuvola').sort((a, b) => (parseFloat(a.numero) || 0) - (parseFloat(b.numero) || 0));
+const revProssimo = doc => String(revElenco(doc).reduce((m, o) => Math.max(m, parseInt(o.numero, 10) || 0), 0) + 1);
+function revTrova(doc, chi) {
+  const cercato = String(chi).trim(), o = revElenco(doc).find(o => o.numero === cercato) || docOggetto(doc, cercato);
+  if (!o || o.tipo !== 'nuvola') throw erroreUtente('Non c\'è una revisione ' + cercato, 'argomento');
+  return o;
+}
+const revNome = o => (o.punti.length < 3 ? 'Nota' : 'Nuvola') + (o.numero ? ' ' + o.numero : '');
+const revCentro = o => rqCentro(rqDaPunti(o.punti));
+
+// ---------- scrivere ----------
+// revSu(ctx) -> l'id del lucido REVISIONE. Se manca nasce, se è nascosto si accende nello stesso passo; se è bloccato si dice.
+function revSu(ctx) {
+  const l = docLucido(ctx.doc, REV_LUCIDO);
+  if (!l) return { id: ctx.t.lucido.aggiungi({ nome: REV_LUCIDO, colore: 'rosso', penna: 0.35 }), detto: '' };
+  if (l.bloccato) throw erroreUtente('Il lucido REVISIONE è bloccato: va sbloccato dal pannello Lucidi, su un computer', 'bloccato');
+  if (l.visibile) return { id: l.id, detto: '' };
+  ctx.t.lucido.cambia(l.id, { visibile: true });
+  return { id: l.id, detto: '. Il lucido REVISIONE era nascosto: ora si vede' };
+}
+function revScrivi(ctx, { punti, nota = '', autore }) {
+  const su = revSu(ctx), f = ctx.proposta ? null : tavDentro(ctx.lavoro);
+  const o = { tipo: 'nuvola', punti, nota: nota.trim(), numero: revProssimo(ctx.doc), stato: 'aperta', data: tavData(Date.now()), autore: (autore === undefined && ctx.fonte !== 'assistente' ? REV.firma() : autore || '').trim(), lucido: su.id };
+  const id = ctx.t.aggiungi(o);
+  return { creati: [id], numero: o.numero, messaggio: revNome(o) + ' sul lucido REVISIONE' + su.detto + (f && f.spenti.includes(su.id) ? '. In questa finestra il lucido è spento: si vede nel Modello' : '') };
+}
+const REV_AUTORE = { tipo: 'testo', facoltativo: true, descrizione: 'Chi scrive la revisione; se manca vale la firma scritta nel pannello Revisioni, se c\'è' };
+
+comando({
+  nome: 'nuvola', sigla: 'NV', alias: ['REVCLOUD'], titolo: 'Nuvola', gruppo: 'annota', icona: 'nuvola', tavolozza: 'altri', ordine: 60, tocco: true, foglio: 'finestra',
+  parametri: {
+    punti: { tipo: 'punti', min: 2, descrizione: 'Due angoli opposti di un riquadro, oppure almeno tre vertici di un contorno' },
+    nota: { tipo: 'testo', facoltativo: true, descrizione: 'Che cosa c\'è da rivedere' },
+    autore: REV_AUTORE
+  },
+  aiuto: {
+    breve: 'Cerchia una parte del disegno da rivedere, con un numero e una nota, sul lucido REVISIONE.',
+    passi: ['Indica il primo angolo del riquadro.', 'Indica l\'angolo opposto: la nuvola compare.', 'Scrivi la nota, oppure Invio per lasciarla senza.'],
+    opzioni: 'Contorno: invece del riquadro si danno i vertici uno alla volta, e Invio per chiudere.',
+    esempio: 'NV 2;1 5;3, poi la nota',
+    attenzione: 'Nuvole e note si stampano e si esportano: per lasciarle fuori si nasconde il lucido REVISIONE.'
+  },
+  esegui(ctx, { punti, nota, autore }) {
+    const giro = revContorno(punti);
+    if (Math.abs(revAreaSegno(giro)) < 1e-9) throw erroreUtente('Nuvola: il contorno non racchiude niente. Indica un altro punto');
+    return revScrivi(ctx, { punti: giro, nota, autore });
+  },
+  *guida(ctx) {
+    const nuvola = punti => [{ tipo: 'nuvola', punti: revContorno(punti) }], primo = yield chiedi.punto('Primo angolo', { agganci: false, opzioni: ['Contorno'] });
+    let fatta = null;
+    if (primo.opzione) {
+      const punti = [yield chiedi.punto('Primo punto', { agganci: false })];
+      for (;;) {
+        const r = yield chiedi.punto('Punto successivo', { agganci: false, facoltativo: punti.length >= 3, anteprima: p => (punti.length < 2 ? [{ tipo: 'linea', da: punti[0], a: p }] : nuvola([...punti, p])) });
+        if (r) { punti.push(r); continue; }
+        fatta = ctx.esegui({ punti });
+        if (fatta) break;
+      }
+    } else while (!fatta) fatta = ctx.esegui({ punti: [primo, yield chiedi.punto('Angolo opposto', { agganci: false, anteprima: p => nuvola([primo, p]) })] });
+    // la nuvola c'è già: chi qui preme Esc la tiene, senza nota
+    const nota = yield chiedi.testo('Nota', { facoltativo: true });
+    if (nota) { ctx.t.cambia(fatta.creati[0], { nota: nota.trim() }); ctx.di('Nuvola ' + fatta.numero + ': ' + nota.trim()); }
+  }
+});
+
+comando({
+  nome: 'nota', sigla: 'NT', titolo: 'Nota', gruppo: 'annota', icona: 'nota', tavolozza: 'altri', ordine: 65, tocco: true, foglio: 'finestra',
+  parametri: {
+    punto: { tipo: 'punto', descrizione: 'Il punto del disegno di cui parla la nota' },
+    nota: { tipo: 'testo', descrizione: 'Che cosa c\'è da rivedere' },
+    autore: REV_AUTORE
+  },
+  aiuto: {
+    breve: 'Mette una nota di revisione su un punto del disegno, con un numero, sul lucido REVISIONE.',
+    passi: ['Indica il punto.', 'Scrivi la nota.'],
+    esempio: 'NT 4,40;2, poi la nota',
+    attenzione: 'È un appunto per chi rivede il disegno. Per una scritta che resta nella tavola usa Testo o Direttrice.'
+  },
+  esegui: (ctx, { punto, nota, autore }) => revScrivi(ctx, { punti: [punto], nota, autore }),
+  *guida(ctx) {
+    const punto = yield chiedi.punto('Punto da annotare', { agganci: false });
+    ctx.esegui({ punto, nota: yield chiedi.testo('Nota') });
+  }
+});
+
+// ---------- elencare, andare, chiudere ----------
+comando({
+  nome: 'revisioni', sigla: 'RVS', titolo: 'Revisioni', gruppo: 'annota', icona: 'revisioni', tavolozza: 'altri', ordine: 66, solaLettura: true, tocco: true, subito: true, foglio: true,
+  parametri: { stato: { tipo: 'scelta', valori: ['tutte', 'aperte', 'chiuse'], predefinito: 'tutte', descrizione: 'Quali revisioni elencare' } },
+  aiuto: {
+    breve: 'Apre l\'elenco delle nuvole e delle note, con la loro nota e il loro stato.',
+    passi: ['Scrivi RVS e Invio: a destra si apre l\'elenco.', 'Tocca una revisione per vederla sul disegno.'],
+    esempio: 'RVS Invio',
+    attenzione: 'La data è quella del dispositivo quando la revisione è nata. L\'autore c\'è solo se scrivi la tua firma nel pannello.'
+  },
+  esegui(ctx, { stato }) {
+    const tutte = revElenco(ctx.doc), scelte = tutte.filter(o => stato === 'tutte' || o.stato === stato.slice(0, -1) + 'a'), aperte = tutte.filter(o => o.stato === 'aperta').length;
+    if (ctx.fonte !== 'assistente' && ctx.fonte !== 'codice') REV.apri(stato);
+    return { revisioni: scelte.map(o => ({ id: o.id, numero: o.numero, genere: o.punti.length < 3 ? 'nota' : 'nuvola', stato: o.stato, nota: o.nota, data: o.data, autore: o.autore, centro: revCentro(o) })),
+      messaggio: tutte.length ? conta(tutte.length, 'revisione', 'revisioni') + ', ' + conta(aperte, 'aperta', 'aperte') : 'Nessuna revisione in questo disegno' };
+  }
+});
+
+const REV_QUALE = { tipo: 'testo', descrizione: 'Il numero della revisione, oppure il suo id' };
+comando({
+  nome: 'vairevisione', sigla: 'VR', titolo: 'Vai a una revisione', gruppo: 'annota', tavolozza: 'altri', ordine: 67, solaLettura: true, tocco: true, foglio: true,
+  parametri: { revisione: { ...REV_QUALE, invito: 'Numero della revisione' } },
+  aiuto: {
+    breve: 'Porta la vista su una revisione e la seleziona.',
+    passi: ['Scrivi il numero della revisione.'],
+    esempio: 'VR 3',
+    attenzione: 'Le revisioni stanno nel Modello: da una tavola si torna lì.'
+  },
+  esegui(ctx, { revisione }) {
+    const l = ctx.lavoro, o = revTrova(ctx.doc, revisione), rq = rqDaPunti(o.punti), aria = Math.max((rq.x2 - rq.x1) / 2, (rq.y2 - rq.y1) / 2, 20 * ctx.doc.scala / 1000);   // intorno resta abbastanza disegno per capire dove si è
+    if (l.tavola) tavVai(l, null);
+    vistaInquadra(l.vista, rqUnisci(rqAllarga(rq, aria), l.doc === ctx.doc ? oggettoIngombro(ctx.doc, o) : rq));
+    notizia('vista');
+    const visibile = docLucido(ctx.doc, o.lucido).visibile;
+    if (visibile && !ctx.proposta) l.selezione.solo([o.id]);
+    return { revisione: o.id, messaggio: revNome(o) + ', ' + o.stato + (o.nota ? ': ' + o.nota : '') + (visibile ? '' : '. Il suo lucido è nascosto') };
+  }
+});
+
+const REV_AZIONI = { Chiudi: 'chiudi', Riapri: 'riapri', Nota: 'nota', Elimina: 'elimina' };
+comando({
+  nome: 'cambiarevisione', sigla: 'CR', titolo: 'Cambia una revisione', gruppo: 'annota', tavolozza: 'altri', ordine: 68, tocco: true, foglio: 'finestra',
+  parametri: {
+    revisione: REV_QUALE,
+    azione: { tipo: 'scelta', valori: Object.values(REV_AZIONI), descrizione: 'chiudi: è stata risolta, resta sul disegno più leggera; riapri; nota: cambia il testo; elimina: la toglie dal disegno' },
+    nota: { tipo: 'testo', facoltativo: true, descrizione: 'Il testo nuovo, con azione nota. Vuoto: toglie la nota' }
+  },
+  aiuto: {
+    breve: 'Segna chiusa una revisione, la riapre, ne cambia la nota o la elimina.',
+    passi: ['Fai clic sulla nuvola o sulla nota.', 'Scegli che cosa fare.'],
+    opzioni: 'Chiudi: la revisione resta, puntinata e più leggera. Riapri: torna com\'era. Nota: si riscrive il testo. Elimina: sparisce dal disegno.',
+    esempio: 'CR e un clic sulla nuvola, poi Chiudi',
+    attenzione: 'Le stesse cose si fanno dal pannello Revisioni. Se elimini l\'ultima, il suo numero torna libero.'
+  },
+  esegui(ctx, { revisione, azione, nota }) {
+    const o = revTrova(ctx.doc, revisione), nome = revNome(o);
+    if (azione === 'elimina') { ctx.t.togli(o.id); return { tolti: [o.id], messaggio: nome + ' eliminata' }; }
+    if (azione === 'nota' && nota === undefined) throw erroreUtente('Cambia una revisione: manca il testo della nota', 'argomento');
+    const campi = azione === 'nota' ? { nota: nota.trim() } : { stato: azione === 'chiudi' ? 'chiusa' : 'aperta' };
+    if (azione !== 'nota' && o.stato === campi.stato) throw erroreUtente(nome + ' è già ' + o.stato, 'vuoto');
+    ctx.t.cambia(o.id, campi);
+    return { cambiati: [o.id], messaggio: nome + (azione === 'nota' ? (campi.nota ? ': ' + campi.nota : ' senza nota') : ' ' + campi.stato) };
+  },
+  *guida(ctx) {
+    let o = null;
+    while (!o) {
+      const r = yield chiedi.oggetto('Nuvola o nota'), scelto = docOggetto(ctx.doc, r.id);
+      if (scelto.tipo === 'nuvola') o = scelto; else ctx.di('Quella non è una revisione: scegli una nuvola o una nota');
+    }
+    const azione = REV_AZIONI[yield chiedi.opzione(revNome(o), o.stato === 'aperta' ? ['Chiudi', 'Nota', 'Elimina'] : ['Riapri', 'Nota', 'Elimina'], { predefinito: o.stato === 'aperta' ? 'Chiudi' : 'Riapri' })];
+    ctx.esegui({ revisione: o.id, azione, ...(azione === 'nota' ? { nota: yield chiedi.testo('Nota nuova') } : {}) });
+  }
+});
+
+// ---- 73-revisione-schermo.js ----
+// REVISIONE A SCHERMO: ciò che serve a un dito. La barra degli strumenti di tablet e telefono, nata dai comandi con tocco: true; la striscia
+// che fa le veci della riga di comando; la mira con la lente, perché il dito copre il punto che indica; il segno di ciò che si è misurato;
+// le tavole da sfogliare; l'elenco delle revisioni, che c'è anche su computer. Tipo e comandi stanno in 73-revisione-comandi.js.
+
+Object.assign(ICONE, {
+  nuvola: 'M7.5 18.5a3.8 3.8 0 0 1-1-7.4A3.6 3.6 0 0 1 10 6.4a4 4 0 0 1 7.2 1.4 3.7 3.7 0 0 1 2 6.6 3.6 3.6 0 0 1-3.9 4.1 4.6 4.6 0 0 1-7.8 0z',
+  nota: 'M5 4.5h14v11h-7l-4.5 4v-4H5zM8.5 8.5h7M8.5 11.5h4.5',
+  revisioni: 'M9.5 6.5H20M9.5 12H20M9.5 17.5H20M3.5 6.5l1.4 1.4 2.4-2.8M3.5 12l1.4 1.4 2.4-2.8M4 17.5h2.5',
+  'rev-altro': 'M5 12h.01M12 12h.01M19 12h.01',
+  'rev-avanti': 'M9 5l7 7-7 7',
+  'rev-chiudi': 'M6 6l12 12M18 6L6 18'
+});
+
+// Lo stato di questo modulo a schermo. Niente entra nel disegno.
+const REVS = {
+  mira: null,        // il dito appoggiato: { schermo, punto, id, quando, mosso }
+  ingoia: false,     // il clic che segue un punto già dato con il dito
+  fuori: false,      // sul foglio: il tocco è caduto fuori dalle finestre
+  auto: false,       // nella finestra di una tavola ci si è entrati per dare un punto: alla fine del comando se ne esce
+  richiesta: null,   // la richiesta che la striscia sta mostrando
+  visto: null,       // la riga della storia con cui è cominciato l'ultimo comando già letto e chiuso
+  finito: null,      // { riga, testo, errore, comando }: come è finito l'ultimo comando
+  mostra: '',        // '' | 'esito' | 'scelta': che cosa dice la striscia quando nessun comando è in corso
+  scrive: null,      // { id, dove: 'striscia' | 'elenco', testo }: la nota che si sta riscrivendo
+  aperto: false, filtro: 'tutte'
+};
+const REV_LENTE = { raggio: 60, volte: 2, attesa: 120, stacco: 44 };   // pixel, ingrandimento, millisecondi prima che compaia, distanza dal dito
+const REV_DITO = 20;      // a quanti pixel dal dito un oggetto viene preso
+const REV_PRIMA = ['misura', 'area', 'nuvola', 'nota', 'revisioni', 'annulla', 'ripeti'];   // chi sta per primo nella barra; gli altri seguono l'ordine del registro
+const REV_BREVI = { revisioni: 'Elenco' };   // nomi che nella barra di un telefono non ci stanno
+const REV_SUBITO = ['assistente', 'guida'];   // chi con il dito si apre senza chiedere che cosa cercare
+const revNodo = id => document.getElementById(id);
+const revLibera = e => e.originale && e.originale.pointerType && e.originale.pointerType !== 'mouse';   // un dito o una penna
+
+// ---------- mira: il dito si appoggia, si aggiusta, si alza ----------
+// Il punto dato da AREA vale per dove il dito stava quando l'evento è nato: dopo essere entrati in una finestra va rifatto.
+function revPunto(schermo) {
+  const mondo = vistaMondo(W.vista, schermo), attiva = W.sessione.attiva();
+  AREA.mondo = mondo;
+  AREA.punto = W.sessione.cursore = puntoAggiustato(mondo, { da: attiva && attiva.richiesta.da || null, vista: W.vista, lavoro: W, schermo });
+  return { mondo, punto: AREA.punto };
+}
+// revVicina(mondo, pixel) -> la revisione più vicina, misurata come si vede da qui (in una finestra le misure di carta seguono la sua scala)
+function revVicina(mondo, pixel) {
+  const doc = W.finestra ? tavDocFinestra(W.doc, tavDentro(W)) : W.doc, t = pixel / W.vista.zoom;
+  let scelta = null, minima = t;
+  for (const o of revElenco(doc)) {
+    if (!lucidoUsabile(W.doc, o, true) || !docLucido(doc, o.lucido).visibile) continue;
+    for (const x of oggettoPrimitive(doc, o)) { const d = primDistanza(x, mondo); if (d <= minima) { minima = d; scelta = o.id; } }
+  }
+  return scelta;
+}
+// l'oggetto che il dito sta scegliendo: per cambiare una revisione contano solo le revisioni
+const revSotto = mondo => (W.sessione.attiva().comando.nome === 'cambiarevisione' && revVicina(mondo, REV_DITO)) || oggettiNelPunto(W.doc, mondo, REV_DITO / W.vista.zoom)[0] || null;
+const revMirabile = q => q.tipo === 'punto' || q.tipo === 'oggetto' || ((q.tipo === 'distanza' || q.tipo === 'angolo') && !!q.da);
+
+puntatore(e => {
+  const s = W.sessione, attiva = s.attiva(), q = attiva && attiva.richiesta;
+  if (e.tipo === 'giu') REVS.ingoia = REVS.fuori = false;
+  if (e.tipo === 'clic' && REVS.ingoia) return true;
+  if (e.tipo === 'destro' && revLibera(e) && (REVS.mira || attiva)) return true;   // un dito fermo a lungo mira, non conferma
+  if (!attiva) {
+    if (W.lettura && revLibera(e) && revTieni(e)) return true;
+    if (e.tipo !== 'clic' || !W.lettura || (W.tavola && !W.finestra)) return false;
+    const id = revVicina(e.mondo, REV_DITO) || (!e.sotto() && (revElenco(W.doc).find(o => o.punti.length > 2 && lucidoUsabile(W.doc, o, true) && poligonoContiene(o.punti, e.mondo)) || {}).id);
+    if (!id) return false;
+    W.selezione.solo([id]);
+    return true;
+  }
+  // sul foglio di una tavola il primo punto fa entrare nella finestra che gli sta sotto: da lì in poi si lavora in metri
+  let qui = e;
+  if (W.tavola && !W.finestra && attiva.comando.foglio === 'finestra' && revMirabile(q) && !AREA.spazio) {
+    if (e.tipo === 'giu' && e.tasto === 0) {
+      const f = tavSopra(tavAperta(W), vistaMondo(tavVistaFoglio(W), e.schermo));
+      if (!f) { REVS.fuori = true; return true; }
+      tavEntra(W, f.id); REVS.auto = true;
+      qui = { ...e, ...revPunto(e.schermo) };
+    } else {
+      if (e.tipo === 'clic' && REVS.fuori) s.scrivi('errore', 'Indica un punto dentro una finestra della tavola');
+      return e.tipo === 'clic' || e.tipo === 'su';
+    }
+  }
+  if (!revLibera(e) || !revMirabile(q)) return false;
+  if (e.tipo === 'giu' && e.tasto === 0) {
+    REVS.mira = { schermo: e.schermo, punto: qui.punto, mondo: qui.mondo, id: q.tipo === 'oggetto' ? revSotto(qui.mondo) : null, quando: performance.now(), mosso: false };
+    setTimeout(ridisegnaSopra, REV_LENTE.attesa + 10);
+    return true;
+  }
+  if (!REVS.mira) return e.tipo === 'su' || e.tipo === 'clic';
+  if (e.tipo === 'muovi') {
+    const m = REVS.mira;
+    if (AREA.giu && AREA.giu.mosso) m.mosso = true;
+    if (m.mosso) Object.assign(m, { schermo: e.schermo, punto: e.punto, mondo: e.mondo, id: q.tipo === 'oggetto' ? revSotto(e.mondo) : null });
+    return true;
+  }
+  if (e.tipo === 'su') {
+    const m = REVS.mira;
+    REVS.mira = null;
+    if (e.originale.type !== 'pointerup') return true;   // il gesto è passato al sistema: nessun punto
+    REVS.ingoia = true;
+    if (q.tipo === 'oggetto') s.punto(m.mondo, m.id); else s.punto(m.punto);
+    return true;
+  }
+  return e.tipo === 'clic';
+}, 10);
+alla('pizzico', () => { revLascia(); REVS.mira = null; AREA.schermo = AREA.mondo = AREA.punto = null; ridisegnaSopra(); });
+
+// ---------- pressione lunga a riposo: il menu del clic destro (58-contesto.js) ----------
+// Il conto lo tiene l'app, perché non tutti i browser avvisano; dove l'avviso arriva (tipo 'destro') vale il primo dei due.
+// Se il dito si muove, si alza o ne arriva un altro non succede niente: spostare e ingrandire vengono prima.
+const REV_TIENI = 550;   // millisecondi
+let revAttesa = 0;
+function revLascia() { clearTimeout(revAttesa); revAttesa = 0; }
+function revTieni(e) {
+  if (e.tipo === 'giu' && e.tasto === 0) { revLascia(); revAttesa = setTimeout(() => { if (AREA.giu && !AREA.giu.mosso && AREA.tocchi.size < 2 && !W.sessione.attiva()) revMenu(e); }, REV_TIENI); }
+  else if (e.tipo === 'su' || e.tipo === 'clic' || (e.tipo === 'muovi' && AREA.giu && AREA.giu.mosso)) revLascia();
+  else if (e.tipo === 'destro') { if (revAttesa && AREA.giu && !AREA.giu.mosso) revMenu(e); return true; }
+  return false;
+}
+function revMenu(e) {
+  revLascia();
+  AREA.giu = AREA.trascina = null; REVS.ingoia = true;   // alzando il dito non si sceglie e non si trascina altro
+  const { schermo, originale } = e;
+  if (W.tavola && !W.finestra) {
+    const tavola = tavAperta(W), punto = vistaMondo(tavVistaFoglio(W), schermo), finestra = tavola && tavSopra(tavola, punto);
+    if (tavola) contestoApri(finestra ? 'finestra' : 'tavola', { tavola, finestra, punto, schermo }, originale);
+    return;
+  }
+  const mondo = vistaMondo(W.vista, schermo), id = revVicina(mondo, REV_DITO);
+  if (id) W.selezione.solo([id]);
+  contestoApri(id ? 'selezione' : 'vuoto', id ? { punto: mondo, ids: [id], oggetto: id, maniglia: null, schermo } : { punto: mondo, schermo }, originale);
+}
+// revQui('nota', dati): avvia il comando e gli dà come primo punto quello del menu. Dalla finestra di una tavola prima ci entra.
+function revQui(nome, { finestra, punto, schermo }) {
+  avviaComando(nome, 'menu');
+  if (!W.sessione.attiva()) return;
+  if (finestra) { tavEntra(W, finestra.id); REVS.auto = true; W.sessione.punto(revPunto(schermo).punto); } else W.sessione.punto(punto);
+}
+const revUna = ids => (ids.length === 1 && TIPI.nuvola && docOggetto(W.doc, ids[0]) && docOggetto(W.doc, ids[0]).tipo === 'nuvola' ? docOggetto(W.doc, ids[0]) : null);
+voceContesto({ dove: ['selezione', 'vuoto', 'finestra'], id: 'nota-qui', tocco: true, titolo: 'Nota qui', icona: 'nota', ordine: 60, quando: d => !!d.schermo, attiva: () => !comandoAmmesso(W, comandoTrova('nota'), { fonte: 'menu' }), fai: d => revQui('nota', d) });
+voceContesto({ dove: ['selezione', 'vuoto', 'finestra'], id: 'misura-qui', tocco: true, titolo: 'Misura da qui', icona: 'misura', ordine: 61, quando: d => !!d.schermo, fai: d => revQui('misura', d) });
+voceContesto({ dove: 'selezione', id: 'rev-stato', comando: 'cambiarevisione', icona: 'revisioni', ordine: 50, quando: ({ ids }) => !!revUna(ids),
+  titolo: ({ ids }) => (revUna(ids).stato === 'aperta' ? 'Segna chiusa' : 'Riapri') + ' la revisione ' + revUna(ids).numero, argomenti: ({ ids }) => ({ revisione: ids[0], azione: revUna(ids).stato === 'aperta' ? 'chiudi' : 'riapri' }) });
+
+// ---------- lente ----------
+// revLentePosto(dito, area, alto) -> il centro della lente: sopra il dito; se in alto non c'è posto, di fianco, dalla parte più larga
+function revLentePosto([x, y], { largo, alto }) {
+  const r = REV_LENTE.raggio, m = 6, fra = (v, a, b) => Math.max(a, Math.min(b, v)), su = y - REV_LENTE.stacco - r;
+  if (su - r >= 2) return [fra(x, r + m, largo - r - m), su];
+  return [fra(x > largo / 2 ? x - REV_LENTE.stacco - r : x + REV_LENTE.stacco + r, r + m, largo - r - m), fra(y, r + m, alto - r - 16)];
+}
+const revScritta = q => {
+  const m = REVS.mira, o = m.id && docOggetto(W.doc, m.id);
+  if (q.tipo === 'oggetto') return o ? TIPI[o.tipo].titolo : 'Nessun oggetto';
+  const segno = aggSegno && pUguali(aggSegno.p, m.punto, 1e-9) ? aggSegno.titolo : '';
+  return [q.da && !(W.tavola && !W.finestra) ? misura(pDist(q.da, m.punto)) + ' m' : '', segno].filter(Boolean).join('  ');
+};
+function revPillola(c, testo, [x, y], colore) {
+  c.font = '600 13px "Space Grotesk", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  const largo = Math.ceil(c.measureText(testo).width) + 18, meta = largo / 2, x0 = Math.max(meta + 4, Math.min(W.vista.largo - meta - 4, x));
+  c.setLineDash([]); c.globalAlpha = 1; c.lineWidth = 1; c.fillStyle = colore('--rialzo'); c.strokeStyle = colore('--contorno');
+  c.beginPath(); c.roundRect(Math.round(x0 - meta) + 0.5, Math.round(y - 12) + 0.5, largo, 24, 6); c.fill(); c.stroke();
+  c.fillStyle = colore('--testo'); c.fillText(testo, x0, y + 1);
+}
+const revLente = (c, { vista, schermo, colore }) => {
+  const m = REVS.mira, attiva = W.sessione.attiva(), nodo = revNodo('lavoro');
+  const siVede = m && attiva && revMirabile(attiva.richiesta) && (m.mosso || performance.now() - m.quando >= REV_LENTE.attesa);
+  if (!siVede) { delete nodo.dataset.lente; return; }
+  const q = attiva.richiesta, o = m.id && docOggetto(W.doc, m.id), [x, y] = q.tipo === 'oggetto' ? m.schermo : schermo(m.punto), r = REV_LENTE.raggio, k = REV_LENTE.volte, dpr = AREA.dpr;
+  if (o) tracciaOggetto(c, W.finestra ? tavDocFinestra(W.doc, tavDentro(W)) : W.doc, o, vista, { colore: colore('--evidenza'), largo: 3, tratto: [] });
+  const [X, Y] = revLentePosto(m.schermo, vista);
+  nodo.dataset.lente = Math.round(X) + ' ' + Math.round(Y);   // dove sta; finché c'è, la striscia si toglie di mezzo (19-revisione.css)
+  // la lente ingrandisce ciò che le due tele mostrano intorno al punto preso
+  c.save();
+  c.beginPath(); c.arc(X, Y, r, 0, Math.PI * 2); c.clip();
+  c.fillStyle = colore('--tavolo'); c.fillRect(X - r, Y - r, r * 2, r * 2);
+  c.imageSmoothingEnabled = true;
+  for (const tela of [AREA.tela, AREA.sopra]) c.drawImage(tela, (x - r / k) * dpr, (y - r / k) * dpr, r * 2 / k * dpr, r * 2 / k * dpr, X - r, Y - r, r * 2, r * 2);
+  c.setLineDash([]); c.globalAlpha = 1; c.lineWidth = 1.5; c.strokeStyle = colore('--evidenza');
+  c.beginPath();
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { c.moveTo(X + dx * 6, Y + dy * 6); c.lineTo(X + dx * r, Y + dy * r); }
+  c.stroke();
+  c.restore();
+  c.setLineDash([]); c.lineWidth = 2; c.strokeStyle = colore('--contorno');
+  c.beginPath(); c.arc(X, Y, r, 0, Math.PI * 2); c.stroke();
+  const testo = revScritta(q);
+  if (testo) revPillola(c, testo, [X, Y + r], colore);
+};
+revLente.foglio = true;
+sovrapposizione(revLente, 200);
+
+// ---------- ciò che si è misurato resta segnato ----------
+const revMisurato = (c, { schermo, colore, lavoro }) => {
+  const m = lavoro.misurato, t = lavoro.tavola && tavAperta(lavoro);
+  if (!m || !lavoro.lettura || lavoro.sessione.attiva()) return;
+  let porta = p => p;
+  if (t && !lavoro.finestra) {   // sul foglio si vede nella finestra in cui si è misurato
+    const f = t.finestre.find(v => v.id === m.finestra);
+    if (!f) return;
+    const mat = tavMatrice(lavoro.doc, f);
+    porta = p => matPunto(mat, p);
+  } else if ((lavoro.finestra || null) !== (m.finestra || null)) return;
+  const p = m.punti.map(v => schermo(porta(v)));
+  c.setLineDash([]); c.lineWidth = 2; c.strokeStyle = c.fillStyle = colore('--evidenza');
+  c.beginPath(); p.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); if (m.chiusa) c.closePath(); c.stroke();
+  if (p.length <= 40) for (const [x, y] of p) { c.beginPath(); c.arc(x, y, 3.5, 0, Math.PI * 2); c.fill(); }
+  revPillola(c, m.testo, m.chiusa ? rqCentro(rqDaPunti(p)) : pMedio(p[0], p[p.length - 1]), colore);
+};
+revMisurato.foglio = true;
+sovrapposizione(revMisurato, 55);
+alla('documento', () => { if (W) W.misurato = null; });
+
+// ---------- che cosa succede ai comandi ----------
+let revInCorso = null;   // il comando che si sapeva in corso
+alla('comando', () => {
+  if (!W) return;
+  const attiva = W.sessione.attiva(), storia = W.sessione.storia;
+  if (attiva && attiva.comando !== revInCorso) { W.misurato = null; REVS.scrive = null; }
+  if (!attiva) REVS.mira = null;
+  if (revInCorso && (!attiva || attiva.comando !== revInCorso)) {
+    if (W.misurato && W.finestra) W.misurato.finestra = W.finestra;
+    if (REVS.auto && !attiva) { REVS.auto = false; if (W.finestra) tavEntra(W, null); }
+  }
+  revInCorso = attiva ? attiva.comando : null;
+  // come è finito l'ultimo comando: la prima volta che nessuno è più in corso si tiene ciò che ha detto per ultimo
+  if (!attiva) {
+    const da = storia.findLastIndex(r => r.tipo === 'comando'), riga = storia[da];
+    if (riga && riga !== REVS.visto && !(REVS.finito && REVS.finito.riga === riga)) {
+      const dette = storia.slice(da + 1), fine = dette.findIndex(r => r.tipo === 'assistente'), sue = fine < 0 ? dette : dette.slice(0, fine), detta = sue.findLast(r => r.tipo === 'esito') || sue.findLast(r => r.tipo === 'errore');
+      if (detta) { REVS.finito = { riga, testo: (sue.findLast(r => r.tipo === 'nota' && sue.indexOf(r) > sue.indexOf(detta) && !/: interrotto$/.test(r.testo)) || detta).testo, errore: detta.tipo === 'errore', comando: comandoTrova(W.sessione.ultimo) }; REVS.mostra = REVS.finito.comando.nome === 'revisioni' || REVS.finito.comando.gruppo === 'aiuto' ? '' : 'esito'; }   // chi ha aperto un elenco o la Guida si vede già
+    }
+  }
+  revVoce(); revBarraAggiorna();
+});
+const revScelta = () => { const id = W.selezione.quanti() === 1 && W.selezione.elenco()[0], o = id && docOggetto(W.doc, id); return o && o.tipo === 'nuvola' ? o : null; };
+alla('selezione', () => { if (!W) return; if (revScelta()) REVS.mostra = 'scelta'; else if (REVS.mostra === 'scelta') REVS.mostra = ''; if (REVS.scrive && REVS.scrive.dove === 'striscia') REVS.scrive = null; revVoce(); });
+alla('aperto', () => { Object.assign(REVS, { mira: null, auto: false, richiesta: null, visto: null, finito: null, mostra: '', scrive: null }); revInCorso = null; revVoce(); revBarra(); });
+alla('tavola', () => { if (W && W.tavola && !W.finestra && REVS.mostra === 'scelta') { REVS.mostra = ''; revVoce(); } });   // sul foglio la scelta non si vede
+for (const nome of ['documento', 'proposta']) alla(nome, () => { revVoce(); revBarraAggiorna(); });
+alla('modo', () => { REVS.mira = null; revVoce(); revBarra(); });
+
+// revFai('misura'): parte da un pulsante al tocco. Il comando in corso si chiude, salvo quando si cambia solo la vista; toccato di nuovo si interrompe.
+function revFai(nome) {
+  const s = W.sessione, def = comandoTrova(nome), attiva = s.attiva(), vietato = comandoAmmesso(W, def, { fonte: 'tocco' });
+  if (attiva && attiva.comando === def) return void revChiudi();
+  if (vietato) return void avviso(vietato, { durata: 5 });
+  if (attiva && def.gruppo !== 'vista') s.termina();
+  REVS.mostra = '';
+  if (REV_SUBITO.includes(nome)) faiComando(nome, {}, 'tocco'); else avviaComando(nome, 'tocco');
+}
+const revAnnota = (o, campi) => faiComando('cambiarevisione', { revisione: o.id, ...campi }, 'tocco');
+
+// ---------- la striscia: richiesta, risposte, esito ----------
+function revChiudi() {
+  if (W.sessione.attiva()) W.sessione.interrompi();
+  const s = W.sessione.storia;
+  REVS.visto = s.findLast(r => r.tipo === 'comando') || null;
+  W.misurato = null; REVS.scrive = null; REVS.mostra = '';
+  if (revScelta()) W.selezione.svuota();
+  revVoce(); ridisegnaSopra();
+}
+const revPulsante = (id, testo, fai, pieno = false) => el('button.btn' + (pieno ? '.principale' : ''), { type: 'button', id, testo, onclick: fai });
+// revCampo({ id, testo, etichetta, numero, conferma }): il campo e il suo OK. Invio conferma; in una nota Maiusc+Invio va a capo.
+function revCampo({ id, testo = '', etichetta, numero = false, conferma, scrive }) {
+  const manda = () => conferma(nodo.value);
+  const nodo = el(numero ? 'input' : 'textarea', { id, 'aria-label': etichetta, rows: numero ? false : '2', type: numero ? 'text' : false, inputmode: numero ? 'decimal' : false, enterkeyhint: 'done', autocomplete: 'off',
+    oninput: () => scrive && scrive(nodo.value),
+    onkeydown: e => { e.stopPropagation(); if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); manda(); } } });
+  nodo.value = testo;
+  return el('div.rev-campo', {}, nodo, el('button.btn.principale', { type: 'button', id: id + '-ok', testo: 'OK', onclick: manda }));
+}
+function revVoce() {
+  const nodo = revNodo('rev-voce');
+  if (!nodo || !W || document.body.dataset.vista !== 'lavoro') return;
+  const s = W.sessione, attiva = W.lettura ? s.attiva() : null, q = attiva && attiva.richiesta, ultima = s.storia[s.storia.length - 1], scelta = revScelta();
+  let testo = '', errore = '', campo = null, scelte = [];
+  if (attiva) {
+    testo = attiva.comando.titolo + ': ' + q.messaggio.charAt(0).toLowerCase() + q.messaggio.slice(1);
+    if (ultima && (ultima.tipo === 'errore' || ultima.tipo === 'nota')) errore = ultima.testo;
+    const scritto = revNodo('rev-testo-campo');
+    if (REVS.richiesta === q && scritto) {   // la stessa richiesta: il campo in cui si sta scrivendo resta dov'è
+      revNodo('rev-errore').textContent = errore; revNodo('rev-errore').hidden = !errore;
+      return;
+    }
+    const daScrivere = q.tipo === 'testo' || q.tipo === 'numero' || ((q.tipo === 'distanza' || q.tipo === 'angolo') && !q.da);
+    if (daScrivere) campo = revCampo({ id: 'rev-testo-campo', etichetta: q.messaggio, numero: q.tipo !== 'testo' || attiva.comando.nome === 'vairevisione', conferma: v => s.riga(v) });
+    scelte = (q.opzioni || []).map((o, i) => revPulsante('rev-opzione-' + i, o, () => s.opzione(o), q.predefinito === o));
+    if (q.tipo === 'selezione' || (q.facoltativo && !daScrivere)) scelte.push(revPulsante('rev-fine', 'Fine', () => s.invio(), true));
+    else if (q.facoltativo) scelte.push(revPulsante('rev-fine', 'Lascia vuoto', () => s.invio()));
+    else if (q.tipo !== 'opzione' && q.predefinito !== undefined && q.predefinito !== null) scelte.push(revPulsante('rev-fine', typeof q.predefinito === 'number' ? misura(q.predefinito) : String(q.predefinito), () => s.invio(), true));
+  } else if (W.lettura && REVS.mostra === 'scelta' && scelta) {
+    const mia = REVS.scrive && REVS.scrive.id === scelta.id && REVS.scrive.dove === 'striscia';
+    testo = revNome(scelta) + ', ' + scelta.stato + (scelta.nota ? ': ' + scelta.nota : '');
+    if (mia) campo = revCampo({ id: 'rev-testo-campo', testo: REVS.scrive.testo, etichetta: 'Nota', scrive: v => { REVS.scrive.testo = v; }, conferma: v => { REVS.scrive = null; revAnnota(scelta, { azione: 'nota', nota: v }); revVoce(); } });
+    else scelte = [revPulsante('rev-stato', scelta.stato === 'aperta' ? 'Segna chiusa' : 'Riapri', () => revAnnota(scelta, { azione: scelta.stato === 'aperta' ? 'chiudi' : 'riapri' }), true),
+      revPulsante('rev-riscrivi', scelta.nota ? 'Cambia la nota' : 'Scrivi una nota', () => { REVS.scrive = { id: scelta.id, dove: 'striscia', testo: scelta.nota }; revVoce(); }),
+      !REVS.aperto && revPulsante('rev-elenco', 'Elenco', () => revApriChiudi(true))];
+  } else if (W.lettura && REVS.mostra === 'esito' && REVS.finito) {
+    const { comando: def, riga } = REVS.finito, passo = W.registro.fatti[W.registro.fatti.length - 1];
+    if (REVS.finito.errore) errore = REVS.finito.testo; else testo = REVS.finito.testo;
+    if (riga !== REVS.visto && def && def.guida && def.tocco && REV_PRIMA.includes(def.nome)) scelte.push(revPulsante('rev-ancora', 'Ancora', () => revFai(def.nome), true));
+    if (!REVS.finito.errore && def && !def.solaLettura && !def.senzaPasso && passo && passo.nome === def.titolo && !W.registro.proposta) scelte.push(revPulsante('rev-annulla', 'Annulla', () => revFai('annulla')));
+  }
+  REVS.richiesta = q;
+  nodo.hidden = !testo && !errore;
+  document.body.dataset.revVoce = nodo.hidden ? '' : 'si';
+  if (nodo.hidden) return void nodo.replaceChildren();
+  nodo.replaceChildren(el('div.rev-riga', {}, el('p', { id: 'rev-testo', role: 'status', testo, hidden: !testo }), el('p', { id: 'rev-errore', role: 'alert', testo: errore, hidden: !errore }),
+    el('button.btn.piatto', { type: 'button', id: 'rev-chiudi', 'aria-label': attiva ? 'Interrompi' : 'Chiudi', onclick: revChiudi }, icona('rev-chiudi'))), ...(campo ? [campo] : []), ...(scelte.length ? [el('div.rev-scelte', {}, scelte)] : []));
+  if (campo) { const c = revNodo('rev-testo-campo'); c.focus(); c.setSelectionRange(c.value.length, c.value.length); }
+}
+
+// ---------- la barra al tocco ----------
+// revComandi() -> i comandi della barra, in ordine. Nasce dal registro: un modulo che dà tocco: true a un suo comando lo trova qui, o in Altro.
+const revComandi = () => { const posto = c => { const i = REV_PRIMA.indexOf(c.nome); return i < 0 ? REV_PRIMA.length : i; }; return comandiElenco().filter(c => c.tocco).sort((a, b) => posto(a) - posto(b)); };
+// revPosti(barra, quanti) -> quanti pulsanti si vedono: se non ci stanno tutti l'ultimo posto è di Altro
+function revPosti(nodo, quanti) {
+  const r = nodo.getBoundingClientRect(), inPiedi = getComputedStyle(nodo).flexDirection === 'column', minimo = inPiedi ? 44 : document.body.dataset.modo === 'tablet' ? 76 : 52;
+  return Math.max(1, Math.min(quanti, Math.floor(((inPiedi ? r.height : r.width) + 0.5) / minimo) - 1));
+}
+function revBarra() {
+  const nodo = revNodo('rev-barra');
+  if (!nodo || !W) return;
+  nodo.replaceChildren();
+  if (!W.lettura) return;
+  const tutti = revComandi(), icone = tutti.filter(c => c.icona), n = revPosti(nodo, icone.length), dentro = icone.slice(0, n), altri = tutti.filter(c => !dentro.includes(c));
+  nodo.replaceChildren(...dentro.map(c => el('button.rev-strumento', { type: 'button', id: 'rev-strumento-' + c.nome, 'data-comando': c.nome, 'aria-label': c.titolo, 'aria-pressed': 'false', onclick: () => revFai(c.nome) }, icona(c.icona), el('span', { testo: REV_BREVI[c.nome] || c.titolo }))));
+  if (altri.length) {
+    const b = el('button.rev-strumento', { type: 'button', id: 'rev-altro', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => menuApri(b, altri.map(c => ({ titolo: c.titolo, comando: c.nome, spenta: !!revSpento(c), fai: () => revFai(c.nome) }))) }, icona('rev-altro'), el('span', { testo: 'Altro' }));
+    nodo.append(b);
+  }
+  revBarraAggiorna();
+}
+const revSpento = c => comandoAmmesso(W, c, { fonte: 'tocco' }) || (c.nome === 'annulla' && !W.registro.fatti.length) || (c.nome === 'ripeti' && !W.registro.rifare.length);
+function revBarraAggiorna() {
+  const nodo = revNodo('rev-barra');
+  if (!nodo || !W || !W.lettura) return;
+  const attiva = W.sessione.attiva();
+  for (const b of nodo.querySelectorAll('[data-comando]')) {
+    const def = comandoTrova(b.dataset.comando);
+    b.setAttribute('aria-pressed', String((!!attiva && attiva.comando === def) || (def.nome === 'revisioni' && REVS.aperto)));
+    b.disabled = !!revSpento(def);
+  }
+}
+
+// ---------- tavole da sfogliare ----------
+// Quando le linguette non stanno tutte sullo schermo, al loro posto: indietro, il nome (tocco: tutte), avanti, il Tavolo.
+function revSfoglia() {
+  const linguette = revNodo('linguette'), nodo = revNodo('rev-sfoglia');
+  if (!linguette || !nodo || !W) return;
+  delete document.body.dataset.sfoglia;
+  if (!W.lettura || !W.doc.tavole.length || linguette.scrollWidth <= linguette.clientWidth + 1) return void nodo.replaceChildren();
+  document.body.dataset.sfoglia = 'si';
+  const posti = [null, ...W.doc.tavole.map(t => t.id)], qui = Math.max(0, posti.indexOf(W.tavola)), nome = id => (id ? tavTrova(W.doc, id).nome : 'Modello');
+  const verso = (id, titolo, segno, a) => el('button', { type: 'button', id, 'aria-label': titolo, disabled: !(a in posti), onclick: () => tavApri(posti[a]) }, icona(segno));
+  const scelta = el('button.rev-nome', { type: 'button', id: 'rev-tavole', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': nome(posti[qui]) + ', scegli una tavola',
+    onclick: () => menuApri(scelta, posti.map(p => ({ titolo: nome(p), segno: p === (W.tavola || null), fai: () => tavApri(p) }))) },
+    el('b', { testo: nome(posti[qui]) }), qui > 0 && el('span', { testo: qui + ' di ' + (posti.length - 1) }));
+  nodo.replaceChildren(verso('rev-indietro', 'Tavola precedente', 'indietro', qui - 1), scelta, verso('rev-avanti', 'Tavola successiva', 'rev-avanti', qui + 1),
+    el('button', { type: 'button', id: 'rev-tavolo', 'aria-label': 'Tutte le tavole', 'aria-pressed': String(TAVOLO.aperto), onclick: () => revFai('tavolo') }, icona('tavolo')));
+}
+for (const nome of ['tavola', 'documento', 'aperto', 'modo']) alla(nome, () => queueMicrotask(revSfoglia));
+
+// ---------- innesti nella pagina ----------
+function revInnesta() {
+  const area = revNodo('area');
+  if (!area || revNodo('rev-barra')) return;
+  area.append(el('div', { id: 'rev-voce', role: 'region', 'aria-label': 'Comando', hidden: true }));
+  const barra = el('nav', { id: 'rev-barra', 'aria-label': 'Strumenti al tocco' });
+  area.after(barra);
+  revNodo('linguette').before(el('div', { id: 'rev-sfoglia', role: 'group', 'aria-label': 'Tavole' }));
+  let misure = '';
+  new ResizeObserver(() => { const r = revNodo('centro').getBoundingClientRect(), nuove = r.width + ' ' + r.height; if (nuove === misure) return; misure = nuove; revBarra(); revSfoglia(); }).observe(revNodo('centro'));
+  // dopo un punto dato con il dito il browser rifarebbe un clic da mouse nello stesso posto: finirebbe sulla striscia appena comparsa, o le toglierebbe il fuoco
+  AREA.sopra.addEventListener('touchend', e => { if (REVS.ingoia && e.cancelable) e.preventDefault(); }, { passive: false });
+}
+queueMicrotask(revInnesta);
+
+// ---------- elenco delle revisioni ----------
+REV.firma = () => (D && typeof D.imp.firma === 'string' ? D.imp.firma : '');
+REV.apri = stato => { REVS.filtro = stato === 'tutte' && REVS.aperto ? REVS.filtro : stato; revApriChiudi(true); };
+function revApriChiudi(aperto = !REVS.aperto) {
+  REVS.aperto = aperto;
+  if (!aperto && REVS.scrive && REVS.scrive.dove === 'elenco') REVS.scrive = null;
+  document.body.dataset.revisioni = aperto ? 'aperto' : '';
+  if (aperto && W && W.lettura && assAperto) assChiudiPannello();   // con il dito c'è posto per un pannello solo
+  notizia('laterale', 'revisioni');
+  notizia('revisioni'); revBarraAggiorna();
+}
+alla('laterale', id => { if (id === 'assistente' && assAperto && REVS.aperto && W && W.lettura) revApriChiudi(false); });
+// revVai(o): il salto al punto. Su un telefono l'elenco copre il disegno, e si chiude.
+function revVai(o) {
+  if (W.sessione.attiva()) W.sessione.termina();
+  tavoloChiudi();
+  if (document.body.dataset.modo === 'telefono' && innerWidth < 700) revApriChiudi(false);
+  faiComando('vairevisione', { revisione: o.id }, 'pannello');
+}
+function revVoceElenco(o) {
+  const scrive = REVS.scrive && REVS.scrive.dove === 'elenco' && REVS.scrive.id === o.id, fuori = campi => { if (!revAnnota(o, campi).ok) pannelliAggiorna('revisioni'); };
+  const chiSa = [o.data, o.autore].filter(Boolean).join(', ');
+  return el('li.rev-voce', { 'data-stato': o.stato, 'data-numero': o.numero },
+    el('button.rev-vai', { type: 'button', id: 'rev-vai-' + o.id, title: 'Vai al punto', 'aria-pressed': String(W.selezione.elenco().includes(o.id)), onclick: () => revVai(o) },
+      el('span.rev-bollo', { testo: o.numero || '-' }), el('span.rev-dati', {}, el('b', { testo: (o.punti.length < 3 ? 'Nota' : 'Nuvola') + ', ' + o.stato }), !scrive && el('span', { testo: o.nota || 'Senza nota' }), chiSa && el('small', { testo: chiSa }))),
+    scrive ? revCampo({ id: 'rev-nota-campo', testo: REVS.scrive.testo, etichetta: 'Nota della revisione ' + o.numero, scrive: v => { REVS.scrive.testo = v; }, conferma: v => { REVS.scrive = null; fuori({ azione: 'nota', nota: v }); pannelliAggiorna('revisioni'); } })
+      : el('div.rev-azioni', {}, el('button.bo', { type: 'button', id: 'rev-chiudi-' + o.id, testo: o.stato === 'aperta' ? 'Chiudi' : 'Riapri', onclick: () => fuori({ azione: o.stato === 'aperta' ? 'chiudi' : 'riapri' }) }),
+        el('button.bo', { type: 'button', id: 'rev-nota-' + o.id, testo: 'Nota', onclick: () => { REVS.scrive = { id: o.id, dove: 'elenco', testo: o.nota }; pannelliAggiorna('revisioni'); revNodo('rev-nota-campo').focus(); } }),
+        el('button.bo', { type: 'button', id: 'rev-elimina-' + o.id, testo: 'Elimina', onclick: () => { if (revAnnota(o, { azione: 'elimina' }).ok) avviso(revNome(o) + ' eliminata', { azione: { testo: 'Annulla', fai: () => faiComando('annulla', {}, 'avviso') } }); } })));
+}
+pannello({
+  id: 'revisioni', titolo: 'Revisioni', zona: 'laterale', larghezza: 300, ordine: 50, aiuto: 'revisioni', ascolta: ['documento', 'aperto', 'selezione', 'modo', 'revisioni'],
+  visibile: () => REVS.aperto, mostra: si => revApriChiudi(si),
+  azioni: () => el('button.bq', { type: 'button', id: 'rev-elenco-chiudi', 'aria-label': 'Chiudi l\'elenco delle revisioni', title: 'Chiudi', onclick: () => revApriChiudi(false) }, icona('rev-chiudi')),
+  disegna: () => {
+    if (!REVS.aperto) return [];
+    const tutte = revElenco(W.doc), conto = { tutte: tutte.length, aperte: tutte.filter(o => o.stato === 'aperta').length }, l = docLucido(W.doc, REV_LUCIDO);
+    conto.chiuse = conto.tutte - conto.aperte;
+    const visibili = tutte.filter(o => REVS.filtro === 'tutte' || (o.stato === 'aperta') === (REVS.filtro === 'aperte'));
+    const firma = el('input.casella', { type: 'text', id: 'rev-firma', 'aria-label': 'La tua firma', placeholder: 'facoltativa', autocomplete: 'off', value: REV.firma(), onkeydown: e => { e.stopPropagation(); if (e.key === 'Enter') firma.blur(); }, onchange: () => { D.imp.firma = firma.value.trim(); salva(); } });
+    return [el('div.rev-filtro', { role: 'group', 'aria-label': 'Quali revisioni' }, [['tutte', 'Tutte'], ['aperte', 'Aperte'], ['chiuse', 'Chiuse']].map(([id, titolo]) =>
+        el('button.bo', { type: 'button', id: 'rev-filtro-' + id, 'aria-pressed': String(REVS.filtro === id), testo: titolo + ' ' + conto[id], onclick: () => { REVS.filtro = id; pannelliAggiorna('revisioni'); } }))),
+      l && !l.visibile && tutte.length > 0 && el('p.pannello-nota', { id: 'rev-nascosto', testo: 'Il lucido REVISIONE è nascosto' }),
+      visibili.length ? el('ul.rev-elenco', { id: 'rev-voci' }, visibili.map(revVoceElenco)) : el('p.pannello-nota', { id: 'rev-vuoto', testo: tutte.length ? 'Nessuna revisione ' + (REVS.filtro === 'aperte' ? 'aperta' : 'chiusa') : 'Nessuna revisione in questo disegno' }),
+      el('label.rev-firma', {}, el('span', { testo: 'Firma' }), firma)];
+  }
+});
+alla('revisioni', () => pannelliAggiorna('revisioni'));
+
+// ---------- menu del computer ----------
+voceMenu({ menu: 'Strumenti', id: 'revisione', titolo: 'Revisione', raccoglie: true, ordine: 45 });
+voceMenu({ menu: 'Strumenti', comando: 'nuvola', titolo: 'Nuvola di revisione', dentro: 'revisione', ordine: 46 });
+voceMenu({ menu: 'Strumenti', comando: 'nota', titolo: 'Nota di revisione', dentro: 'revisione', ordine: 47 });
+voceMenu({ menu: 'Strumenti', comando: 'revisioni', titolo: 'Elenco delle revisioni', dentro: 'revisione', ordine: 48 });
+
+// i gesti nella tabella delle scorciatoie della Guida
+scorcGesto({ gruppo: 'tocco', tasti: 'Un dito, con uno strumento', ordine: 30, guida: 'revMira', titolo: 'Mira: la lente segue il dito, il punto si mette quando si alza' });
+scorcGesto({ gruppo: 'tocco', tasti: 'Tocco su una nuvola', ordine: 40, guida: 'revisioni', titolo: 'Mostra la nota, con i pulsanti per chiuderla o cambiarla' });
+scorcGesto({ gruppo: 'tocco', tasti: 'Dito fermo a lungo', ordine: 50, guida: 'revisioni', titolo: 'Senza strumenti attivi apre il menu di quel punto: Nota qui, Misura da qui' });
 
 // ---- 80-aggiornamento.js ----
 // AGGIORNAMENTO (Regola R9): il service worker fa partire l'app senza rete; quando è pronta una versione nuova
