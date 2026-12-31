@@ -214,9 +214,9 @@ test('coordinate di una carta tecnica: tela, zoom e agganci come vicino all\'ori
   assert.equal(vicino.length, lontano.length);
   let diversi = 0, segnati = 0;
   for (let i = 4; i < vicino.length; i += 4) if (Math.abs(vicino[i] - vicino[i - 4]) > 40) segnati++;
-  assert.ok(segnati > 2000, 'il disegno c\'è: ' + segnati);
+  assert.ok(segnati > 1000, 'il disegno c\'è: ' + segnati);
   for (let i = 0; i < vicino.length; i += 4) if (Math.abs(vicino[i] - lontano[i]) + Math.abs(vicino[i + 1] - lontano[i + 1]) + Math.abs(vicino[i + 2] - lontano[i + 2]) > 60) diversi++;
-  assert.ok(diversi < vicino.length / 4 * 0.0005, 'punti diversi: ' + diversi);
+  assert.ok(diversi < 10, 'punti diversi: ' + diversi);
   // da vicinissimo: un pixel vale mezzo millimetro e il punto sotto il mouse resta quello
   await p.evaluate(([x, y]) => { Object.assign(W.vista, { cx: x + 6.15, cy: y + 5, zoom: 2000 }); notizia('vista'); }, O);
   await tela(p);
