@@ -17,7 +17,7 @@ Che cosa c'è, come è fatto, che cosa devono sapere gli altri moduli, limiti.
 | | 10.000 | 30.000 | 100.000 |
 |---|---:|---:|---:|
 | apre il disegno (lettura e controllo) | 35 → 36 | 100 → 99 | 226 → 246 |
-| primo disegno, tutto in vista | 76 → 102 | 262 → 353 | 1830 → 732 |
+| primo disegno, tutto in vista (misurato a parte, vedi sotto) | 126 → 107 | 258 → 195 | 1814 → 670 |
 | ridisegno, tutto in vista | 34 → 38 | 118 → 112 | 407 → 356 |
 | zoom di uno scatto, tutto in vista | 31 | 2,7 | 2,7 |
 | ridisegno, vista di lavoro | 5,4 → 2,5 | 10 → 2,3 | 35 → 2,4 |
@@ -34,6 +34,8 @@ Che cosa c'è, come è fatto, che cosa devono sapere gli altri moduli, limiti.
 | tavola: una linea in più, fino al foglio | 39 → 12 | 146 → 9,7 | 1549 → 11 |
 | con una legenda in vista: una linea in più | 44 → 12 | 169 → 18 | 1752 → 41 |
 
+Il primo disegno è rimisurato alternando le due versioni sulla stessa macchina carica (valore di mezzo, pagina nuova ogni volta a 10.000 e 30.000 oggetti): con l'indice costruito subito era più lento di prima. Ora la prima domanda guarda tutto il disegno e l'indice nasce appena la pagina è libera, o alla seconda domanda: 40, 60 e 230 ms circa, una volta sola.
+
 Lo zoom di uno scatto prima costava quanto un ridisegno intero. Con tutto in vista il primo disegno e "seleziona tutto" restano cari: 100.000 oggetti si disegnano davvero. La differenza sta quasi tutta in tre cose:
 
 1. **I conti non si rifanno più tutti a ogni passo.** Ogni tipo dichiara da che cosa dipende (contratti, C3): una linea in più rifà il conto di quella linea.
@@ -44,9 +46,11 @@ In più: la resa mette insieme i tratti di fila con lo stesso stile; un oggetto 
 
 **Con la libreria per scala e la disposizione dell'interfaccia** (misura rifatta sull'insieme, macchina più carica della prima: i tempi fissi, come aprire e salvare, sono più alti per questo): una linea in più 7,5, 5,9 e 8,0; sposta 1.000 oggetti 32, 38 e 39; tavola 21, 12 e 13; mouse con gli agganci 0,1; ridisegno di tutto 55, 149 e 376; seleziona tutto 283, 871 e 2.056. Una legenda in vista costa 19, 69 e 52 per linea aggiunta. Una legenda che legge una finestra di tavola rifaceva da capo tutto il disegno a ogni passo: 39 → 16, 155 → 25, 558 → 31. Ora tiene una copia senza legende che riceve solo le differenze (`legSenzaLegende`, `37-legende.js`).
 
-I tipi che cambiano disegno con la scala (muri, porte, finestre, blocchi, tracciati, punti quotati, superfici) lo dichiarano in `dipende`: cambiare scala rifà quelli, non le linee.
+I tipi che cambiano disegno con la scala (muri, porte, finestre, pilastri, blocchi, tracciati, punti quotati, superfici) lo dichiarano in `dipende`: cambiare scala rifà quelli, non le linee.
 
-**L'indice.** Una griglia di caselle quadrate, larga quanto serve agli oggetti del disegno; quelli molto grandi stanno in un elenco a parte. Non si aggiorna a ogni operazione ma alla prima domanda, leggendo dal giornale del documento gli oggetti toccati, più quelli che dipendono da ciò che è cambiato. Sotto i 400 oggetti non si usa.
+**Muri e pilastri.** Un muro dipende anche dai `lucidi`: un pilastro ne copre i bordi solo finché il suo lucido è acceso. Un pilastro dipende solo dalla scala, ma tocca i `muri`. `edilQuadro(doc).presso(riquadro)` dà i muri e i pilastri vicini, con il riquadro del corpo, che in un muro curvo segue l'arco. L'indice conta anche il centro di un muro curvo, a cui ci si aggancia. Un pilastro nascosto in una sola finestra di tavola con OGGETTIFINESTRA copre ancora i bordi del muro: lì conta il lucido, non il singolo oggetto.
+
+**L'indice.** Una griglia di caselle quadrate, larga quanto serve agli oggetti del disegno; quelli molto grandi stanno in un elenco a parte. Non si aggiorna a ogni operazione ma alla domanda dopo, leggendo dal giornale del documento gli oggetti toccati, più quelli che dipendono da ciò che è cambiato. Sotto i 400 oggetti non si usa.
 
 **Zoom e trascinamento.** Se l'ultimo ridisegno intero di un disegno con più di 4.000 oggetti è costato più di 60 ms, mentre la vista si muove si vede l'immagine di prima, spostata e ingrandita, e il disegno vero torna 0,13 secondi dopo che ci si ferma.
 

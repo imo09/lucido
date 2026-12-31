@@ -46,6 +46,7 @@ test('disegno pesante: lo zoom mostra subito l\'immagine di prima, poi il disegn
   });
   assert.equal(esito.subito, 0, 'nessun ridisegno intero mentre si muove');
   assert.ok(esito.dopo >= 1, 'a riposo il disegno si rifà');
+  await finche(p, () => IND_DI.has(W.doc));   // a pagina libera l'indice è pronto senza che nessuno l'abbia chiesto
   await finche(p, () => !RESA.mossa);
   await chiudi();
 });

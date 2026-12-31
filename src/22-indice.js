@@ -16,7 +16,10 @@ const IND_DI = new WeakMap(), IND_OCCUPATI = new WeakSet();   // occupati: i dis
 function indVicini(doc, rq) {
   if (doc.oggetti.length < IND_SOGLIA || IND_OCCUPATI.has(doc)) return doc.oggetti;
   if (!(rq.x1 <= rq.x2 && rq.y1 <= rq.y2)) return [];
-  const x = indPronto(doc), voci = docVoci(docStato(doc)), trovate = [], giro = ++x.giro;
+  if (indPrimaVolta(doc)) return doc.oggetti;
+  const x = indPronto(doc);
+  if (rqContiene(rq, x.intero)) return doc.oggetti;   // tutto in vista: non c'è nulla da lasciare fuori
+  const voci = docVoci(docStato(doc)), trovate = [], giro = ++x.giro;
   const r = rqAllarga(rq, EPS * 2), c = indCaselle(x, r), prova = e => { if (e.giro !== giro) { e.giro = giro; if (rqSiToccano(e.rq, r)) trovate.push(voci.get(e.id)); } };
   if (!((c[2] - c[0] + 1) * (c[3] - c[1] + 1) <= x.di.size)) x.di.forEach(prova);   // una zona più larga dell'indice: si guardano tutti gli ingombri
   else {
@@ -26,6 +29,18 @@ function indVicini(doc, rq) {
   if (trovate.length > doc.oggetti.length / 4) return doc.oggetti.filter(o => { const e = x.di.get(o.id); return e && e.giro === giro && rqSiToccano(e.rq, r); });   // quasi tutto: si segue l'elenco, che è già in ordine
   return trovate.sort((a, b) => a.n - b.n).map(v => v.o);
 }
+
+// La prima domanda dopo che il disegno si è aperto, o è ricominciato da capo, è quasi sempre "disegnalo tutto": lì l'indice costa e non serve.
+// Si costruisce alla seconda, oppure appena la pagina è libera (indPrepara, che la resa chiama dopo aver disegnato).
+const IND_CHIESTI = new WeakMap();   // disegno -> l'epoca in cui è arrivata la prima domanda
+function indPrimaVolta(doc) {
+  const s = docStato(doc), x = IND_DI.get(doc);
+  if ((x && x.s === s && x.epoca === s.epoca) || IND_CHIESTI.get(doc) === s.epoca) return false;
+  IND_CHIESTI.set(doc, s.epoca);
+  return true;
+}
+// indPrepara(doc): costruisce l'indice, se serve e se il disegno è già stato chiesto una volta
+function indPrepara(doc) { if (doc.oggetti.length >= IND_SOGLIA && !IND_OCCUPATI.has(doc) && !indPrimaVolta(doc)) indPronto(doc); }
 
 const indChiave = (i, j) => (i + IND_FUORI) * 67108864 + j + IND_FUORI;
 const indCaselle = (x, r) => [(r.x1 - x.x0) / x.lato, (r.y1 - x.y0) / x.lato, (r.x2 - x.x0) / x.lato, (r.y2 - x.y0) / x.lato].map(Math.floor);
@@ -49,6 +64,7 @@ function indMetti(doc, x, o) {
   if (!rq) { for (const g of gruppi) x.vuoti[g] = true; x.senza.set(o.id, o); return; }
   const e = { id: o.id, o, rq, gruppi, giro: 0, dove: null }, c = indCaselle(x, rq);
   x.di.set(o.id, e);
+  x.intero = rqUnisci(x.intero, rq);   // cresce soltanto: può essere più largo del vero, mai più stretto
   for (const g of gruppi) x.gruppi[g].add(o.id);
   if (!((c[2] - c[0] + 1) * (c[3] - c[1] + 1) <= IND_CASELLE) || Math.max(...c.map(Math.abs)) >= IND_FUORI) return void x.grandi.add(e);
   e.dove = [];
@@ -66,7 +82,7 @@ function indCostruisci(doc, s) {
   lati.sort((a, b) => a - b);
   const lato = lati.length ? Math.max(lati[lati.length >> 1] * 2, lati[Math.floor(lati.length * 0.9)] / 3) : 1;
   const x = { s, epoca: s.epoca, rev: s.rev, letto: s.giornale.length, volte: { ...s.volte }, x0: origine.x1 < Infinity ? origine.x1 : 0, y0: origine.y1 < Infinity ? origine.y1 : 0, lato: lato > 1e-6 && lato < Infinity ? lato : 1,
-    caselle: new Map(), grandi: new Set(), di: new Map(), senza: new Map(), vuoti: {}, gruppi: { scala: new Set(), blocchi: new Set(), lucidi: new Set(), muri: new Set(), tutto: new Set() }, giro: 0, nati: doc.oggetti.length };
+    caselle: new Map(), grandi: new Set(), di: new Map(), senza: new Map(), vuoti: {}, gruppi: { scala: new Set(), blocchi: new Set(), lucidi: new Set(), muri: new Set(), tutto: new Set() }, giro: 0, nati: doc.oggetti.length, intero: rqVuoto() };
   for (const o of doc.oggetti) indMetti(doc, x, o);
   IND_DI.set(doc, x);
   return x;

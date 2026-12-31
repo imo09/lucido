@@ -70,10 +70,18 @@ function resaTela() {
   const da = performance.now();
   if (W.tavola) tavTela(); else disegnaTela();   // il foglio di una tavola lo rende 65-tavole-schermo.js
   resaScorda();
+  if (W.doc.oggetti.length >= RESA_MOLTI) resaPrepara(W.doc);
   if (W.finestra || W.doc.oggetti.length < RESA_MOLTI || performance.now() - da < RESA_LENTO) return;
   const copia = el('canvas', { width: AREA.tela.width, height: AREA.tela.height });
   copia.getContext('2d').drawImage(AREA.tela, 0, 0);
   RESA.immagine = copia; RESA.mossa = false; RESA.vista = { cx: v.cx, cy: v.cy, zoom: v.zoom, largo: v.largo, alto: v.alto, giro: v.giro || 0 };
+}
+// resaPrepara(doc): l'indice delle posizioni si costruisce appena la pagina è libera, così non lo paga il primo movimento del mouse
+let resaAttesa = 0;
+function resaPrepara(doc) {
+  if (resaAttesa) return;
+  const fai = () => { resaAttesa = 0; if (W && W.doc === doc) indPrepara(doc); };
+  resaAttesa = typeof requestIdleCallback === 'function' ? requestIdleCallback(fai, { timeout: 1000 }) : setTimeout(fai, 200);
 }
 // resaRapida(c, vista) -> true se ha potuto mostrare l'immagine di prima; false se la vista è la stessa, o troppo diversa
 function resaRapida(c, v) {

@@ -56,8 +56,12 @@ function confronta(m, doc, caso, dove) {
 test('indice: dopo ogni operazione a caso, annulla, ripeti, proposta, scala, lucidi e blocchi, è uguale alla scansione completa', () => {
   const b = banchetto(), { m, lavoro, doc } = b, r = lavoro.registro, caso = sorte(20260), fra = (a, z) => a + caso() * (z - a), punto = () => [fra(0, 120), fra(0, 90)], uno = d => d.oggetti[Math.floor(caso() * d.oggetti.length)];
   misto(b, 700, caso);
+  const qui = { x1: 10, y1: 10, x2: 12, y2: 12 };
+  assert.equal(m('indVicini')(doc, qui), doc.oggetti, 'la prima domanda non costruisce l\'indice: è il primo disegno');
+  m('indPrepara')(doc);
+  assert.ok(m('IND_DI').has(doc), 'lo si prepara a pagina libera');
   confronta(m, doc, caso, 'appena nato');
-  assert.ok(m('indVicini')(doc, { x1: 10, y1: 10, x2: 12, y2: 12 }).length < doc.oggetti.length / 4, 'l\'indice lascia fuori quasi tutto');
+  assert.ok(m('indVicini')(doc, qui).length < doc.oggetti.length / 4, 'l\'indice lascia fuori quasi tutto');
   const mosse = {
     aggiungi: t => { for (let i = 0; i < 5; i++) t.aggiungi(nuovo(t.doc, caso, punto, fra, m)); },
     togli: t => { for (let i = 0; i < 3; i++) t.togli(uno(t.doc).id); },
@@ -228,6 +232,7 @@ test('muri curvi e pilastri: l\'incontro a T contro l\'arco si apre, un pilastro
     lucido = t.lucido.aggiungi({ nome: 'PILASTRI', colore: 'rosso' });
   });
   const archi = () => prim(curvo).filter(x => x.p === 'arco').length;
+  m('indVicini')(doc, { x1: 0, y1: 0, x2: 1, y2: 1 });   // dalla seconda domanda risponde l'indice
   assert.equal(archi(), 2, 'le due facce intere');
   r.esegui('T', t => { dritto = t.aggiungi({ tipo: 'muro', da: [5, 5], a: [5, 9], spessore: 0.3 }); });
   assert.equal(archi(), 3, 'la faccia di fuori è aperta dove arriva il muro dritto');
