@@ -3,7 +3,8 @@
 // attraverso le operazioni di 23-transazioni.js, così ogni modifica finisce nel registro di annulla e ripeti.
 
 const FORMATO_DOC = 'lucido';
-const VERSIONE_DOC = 1;   // sale di uno quando cambia la forma del documento; docControlla converte le versioni di prima
+const VERSIONE_DOC = 2;   // sale di uno quando cambia la forma del documento; docControlla converte le versioni di prima
+// 2: tipi di linea, motivi e campi dei blocchi nuovi (37-libreria-segni.js). Un disegno della versione 1 è già valido così com'è.
 
 // Inchiostri: i colori dei lucidi sono nomi, non valori. Il valore sta nei due temi (10-stile.css, ruoli --ink-nome),
 // così ogni inchiostro si legge sul tavolo scuro e sul foglio chiaro, e la prova dei contrasti li misura tutti.
@@ -81,7 +82,7 @@ tipoOggetto({
   misure: o => {
     const giro = o.chiusa ? [...o.punti, o.punti[0]] : o.punti;
     let lunga = 0, area = 0;
-    for (let i = 0; i + 1 < giro.length; i++) { lunga += pDist(giro[i], giro[i + 1]); area += giro[i][0] * giro[i + 1][1] - giro[i + 1][0] * giro[i][1]; }
+    for (let i = 0; i + 1 < giro.length; i++) { lunga += pDist(giro[i], giro[i + 1]); const a = pMeno(giro[i], giro[0]), b = pMeno(giro[i + 1], giro[0]); area += a[0] * b[1] - b[0] * a[1]; }
     return [{ titolo: 'Lunghezza', valore: lunga, unita: 'm' }, ...(o.chiusa ? [{ titolo: 'Area', valore: Math.abs(area) / 2, unita: 'm²' }] : [])];
   },
   agganci: o => {
@@ -112,13 +113,16 @@ tipoOggetto({
 // resta di riserva: l'altezza vera si ricava dalla scala di chi guarda, quella del disegno nel Modello, quella della finestra in una tavola.
 // altezzaVera({ altezzaCarta: 2 }, { scala: 50 }) -> 0.1     altezzaVera({ altezza: 0.2 }, doc) -> 0.2
 const CAMPO_CARTA = { tipo: 'numero', titolo: 'Sulla carta, mm', facoltativo: true };
+// "riga", facoltativa: di quante volte la sua altezza il testo sta sotto "pos" (negativa: sopra). Due testi con la stessa pos restano uno sotto
+// l'altro a ogni scala. testoPosto(o, doc) -> dove comincia davvero.
+const testoPosto = (o, doc) => (o.riga ? pPolare(o.pos, -o.riga * altezzaVera(o, doc), (o.angolo || 0) + 90) : o.pos);
 const altezzaVera = (o, doc) => (o.altezzaCarta > 0 ? o.altezzaCarta * (doc && doc.scala > 0 ? doc.scala : 100) / 1000 : o.altezza);
 
 tipoOggetto({
   nome: 'testo', titolo: 'Testo',
-  campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 }, altezzaCarta: CAMPO_CARTA,
+  campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 }, altezzaCarta: CAMPO_CARTA, riga: { tipo: 'numero', titolo: 'Righe sotto il punto', facoltativo: true },
     angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 }, all: { tipo: 'scelta', titolo: 'Allineamento', valori: ['sx', 'centro', 'dx'], predefinito: 'sx' } },
-  primitive: (o, doc) => [{ p: 'testo', pos: o.pos, testo: o.testo, h: altezzaVera(o, doc), angolo: o.angolo, all: o.all }],
+  primitive: (o, doc) => [{ p: 'testo', pos: testoPosto(o, doc), testo: o.testo, h: altezzaVera(o, doc), angolo: o.angolo, all: o.all }],
   agganci: o => [{ tipo: 'inserimento', p: o.pos }],
   dopoSpecchio: o => ({ angolo: aNorma(o.angolo + 180), all: { sx: 'dx', dx: 'sx', centro: 'centro' }[o.all] })   // il testo resta leggibile
 });
@@ -157,6 +161,14 @@ const sottofondoMatrice = s => matComponi(matScala(s.scala), matRuota(s.angolo),
 // sottofondoAngoli(s) -> i quattro angoli del contenuto nel disegno (larghezza e altezza sono le sue misure a scala 1, in metri)
 const sottofondoAngoli = s => [[0, 0], [s.larghezza, 0], [s.larghezza, s.altezza], [0, s.altezza]].map(p => matPunto(sottofondoMatrice(s), p));
 
+// ---------- blocchi ----------
+// bloccoControlla(blocco) -> lo stesso blocco, con gli oggetti di ogni livello di dettaglio completi (docs/contratti.md, C1 punto 6)
+function bloccoControlla(b) {
+  const pronto = { ...b, oggetti: b.oggetti.map(oggettoControlla) };
+  if (b.dettagli && typeof b.dettagli === 'object') pronto.dettagli = Object.fromEntries(Object.entries(b.dettagli).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map(oggettoControlla)]));
+  return pronto;
+}
+
 // ---------- documento ----------
 
 // docNuovo('Pianta piano primo') -> un disegno vuoto, con i lucidi di partenza e il lucido "0" corrente
@@ -192,7 +204,7 @@ function docControlla(d) {
   doc.blocchi = {};
   for (const [nome, b] of Object.entries(d.blocchi && typeof d.blocchi === 'object' ? d.blocchi : {})) {
     if (!b || !Array.isArray(b.oggetti)) throw new Error('blocco ' + nome + ' non valido');
-    doc.blocchi[nome] = { ...b, nome, base: ePunto(b.base) ? b.base : [0, 0], oggetti: b.oggetti.map(oggettoControlla) };
+    doc.blocchi[nome] = bloccoControlla({ ...b, nome, base: ePunto(b.base) ? b.base : [0, 0] });
   }
   doc.tavole = (Array.isArray(d.tavole) ? d.tavole : []).filter(t => t && typeof t.id === 'string' && typeof t.nome === 'string').map(tavControlla);
   tavControllaDati(doc);

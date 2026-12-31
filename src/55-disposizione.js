@@ -29,15 +29,15 @@ function schedaNastro(def) { return SCHEDE_NASTRO[def.id] = { ordine: 100, ...de
 // quello che dice vince su questa tabella. Un gruppo che non è qui e non dice nulla va nella scheda Inserisci, al posto del suo ordine.
 // Il posto mette vicini, in una colonna di quattro pulsanti, un gruppo da tre e uno da uno: così a 1280 x 800 non si scorre.
 const DISP_GRUPPI = {
-  disegna: { scheda: 'inizio', posto: 10 }, edilizia: { scheda: 'edilizia', posto: 15 }, modifica: { scheda: 'inizio', posto: 20 },
-  selezione: { scheda: 'inizio', posto: 25 }, annota: { scheda: 'annota', posto: 30 }, lucidi: { scheda: 'inizio', posto: 56 },
+  disegna: { scheda: 'inizio', posto: 10 }, edilizia: { scheda: 'edilizia', posto: 15 }, esterni: { scheda: 'edilizia', posto: 55, raccolto: 'classica', icona: 'tracciato' }, modifica: { scheda: 'inizio', posto: 20 },
+  selezione: { scheda: 'inizio', posto: 25 }, annota: { scheda: 'annota', posto: 30 }, lucidi: { scheda: 'inizio', posto: 54, raccolto: 'classica', icona: 'lucido' },
   interroga: { scheda: 'annota', posto: 45 }, legende: { scheda: 'annota', posto: 47 }, blocchi: { scheda: 'inserisci', posto: 50 },
-  sottofondi: { scheda: 'inserisci', posto: 55, raccolto: true, icona: 'sottofondo-immagine' }, vista: { scheda: 'vista', posto: 26 },
+  sottofondi: { scheda: 'inserisci', posto: 57, raccolto: true, icona: 'sottofondo-immagine' }, vista: { scheda: 'vista', posto: 26, raccolto: 'classica', icona: 'zoom' },
   tavole: { scheda: 'tavole', posto: 48, raccolto: 'classica', icona: 'tavola' }, file: { scheda: 'inserisci', posto: 52, raccolto: 'classica', icona: 'cartella' },
   aiuto: { scheda: 'vista', posto: 90, pulsanti: 'schede' }, assistente: { pulsanti: false }
 };
 // I comandi che stanno fra i pulsanti di un gruppo diverso dal loro, e quelli la cui icona non porta il loro nome.
-const DISP_COMANDI = { stampa: 'tavole', etichettavani: 'annota' };
+const DISP_COMANDI = { stampa: 'tavole', etichettavani: 'annota', scaladisegno: 'vista' };
 const DISP_ICONE = { blocco: 'creablocco' };
 
 // dispGruppo('tavole', 'schede') -> { id, titolo, scheda, posto, raccolto, icona, pulsanti }: raccolto può valere per un aspetto solo

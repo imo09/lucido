@@ -152,7 +152,18 @@ voceContesto({ dove: 'lucido', id: 'suoi', titolo: 'Seleziona i suoi oggetti', i
 voceContesto({ dove: 'lucido', id: 'rinomina', titolo: 'Rinomina', icona: 'matita', ordine: 410, fai: ({ lucido: l }) => chiediValore({ titolo: 'Rinomina il lucido', etichetta: 'Nome', valore: l.nome,
   controlla: t => (!t ? 'Manca il nome.' : W.doc.lucidi.some(v => v.id !== l.id && v.nome.toLowerCase() === t.toLowerCase()) ? 'C\'è già un lucido con questo nome.' : ''), fai: t => { if (t !== l.nome) faiComando('lucido', { azione: 'imposta', nome: l.nome, rinomina: t }); } }) });
 voceContesto({ dove: 'lucido', id: 'elimina', titolo: 'Elimina', icona: 'cestino', ordine: 420, attiva: ({ lucido: l }) => W.doc.corrente !== l.id, fai: ({ lucido: l }) => faiComando('lucido', { azione: 'elimina', nome: l.nome }) });
-voceContesto({ dove: 'libreria', id: 'inserisci', titolo: 'Inserisci', icona: 'blocco', ordine: 110, fai: ({ blocco }) => libInserisci(blocco) });
+// blocco è la chiave della voce nel pannello: il nome di un blocco, oppure linea:siepe, superficie:prato
+const ctxSegno = ({ blocco }) => blocco.includes(':'), ctxVoce = ({ blocco }) => libVoceDi(blocco), ctxAltriBlocchi = ({ blocco }) => W.selezione.elenco().map(id => docOggetto(W.doc, id)).filter(o => o && o.tipo === 'inserimento' && o.blocco !== blocco).map(o => o.id);
+voceContesto({ dove: 'libreria', id: 'inserisci', titolo: d => (ctxSegno(d) ? 'Disegna' : 'Inserisci'), icona: 'blocco', ordine: 110, quando: d => !!ctxVoce(d), fai: d => libScegli(ctxVoce(d)) });
+voceContesto({ dove: 'libreria', id: 'varianti', titolo: 'Varianti', icona: 'libreria', ordine: 120, quando: d => !!ctxVoce(d) && libFratelli(ctxVoce(d)).length > 1, sotto: d => libFratelli(ctxVoce(d)).map(v => ({ titolo: libVarianteTesto(v), segno: v.chiave === d.blocco, fai: () => libScegli(v) })) });
+voceContesto({ dove: 'libreria', id: 'sostituisci', comando: 'sostituisciblocco', titolo: 'Al posto dei selezionati', ordine: 130, quando: d => !ctxSegno(d) && ctxAltriBlocchi(d).length > 0, argomenti: d => ({ oggetti: ctxAltriBlocchi(d), blocco: d.blocco }) });
+voceContesto({ dove: 'libreria', id: 'preferito', titolo: ({ blocco }) => (libMiei().preferiti.includes(blocco) ? 'Togli dai preferiti' : 'Metti fra i preferiti'), icona: 'stella', ordine: 210, fai: ({ blocco }) => libPreferito(blocco) });
+voceContesto({ dove: 'libreria', id: 'tieni', titolo: 'Tieni fra i personali', icona: 'libreriapersonale', ordine: 220, quando: d => !!ctxVoce(d) && ctxVoce(d).categoria === 'disegno', fai: ({ blocco }) => libPersonale({ azione: 'salva', blocco }) });
+voceContesto({ dove: 'libreria', id: 'togli', titolo: 'Togli dai personali', icona: 'cestino', ordine: 230, quando: d => !!ctxVoce(d) && ctxVoce(d).categoria === 'personali', fai: ({ blocco }) => { if (LIB_STATO.scelta === blocco) LIB_STATO.scelta = ''; libPersonale({ azione: 'togli', blocco }); } });
+// sul disegno, con un solo blocco scelto: le altre misure e gli altri tipi della sua famiglia
+const ctxFamiglia = ids => { const o = ids.length === 1 && docOggetto(W.doc, ids[0]), v = o && o.tipo === 'inserimento' && libVoceDi(o.blocco); return v ? libFratelli(v) : []; };
+voceContesto({ dove: 'selezione', id: 'variante', titolo: 'Cambia variante', icona: 'sostituisciblocco', ordine: 40, quando: ({ ids }) => ctxFamiglia(ids).length > 1, attiva: () => !ctxSpenta('sostituisciblocco'),
+  sotto: ({ ids }) => ctxFamiglia(ids).map(v => ({ titolo: libVarianteTesto(v), segno: docOggetto(W.doc, ids[0]).blocco === v.nome, fai: () => faiComando('sostituisciblocco', { oggetti: ids, blocco: v.nome }, 'menu') })) });
 
 // ---------- voci: linguette e carte del Tavolo ----------
 const ctxPosto = t => W.doc.tavole.indexOf(t), ctxTavola = (azione, altro = {}) => ({ tavola: t }) => ({ azione, nome: t.id, ...altro });

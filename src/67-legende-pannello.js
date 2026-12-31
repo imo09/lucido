@@ -32,7 +32,7 @@ function legScrivi(pulsante, o, v) {
 // legDaDove(legenda) -> "Tutto il disegno", "MURI, ARREDI", "Una zona"
 function legDaDove(o) {
   const da = o.da || {}, lucidi = (da.lucidi || []).map(id => docLucido(W.doc, id)).filter(Boolean).map(l => l.nome);
-  return [lucidi.join(', '), da.zona && 'una zona'].filter(Boolean).join(', ') || 'Tutto il disegno';
+  return [legFinestraTesto(W.doc, da), lucidi.join(', '), da.zona && 'una zona'].filter(Boolean).join(', ') || 'Tutto il disegno';
 }
 
 pannello({
@@ -44,8 +44,10 @@ pannello({
     const fonti = legFontiDi(o), imposta = campi => faiComando('legenda-imposta', { legenda: o.id, ...campi }), gruppi = legGruppi(W.doc, o, { nascoste: true }).filter(g => g.voci.length);
     const scelta = (id, titolo, accesa, fai) => el('button.leg-scelta', { type: 'button', id: 'leg-' + id, 'aria-pressed': String(accesa), testo: titolo, onclick: fai });
     const da = o.da || {}, daDove = el('button.leg-da', { type: 'button', id: 'leg-da', 'aria-haspopup': 'menu', title: legDaDove(o), 'aria-label': 'Conta: ' + legDaDove(o) + ', cambia', testo: legDaDove(o), onclick: () => menuApri(daDove, [
-      { titolo: 'Tutto il disegno', segno: !(da.lucidi || []).length && !da.zona, fai: () => imposta({ tutto: true }) },
-      { titolo: 'Una zona', segno: !!da.zona, fai: () => { if (avviaComando('legenda-imposta', 'pannello')) W.sessione.opzione('Zona'); } }, { separatore: true },
+      { titolo: 'Tutto il disegno', segno: !(da.lucidi || []).length && !da.zona && !da.tavola, fai: () => imposta({ tutto: true }) },
+      { titolo: 'Una zona', segno: !!da.zona, fai: () => { if (avviaComando('legenda-imposta', 'pannello')) W.sessione.opzione('Zona'); } },
+      ...W.doc.tavole.flatMap(t => [{ id: t.id, titolo: t.nome }, ...(t.finestre.length > 1 ? t.finestre.map((f, i) => ({ id: t.id + '/' + (i + 1), finestra: f.id, titolo: t.nome + ', ' + tavNomeFinestra(t, f) })) : [])].map(v => ({ titolo: 'Tavola ' + v.titolo, segno: da.tavola === t.id && (da.finestra || undefined) === v.finestra, fai: () => imposta({ finestra: v.id }) }))),
+      { separatore: true },
       ...W.doc.lucidi.map(l => { const scelti = da.lucidi || [], c = scelti.includes(l.id); return { titolo: l.nome, tinta: l.colore, segno: c, fai: () => imposta({ lucidi: (c ? scelti.filter(id => id !== l.id) : [...scelti, l.id]).join(', ') }) }; })]) });
     let n = 0;
     const riga = (g, v, i) => {

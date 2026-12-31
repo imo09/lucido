@@ -67,6 +67,15 @@ const ICONE = {
   chiudi: 'M6 6l12 12M18 6L6 18',
   selezionatutto: 'M4 7V4h3M10.5 4h3M17 4h3v3M20 10.5v3M20 17v3h-3M13.5 20h-3M7 20H4v-3M4 13.5v-3M8.5 8.5h7v7h-7z',
 
+  // ---- libreria ed esterni ----
+  scaladisegno: 'M3 8h18v8H3zM7 8v3M11 8v5M15 8v3M19 8v5',
+  sostituisciblocco: 'M3.5 3.5h8v8h-8zM12.5 12.5h8v8h-8zM15 4.5h4.5V9M19.5 4.5L15 9M9 19.5H4.5V15M4.5 19.5L9 15',
+  aggiornablocchi: 'M9 9h6v6H9zM19.5 11A7.8 7.8 0 0 0 5.5 7.5M5 3.5v4.5h4.5M4.5 13a7.8 7.8 0 0 0 14 3.5M19 20.5V16h-4.5',
+  libreriapersonale: 'M4 4h7v7H4zM4 13h7v7H4zM17 5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5M13 19.5v-1a4 4 0 0 1 8 0v1',
+  tracciato: 'M3 19C9 19 7 8 13 8s4-3 8-3M6.5 14l3 1.5M9.5 8l2.5 2.5M15.5 5.5l1 3.5',
+  superficie: 'M4 8l7-4 9 5-2 10-11 1zM8.5 11v2.5M12.5 9v2.5M15.5 13.5V16M10.5 15v2.5',
+  puntoquotato: 'M8 11v10M3 16h10M12 11l3-4.5h6',
+
   // ---- tavole e legende: il foglio, la finestra e la legenda, con il segno di ciò che si fa ----
   vai: 'M4 4h9v16H4zM9 12h11M16.5 8.5L20 12l-3.5 3.5',
   lucidifinestra: 'M3.5 4.5h17v15h-17zM12 7.5l5 2.7-5 2.7-5-2.7zM7 13.6l5 2.7 5-2.7',

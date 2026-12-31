@@ -50,7 +50,7 @@ for (const tema of ['light', 'dark']) test('pannello Legenda, ' + tema + ': scel
   await p.click('#leg-conteggio');
   await p.click('#leg-fonte-lucidi');
   let o = await legenda(p);
-  assert.deepEqual([o.conteggio, o.fonti, o.correzioni], [true, ['muri', 'aree', 'simboli', 'lucidi'], { 'blocco:LAVABO': { descrizione: 'Lavabo sospeso' }, 'muro:l2|300': { nascosta: true } }]);
+  assert.deepEqual([o.conteggio, o.fonti, o.correzioni], [true, ['muri', 'aree', 'tracciati', 'simboli', 'lucidi'], { 'blocco:LAVABO': { descrizione: 'Lavabo sospeso' }, 'muro:l2|300': { nascosta: true } }]);
   await p.click('#leg-da');
   await p.click('.menu button:has-text("IMPIANTI")');
   assert.deepEqual(await righe(p), ['Presa', 'Impianti']);

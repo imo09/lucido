@@ -252,16 +252,23 @@ function rifUnisci(t, doc, s, modo = 'prefisso') {
     let nuovo = radice + '$' + nome;
     for (let n = 2; doc.blocchi[nuovo]; n++) nuovo = radice + '$' + nome + '-' + n;
     blocchi.set(chiave, nuovo);
-    const dentro = b.oggetti.map(o => o.tipo === 'inserimento' ? { ...o, blocco: bloccoPer(suo, o.blocco) || o.blocco } : o).map(({ id, lucido, ...resto }) => resto);
-    t.blocco.aggiungi({ ...b, nome: nuovo, oggetti: dentro });
+    const dentro = oggetti => oggetti.map(o => o.tipo === 'inserimento' ? { ...o, blocco: bloccoPer(suo, o.blocco) || o.blocco } : o).map(({ id, lucido, ...resto }) => resto);
+    t.blocco.aggiungi({ ...b, nome: nuovo, titolo: b.titolo || nome, descrizione: b.descrizione || 'Blocco del riferimento ' + rifSenzaEstensione(s.nome), categoria: b.categoria || 'disegno', oggetti: dentro(b.oggetti),
+      ...(b.dettagli ? { dettagli: Object.fromEntries(Object.entries(b.dettagli).map(([k, v]) => [k, dentro(v)])) } : {}) });
     return nuovo;
   };
+  // un oggetto che ne indica un altro (la porta il suo muro) segue la traduzione degli id; se l'altro non è entrato resta senza
+  const nuovi = new Map(), legati = [], chiave = (via, id) => via.join('\n') + '\n\n' + id;
   for (const { o, doc: suo, lucido, via } of voci) {
-    const { id, ...dati } = o;
+    const { id, ...dati } = o, rif = Object.entries(TIPI[o.tipo] ? TIPI[o.tipo].campi : {}).filter(([k, c]) => c.tipo === 'rif' && o[k]).map(([k]) => k);
+    for (const k of rif) dati[k] = null;
     if (!TIPI[o.tipo]) { saltati++; continue; }
     if (o.tipo === 'inserimento') { const nome = bloccoPer(suo, o.blocco); if (!nome) { saltati++; continue; } dati.blocco = nome; }
-    creati.push(t.aggiungi({ ...dati, lucido: lucidoPer(lucido, via) }));
+    const nuovo = t.aggiungi({ ...dati, lucido: lucidoPer(lucido, via) });
+    creati.push(nuovo); nuovi.set(chiave(via, id), nuovo);
+    for (const k of rif) legati.push([nuovo, k, chiave(via, o[k])]);
   }
+  for (const [id, campo, suo] of legati) if (nuovi.has(suo)) t.cambia(id, { [campo]: nuovi.get(suo) });
   t.sottofondo.togli(s.id);
   return { creati, lucidi: [...lucidi.keys()], blocchi: [...blocchi.values()], saltati, avvisi };
 }

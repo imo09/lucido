@@ -134,6 +134,8 @@ voceMenu({ menu: 'Modifica', id: 'selezione', titolo: 'Selezione', raccoglie: tr
 voceMenu({ menu: 'Modifica', id: 'altre', titolo: 'Altre modifiche', raccoglie: true, ordine: 290 });
 voceMenu({ menu: 'Inserisci', id: 'figure', titolo: 'Altre figure', raccoglie: true, ordine: 55 });
 voceMenu({ menu: 'Inserisci', id: 'edilizia', titolo: 'Edilizia', raccoglie: true, ordine: 110 });
+voceMenu({ menu: 'Inserisci', id: 'esterni', titolo: 'Esterni', raccoglie: true, ordine: 112 });
+voceMenu({ menu: 'Inserisci', id: 'gestione-blocchi', titolo: 'Gestione dei blocchi', raccoglie: true, ordine: 221 });
 voceMenu({ menu: 'Modifica', id: 'tutto', titolo: 'Seleziona tutto', tasti: 'Ctrl+A', dentro: 'selezione', ordine: 50, fai: () => SCORCIATOIE['Ctrl+A'].fai() });
 voceMenu({ menu: 'Vista', id: 'estensioni', titolo: 'Tutto il disegno', tasti: 'Z E', ordine: 10, fai: () => faiComando('zoom', { modo: 'estensioni' }, 'menu') });
 voceMenu({ menu: 'Vista', comando: 'zoom', titolo: 'Zoom a finestra', ordine: 20 });

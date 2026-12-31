@@ -26,7 +26,7 @@ Object.assign(AIUTO, {
     titolo: 'Clic destro',
     breve: 'Il tasto destro apre il menu delle cose che si possono fare a ciò che sta sotto il puntatore. Mentre un comando è in corso vale Invio.',
     come: 'Nel disegno, su un oggetto: sposta, copia, ruota, specchia, scala, cancella, seleziona simili, porta su un lucido, isola, nascondi, proprietà. Nel vuoto: incolla, seleziona tutto e zoom. Su un quadratino: aggiungi o togli il vertice. In cima c\'è sempre Ripeti con l\'ultimo comando.',
-    opzioni: 'Su una tavola: scala, lucidi e bordo della finestra, oppure formato, cartiglio e stampa del foglio. Vale anche su un lucido, un pulsante, la testata di un pannello, un blocco della Libreria, una linguetta. Sulle icone in basso sceglie il passo di griglia e snap, l\'angolo di POLARE e i tipi di aggancio. Mentre un comando chiede un punto, Maiusc e tasto destro scelgono un aggancio che vale solo per quel punto.',
+    opzioni: 'Su una tavola: scala, lucidi e bordo della finestra, oppure formato, cartiglio e stampa del foglio. Vale anche su un lucido, un pulsante, la testata di un pannello, un blocco della Libreria (varianti, preferiti), una linguetta. Sulle icone in basso sceglie il passo di griglia e snap, l\'angolo di POLARE e i tipi di aggancio. Mentre un comando chiede un punto, Maiusc e tasto destro scelgono un aggancio che vale solo per quel punto.',
     attenzione: 'Isola e Nascondi lavorano su lucidi interi. Da tastiera si usa il tasto Menu, o Maiusc+F10, sull\'elemento che ha il fuoco. Alcuni browser con Maiusc aprono il loro menu: la stessa scelta è nel clic destro su AGGANCIO, Per un punto solo.'
   }
 });

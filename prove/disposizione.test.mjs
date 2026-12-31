@@ -33,7 +33,7 @@ test('i comandi meno usati: nel menu "Altri" del gruppo nell\'aspetto classico, 
   uguale(gruppo(d, 'disegna').altri, [...gruppo(base, 'disegna').altri]);
   d = m('dispPulsante')(d, 'ellisse', { gruppo: 'disegna', prima: 'linea' });
   assert.ok(!gruppo(d, 'disegna').altri.includes('ellisse') && gruppo(d, 'disegna').altri.includes('punto'));
-  uguale(nomi(strumenti(d), 'disegna').slice(0, 3), ['polilinea', 'ellisse', 'linea']);
+  uguale(nomi(strumenti(d), 'disegna').filter(n => !gruppo(d, 'disegna').altri.includes(n)).slice(0, 3), ['polilinea', 'ellisse', 'linea']);
   uguale(m('dispOrdina')(d), JSON.parse(JSON.stringify(d)));
 });
 

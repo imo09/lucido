@@ -168,11 +168,30 @@ test('clic destro sull\'interfaccia: lucidi, pulsanti, pannelli, linguette, Libr
   await voce(p, 'Elimina').click();
   assert.equal(await p.evaluate(() => W.doc.tavole.length), 0);
   // Libreria
-  await p.click('#strumento-libreria');
+  await p.click('#azione-libreria');
   await p.locator('.lib-voce[data-blocco]').first().click({ button: 'right' });
-  assert.deepEqual(await voci(p), ['Inserisci']);
-  await voce(p, 'Inserisci').click();
+  const conVarianti = await p.evaluate(() => { const v = libTutte().find(v => v.nome === 'LAVABO'); return libFratelli(v).length; }); assert.ok(conVarianti > 1);
+  await p.keyboard.press('Escape');
+  await p.click('#lib-voce-LAVABO', { button: 'right' });
+  assert.deepEqual(await voci(p), ['Inserisci', 'Varianti', 'Metti fra i preferiti']);
+  await composta(p, 'menu di un blocco');
+  await voce(p, 'Metti fra i preferiti').click();
+  assert.deepEqual(await p.evaluate(() => libMiei().preferiti), ['LAVABO']);
+  await p.click('#lib-voce-LAVABO', { button: 'right' }); assert.ok((await voci(p)).includes('Togli dai preferiti'));
+  await voce(p, 'Varianti').click(); assert.equal((await voci(p)).length, conVarianti);
+  await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+  await p.click('#lib-voce-LAVABO', { button: 'right' }); await voce(p, 'Inserisci').click();
   assert.equal((await stato(p)).comando, 'inserisci');
+  await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+  // un blocco del disegno cambia variante, o prende il posto di un altro della Libreria
+  assert.ok((await esegui(p, 'inserisci', { blocco: 'LAVABO', punto: [4, 3] })).ok);
+  await p.evaluate(() => W.selezione.solo([W.doc.oggetti.at(-1).id]));
+  await p.mouse.move(...await schermoDi(p, [7, 6])); await p.focus('#tela-sopra'); await p.keyboard.press('Shift+F10');
+  await voce(p, 'Cambia variante').click(); await p.locator('.menu > button:not([aria-checked="true"])').last().click();
+  const nuovo = await p.evaluate(() => W.doc.oggetti.at(-1).blocco); assert.notEqual(nuovo, 'LAVABO');
+  await p.evaluate(() => W.selezione.solo([W.doc.oggetti.at(-1).id]));
+  await p.click('#lib-voce-LAVABO', { button: 'right' }); await voce(p, 'Al posto dei selezionati').click();
+  assert.equal(await p.evaluate(() => W.doc.oggetti.at(-1).blocco), 'LAVABO');
   await chiudi();
 });
 

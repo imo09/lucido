@@ -1,4 +1,5 @@
-// LIBRERIA A SCHERMO: il pannello Libreria con le miniature, le voci dei menu, le icone, e i due agganci dell'edilizia alla pagina.
+// LIBRERIA A SCHERMO: il pannello Libreria, le voci dei menu, le icone, e i due agganci dell'edilizia alla pagina.
+// Le miniature, i riquadri e la scheda del blocco scelto stanno in 67-libreria-scheda.js.
 // Tutto ciò che cambia il disegno passa dai comandi di 67-edilizia-comandi.js: qui si avvia Inserisci con il blocco scelto.
 
 Object.assign(ICONE, {
@@ -7,7 +8,8 @@ Object.assign(ICONE, {
   libreria: 'M4 4h7v7H4zM13 13h7v7h-7zM16.5 4a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7M4 20l3.5-7l3.5 7z'
 });
 // Una primitiva con tipoLinea 'nessuna' ha solo la campitura: il tratto non lascia segno (37-edilizia.js, i muri).
-Object.assign(TRATTI, { nessuna: [0, 100000] });
+// I tipi di linea della libreria (37-libreria-segni.js), in punti dello schermo come quelli della tela.
+Object.assign(TRATTI, { nessuna: [0, 100000] }, Object.fromEntries(Object.entries(LIB_TRATTI).map(([nome, t]) => [nome, t.mm.map(v => Math.max(1.5, v * 2))])));
 
 // Le aperture seguono il loro muro (37-edilizia.js): a ogni disegno aperto si ascolta il suo registro.
 alla('aperto', () => edilSegui(W.registro, testo => W.sessione.scrivi('nota', testo)));
@@ -22,42 +24,18 @@ voceMenu({ menu: 'Inserisci', id: 'sep-libreria', separatore: true, ordine: 190 
 voceMenu({ menu: 'Inserisci', comando: 'inserisci', ordine: 200 });
 voceMenu({ menu: 'Inserisci', comando: 'blocco', ordine: 210 });
 voceMenu({ menu: 'Inserisci', id: 'libreria', titolo: 'Libreria dei blocchi', ordine: 220, fai: () => libApriChiudi(true) });
+voceMenu({ menu: 'Inserisci', comando: 'sostituisciblocco', dentro: 'gestione-blocchi', ordine: 221 });
+voceMenu({ menu: 'Inserisci', comando: 'aggiornablocchi', dentro: 'gestione-blocchi', ordine: 222 });
+voceMenu({ menu: 'Inserisci', comando: 'libreriapersonale', dentro: 'gestione-blocchi', ordine: 223 });
+voceMenu({ menu: 'Inserisci', comando: 'tracciato', dentro: 'esterni', ordine: 224 });
+voceMenu({ menu: 'Inserisci', comando: 'superficie', dentro: 'esterni', ordine: 225 });
+voceMenu({ menu: 'Inserisci', comando: 'puntoquotato', dentro: 'esterni', ordine: 226 });
+voceMenu({ menu: 'Vista', comando: 'scaladisegno', ordine: 90 });
 voceMenu({ menu: 'Strumenti', comando: 'vani', ordine: 40 });
 voceMenu({ menu: 'Strumenti', comando: 'etichettavani', ordine: 41 });
 
-// ---------- miniature ----------
-// libMiniatura(blocco) -> il disegno del blocco in piccolo, al livello di dettaglio medio, nel colore del testo che ha accanto
-function libMiniatura(blocco) {
-  const SVG = 'http://www.w3.org/2000/svg', nodo = (nome, attributi) => { const n = document.createElementNS(SVG, nome); for (const [k, v] of Object.entries(attributi)) n.setAttribute(k, v); return n; };
-  const prim = blocco.oggetti.flatMap(o => { try { return TIPI[o.tipo] ? TIPI[o.tipo].primitive(o, W.doc, 1) : []; } catch (e) { return []; } });
-  let rq = prim.reduce((r, x) => rqUnisci(r, primIngombro(x)), rqVuoto());
-  if (rqEVuoto(rq)) rq = { x1: 0, y1: 0, x2: 1, y2: 1 };
-  const margine = Math.max(rq.x2 - rq.x1, rq.y2 - rq.y1, 0.001) * 0.06, n = v => +v.toFixed(4);
-  const svg = nodo('svg', { class: 'lib-mini', viewBox: [rq.x1 - margine, -rq.y2 - margine, rq.x2 - rq.x1 + 2 * margine, rq.y2 - rq.y1 + 2 * margine].map(n).join(' '), 'aria-hidden': 'true' });
-  const tratto = prim.filter(x => x.p !== 'testo').map(x => primSpezzata(x).map((p, i) => (i ? 'L' : 'M') + n(p[0]) + ' ' + n(-p[1])).join('')).join('');
-  svg.append(nodo('path', { d: tratto, 'vector-effect': 'non-scaling-stroke' }));
-  for (const x of prim.filter(x => x.p === 'testo')) { const t = nodo('text', { x: n(x.pos[0]), y: n(-x.pos[1]), 'font-size': n(x.h / 0.72), 'text-anchor': x.all === 'centro' ? 'middle' : x.all === 'dx' ? 'end' : 'start' }); t.textContent = x.testo; svg.append(t); }
-  return svg;
-}
-
 // ---------- pannello ----------
-const LIB_STATO = { categoria: 'sanitari', cerca: '' };
-const LIB_BREVI = { sanitari: 'Sanitari', cucina: 'Cucina', arredi: 'Arredi', elettrico: 'Elettrico', idrico: 'Idrico', simboli: 'Simboli', disegno: 'Disegno' };
-
-// libInserisci('LAVABO'): avvia il comando Inserisci con quel blocco; il punto si dà poi con un clic sul disegno
-function libInserisci(nome) {
-  if (avviaComando('inserisci', 'pannello')) W.sessione.riga(nome);
-}
-function libVoci() {
-  const cerca = LIB_STATO.cerca.trim(), voci = libElenco(W.doc, cerca ? { cerca } : { categoria: LIB_STATO.categoria });
-  if (!voci.length) return [el('p.pannello-nota', { id: 'lib-vuoto', testo: cerca ? 'Nessun blocco con questo nome' : 'Nessun blocco salvato in questo disegno' })];
-  return [el('div.lib-griglia', { id: 'lib-griglia' }, voci.map(v => {
-    const blocco = W.doc.blocchi[v.nome] || libBlocco(v.nome), misure = v.simbolo ? 'simbolo' : v.misure ? misura(v.misure[0]) + ' x ' + misura(v.misure[1]) + ' m' : '';
-    const nome = v.titolo + (misure ? ', ' + misure : '');
-    return el('button.lib-voce', { type: 'button', id: 'lib-voce-' + v.nome, 'data-blocco': v.nome, 'aria-label': 'Inserisci ' + nome, title: nome + ' (' + v.nome + ')', onclick: () => libInserisci(v.nome) },
-      libMiniatura(blocco), el('span', { testo: v.titolo }));
-  }))];
-}
+const LIB_STATO = { categoria: 'sanitari', cerca: '', scelta: '' };
 // libAggiornaVoci(): rifà solo l'elenco, lasciando al suo posto la casella di ricerca e il fuoco
 function libAggiornaVoci() {
   const posto = document.getElementById('lib-voci');
@@ -81,13 +59,14 @@ pannello({
   azioni: () => [el('button.bq', { type: 'button', id: 'lib-nuovo', 'aria-label': 'Crea blocco dalla selezione', title: 'Crea blocco dalla selezione (B)', 'data-comando': 'blocco', onclick: () => avviaComando('blocco', 'pannello') }, icona('aggiungi')),
     el('button.bq', { type: 'button', id: 'lib-chiudi', 'aria-label': 'Chiudi la libreria', title: 'Chiudi la libreria', onclick: () => libApriChiudi(false) }, icona('indietro'))],
   disegna: () => [
-    el('div.lib-cerca', {}, el('input', { type: 'search', id: 'lib-cerca', 'aria-label': 'Cerca nella libreria', placeholder: 'Cerca un blocco', autocomplete: 'off', value: LIB_STATO.cerca,
+    el('div.lib-cerca', {}, el('input', { type: 'search', id: 'lib-cerca', 'aria-label': 'Cerca nella libreria', placeholder: 'Cerca blocchi, linee, superfici', autocomplete: 'off', value: LIB_STATO.cerca,
       oninput: e => { LIB_STATO.cerca = e.target.value; libAggiornaVoci(); for (const b of document.querySelectorAll('.lib-cat')) b.setAttribute('aria-pressed', String(!LIB_STATO.cerca.trim() && b.dataset.categoria === LIB_STATO.categoria)); },
       onkeydown: e => e.stopPropagation() })),
-    el('div.lib-categorie', { role: 'group', 'aria-label': 'Categorie della libreria' }, LIB_CATEGORIE.map(([id, titolo]) =>
-      el('button.lib-cat', { type: 'button', id: 'lib-cat-' + id, 'data-categoria': id, 'aria-pressed': String(!LIB_STATO.cerca.trim() && id === LIB_STATO.categoria), title: titolo, testo: LIB_BREVI[id],
+    el('div.lib-categorie', { role: 'group', 'aria-label': 'Categorie della libreria' }, libCategorie().map(([id, titolo, breve]) =>
+      el('button.lib-cat', { type: 'button', id: 'lib-cat-' + id, 'data-categoria': id, 'aria-pressed': String(!LIB_STATO.cerca.trim() && id === LIB_STATO.categoria), title: titolo, testo: breve,
         onclick: () => { LIB_STATO.categoria = id; LIB_STATO.cerca = ''; notizia('libreria'); } }))),
-    el('div', { id: 'lib-voci' }, libVoci())
+    el('div', { id: 'lib-voci' }, libVoci()),
+    el('div', { id: 'lib-scheda' }, libScheda())
   ]
 });
 alla('libreria', () => pannelliAggiorna('libreria'));

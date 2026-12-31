@@ -11,15 +11,31 @@ function legFontiDaTesto(testo) {
   if (!nomi.length) throw erroreUtente('Serve almeno una cosa da elencare: ' + legFonti().map(f => f.nome).join(', '), 'argomento');
   return [...new Set(nomi)];
 }
+// legFinestraDaTesto(doc, 'Pianta/2') -> { tavola: 't31', finestra: 'f2' }: la finestra per numero, nome o id; solo 'Pianta' vale per tutte le sue finestre
+function legFinestraDaTesto(doc, testo) {
+  const tutta = tavTrova(doc, testo.trim()), taglio = testo.lastIndexOf('/');
+  if (tutta) return { tavola: tutta.id };
+  const t = taglio > 0 && tavTrova(doc, testo.slice(0, taglio).trim()), f = t && tavFinestra(t, testo.slice(taglio + 1));
+  if (!t) throw erroreUtente('La tavola ' + (taglio > 0 ? testo.slice(0, taglio) : testo).trim() + ' non esiste', 'argomento');
+  if (!f) throw erroreUtente('La tavola ' + t.nome + ' non ha la finestra ' + testo.slice(taglio + 1).trim(), 'argomento');
+  return { tavola: t.id, finestra: f.id };
+}
+// legFinestraTesto(doc, da) -> 'Pianta, Finestra 2': il nome di ciò che la legenda legge, '' se non legge una finestra
+function legFinestraTesto(doc, da) {
+  if (!da || !da.tavola) return '';
+  const t = doc.tavole.find(t => t.id === da.tavola), f = t && da.finestra && t.finestre.find(f => f.id === da.finestra);
+  return !t || (da.finestra && !f) ? 'finestra che non c\'è più' : t.nome + (f ? ', ' + tavNomeFinestra(t, f) : '');
+}
 // legImpostazioni(doc, argomenti, da) -> i campi della legenda scritti dagli argomenti; da è la provenienza che la legenda ha adesso
 function legImpostazioni(doc, a, da = {}) {
   const campi = {};
   for (const c of ['titolo', 'colonne', 'larghezza', 'testo', 'campione', 'conteggio', 'superficie', 'lunghezza', 'cornice', 'simboli']) if (a[c] !== undefined) campi[c] = c === 'colonne' ? Math.round(a[c]) : a[c];
   if (a.fonti !== undefined) campi.fonti = legFontiDaTesto(a.fonti);
-  if (a.lucidi !== undefined || a.zona !== undefined || a.tutto) {
+  if (a.lucidi !== undefined || a.zona !== undefined || a.finestra !== undefined || a.tutto) {
     const nuovo = a.tutto ? {} : { ...da };
     if (a.lucidi !== undefined) nuovo.lucidi = legParole(a.lucidi).map(n => { const l = docLucido(doc, n); if (!l) throw erroreUtente('Il lucido ' + n + ' non esiste', 'argomento'); return l.id; });
     if (a.zona !== undefined) nuovo.zona = [a.zona[0], a.zona[a.zona.length - 1]];
+    if (a.finestra !== undefined) { delete nuovo.tavola; delete nuovo.finestra; if (a.finestra.trim()) Object.assign(nuovo, legFinestraDaTesto(doc, a.finestra)); }
     campi.da = nuovo;
   }
   return campi;
@@ -41,7 +57,7 @@ function legTrova(doc, legenda, cerca) {
   return trovata;
 }
 const LEG_PARAMETRI = {
-  fonti: { tipo: 'testo', facoltativo: true, descrizione: 'Che cosa elencare, separato da virgole e nell\'ordine voluto: muri, aree, vani, simboli, linee, lucidi. Oppure tutte. Se manca: muri, aree, simboli' },
+  fonti: { tipo: 'testo', facoltativo: true, descrizione: 'Che cosa elencare, separato da virgole e nell\'ordine voluto: muri, aree, tracciati, vani, simboli, linee, lucidi. Oppure tutte. Se manca: muri, aree, tracciati, simboli' },
   titolo: { tipo: 'testo', facoltativo: true, descrizione: 'Il titolo in alto; vuoto per non averlo' },
   colonne: { tipo: 'numero', min: 1, facoltativo: true, descrizione: 'In quante colonne dividere le voci' },
   larghezza: { tipo: 'numero', min: 10, facoltativo: true, descrizione: 'Larghezza di una colonna, in millimetri di carta' },
@@ -53,18 +69,19 @@ const LEG_PARAMETRI = {
   cornice: { tipo: 'booleano', facoltativo: true, descrizione: 'Un riquadro intorno alla legenda' },
   simboli: { tipo: 'scelta', valori: ['blocco', 'categoria'], facoltativo: true, descrizione: 'blocco: una voce per ogni blocco; categoria: una voce per ogni categoria della libreria' },
   lucidi: { tipo: 'testo', facoltativo: true, descrizione: 'Conta solo gli oggetti di questi lucidi, separati da virgole; vuoto per contarli tutti' },
-  zona: { tipo: 'punti', min: 2, facoltativo: true, descrizione: 'Conta solo gli oggetti toccati dal rettangolo fra questi due angoli' }
+  zona: { tipo: 'punti', min: 2, facoltativo: true, descrizione: 'Conta solo gli oggetti toccati dal rettangolo fra questi due angoli' },
+  finestra: { tipo: 'testo', facoltativo: true, descrizione: 'Conta solo ciò che si vede in una finestra di tavola, alla sua scala: tavola e finestra, per esempio Pianta/1. Con la sola tavola, tutte le sue finestre; vuoto per tornare al disegno' }
 };
 
 comando({
   nome: 'legenda', sigla: 'LEG', titolo: 'Legenda', gruppo: 'annota', icona: 'legenda', ordine: 40,
   parametri: { punto: { tipo: 'punto', descrizione: 'L\'angolo in alto a sinistra' }, ...LEG_PARAMETRI, lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido su cui mettere la legenda; se manca, TESTI' } },
   aiuto: {
-    breve: 'Mette nel disegno una legenda che elenca da sola muri, aree, simboli, vani, linee o lucidi, e si aggiorna quando il disegno cambia.',
+    breve: 'Mette nel disegno una legenda che elenca da sola muri, aree, siepi e strade, simboli, vani, linee o lucidi, e si aggiorna quando il disegno cambia.',
     passi: ['Se serve, scegli prima che cosa elencare, il titolo, le colonne e i conteggi.', 'Indica l\'angolo in alto a sinistra.'],
     opzioni: 'Elenca: che cosa mettere nella legenda, separato da virgole. Titolo: il testo in alto. Colonne: in quante colonne dividere le voci. Conteggi: accende o spegne il numero degli oggetti.',
     esempio: 'LEG 12;8',
-    attenzione: 'Le misure della legenda sono in millimetri di carta e seguono la scala del disegno. Gli oggetti dei lucidi nascosti non si contano.'
+    attenzione: 'Le misure della legenda sono in millimetri di carta e seguono la scala del disegno. Gli oggetti dei lucidi nascosti, e quelli che a questa scala non si disegnano, non si contano.'
   },
   esegui(ctx, { punto, lucido, ...altro }) {
     const id = ctx.t.aggiungi({ tipo: 'legenda', pos: punto, fonti: LEG_FONTI_DI_PARTENZA, ...legImpostazioni(ctx.doc, altro), ...edilSuLucido(ctx.doc, lucido, 'TESTI') });
@@ -87,13 +104,13 @@ comando({
 comando({
   nome: 'legenda-imposta', sigla: 'LEI', titolo: 'Imposta legenda', gruppo: 'annota', ordine: 41, tavolozza: 'altri',
   parametri: { legenda: { tipo: 'oggetto', facoltativo: true, descrizione: 'La legenda; se manca, quella selezionata o l\'unica del disegno' }, ...LEG_PARAMETRI,
-    tutto: { tipo: 'booleano', facoltativo: true, descrizione: 'Torna a contare tutto il disegno, senza limiti di lucidi e di zona' },
-    gruppo: { tipo: 'testo', facoltativo: true, descrizione: 'Il gruppo a cui cambiare titolo: muri, aree, vani, simboli, linee, lucidi o il nome di un gruppo aggiunto a mano' },
+    tutto: { tipo: 'booleano', facoltativo: true, descrizione: 'Torna a contare tutto il disegno, senza limiti di lucidi, di zona e di finestra' },
+    gruppo: { tipo: 'testo', facoltativo: true, descrizione: 'Il gruppo a cui cambiare titolo: muri, aree, tracciati, vani, simboli, linee, lucidi o il nome di un gruppo aggiunto a mano' },
     titoloGruppo: { tipo: 'testo', facoltativo: true, descrizione: 'Il nuovo titolo di quel gruppo; vuoto per tornare a quello di partenza' } },
   aiuto: {
     breve: 'Cambia ciò che una legenda elenca, da dove lo legge e come si presenta.',
     passi: ['Seleziona la legenda, se nel disegno ce n\'è più d\'una.', 'Scegli che cosa cambiare e dai il valore.', 'Invio per finire.'],
-    opzioni: 'Elenca: che cosa mettere nella legenda. Lucidi: solo gli oggetti di quei lucidi. Zona: solo ciò che sta in un rettangolo. Tutto: tutto il disegno. Conteggi, Superfici, Lunghezze e Cornice: accendono e spengono. Titolo, Colonne, Larghezza e Altezza: l\'aspetto. Gruppo: il titolo di un gruppo.',
+    opzioni: 'Elenca: che cosa mettere nella legenda. Lucidi: solo gli oggetti di quei lucidi. Zona: solo ciò che sta in un rettangolo. Finestra: solo ciò che si vede in una finestra di tavola, alla sua scala. Tutto: tutto il disegno. Conteggi, Superfici, Lunghezze e Cornice: accendono e spengono. Titolo, Colonne, Larghezza e Altezza: l\'aspetto. Gruppo: il titolo di un gruppo.',
     esempio: 'LEI Conteggi Invio',
     attenzione: 'Larghezza e altezza dei testi sono in millimetri di carta.'
   },
@@ -111,12 +128,13 @@ comando({
   *guida(ctx) {
     const o = yield* legScegli(ctx), dai = altro => ctx.esegui({ legenda: o.id, ...altro }), adesso = () => docOggetto(ctx.doc, o.id), accendi = { Conteggi: 'conteggio', Superfici: 'superficie', Lunghezze: 'lunghezza', Cornice: 'cornice' };
     for (;;) {
-      const r = yield chiedi.opzione('Che cosa cambiare', ['Elenca', 'Lucidi', 'Zona', 'Tutto', 'Conteggi', 'Superfici', 'Lunghezze', 'Cornice', 'Titolo', 'Colonne', 'Larghezza', 'Altezza', 'Gruppo'], { facoltativo: true });
+      const r = yield chiedi.opzione('Che cosa cambiare', ['Elenca', 'Lucidi', 'Zona', 'Finestra', 'Tutto', 'Conteggi', 'Superfici', 'Lunghezze', 'Cornice', 'Titolo', 'Colonne', 'Larghezza', 'Altezza', 'Gruppo'], { facoltativo: true });
       if (r === null) return;
       if (accendi[r]) dai({ [accendi[r]]: !adesso()[accendi[r]] });
       else if (r === 'Elenca') dai({ fonti: yield chiedi.testo('Che cosa elencare: ' + legFonti().map(f => f.nome).join(', '), { predefinito: legFontiDi(adesso()).join(', ') }) });
       else if (r === 'Lucidi') { const t = yield chiedi.testo('Lucidi da contare, separati da virgole; Invio per tutti', { facoltativo: true }); dai({ lucidi: t || '' }); }
       else if (r === 'Zona') { const a = yield chiedi.punto('Primo angolo della zona'), b = yield chiedi.punto('Angolo opposto', { da: a, anteprima: p => [{ tipo: 'polilinea', chiusa: true, punti: rqAngoli(rqDaPunti([a, p])) }] }); dai({ zona: [a, b] }); }
+      else if (r === 'Finestra') { const t = yield chiedi.testo('Tavola e finestra, per esempio ' + (ctx.doc.tavole.length ? ctx.doc.tavole[0].nome : 'Pianta') + '/1; Invio per il disegno', { facoltativo: true }); dai({ finestra: t || '' }); }
       else if (r === 'Tutto') dai({ tutto: true });
       else if (r === 'Titolo') { const t = yield chiedi.testo('Titolo; Invio per non averlo', { facoltativo: true }); dai({ titolo: t || '' }); }
       else if (r === 'Gruppo') { const gruppo = yield chiedi.testo('Quale gruppo: ' + legGruppi(ctx.doc, adesso()).map(g => g.titolo).join(', ')), t = yield chiedi.testo('Nuovo titolo; Invio per quello di partenza', { facoltativo: true }); dai({ gruppo, titoloGruppo: t || '' }); }
@@ -195,11 +213,11 @@ comando({
     descrizione: { tipo: 'testo', descrizione: 'Il testo della voce' },
     campione: { tipo: 'scelta', valori: ['nessuno', 'area', 'linea', 'blocco'], predefinito: 'nessuno', descrizione: 'Che cosa mostrare nella casella' },
     blocco: { tipo: 'testo', facoltativo: true, descrizione: 'Per il campione blocco: il nome di un blocco che c\'è nel disegno' },
-    motivo: { tipo: 'scelta', valori: ['linee', 'incrociato', 'pieno'], facoltativo: true, descrizione: 'Per il campione area: il motivo' },
+    motivo: { tipo: 'scelta', valori: legMotivi(), facoltativo: true, descrizione: 'Per il campione area: il motivo' },
     passo: { tipo: 'distanza', facoltativo: true, descrizione: 'Per il campione area: il passo del tratteggio' },
     colore: { tipo: 'scelta', valori: INCHIOSTRI, facoltativo: true, descrizione: 'Il colore del campione; se manca, quello del lucido della legenda' },
     tipoLinea: { tipo: 'scelta', valori: TIPI_LINEA, facoltativo: true, descrizione: 'Il tipo di linea del campione' },
-    gruppo: { tipo: 'testo', facoltativo: true, descrizione: 'In quale gruppo: muri, aree, vani, simboli, linee, lucidi, oppure il titolo di un gruppo a parte' },
+    gruppo: { tipo: 'testo', facoltativo: true, descrizione: 'In quale gruppo: muri, aree, tracciati, vani, simboli, linee, lucidi, oppure il titolo di un gruppo a parte' },
     valore: { tipo: 'testo', facoltativo: true, descrizione: 'Un testo da scrivere a destra, per esempio una quantità' }
   },
   aiuto: {
@@ -226,7 +244,7 @@ comando({
     const o = yield* legScegli(ctx), argomenti = { legenda: o.id, descrizione: yield chiedi.testo('Descrizione della voce') };
     argomenti.campione = (yield chiedi.opzione('Campione', ['Nessuno', 'Area', 'Linea', 'Blocco'], { predefinito: 'Nessuno' })).toLowerCase();
     if (argomenti.campione === 'blocco') argomenti.blocco = yield chiedi.testo('Nome del blocco');
-    if (argomenti.campione === 'area') argomenti.motivo = (yield chiedi.opzione('Motivo', ['Linee', 'Incrociato', 'Pieno'], { predefinito: 'Linee' })).toLowerCase();
+    if (argomenti.campione === 'area') argomenti.motivo = (yield chiedi.opzione('Motivo', legMotivi().map(v => v[0].toUpperCase() + v.slice(1)), { predefinito: 'Linee' })).toLowerCase();
     if (argomenti.campione === 'linea') argomenti.tipoLinea = yield chiedi.opzione('Tipo di linea', TIPI_LINEA, { predefinito: 'continua' });
     if (argomenti.campione !== 'nessuno') { const c = yield chiedi.opzione('Colore', INCHIOSTRI, { facoltativo: true }); if (c) argomenti.colore = c; }
     ctx.esegui(argomenti);

@@ -67,6 +67,8 @@ Documenti: `docs/moduli/<modulo>.md` è del modulo (`disegno`, `selezione`, `for
 
 File comuni che un modulo può dover toccare, e come: `prove/contrasti.test.mjs` (solo aggiungere coppie), `src/00-pagina.html` (solo la riga della regola di sicurezza, per un indirizzo esterno: vedi H7), `versione.json` (solo chi chiude una versione).
 
+`dropbox.json`, accanto a `versione.json`, è il solo punto in cui sta la chiave dell'app di Dropbox (`chiaveApp`, pubblica): la legge la build. Con la chiave vuota la sincronizzazione resta spenta (K4).
+
 Le prove che attraversano più moduli stanno in `prove/insieme.test.mjs` e `prove/insieme-schermo.test.mjs`: sono comuni, come i documenti.
 
 ## C. Il documento
@@ -75,7 +77,7 @@ Le prove che attraversano più moduli stanno in `prove/insieme.test.mjs` e `prov
 
 ```js
 doc = {
-  formato: 'lucido', versione: 1,        // VERSIONE_DOC: sale quando cambia la forma; docControlla converte le versioni di prima
+  formato: 'lucido', versione: 2,        // VERSIONE_DOC: sale quando cambia la forma o un elenco chiuso; un disegno di versione 1 è già valido
   id: 'dmy9g39akdwols',                  // non cambia mai
   nome: 'Palazzina B - Pianta piano primo',
   creato: 1798593430988, modificato: 1798593430990,   // millisecondi; modificato lo scrive il magazzino a ogni salvataggio
@@ -94,12 +96,18 @@ doc = {
 ```
 
 1. `docNuovo(nome)` crea un disegno con i lucidi di partenza (`LUCIDI_DI_PARTENZA`: 0, MURI, MURI-TRAMEZZI, APERTURE, QUOTE, ARREDI, IMPIANTI, TESTI, REVISIONE). `docControlla(dati)` completa e rifiuta; conserva i campi e i tipi che non conosce; lancia un errore con `piuNuovo: true` se il file è di una versione più nuova.
-   Un lucido può avere anche `descrizione` (testo, facoltativo): il nome da mostrare per esteso, per esempio in una legenda.
+   Un lucido può avere anche `descrizione` (testo, facoltativo): il nome da mostrare per esteso, per esempio in una legenda. Lo scrive LUCIDO, con `descrizione`.
 2. **Id**: oggetti `o<n>`, lucidi `l<n>`, tavole `t<n>`, sottofondi `s<n>`, tutti dallo stesso contatore `doc.prossimo`. Sono corti apposta: si scrivono nella riga di comando e l'assistente li usa nei suoi argomenti.
 3. **Stile di un oggetto**: `colore`, `tipoLinea`, `penna` sono facoltativi sull'oggetto; se mancano o sono `null` vale il lucido. `oggettoStile(doc, o)` dà quelli che valgono.
 4. **Inchiostri** (`INCHIOSTRI`): `nero grigio piombo rosso arancio giallo verde acqua azzurro blu magenta marrone`. Sono nomi, non valori: ogni tema ha il suo valore (`--ink-nome`). `nero` è l'inchiostro di base, chiaro sul tavolo scuro e scuro sul foglio chiaro. Un colore `#rrggbb` è ammesso solo come dato arrivato da un file: la tela lo usa com'è, salvo quando sul tavolo non si vedrebbe.
-5. **Tipi di linea** (`TIPI_LINEA`): `continua tratteggiata puntinata tratto-punto`. **Penne** (`PENNE`): millimetri sulla carta.
-6. **Blocchi**: gli oggetti dentro un blocco hanno la stessa forma degli altri, in coordinate proprie del blocco; `base` è il punto che finisce sulla posizione dell'inserimento.
+5. **Tipi di linea** (`TIPI_LINEA`): `continua tratteggiata puntinata tratto-punto`, più quelli di `LIB_TRATTI` (`37-libreria-segni.js`): `tratto-due-punti tratti-lunghi tratti-fitti`. **Penne** (`PENNE`): millimetri sulla carta.
+6. **Blocchi**: gli oggetti dentro un blocco hanno la stessa forma degli altri, in coordinate proprie del blocco; `base` è il punto che finisce sulla posizione dell'inserimento. Campi facoltativi, del modulo 6 (`docs/moduli/libreria.md`, D):
+   - `titolo`, `descrizione`, `categoria`: parole per chi legge; ogni blocco creato dall'app li ha. `categoria` è uno degli id di `LIB_CATEGORIE`, `disegno` per i blocchi di questo disegno.
+   - `dettagli: { 20, 50, 200, 500, 1000, 2000, 5000 }`: gli oggetti agli altri livelli di scala; `oggetti` è il livello 1:100. Se un livello manca vale il primo meno dettagliato, poi il primo più dettagliato.
+   - `finoA: { misura: 500, segno: 2000 }`: oltre 1:`misura` il blocco è un segno in millimetri di carta, oltre 1:`segno` non si disegna. Chi manca non ha soglie.
+   - `famiglia: 'letto'`, `variante: { larghezza: 1.6 }`: per scegliere un'altra misura dello stesso oggetto. `origine: { libreria, nome, edizione }`: da dove viene.
+   - Nomi riservati, da conservare se si incontrano: `tipologia`, `dati`, `materiale`, `altezza`, `davanzale`.
+   Chi disegna o scrive un blocco prende gli oggetti con `libOggettiPerScala(blocco, scala)`, mai da `oggetti` da soli.
 7. **Tavole**: la forma sta in C6, con finestre, cartiglio e dati. Le legge e le completa `tavControlla` (`35-tavole.js`), chiamata da `docControlla` e da `t.tavola`.
 
 ### C2. Tipi di oggetto
@@ -112,10 +120,12 @@ Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli 
 | `polilinea` | `punti`, `chiusa` (falso) | nucleo |
 | `cerchio` | `centro`, `raggio` | nucleo |
 | `arco` | `centro`, `raggio`, `da`, `a` (angoli; va da `da` ad `a` in senso antiorario) | nucleo |
-| `testo` | `pos`, `testo`, `altezza` (0,20 m: altezza delle maiuscole nel disegno), `altezzaCarta` (facoltativa, vedi sotto), `angolo` (0), `all` (`sx`, `centro`, `dx`) | nucleo |
-| `inserimento` | `blocco` (nome), `pos`, `angolo` (0), `scala` (1), `specchio` (facoltativo, fuori dai campi dichiarati: `true` ribalta il blocco da destra a sinistra prima della rotazione) | nucleo; il modulo 6 lo registra di nuovo, con gli stessi campi, per lo specchio e per il livello di dettaglio dei blocchi della libreria |
+| `testo` | `pos`, `testo`, `altezza` (0,20 m: altezza delle maiuscole nel disegno), `altezzaCarta` (facoltativa, vedi sotto), `riga` (facoltativa: di quante volte la sua altezza sta sotto `pos`, negativa sopra; il punto vero lo dà `testoPosto(o, doc)`), `angolo` (0), `all` (`sx`, `centro`, `dx`) | nucleo |
+| `inserimento` | `blocco` (nome), `pos`, `angolo` (0), `scala` (1), `specchio` (facoltativo: `true` ribalta il blocco da destra a sinistra prima della rotazione) | nucleo; il modulo 6 lo registra di nuovo, con gli stessi campi, per lo specchio e per il livello di dettaglio dei blocchi della libreria |
 | `quota` | `da`, `a` (i due punti misurati), `linea` (punto per cui passa la linea di quota), `modo` (`allineata`, `orizzontale`, `verticale`), `altezza` (del testo), `altezzaCarta` (facoltativa), `testo` (`''` = la misura calcolata) | modulo 1 |
-| `tratteggio` | `contorno` (punti, chiuso), `motivo` (`linee`, `incrociato`, `pieno`), `passo`, `angolo` | modulo 1 |
+| `tratteggio` | `contorno` (punti, chiuso), `motivo` (`linee`, `incrociato`, `pieno`, più quelli di `LIB_MOTIVI`: `prato bosco acqua ghiaia sabbia mattoni solchi`), `passo`, `angolo`, `superficie` (facoltativo: id in `LIB_SUPERFICI`; allora motivo, passo e angolo li dà la scala, `libTratteggioPerScala(o, scala)`) | modulo 1; il modulo 6 lo registra di nuovo |
+| `tracciato` | `segno` (id in `LIB_LINEE`: siepe, strada, confine, ...), `punti`, `chiusa`, `larghezza` (facoltativo), `morbida`, `ribalta`, `quota` (facoltativo) | modulo 6 |
+| `puntoquotato` | `pos`, `quota` | modulo 6 |
 | `muro` | `da`, `a`, `spessore`, `filo` (`asse`, `sinistra`, `destra`) | modulo 6 |
 | `porta` | `pos` (cardine), `larghezza`, `angolo` (direzione del muro), `mano` (`sx`, `dx`), `verso` (1 o -1: da che parte apre), `muro` (id o `null`) | modulo 6 |
 | `finestra` | `pos`, `larghezza`, `angolo`, `spessore`, `muro` (id o `null`) | modulo 6 |
@@ -125,7 +135,7 @@ Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli 
 | `punto` | `pos`, `segno` (0,10: quanto è larga la croce con cui si vede) | maniglie |
 | `retta` | retta di costruzione: `pos`, `angolo` (0). È senza fine: si disegna lunga quanto tutto il resto del disegno, più un margine | maniglie |
 | `nuvola` | `punti` (contorno), `nota` | tablet e telefono |
-| `legenda` | `pos` (angolo in alto a sinistra), `titolo`, `colonne` (1), `larghezza` (di una colonna), `testo` (altezza delle maiuscole), `campione` (larghezza della casella), tutte e tre in millimetri di carta; `conteggio`, `superficie`, `lunghezza`, `cornice` (booleani). Fuori dai campi dichiarati: `fonti` (nomi, nell'ordine dei gruppi), `simboli` (`blocco` o `categoria`), `da` (`{ lucidi, zona }`), `titoli`, `correzioni`, `ordine`, `aggiunte`. Le voci non si salvano: si leggono dal disegno (C7) | legende |
+| `legenda` | `pos` (angolo in alto a sinistra), `titolo`, `colonne` (1), `larghezza` (di una colonna), `testo` (altezza delle maiuscole), `campione` (larghezza della casella), tutte e tre in millimetri di carta; `conteggio`, `superficie`, `lunghezza`, `cornice` (booleani). Fuori dai campi dichiarati: `fonti` (nomi, nell'ordine dei gruppi), `simboli` (`blocco` o `categoria`), `da` (`{ lucidi, zona, tavola, finestra }`), `titoli`, `correzioni`, `ordine`, `aggiunte`. Le voci non si salvano: si leggono dal disegno (C7) | legende |
 
 In DXF, DWG, SVG e stampa i tipi del modulo maniglie escono scomposti nelle loro primitive: ellisse in una polilinea chiusa, retta in una linea, punto in due linee, paragrafo in un testo per riga, direttrice in linee, punta piena e testi.
 
@@ -231,7 +241,7 @@ tavola = {
 
 1. **Tavole di prima**: una tavola senza `finestre` diventa una tavola con una finestra grande come il foglio, alla sua scala e al suo centro, senza bordo, margini, riquadro né cartiglio: sulla carta esce identica. La versione del documento non sale, perché i campi sono solo aggiunti.
 2. **Che cosa mostra una finestra**: `tavOggettiVisibili(doc, tavola, finestra)` dà gli oggetti, nell'ordine del disegno (finestra: la voce o il suo id; funziona senza pagina). Un lucido spento nel disegno è spento ovunque; `spenti` ne toglie altri.
-3. **Il disegno visto da una finestra**: `tavDocFinestra(doc, finestra)` dà un documento da sola lettura con la scala della finestra e i suoi lucidi: `oggettoPrimitive(quello, o)` rende altezze sulla carta e dettaglio dei blocchi giusti. `tavMatrice(doc, finestra)` porta dal modello (metri) al foglio (millimetri).
+3. **Il disegno visto da una finestra**: `tavDocFinestra(doc, finestra)` dà un documento da sola lettura con la scala della finestra e i suoi lucidi: `oggettoPrimitive(quello, o)` rende altezze sulla carta, blocchi, porte, muri, linee e superfici come si disegnano a quella scala; ciò che lì non si disegna non dà primitive. `modello` è il documento da cui viene. `tavMatrice(doc, finestra)` porta dal modello (metri) al foglio (millimetri).
 4. **Dove si è**: `lavoro.tavola` (id o `null`: Modello), `lavoro.finestra` (la finestra in cui si è entrati, o `null`), `lavoro.scelta` (la finestra scelta sul foglio). Si cambiano con `tavVai(lavoro, idTavola)` e `tavEntra(lavoro, idFinestra)`, non a mano. Sul foglio `lavoro.vista` è in millimetri; dentro una finestra è in metri come nel Modello, quindi i comandi di disegno funzionano senza saperne nulla.
 5. **Sul foglio, fuori dalle finestre**, i comandi che lavorano sul modello non partono a mano (`tavVieta`): quelli dei gruppi `tavole`, `vista`, `lucidi`, `file` sì. Un comando può dire `foglio: true` per partire lo stesso.
 6. **Ciò che si vede e si sceglie**: `docFiltro(doc, fn)` toglie da `lucidoUsabile` gli oggetti che la finestra in cui si è non mostra: agganci, clic e riquadri non li prendono.
@@ -251,11 +261,12 @@ legFonte({
     nome: 'Muri', dettagli: ['linee'],    // la descrizione; i dettagli si aggiungono solo se due voci avrebbero lo stesso nome
     conteggio: 2, superficie: 12.5, lunghezza: 8,             // facoltativi
     stile: { colore, tipoLinea, penna },                      // vale per il campione
-    campione: (casella, doc) => [primitive]                   // dentro { x1, y1, x2, y2 }, in metri
+    campione: (casella, doc) => [primitive]                   // dentro { x1, y1, x2, y2 }, in metri; doc ha la scala che la legenda legge
   }]
 });
 datiVoce(doc, oggetto)   // -> { chiave, codice, titolo, descrizione, categoria }: l'unica funzione che dice con quale voce si elenca un oggetto
 legRaccogli(doc, oggetti, legenda)   // -> [{ fonte, titolo, voci }]: il motore, su un insieme di oggetti dato
+legGuarda(doc, legenda)   // -> { doc, oggetti, manca }: che cosa legge. Con da.tavola e da.finestra, ciò che quella finestra mostra, alla sua scala
 legGruppi(doc, legenda, { nascoste })   // -> gli stessi gruppi per un oggetto legenda, con le correzioni già applicate
 ```
 
@@ -369,7 +380,7 @@ t.aggiungi({ tipo: 'linea', da, a, lucido })   // -> id. Senza lucido, quello co
 t.cambia(id, { a: [4, 0], colore: 'rosso' })   // id e tipo non si cambiano; un campo a undefined viene tolto
 t.togli(id)
 t.lucido.aggiungi({ nome, colore })  -> id      t.lucido.cambia(id, campi)      t.lucido.togli(id)
-t.blocco.aggiungi({ nome, base, oggetti })      t.blocco.togli(nome)
+t.blocco.aggiungi({ nome, base, oggetti })      t.blocco.cambia(nome, { oggetti, descrizione })      t.blocco.togli(nome)
 t.tavola.aggiungi(dati) -> id        t.tavola.cambia(id, campi)      t.tavola.togli(id)      t.tavola.sposta(id, posto)   // posto nell'ordine, da 0
 t.sottofondo.aggiungi(dati) -> id    t.sottofondo.cambia(id, campi)  t.sottofondo.togli(id)
 t.documento({ corrente, nome, scala })
@@ -468,7 +479,7 @@ voceMenu({ menu: 'Modifica', comando: 'sposta', ordine: 60 });        // titolo 
 voceMenu({ menu: 'File', id: 'sep-2', separatore: true, ordine: 65 });
 voceMenu({ menu: 'Vista', id: 'pannelli', titolo: 'Pannelli', ordine: 40, sotto: () => [{ titolo, spunta: true, fai }] });   // apre un secondo menu
 voceMenu({ menu: 'Modifica', id: 'altre', titolo: 'Altre modifiche', raccoglie: true, ordine: 290 });    // raccoglie le voci dello stesso menu con dentro: 'altre'
-voceMenu({ menu: 'Modifica', comando: 'spezza', dentro: 'altre', ordine: 246 });   // un menu deve stare in uno schermo da 800 px: ci sono già selezione e altre (Modifica), figure e edilizia (Inserisci)
+voceMenu({ menu: 'Modifica', comando: 'spezza', dentro: 'altre', ordine: 246 });   // un menu deve stare in uno schermo da 800 px: ci sono già selezione e altre (Modifica), figure, edilizia, esterni e gestione-blocchi (Inserisci)
 // gruppo: nella disposizione a schede, il gruppo di pulsanti in cui finisce (se manca, quello del suo menu); gruppo: null la lascia solo nel menu
 
 // un pulsante in barra alta, accanto ad Annulla e Ripeti
@@ -505,7 +516,7 @@ voceContesto({ dove: 'selezione', id: 'conta', titolo: 'Conta', ordine: 200, qua
 4. Il pannello `proprieta` del nucleo è di sola lettura: il modulo 2 lo sostituisce registrando lo stesso id.
 5. **Posto di barre e pannelli** (modulo disposizione). Tavolozza e pannelli stanno in quattro bordi: `#bordo-sinistra`, `#bordo-alto`, `#bordo-destra`, `#bordo-basso`. Possono restarne aperti quanti si vuole: la regola di una sola colonna laterale alla volta non c'è più. Un modulo non sa dove sta il suo pannello: lo trova con `#pannello-<id>`, e non conta sulla larghezza. La notizia `laterale` dice che un pannello si è aperto o chiuso.
 6. Pezzi comuni della pagina (`50-interfaccia.js`): `el`, `icona`, `avviso`, `striscia`, `info`, `campo`, `segmenti`, `interruttore`, `sezione`, `finestra`, `scarica`; `menuApri(pulsante, voci, { punto, titolo })` e `menuChiudi()` (`58-pannelli.js`), `chiediValore({ titolo, etichetta, valore, controlla, fai })` (`58-contesto.js`). Classi pronte: `.bq` (pulsante quadrato), `.bs` (interruttore di stato), `.bo` (opzione), `.pannello-nota`, `.prop` (riga nome e valore), `.btn`, `.casella`.
-7. **Pulsanti: gruppo e scheda di ogni voce**. Tavolozza e schede nascono da `dispStrumenti()` (`55-disposizione.js`): ogni comando finisce da solo nel suo gruppo, con la sua icona o con la sigla se l'icona non c'è, e ogni gruppo nella sua scheda. `tavolozza: false` lo tiene fuori: vale per ciò che da un pulsante non ha senso (i comandi della sola proposta). `tavolozza: 'altri'` è per i comandi meno usati: nell'aspetto classico stanno nel pulsante "Altri" in fondo al gruppo, con le schede hanno un pulsante loro, con la sola icona se manca spazio; da Personalizza si mettono fra i pulsanti. A 1280 x 800 la tavolozza classica non scorre: i gruppi cedono righe ad "Altri", e lo controlla una prova. Valori di partenza: il gruppo di pulsanti di un comando è `gruppoPulsanti`, se manca il suo `gruppo`; la scheda di un gruppo è `scheda`, se manca `inserisci`; il posto è `posto`, se manca `ordine`. `raccolto: true` mette tutti i comandi del gruppo sotto un pulsante solo (i sottofondi), `raccolto: 'classica'` solo in quell'aspetto (tavole, file); `pulsanti: false` tiene il gruppo fuori dai pulsanti, `pulsanti: 'schede'` lo mostra solo nella disposizione a schede. Le scelte di chi usa l'app stanno nelle preferenze come differenze: un comando nuovo compare al suo posto anche in una disposizione già cambiata.
+7. **Pulsanti: gruppo e scheda di ogni voce**. Tavolozza e schede nascono da `dispStrumenti()` (`55-disposizione.js`): ogni comando finisce da solo nel suo gruppo, con la sua icona o con la sigla se l'icona non c'è, e ogni gruppo nella sua scheda. `tavolozza: false` lo tiene fuori: vale per ciò che da un pulsante non ha senso (i comandi della sola proposta). `tavolozza: 'altri'` è per i comandi meno usati: nell'aspetto classico stanno nel pulsante "Altri" in fondo al gruppo, con le schede hanno un pulsante loro, con la sola icona se manca spazio; da Personalizza si mettono fra i pulsanti. A 1280 x 800 la tavolozza classica non scorre: i gruppi cedono righe ad "Altri", e lo controlla una prova. Valori di partenza: il gruppo di pulsanti di un comando è `gruppoPulsanti`, se manca il suo `gruppo`; la scheda di un gruppo è `scheda`, se manca `inserisci`; il posto è `posto`, se manca `ordine`. `raccolto: true` mette tutti i comandi del gruppo sotto un pulsante solo (i sottofondi), `raccolto: 'classica'` solo in quell'aspetto (tavole, file, lucidi, vista, esterni); `pulsanti: false` tiene il gruppo fuori dai pulsanti, `pulsanti: 'schede'` lo mostra solo nella disposizione a schede. Le scelte di chi usa l'app stanno nelle preferenze come differenze: un comando nuovo compare al suo posto anche in una disposizione già cambiata.
 8. **Clic destro**: `voceContesto({ dove, id, comando (con argomenti) oppure titolo e fai, ordine, quando, attiva, sotto })`. `dove` è uno dei luoghi qui sotto o un elenco di luoghi; `quando(dati)` decide se la voce c'è, `attiva(dati)` se è spenta, `fai(dati)` la esegue; con `comando` il titolo e la sigla vengono dal registro, e se quel comando non esiste la voce non compare; `argomenti(dati)` esegue il comando in un colpo invece di guidarlo; `titolo` può essere una funzione dei dati; `voci(dati)` al posto di `fai` dà più voci in fila; ogni cento di `ordine` comincia un gruppo, con una riga di separazione. Chi ha un luogo suo apre il menu con `contestoApri(dove, dati, eventoDelBrowser)`: dà `true` se il menu ha almeno una voce. Sul disegno il menu si apre solo a riposo: durante un comando il tasto destro è Invio, e Maiusc+tasto destro sceglie un aggancio per un punto solo (`aggSolo`).
 
 | Luogo | Dati | Chi lo apre |
@@ -543,7 +554,7 @@ convertitore({
 5. **DWG** (modulo 3): con LibreDWG compilata in WebAssembly, caricata a richiesta da `carica`. Sempre `copia: true`. La licenza GPL-3.0 dell'app viene da qui.
 6. **PDF** come sottofondo (modulo 7): il lettore è una libreria di terzi caricata a richiesta, come sopra.
 7. **Librerie di terzi caricate a richiesta**: sono l'unica eccezione alla regola "nessuna libreria" (deroga in `docs/progetto.md`). Stanno in una cartella `lib/` accanto alla pagina, con licenza e provenienza scritte; non entrano in `index.html`. La regola di sicurezza della pagina oggi non le lascia eseguire: chi aggiunge la prima allarga la riga in `src/00-pagina.html` del minimo che serve (`script-src` con `'self'`, `'wasm-unsafe-eval'` per WebAssembly), lo scrive nelle deroghe e aggiorna la prova in `prove/regole.test.mjs`; i file vanno aggiunti all'elenco `FILE` del service worker perché l'app resti usabile senza rete.
-8. **La regola com'è adesso**: `script-src` con le impronte della build, `'self'` (lettore di PDF, modulo 7) e `'wasm-unsafe-eval'` (LibreDWG, modulo 3); `connect-src` con `'self'` (il file wasm dalla cartella dell'app) e l'indirizzo del servizio dell'assistente (modulo 5), l'unico esterno; `worker-src 'self'`. La controlla `prove/regole.test.mjs`. I nove file di `lib/pdfjs/` stanno in `FILE`; quelli di `lib/libredwg/` no, per il peso (11,5 MB): entrano nella memoria dell'app dopo il primo uso, e al primo DWG serve la rete.
+8. **La regola com'è adesso**: `script-src` con le impronte della build, `'self'` (lettore di PDF, modulo 7) e `'wasm-unsafe-eval'` (LibreDWG, modulo 3); `connect-src` con `'self'` (il file wasm dalla cartella dell'app) e l'indirizzo del servizio dell'assistente (modulo 5); quando in `dropbox.json` c'è la chiave, la build aggiunge a `connect-src` solo `https://api.dropboxapi.com` e `https://content.dropboxapi.com` (K4), altrimenti restano chiusi. Altri indirizzi esterni non ce ne sono; `worker-src 'self'`. La controlla `prove/regole.test.mjs`. I nove file di `lib/pdfjs/` stanno in `FILE`; quelli di `lib/libredwg/` no, per il peso (11,5 MB): entrano nella memoria dell'app dopo il primo uso, e al primo DWG serve la rete.
 9. **Chi usa i formati da un altro modulo**: `dxfLeggi`, `dxfScrivi`, `dwgLeggi`, `dwgScrivi`, `espSvg`, `espImmagine(doc, { zona, largo, alto })` (PNG in base64, la usa `guarda` dell'assistente quando non c'è una proposta), `stampaFinestra({ tavole })`, comando `stampa` con `tavole` ("tutte", oppure nomi separati da virgole: un documento solo, ogni pagina del suo formato): tabella in `docs/moduli/formati.md`, sezione E.
 
 ### H2. Dove stanno i dati
@@ -556,11 +567,12 @@ convertitore({
 | disegni | IndexedDB `lucido-magazzino`, negozi `indice` e `disegni` | `31-magazzino.js` |
 | allegati dei sottofondi | IndexedDB, negozio `allegati` | `31-magazzino.js` |
 | ultimo disegno aperto, tema, avvio | localStorage, voci `lucido-ultimo`, `lucido-tema`, `lucido-avvio` | |
-| segreti dei moduli (chiave dell'assistente, gettoni di Dropbox) | localStorage, voci proprie `lucido-assistente`, `lucido-dropbox`; mai in `D`, mai nei disegni, mai nella copia di sicurezza | del modulo |
+| segreti dei moduli (chiave dell'assistente, gettoni di Dropbox) | localStorage, voci proprie `lucido-assistente`, `lucido-dropbox` (e `lucido-dropbox-attesa` mentre si collega); mai in `D`, mai nei disegni, mai nella copia di sicurezza, mai nella cartella su Dropbox | del modulo |
+| memoria della sincronizzazione (revisioni e impronte dell'ultimo allineamento, eliminazioni da portare su Dropbox) | localStorage, voce `lucido-sincronizza`; non entra nella copia di sicurezza | `39-sincronizza.js` |
 
 ### H3. Magazzino
 
-Tutte promesse, nessuna lancia: `magazzinoElenco()`, `magazzinoLeggi(id)` (esito `ok`, `assente`, `illeggibile`, `chiuso`), `magazzinoSalva(doc, { tenere })` (vero o falso), `magazzinoElimina(id)`, `magazzinoTutti()`. Un disegno che non si legge resta dov'è e non viene mai sovrascritto. `magazzinoUsa(deposito)` cambia ciò che sta sotto (nelle prove: `magazzinoFinto()`).
+Tutte promesse, nessuna lancia: `magazzinoElenco()`, `magazzinoLeggi(id)` (esito `ok`, `assente`, `illeggibile`, `chiuso`), `magazzinoSalva(doc, { tenere, se })` (vero o falso), `magazzinoElimina(id, { se })`, `magazzinoTutti()`. `se` è il `modificato` che il disegno salvato deve avere ancora (`null`: non deve esserci): se nel frattempo è cambiato non si scrive nulla e la risposta è falso; controllo e scrittura sono un'operazione sola. Lo usa chi scrive un disegno senza averlo aperto (sincronizzazione). Un disegno che non si legge resta dov'è e non viene mai sovrascritto. `magazzinoUsa(deposito)` cambia ciò che sta sotto (nelle prove: `magazzinoFinto()`).
 
 ### H4. Salvataggio
 
@@ -571,7 +583,7 @@ Tutte promesse, nessuna lancia: `magazzinoElenco()`, `magazzinoLeggi(id)` (esito
 
 ### H5. Allegati
 
-`allegatoMetti({ disegno, nome, tipo, dati })` dà l'id (`dati`: Blob o ArrayBuffer), `allegatoLeggi(id)`, `allegatoTogli(id)`, `allegatiDi(idDisegno)`, `allegatiTutti()` (tutti, senza i dati). Eliminare un disegno non toglie i suoi allegati: lo fa il modulo 7, che sa quali sono ancora in uso.
+`allegatoMetti({ disegno, nome, tipo, dati })` dà l'id (`dati`: Blob o ArrayBuffer; con `id` e `creato` l'allegato conserva quelli che aveva su un altro dispositivo), `allegatoLeggi(id)`, `allegatoTogli(id)`, `allegatiDi(idDisegno)`, `allegatiTutti()` (tutti, senza i dati). Eliminare un disegno non toglie i suoi allegati: lo fa il modulo 7, che sa quali sono ancora in uso.
 
 ### H6. Elenco di comandi
 
@@ -607,6 +619,8 @@ Chi cambia qualcosa lo dice con `notizia('nome', dato)`; chi deve ridisegnarsi a
 | `aperto` | è stato aperto un altro disegno: `W` è nuovo |
 | `puntatore` | il mouse si è mosso sul disegno (dato: il punto) |
 | `modo` `tema` | computer, tablet o telefono; tema chiaro o scuro |
+| `eliminato` | un disegno è stato tolto dal magazzino (dato: il suo id) |
+| `sincronizza` | la sincronizzazione ha cambiato stato |
 | `laterale` | un pannello si è aperto o chiuso (dato: il suo id) |
 | `disposizione` | è cambiato il posto di barre, pannelli o pulsanti |
 
@@ -629,7 +643,24 @@ Tutti leggono le sezioni A e B, poi le proprie.
 1. **Modo**: `modoDi()` dà `desktop`, `tablet` o `telefono`; è in `body[data-modo]` e in `W.lettura`. Su tablet e telefono oggi restano barra, disegno (un dito trascina, due ingrandiscono), linguette, il pulsante `#tutto` e l'elenco dei disegni.
 2. **Revisione da tablet**: misura, nuvole di revisione e note sono comandi con `tocco: true` (tipo `nuvola`, lucido REVISIONE). La barra degli strumenti al tocco si genera da `comandiElenco().filter(c => c.tocco)`. File: 19, 49, 73.
 3. **Assistente su telefono**: la zona `#laterali` su tablet e telefono sta sopra il disegno; il modulo 5 decide come aprirla.
-4. **Sincronizzazione**: un disegno è un record con `id` e `modificato`; l'unione è per disegno intero (`novitaDisegni`, `mettiDisegni`), vince il più recente. Il modulo legge e scrive con `magazzinoTutti`, `magazzinoSalva(doc, { tenere: true })` e ascolta `salvataggio`. File: 39, 72.
+4. **Sincronizzazione** (file 19, 39, 49, 72; `docs/moduli/sincronizza.md`). Sostituisce la regola di prima, in cui vinceva il più recente:
+   - **Unità**: il disegno intero. Che cosa è cambiato si decide con la revisione di Dropbox e con l'impronta del contenuto all'ultimo allineamento, mai con l'ora dei dispositivi. `vista` e `modificato` non contano come modifiche.
+   - **Conflitto**: se lo stesso disegno è cambiato su due dispositivi restano tutti e due. Quello arrivato prima su Dropbox tiene il suo id; l'altro diventa un disegno nuovo, con un id suo e il nome `Pianta (copia del 31-12-2026 10.42)`.
+   - **Eliminazioni**: segnate su Dropbox per 90 giorni. Un disegno eliminato da una parte e cambiato dall'altra resta.
+   - **Allegati**: viaggiano con i disegni che li nominano, prima di loro. Fuori dalla cartella restano preferenze, disposizioni, chiavi e gettoni.
+   - **Scritture**: sempre condizionate, qui con `se` (H3), su Dropbox con la revisione. Ciò che non si legge, da una parte o dall'altra, non viene mai sovrascritto.
+   - **Altri dati**: un modulo che ha dati suoi da portare sugli altri dispositivi li registra dal proprio file:
+
+```js
+sincVoce({
+  nome: 'libreria',                        // minuscole, cifre e trattini: il file è voci/libreria.json
+  leggi: async () => valore,               // dati semplici (JSON); null o undefined: non c'è nulla da mandare
+  scrivi: async (valore, letto) => true,   // letto: ciò che leggi aveva dato. false se nel frattempo è cambiato o se non si riesce a scrivere: si riprova
+  unisci: (mio, altro) => valore           // chiamata solo se il valore è cambiato da tutte e due le parti
+});
+```
+
+   Chi cambia i suoi dati chiama `notizia('sincronizza-voce', nome)`: il giro parte poco dopo. Che cosa c'è nel valore lo decide il modulo.
 
 ## L. Prove
 

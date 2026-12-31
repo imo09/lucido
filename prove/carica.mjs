@@ -61,7 +61,7 @@ export function magazzinoFinto() {
   const d = { pieno: false, chiuso: false, negozi,
     async leggi(n, k) { if (d.chiuso) throw new Error('chiuso'); return negozi[n].get(k); },
     async tutti(n) { if (d.chiuso) throw new Error('chiuso'); return [...negozi[n].values()]; },
-    async scrivi(voci) { if (d.chiuso || d.pieno) throw new Error('pieno'); for (const [n, k, v] of voci) { if (v === undefined) negozi[n].delete(k); else negozi[n].set(k, v); } } };
+    async scrivi(voci, se) { if (d.chiuso || d.pieno) throw new Error('pieno'); if (se && !se[2](negozi[se[0]].get(se[1]))) return false; for (const [n, k, v] of voci) { if (v === undefined) negozi[n].delete(k); else negozi[n].set(k, v); } } };
   return d;
 }
 

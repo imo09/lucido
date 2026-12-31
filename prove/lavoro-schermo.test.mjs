@@ -276,7 +276,7 @@ test('file: il disegno si scarica nel formato proprio e si riapre da un file, in
   await p.click('#menu-file');
   const file = await scarico(p, () => p.click('.menu button:has-text("Scarica il disegno")'));
   const dentro = JSON.parse(file.testo);
-  assert.deepEqual([file.nome, dentro.formato, dentro.versione, dentro.nome, dentro.oggetti.length, dentro.unita], ['Disegno 1.lucido', 'lucido', 1, 'Disegno 1', 2, 'm']);
+  assert.deepEqual([file.nome, dentro.formato, dentro.versione, dentro.nome, dentro.oggetti.length, dentro.unita], ['Disegno 1.lucido', 'lucido', 2, 'Disegno 1', 2, 'm']);
   await svuotaAvvisi(p);
   const apriFile = async (nome, testo) => { await p.click('#menu-file'); const [scelta] = await Promise.all([p.waitForEvent('filechooser'), p.click('.menu button:has-text("Apri un file")')]); await scelta.setFiles({ name: nome, mimeType: 'application/json', buffer: Buffer.from(testo) }); };
   await apriFile('Disegno 1.lucido', file.testo);

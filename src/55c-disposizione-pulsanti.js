@@ -6,7 +6,7 @@
 // Nella disposizione a schede resta il menu File; le voci degli altri menu che non sono comandi già fra i pulsanti entrano nei gruppi:
 // quello detto dalla voce (gruppo), quello di questa tabella, oppure quello del suo menu. null: la voce c'è già altrove.
 const DISP_MENU_GRUPPO = { Modifica: 'modifica', Vista: 'vista', Inserisci: 'blocchi', Formato: 'lucidi', Strumenti: 'interroga', Aiuto: 'aiuto' };
-const DISP_VOCI = { 'Modifica/tutto': ['selezione', 'selezionatutto'], 'Vista/estensioni': ['vista', 'tutto'], 'Inserisci/libreria': [null], 'Strumenti/assistente': [null],
+const DISP_VOCI = { 'Modifica/tutto': ['selezione', 'selezionatutto'], 'Vista/estensioni': ['vista', 'tutto'], 'Vista/modello': ['vista', 'indietro'], 'Inserisci/libreria': [null], 'Strumenti/assistente': [null],
   'Inserisci/sottofondo-file': ['sottofondi', 'sottofondo-immagine'], 'Inserisci/sottofondo-disegno': ['sottofondi', 'sottofondo'], 'Formato/dati-cartiglio': [null], 'Aiuto/guida': [null] };
 
 // dispVociNastro(gruppi) -> { gruppo: [voci] }: le voci di menu da mostrare come pulsanti nella disposizione a schede
