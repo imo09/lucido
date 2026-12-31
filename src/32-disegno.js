@@ -56,9 +56,9 @@ function disQuotaGeometria(o) {
 // disQuotaTesto(quota) -> "4,40": la misura in metri con la virgola, oppure il testo scritto a mano
 const disQuotaTesto = o => o.testo || misura(disQuotaGeometria(o).valore);
 // disQuotaPrimitive(quota) -> linee di riferimento, linea di quota, due tratti a 45 gradi e il testo sopra la linea.
-// Tutte le misure dei segni dipendono dall'altezza del testo, così la quota resta proporzionata.
-function disQuotaPrimitive(o) {
-  const { u, q1, q2 } = disQuotaGeometria(o), h = o.altezza, prim = [];
+// Tutte le misure dei segni dipendono dall'altezza del testo, così la quota resta proporzionata. Con l'altezza sulla carta serve doc, per la scala.
+function disQuotaPrimitive(o, doc) {
+  const { u, q1, q2 } = disQuotaGeometria(o), h = altezzaVera(o, doc), prim = [];
   const dir = pUguali(q1, q2) ? u : disVersore(q1, q2), norm = [-dir[1], dir[0]];
   for (const [p, q] of [[o.da, q1], [o.a, q2]]) {
     const d = pDist(p, q);
@@ -86,8 +86,8 @@ tipoOggetto({
   nome: 'quota', titolo: 'Quota',
   campi: { da: { tipo: 'punto', titolo: 'Primo punto' }, a: { tipo: 'punto', titolo: 'Secondo punto' }, linea: { tipo: 'punto', titolo: 'Linea di quota' },
     modo: { tipo: 'scelta', titolo: 'Modo', valori: ['allineata', 'orizzontale', 'verticale'], predefinito: 'allineata' },
-    altezza: { tipo: 'lunghezza', titolo: 'Altezza del testo', predefinito: 0.15 }, testo: { tipo: 'testo', titolo: 'Testo', predefinito: '' } },
-  primitive: o => disQuotaPrimitive(o),
+    altezza: { tipo: 'lunghezza', titolo: 'Altezza del testo', predefinito: 0.15 }, altezzaCarta: CAMPO_CARTA, testo: { tipo: 'testo', titolo: 'Testo', predefinito: '' } },
+  primitive: (o, doc) => disQuotaPrimitive(o, doc),
   misure: o => [{ titolo: 'Misura', valore: disQuotaGeometria(o).valore, unita: 'm' }],
   agganci: o => { const g = disQuotaGeometria(o); return [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'estremo', p: g.q1 }, { tipo: 'estremo', p: g.q2 }]; }
 });

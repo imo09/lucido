@@ -544,14 +544,14 @@ function dxfScrivi(doc, opzioni = {}) {
       case 'polilinea': if (o.punti.length < 2) { nonScritti.polilinea = (nonScritti.polilinea || 0) + 1; return; } w(0, 'LWPOLYLINE'); stile(o, proprietario, 'AcDbPolyline'); w(90, o.punti.length); w(70, o.chiusa ? 1 : 0); w(43, 0); for (const p of o.punti) { w(10, p[0]); w(20, p[1]); } return;
       case 'cerchio': w(0, 'CIRCLE'); stile(o, proprietario, 'AcDbCircle'); xyz(o.centro); w(40, o.raggio); return;
       case 'arco': w(0, 'ARC'); stile(o, proprietario, 'AcDbCircle'); xyz(o.centro); w(40, o.raggio); w(100, 'AcDbArc'); w(50, aNorma(o.da)); w(51, aNorma(o.a)); return;
-      case 'testo': scritta(o, o, proprietario); return;
+      case 'testo': scritta({ ...o, altezza: altezzaVera(o, doc) }, o, proprietario); return;
       case 'inserimento':
         if (!nomiBlocco.has(o.blocco)) { nonScritti['inserimento senza blocco'] = (nonScritti['inserimento senza blocco'] || 0) + 1; return; }
         w(0, 'INSERT'); stile(o, proprietario, 'AcDbBlockReference'); w(2, nomiBlocco.get(o.blocco)); xyz(o.pos); w(41, o.scala); w(42, o.scala); w(43, o.scala); w(50, aNorma(o.angolo || 0)); return;
       case 'tratteggio': if (Array.isArray(o.contorno) && o.contorno.length > 2) campitura(o, o, proprietario); else nonScritti.tratteggio = (nonScritti.tratteggio || 0) + 1; return;
       case 'quota': {
         if (!ePunto(o.da) || !ePunto(o.a) || !ePunto(o.linea)) { nonScritti.quota = (nonScritti.quota || 0) + 1; return; }
-        const d = dxfQuotaDisegno({ altezza: 0.2, testo: '', modo: 'allineata', ...o }), nome = '*D' + (++quote), record = nuova();
+        const d = dxfQuotaDisegno({ testo: '', modo: 'allineata', ...o, altezza: altezzaVera(o, doc) || 0.2 }), nome = '*D' + (++quote), record = nuova();
         const primitive = TIPI.quota ? TIPI.quota.primitive(o, doc) : d.primitive;
         blocchiFile.push({ nome, record, base: [0, 0], anonimo: true, scrivi: () => { for (const prim of primitive) primitiva(prim, { lucido: o.lucido }, record); } });
         w(0, 'DIMENSION'); stile(o, proprietario, 'AcDbDimension'); w(2, nome); xyz(o.linea); xyz(d.medio, 11); w(70, o.modo === 'allineata' ? 33 : 32); w(71, 5); w(1, dxfSemplice(o.testo || '')); w(3, 'Standard');

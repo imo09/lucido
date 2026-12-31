@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-IcbYpMxFZrAXPLRP3OA49spKjvxbJpnAkncI47g/znc=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-JgJkfBykAtg3z/YCvNHciWaKOG4o4uP4AzMsayiLqGQ='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-3pa1rtwcP0eAJXHTo90VZbdq2SumE8XrbUAvbEVFzE0=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-JgJkfBykAtg3z/YCvNHciWaKOG4o4uP4AzMsayiLqGQ='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -1012,7 +1012,8 @@ const copia = valore => JSON.parse(JSON.stringify(valore));   // il documento è
 // tipoOggetto({ nome, titolo, campi, primitive, misure, agganci, dopoSpecchio }) registra un tipo. Chi aggiunge un tipo lo fa dal
 // proprio file: resa a schermo, ingombro, selezione, proprietà, sposta e ruota funzionano da subito, perché lavorano su campi e primitive.
 //   campi         { chiave: { tipo, titolo, predefinito, valori } }   tipo: punto | punti | lunghezza | angolo | numero | testo |
-//                 booleano | scelta (con valori) | rif (id di un altro oggetto) | blocco (nome di un blocco). Senza predefinito il campo è dovuto.
+//                 booleano | scelta (con valori) | rif (id di un altro oggetto) | blocco (nome di un blocco). Senza predefinito il campo è dovuto,
+//                 salvo facoltativo: true (può mancare o valere null).
 //   primitive     (oggetto, doc) -> elenco di primitive (21-geometria.js)
 //   misure        (oggetto, doc) -> [{ titolo, valore, unita: 'm' | 'm²' | '°' }]   valori calcolati, per Proprietà e assistente
 //   agganci       (oggetto, doc) -> [{ tipo: 'estremo' | 'medio' | 'centro' | 'quadrante' | 'inserimento', p }]
@@ -1045,6 +1046,7 @@ function oggettoControlla(o) {
   if (!tipo) return o;
   const pronto = { ...o };
   for (const [chiave, campo] of Object.entries(tipo.campi)) {
+    if (campo.facoltativo && (pronto[chiave] === undefined || pronto[chiave] === null)) continue;
     if (pronto[chiave] === undefined && campo.predefinito !== undefined) pronto[chiave] = copia(campo.predefinito);
     if (!CONTROLLI_CAMPO[campo.tipo](pronto[chiave], campo)) throw new Error(`${o.tipo}: "${chiave}" manca o non è valido`);
   }
@@ -1095,11 +1097,17 @@ tipoOggetto({
   dopoSpecchio: o => ({ da: o.a, a: o.da })   // l'arco resta antiorario: gli estremi si scambiano
 });
 
+// Altezza sulla carta (testi e quote): "altezzaCarta", facoltativa, in millimetri di carta. Se c'è, vale lei e "altezza" (in metri nel disegno)
+// resta di riserva: l'altezza vera si ricava dalla scala di chi guarda, quella del disegno nel Modello, quella della finestra in una tavola.
+// altezzaVera({ altezzaCarta: 2 }, { scala: 50 }) -> 0.1     altezzaVera({ altezza: 0.2 }, doc) -> 0.2
+const CAMPO_CARTA = { tipo: 'numero', titolo: 'Sulla carta, mm', facoltativo: true };
+const altezzaVera = (o, doc) => (o.altezzaCarta > 0 ? o.altezzaCarta * (doc && doc.scala > 0 ? doc.scala : 100) / 1000 : o.altezza);
+
 tipoOggetto({
   nome: 'testo', titolo: 'Testo',
-  campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 },
+  campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 }, altezzaCarta: CAMPO_CARTA,
     angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 }, all: { tipo: 'scelta', titolo: 'Allineamento', valori: ['sx', 'centro', 'dx'], predefinito: 'sx' } },
-  primitive: o => [{ p: 'testo', pos: o.pos, testo: o.testo, h: o.altezza, angolo: o.angolo, all: o.all }],
+  primitive: (o, doc) => [{ p: 'testo', pos: o.pos, testo: o.testo, h: altezzaVera(o, doc), angolo: o.angolo, all: o.all }],
   agganci: o => [{ tipo: 'inserimento', p: o.pos }],
   dopoSpecchio: o => ({ angolo: aNorma(o.angolo + 180), all: { sx: 'dx', dx: 'sx', centro: 'centro' }[o.all] })   // il testo resta leggibile
 });
@@ -1205,16 +1213,19 @@ const docIdNuovo = (doc, prefisso = 'o') => prefisso + (doc.prossimo++);
 
 // ---------- domande a un oggetto ----------
 
-// oggettoPrimitive(doc, oggetto) -> le sue primitive. Si calcolano una volta per revisione del documento.
+// oggettoPrimitive(doc, oggetto) -> le sue primitive. Si calcolano una volta per revisione del documento. Il conto è di ogni documento:
+// lo stesso oggetto visto da una finestra a un'altra scala (35-tavole.js) ha il suo, e non disfa quello del Modello.
 function oggettoPrimitive(doc, o) {
-  const rev = docRevisione(doc), fatto = CONTI.get(o);
-  if (fatto && fatto.doc === doc && fatto.rev === rev) return fatto.prim;
+  let conti = CONTI.get(doc);
+  if (!conti) CONTI.set(doc, conti = new WeakMap());
+  const rev = docRevisione(doc), fatto = conti.get(o);
+  if (fatto && fatto.rev === rev) return fatto.prim;
   const tipo = TIPI[o.tipo], prim = tipo ? tipo.primitive(o, doc) : [];
-  CONTI.set(o, { doc, rev, prim, rq: prim.reduce((r, x) => rqUnisci(r, primIngombro(x)), rqVuoto()) });
+  conti.set(o, { rev, prim, rq: prim.reduce((r, x) => rqUnisci(r, primIngombro(x)), rqVuoto()) });
   return prim;
 }
 // oggettoIngombro(doc, oggetto) -> il riquadro che lo contiene (vuoto se il tipo non si sa disegnare)
-function oggettoIngombro(doc, o) { oggettoPrimitive(doc, o); return CONTI.get(o).rq; }
+function oggettoIngombro(doc, o) { oggettoPrimitive(doc, o); return CONTI.get(doc).get(o).rq; }
 // oggettoDistanza(doc, oggetto, punto) -> quanto dista il punto dal segno dell'oggetto
 const oggettoDistanza = (doc, o, p) => oggettoPrimitive(doc, o).reduce((d, prim) => Math.min(d, primDistanza(prim, p)), Infinity);
 // oggettoDentro: tutto nel riquadro (selezione a finestra).   oggettoTocca: almeno un punto nel riquadro (selezione a interseca).
@@ -1262,7 +1273,10 @@ function campoTesto(tipo, v, doc) {
 function oggettoProprieta(doc, o) {
   const tipo = TIPI[o.tipo], lucido = docLucido(doc, o.lucido), stile = oggettoStile(doc, o);
   const righe = [{ chiave: 'lucido', titolo: 'Lucido', tipo: 'lucido', valore: o.lucido, testo: lucido ? lucido.nome : '' }];
-  for (const [chiave, campo] of Object.entries(tipo ? tipo.campi : {})) righe.push({ chiave, titolo: campo.titolo || chiave, tipo: campo.tipo, valore: o[chiave], testo: campoTesto(campo.tipo, o[chiave], doc), valori: campo.valori });
+  for (const [chiave, campo] of Object.entries(tipo ? tipo.campi : {})) {
+    const valore = chiave === 'altezza' ? altezzaVera(o, doc) : o[chiave];   // con l'altezza sulla carta si legge quella che ne viene alla scala del disegno
+    righe.push({ chiave, titolo: campo.titolo || chiave, tipo: campo.tipo, valore, testo: campoTesto(campo.tipo, valore, doc), valori: campo.valori });
+  }
   for (const m of tipo && tipo.misure ? tipo.misure(o, doc) : []) righe.push({ chiave: 'misura-' + m.titolo.toLowerCase(), titolo: m.titolo, tipo: m.unita, valore: m.valore, testo: campoTesto(m.unita, m.valore), calcolata: true });
   righe.push({ chiave: 'colore', titolo: 'Colore', tipo: 'colore', valore: o.colore || null, testo: o.colore || 'da lucido (' + stile.colore + ')' },
     { chiave: 'tipoLinea', titolo: 'Tipo di linea', tipo: 'tipoLinea', valore: o.tipoLinea || null, testo: o.tipoLinea || 'da lucido (' + stile.tipoLinea + ')' },
@@ -2512,9 +2526,9 @@ function disQuotaGeometria(o) {
 // disQuotaTesto(quota) -> "4,40": la misura in metri con la virgola, oppure il testo scritto a mano
 const disQuotaTesto = o => o.testo || misura(disQuotaGeometria(o).valore);
 // disQuotaPrimitive(quota) -> linee di riferimento, linea di quota, due tratti a 45 gradi e il testo sopra la linea.
-// Tutte le misure dei segni dipendono dall'altezza del testo, così la quota resta proporzionata.
-function disQuotaPrimitive(o) {
-  const { u, q1, q2 } = disQuotaGeometria(o), h = o.altezza, prim = [];
+// Tutte le misure dei segni dipendono dall'altezza del testo, così la quota resta proporzionata. Con l'altezza sulla carta serve doc, per la scala.
+function disQuotaPrimitive(o, doc) {
+  const { u, q1, q2 } = disQuotaGeometria(o), h = altezzaVera(o, doc), prim = [];
   const dir = pUguali(q1, q2) ? u : disVersore(q1, q2), norm = [-dir[1], dir[0]];
   for (const [p, q] of [[o.da, q1], [o.a, q2]]) {
     const d = pDist(p, q);
@@ -2542,8 +2556,8 @@ tipoOggetto({
   nome: 'quota', titolo: 'Quota',
   campi: { da: { tipo: 'punto', titolo: 'Primo punto' }, a: { tipo: 'punto', titolo: 'Secondo punto' }, linea: { tipo: 'punto', titolo: 'Linea di quota' },
     modo: { tipo: 'scelta', titolo: 'Modo', valori: ['allineata', 'orizzontale', 'verticale'], predefinito: 'allineata' },
-    altezza: { tipo: 'lunghezza', titolo: 'Altezza del testo', predefinito: 0.15 }, testo: { tipo: 'testo', titolo: 'Testo', predefinito: '' } },
-  primitive: o => disQuotaPrimitive(o),
+    altezza: { tipo: 'lunghezza', titolo: 'Altezza del testo', predefinito: 0.15 }, altezzaCarta: CAMPO_CARTA, testo: { tipo: 'testo', titolo: 'Testo', predefinito: '' } },
+  primitive: (o, doc) => disQuotaPrimitive(o, doc),
   misure: o => [{ titolo: 'Misura', valore: disQuotaGeometria(o).valore, unita: 'm' }],
   agganci: o => { const g = disQuotaGeometria(o); return [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'estremo', p: g.q1 }, { tipo: 'estremo', p: g.q2 }]; }
 });
@@ -3238,6 +3252,7 @@ function propCambia(doc, t, ids, { lucido, colore, tipoLinea, penna, campi = {} 
       const trovato = propCampo(o, nome);
       if (!trovato) continue;
       nuovi[trovato[0]] = propValore(trovato[1], campi[nome], { attuale: o[trovato[0]], doc, nome: trovato[0] });
+      if (trovato[0] === 'altezza' && o.altezzaCarta) nuovi.altezzaCarta = undefined;   // un'altezza scritta in metri prende il posto di quella sulla carta
       visti.add(trovato[0]);
     }
     if (!Object.keys(nuovi).length) { senza++; continue; }
@@ -3875,14 +3890,14 @@ function dxfScrivi(doc, opzioni = {}) {
       case 'polilinea': if (o.punti.length < 2) { nonScritti.polilinea = (nonScritti.polilinea || 0) + 1; return; } w(0, 'LWPOLYLINE'); stile(o, proprietario, 'AcDbPolyline'); w(90, o.punti.length); w(70, o.chiusa ? 1 : 0); w(43, 0); for (const p of o.punti) { w(10, p[0]); w(20, p[1]); } return;
       case 'cerchio': w(0, 'CIRCLE'); stile(o, proprietario, 'AcDbCircle'); xyz(o.centro); w(40, o.raggio); return;
       case 'arco': w(0, 'ARC'); stile(o, proprietario, 'AcDbCircle'); xyz(o.centro); w(40, o.raggio); w(100, 'AcDbArc'); w(50, aNorma(o.da)); w(51, aNorma(o.a)); return;
-      case 'testo': scritta(o, o, proprietario); return;
+      case 'testo': scritta({ ...o, altezza: altezzaVera(o, doc) }, o, proprietario); return;
       case 'inserimento':
         if (!nomiBlocco.has(o.blocco)) { nonScritti['inserimento senza blocco'] = (nonScritti['inserimento senza blocco'] || 0) + 1; return; }
         w(0, 'INSERT'); stile(o, proprietario, 'AcDbBlockReference'); w(2, nomiBlocco.get(o.blocco)); xyz(o.pos); w(41, o.scala); w(42, o.scala); w(43, o.scala); w(50, aNorma(o.angolo || 0)); return;
       case 'tratteggio': if (Array.isArray(o.contorno) && o.contorno.length > 2) campitura(o, o, proprietario); else nonScritti.tratteggio = (nonScritti.tratteggio || 0) + 1; return;
       case 'quota': {
         if (!ePunto(o.da) || !ePunto(o.a) || !ePunto(o.linea)) { nonScritti.quota = (nonScritti.quota || 0) + 1; return; }
-        const d = dxfQuotaDisegno({ altezza: 0.2, testo: '', modo: 'allineata', ...o }), nome = '*D' + (++quote), record = nuova();
+        const d = dxfQuotaDisegno({ testo: '', modo: 'allineata', ...o, altezza: altezzaVera(o, doc) || 0.2 }), nome = '*D' + (++quote), record = nuova();
         const primitive = TIPI.quota ? TIPI.quota.primitive(o, doc) : d.primitive;
         blocchiFile.push({ nome, record, base: [0, 0], anonimo: true, scrivi: () => { for (const prim of primitive) primitiva(prim, { lucido: o.lucido }, record); } });
         w(0, 'DIMENSION'); stile(o, proprietario, 'AcDbDimension'); w(2, nome); xyz(o.linea); xyz(d.medio, 11); w(70, o.modo === 'allineata' ? 33 : 32); w(71, 5); w(1, dxfSemplice(o.testo || '')); w(3, 'Standard');
@@ -7963,8 +7978,13 @@ async function scaricaDisegno(formato) {
 
 const DIS_LUCIDO = { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido su cui disegnare; se manca, quello corrente' };
 const disSu = lucido => (lucido ? { lucido } : {});
+// disAltezza(doc, { altezza, carta }, 2) -> i campi dell'altezza di un testo o di una quota. Con l'altezza in metri vale quella; altrimenti
+// l'altezza è sulla carta, in millimetri, e "altezza" porta quanto vale alla scala del disegno (di riserva, per chi legge solo i metri).
+const disAltezza = (doc, { altezza, carta }, predefinita) => (altezza && !carta ? { altezza } : { altezza: Math.round((carta || predefinita) * doc.scala * 1e4) / 1e7, altezzaCarta: carta || predefinita });
+const DIS_CARTA = { tipo: 'numero', min: 0.1, facoltativo: true };
 // Le ultime misure usate restano come proposta per la volta dopo, finché la pagina è aperta.
-const DIS_ULTIMI = { altezzaTesto: 0.2, passo: 0.1, angolo: 45, motivo: 'linee' };
+// Per il testo si propone l'altezza sulla carta (carta, in millimetri) finché non se ne scrive una in metri (altezzaTesto).
+const DIS_ULTIMI = { altezzaTesto: null, carta: 2, passo: 0.1, angolo: 45, motivo: 'linee' };
 
 // ---------- POLILINEA ----------
 comando({
@@ -8079,27 +8099,32 @@ comando({
   parametri: {
     pos: { tipo: 'punto', descrizione: 'Il punto in cui comincia la riga di testo, sulla linea di base' },
     testo: { tipo: 'testo', descrizione: 'Ciò che va scritto' },
-    altezza: { tipo: 'distanza', predefinito: 0.2, descrizione: 'L\'altezza delle maiuscole nel disegno: 0.2 sono 2 mm sulla carta in scala 1:100' },
+    carta: { ...DIS_CARTA, descrizione: 'L\'altezza delle maiuscole sulla carta, in millimetri: resta la stessa a ogni scala. Se mancano carta e altezza valgono 2 mm' },
+    altezza: { tipo: 'distanza', facoltativo: true, descrizione: 'In alternativa a carta: l\'altezza nel disegno, in metri. 0.2 sono 2 mm sulla carta in scala 1:100, 4 mm in scala 1:50' },
     angolo: { tipo: 'angolo', predefinito: 0, descrizione: 'L\'inclinazione della riga' },
     all: { tipo: 'scelta', valori: ['sx', 'centro', 'dx'], predefinito: 'sx', descrizione: 'Da che parte del punto si stende il testo: sx a destra del punto, centro a cavallo, dx a sinistra' },
     lucido: DIS_LUCIDO
   },
   aiuto: {
     breve: 'Scrive una riga di testo nel disegno.',
-    passi: ['Indica il punto in cui il testo comincia.', 'Scrivi l\'altezza, oppure Invio per quella proposta.', 'Scrivi l\'angolo, oppure Invio per una riga orizzontale.', 'Scrivi il testo e premi Invio.'],
-    esempio: 'T 1;1 0,20 0 Soggiorno',
-    attenzione: 'L\'altezza è in metri nel disegno: in scala 1:100 un testo alto 0,20 è alto 2 mm sulla carta.'
+    passi: ['Indica il punto in cui il testo comincia.', 'Invio per l\'altezza sulla carta proposta, oppure scrivi l\'altezza nel disegno, in metri.', 'Scrivi l\'angolo, oppure Invio per una riga orizzontale.', 'Scrivi il testo e premi Invio.'],
+    opzioni: 'Carta: l\'altezza in millimetri sulla carta. Resta la stessa in ogni finestra di una tavola, a qualunque scala.',
+    esempio: 'T 1;1 Carta 2,50 0 Soggiorno',
+    attenzione: 'Un\'altezza scritta in metri è nel disegno: 0,20 sono 2 mm sulla carta in scala 1:100, 4 mm in scala 1:50.'
   },
-  esegui(ctx, { pos, testo, altezza, angolo, all, lucido }) {
-    const id = ctx.t.aggiungi({ tipo: 'testo', pos, testo: testo.trim(), altezza, angolo, all, ...disSu(lucido) });
+  esegui(ctx, { pos, testo, altezza, carta, angolo, all, lucido }) {
+    const id = ctx.t.aggiungi({ tipo: 'testo', pos, testo: testo.trim(), ...disAltezza(ctx.doc, { altezza, carta }, 2), angolo, all, ...disSu(lucido) });
     return { creati: [id], messaggio: 'Testo "' + testo.trim() + '"' };
   },
   *guida(ctx) {
     const pos = yield chiedi.punto('Punto di inizio del testo');
-    const altezza = yield chiedi.distanza('Altezza', { predefinito: DIS_ULTIMI.altezzaTesto });
+    let carta = null, altezza = yield (DIS_ULTIMI.altezzaTesto ? chiedi.distanza('Altezza', { predefinito: DIS_ULTIMI.altezzaTesto, opzioni: ['Carta'] })
+      : chiedi.distanza('Altezza in metri, Invio per ' + misura(DIS_ULTIMI.carta) + ' mm sulla carta', { facoltativo: true, opzioni: ['Carta'] }));
+    if (altezza === null) carta = DIS_ULTIMI.carta;
+    else if (altezza.opzione) { altezza = null; carta = yield chiedi.numero('Altezza sulla carta, in millimetri', { predefinito: DIS_ULTIMI.carta, min: 0.1 }); }
     const angolo = yield chiedi.angolo('Angolo', { predefinito: 0, da: pos });
     const testo = yield chiedi.testo('Testo');
-    if (ctx.esegui({ pos, testo, altezza, angolo })) DIS_ULTIMI.altezzaTesto = altezza;
+    if (ctx.esegui({ pos, testo, altezza, carta, angolo })) Object.assign(DIS_ULTIMI, { altezzaTesto: altezza }, carta ? { carta } : {});
   }
 });
 
@@ -8111,7 +8136,8 @@ comando({
     a: { tipo: 'punto', descrizione: 'Il secondo punto misurato' },
     linea: { tipo: 'punto', descrizione: 'Un punto per cui passa la linea di quota' },
     modo: { tipo: 'scelta', valori: ['allineata', 'orizzontale', 'verticale'], predefinito: 'allineata', descrizione: 'allineata: la distanza vera fra i due punti; orizzontale e verticale: solo la parte lungo X o lungo Y' },
-    altezza: { tipo: 'distanza', predefinito: 0.15, descrizione: 'L\'altezza del testo della quota' },
+    carta: { ...DIS_CARTA, descrizione: 'L\'altezza del testo della quota sulla carta, in millimetri: resta la stessa a ogni scala. Se mancano carta e altezza valgono 1,50 mm' },
+    altezza: { tipo: 'distanza', facoltativo: true, descrizione: 'In alternativa a carta: l\'altezza del testo nel disegno, in metri' },
     testo: { tipo: 'testo', facoltativo: true, descrizione: 'Un testo al posto della misura calcolata' },
     lucido: DIS_LUCIDO
   },
@@ -8120,11 +8146,11 @@ comando({
     passi: ['Indica il primo punto da misurare.', 'Indica il secondo punto.', 'Indica dove far passare la linea di quota.'],
     opzioni: 'Senza scegliere, la quota è lineare: orizzontale o verticale secondo dove si porta il cursore. Allineata: misura la distanza vera fra i due punti. Orizzontale, Verticale: fissano il modo.',
     esempio: 'DIM 0;0 4,40;0 2;-0,60',
-    attenzione: 'La misura si ricalcola da sola quando la quota viene spostata o scalata. La quota va sul lucido corrente: conviene rendere corrente QUOTE.'
+    attenzione: 'La misura si ricalcola da sola quando la quota viene spostata o scalata. La quota va sul lucido corrente: conviene rendere corrente QUOTE. Il testo è alto 1,50 mm sulla carta, a qualunque scala: si cambia da Proprietà.'
   },
-  esegui(ctx, { da, a, linea, modo, altezza, testo, lucido }) {
+  esegui(ctx, { da, a, linea, modo, altezza, carta, testo, lucido }) {
     if (pUguali(da, a)) throw erroreUtente('Quota: i due punti coincidono');
-    const quota = { tipo: 'quota', da, a, linea, modo, altezza, testo: (testo || '').trim(), ...disSu(lucido) }, valore = disQuotaGeometria(quota).valore;
+    const quota = { tipo: 'quota', da, a, linea, modo, ...disAltezza(ctx.doc, { altezza, carta }, 1.5), testo: (testo || '').trim(), ...disSu(lucido) }, valore = disQuotaGeometria(quota).valore;
     if (valore < 1e-7) throw erroreUtente('Quota: in ' + (modo === 'orizzontale' ? 'orizzontale' : 'verticale') + ' fra questi due punti la misura è zero');
     const id = ctx.t.aggiungi(quota);
     return { creati: [id], valore, messaggio: 'Quota ' + modo + ' di ' + misura(valore) + ' m' };
@@ -8135,7 +8161,7 @@ comando({
     let modo = null;   // finché non si sceglie è lineare: decide la posizione del cursore
     for (;;) {
       const r = yield chiedi.punto('Posizione della linea di quota', { opzioni: ['Allineata', 'Orizzontale', 'Verticale'],
-        anteprima: p => (pUguali(da, a) ? [] : [{ tipo: 'quota', da, a, linea: p, modo: modo || disQuotaModo(da, a, p), altezza: 0.15 }]) });
+        anteprima: p => (pUguali(da, a) ? [] : [{ tipo: 'quota', da, a, linea: p, modo: modo || disQuotaModo(da, a, p), altezzaCarta: 1.5 }]) });
       if (r.opzione) { modo = r.opzione.toLowerCase(); continue; }
       return void ctx.esegui({ da, a, linea: r, modo: modo || disQuotaModo(da, a, r) });
     }

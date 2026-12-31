@@ -23,7 +23,8 @@ const copia = valore => JSON.parse(JSON.stringify(valore));   // il documento è
 // tipoOggetto({ nome, titolo, campi, primitive, misure, agganci, dopoSpecchio }) registra un tipo. Chi aggiunge un tipo lo fa dal
 // proprio file: resa a schermo, ingombro, selezione, proprietà, sposta e ruota funzionano da subito, perché lavorano su campi e primitive.
 //   campi         { chiave: { tipo, titolo, predefinito, valori } }   tipo: punto | punti | lunghezza | angolo | numero | testo |
-//                 booleano | scelta (con valori) | rif (id di un altro oggetto) | blocco (nome di un blocco). Senza predefinito il campo è dovuto.
+//                 booleano | scelta (con valori) | rif (id di un altro oggetto) | blocco (nome di un blocco). Senza predefinito il campo è dovuto,
+//                 salvo facoltativo: true (può mancare o valere null).
 //   primitive     (oggetto, doc) -> elenco di primitive (21-geometria.js)
 //   misure        (oggetto, doc) -> [{ titolo, valore, unita: 'm' | 'm²' | '°' }]   valori calcolati, per Proprietà e assistente
 //   agganci       (oggetto, doc) -> [{ tipo: 'estremo' | 'medio' | 'centro' | 'quadrante' | 'inserimento', p }]
@@ -56,6 +57,7 @@ function oggettoControlla(o) {
   if (!tipo) return o;
   const pronto = { ...o };
   for (const [chiave, campo] of Object.entries(tipo.campi)) {
+    if (campo.facoltativo && (pronto[chiave] === undefined || pronto[chiave] === null)) continue;
     if (pronto[chiave] === undefined && campo.predefinito !== undefined) pronto[chiave] = copia(campo.predefinito);
     if (!CONTROLLI_CAMPO[campo.tipo](pronto[chiave], campo)) throw new Error(`${o.tipo}: "${chiave}" manca o non è valido`);
   }
@@ -106,11 +108,17 @@ tipoOggetto({
   dopoSpecchio: o => ({ da: o.a, a: o.da })   // l'arco resta antiorario: gli estremi si scambiano
 });
 
+// Altezza sulla carta (testi e quote): "altezzaCarta", facoltativa, in millimetri di carta. Se c'è, vale lei e "altezza" (in metri nel disegno)
+// resta di riserva: l'altezza vera si ricava dalla scala di chi guarda, quella del disegno nel Modello, quella della finestra in una tavola.
+// altezzaVera({ altezzaCarta: 2 }, { scala: 50 }) -> 0.1     altezzaVera({ altezza: 0.2 }, doc) -> 0.2
+const CAMPO_CARTA = { tipo: 'numero', titolo: 'Sulla carta, mm', facoltativo: true };
+const altezzaVera = (o, doc) => (o.altezzaCarta > 0 ? o.altezzaCarta * (doc && doc.scala > 0 ? doc.scala : 100) / 1000 : o.altezza);
+
 tipoOggetto({
   nome: 'testo', titolo: 'Testo',
-  campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 },
+  campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 }, altezzaCarta: CAMPO_CARTA,
     angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 }, all: { tipo: 'scelta', titolo: 'Allineamento', valori: ['sx', 'centro', 'dx'], predefinito: 'sx' } },
-  primitive: o => [{ p: 'testo', pos: o.pos, testo: o.testo, h: o.altezza, angolo: o.angolo, all: o.all }],
+  primitive: (o, doc) => [{ p: 'testo', pos: o.pos, testo: o.testo, h: altezzaVera(o, doc), angolo: o.angolo, all: o.all }],
   agganci: o => [{ tipo: 'inserimento', p: o.pos }],
   dopoSpecchio: o => ({ angolo: aNorma(o.angolo + 180), all: { sx: 'dx', dx: 'sx', centro: 'centro' }[o.all] })   // il testo resta leggibile
 });
@@ -216,16 +224,19 @@ const docIdNuovo = (doc, prefisso = 'o') => prefisso + (doc.prossimo++);
 
 // ---------- domande a un oggetto ----------
 
-// oggettoPrimitive(doc, oggetto) -> le sue primitive. Si calcolano una volta per revisione del documento.
+// oggettoPrimitive(doc, oggetto) -> le sue primitive. Si calcolano una volta per revisione del documento. Il conto è di ogni documento:
+// lo stesso oggetto visto da una finestra a un'altra scala (35-tavole.js) ha il suo, e non disfa quello del Modello.
 function oggettoPrimitive(doc, o) {
-  const rev = docRevisione(doc), fatto = CONTI.get(o);
-  if (fatto && fatto.doc === doc && fatto.rev === rev) return fatto.prim;
+  let conti = CONTI.get(doc);
+  if (!conti) CONTI.set(doc, conti = new WeakMap());
+  const rev = docRevisione(doc), fatto = conti.get(o);
+  if (fatto && fatto.rev === rev) return fatto.prim;
   const tipo = TIPI[o.tipo], prim = tipo ? tipo.primitive(o, doc) : [];
-  CONTI.set(o, { doc, rev, prim, rq: prim.reduce((r, x) => rqUnisci(r, primIngombro(x)), rqVuoto()) });
+  conti.set(o, { rev, prim, rq: prim.reduce((r, x) => rqUnisci(r, primIngombro(x)), rqVuoto()) });
   return prim;
 }
 // oggettoIngombro(doc, oggetto) -> il riquadro che lo contiene (vuoto se il tipo non si sa disegnare)
-function oggettoIngombro(doc, o) { oggettoPrimitive(doc, o); return CONTI.get(o).rq; }
+function oggettoIngombro(doc, o) { oggettoPrimitive(doc, o); return CONTI.get(doc).get(o).rq; }
 // oggettoDistanza(doc, oggetto, punto) -> quanto dista il punto dal segno dell'oggetto
 const oggettoDistanza = (doc, o, p) => oggettoPrimitive(doc, o).reduce((d, prim) => Math.min(d, primDistanza(prim, p)), Infinity);
 // oggettoDentro: tutto nel riquadro (selezione a finestra).   oggettoTocca: almeno un punto nel riquadro (selezione a interseca).
@@ -273,7 +284,10 @@ function campoTesto(tipo, v, doc) {
 function oggettoProprieta(doc, o) {
   const tipo = TIPI[o.tipo], lucido = docLucido(doc, o.lucido), stile = oggettoStile(doc, o);
   const righe = [{ chiave: 'lucido', titolo: 'Lucido', tipo: 'lucido', valore: o.lucido, testo: lucido ? lucido.nome : '' }];
-  for (const [chiave, campo] of Object.entries(tipo ? tipo.campi : {})) righe.push({ chiave, titolo: campo.titolo || chiave, tipo: campo.tipo, valore: o[chiave], testo: campoTesto(campo.tipo, o[chiave], doc), valori: campo.valori });
+  for (const [chiave, campo] of Object.entries(tipo ? tipo.campi : {})) {
+    const valore = chiave === 'altezza' ? altezzaVera(o, doc) : o[chiave];   // con l'altezza sulla carta si legge quella che ne viene alla scala del disegno
+    righe.push({ chiave, titolo: campo.titolo || chiave, tipo: campo.tipo, valore, testo: campoTesto(campo.tipo, valore, doc), valori: campo.valori });
+  }
   for (const m of tipo && tipo.misure ? tipo.misure(o, doc) : []) righe.push({ chiave: 'misura-' + m.titolo.toLowerCase(), titolo: m.titolo, tipo: m.unita, valore: m.valore, testo: campoTesto(m.unita, m.valore), calcolata: true });
   righe.push({ chiave: 'colore', titolo: 'Colore', tipo: 'colore', valore: o.colore || null, testo: o.colore || 'da lucido (' + stile.colore + ')' },
     { chiave: 'tipoLinea', titolo: 'Tipo di linea', tipo: 'tipoLinea', valore: o.tipoLinea || null, testo: o.tipoLinea || 'da lucido (' + stile.tipoLinea + ')' },

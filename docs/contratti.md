@@ -109,9 +109,9 @@ Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli 
 | `polilinea` | `punti`, `chiusa` (falso) | nucleo |
 | `cerchio` | `centro`, `raggio` | nucleo |
 | `arco` | `centro`, `raggio`, `da`, `a` (angoli; va da `da` ad `a` in senso antiorario) | nucleo |
-| `testo` | `pos`, `testo`, `altezza` (0,20 m: altezza delle maiuscole nel disegno), `angolo` (0), `all` (`sx`, `centro`, `dx`) | nucleo |
+| `testo` | `pos`, `testo`, `altezza` (0,20 m: altezza delle maiuscole nel disegno), `altezzaCarta` (facoltativa, vedi sotto), `angolo` (0), `all` (`sx`, `centro`, `dx`) | nucleo |
 | `inserimento` | `blocco` (nome), `pos`, `angolo` (0), `scala` (1), `specchio` (facoltativo, fuori dai campi dichiarati: `true` ribalta il blocco da destra a sinistra prima della rotazione) | nucleo; il modulo 6 lo registra di nuovo, con gli stessi campi, per lo specchio e per il livello di dettaglio dei blocchi della libreria |
-| `quota` | `da`, `a` (i due punti misurati), `linea` (punto per cui passa la linea di quota), `modo` (`allineata`, `orizzontale`, `verticale`), `altezza` (del testo), `testo` (`''` = la misura calcolata) | modulo 1 |
+| `quota` | `da`, `a` (i due punti misurati), `linea` (punto per cui passa la linea di quota), `modo` (`allineata`, `orizzontale`, `verticale`), `altezza` (del testo), `altezzaCarta` (facoltativa), `testo` (`''` = la misura calcolata) | modulo 1 |
 | `tratteggio` | `contorno` (punti, chiuso), `motivo` (`linee`, `incrociato`, `pieno`), `passo`, `angolo` | modulo 1 |
 | `muro` | `da`, `a`, `spessore`, `filo` (`asse`, `sinistra`, `destra`) | modulo 6 |
 | `porta` | `pos` (cardine), `larghezza`, `angolo` (direzione del muro), `mano` (`sx`, `dx`), `verso` (1 o -1: da che parte apre), `muro` (id o `null`) | modulo 6 |
@@ -120,6 +120,8 @@ Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli 
 
 Un oggetto di un tipo non registrato resta nel documento, non si disegna e non si perde.
 
+**Altezza sulla carta** (testi e quote): `altezzaCarta`, in millimetri. Se c'è vale lei, e l'altezza nel disegno si ricava dalla scala di chi guarda: `altezzaVera(o, doc)` = `altezzaCarta` x `doc.scala` / 1000. Nel Modello la scala è quella del disegno, in una finestra di una tavola quella della finestra. Se manca vale `altezza`, in metri: i disegni già fatti restano identici. Un tipo nuovo che scrive un testo dichiara `altezzaCarta: CAMPO_CARTA` e usa `altezzaVera(o, doc)` nelle sue primitive. I comandi TESTO e QUOTA creano altezze sulla carta, salvo quando si dà un'altezza in metri.
+
 ### C3. Registrare un tipo
 
 ```js
@@ -127,7 +129,7 @@ tipoOggetto({
   nome: 'muro', titolo: 'Muro',
   campi: {                                   // tipo: punto | punti | lunghezza | angolo | numero | testo | booleano | scelta | rif | blocco
     da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' },
-    spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 },            // senza predefinito il campo è dovuto
+    spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 },            // senza predefinito il campo è dovuto, salvo facoltativo: true
     filo: { tipo: 'scelta', titolo: 'Filo', valori: ['asse', 'sinistra', 'destra'], predefinito: 'asse' }
   },
   primitive: (o, doc) => [{ p: 'linea', chiusa: true, riempi: 'campitura', punti: edilContorno(o) }],
