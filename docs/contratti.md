@@ -517,6 +517,8 @@ voceContesto({ dove: 'selezione', id: 'conta', titolo: 'Conta', ordine: 200, qua
 // un'icona: Object.assign(ICONE, { nome: 'tracciato su una griglia di 24, un solo path' })
 ```
 
+**Rifare un contenuto con dei campi**: prima di `replaceChildren` si chiama `const riprendi = campoTieni(nodo)` (con `campoTieni(nodo, 'data-fuoco')` se i campi non hanno `id`), dopo `riprendi()`: restano fuoco, testo non ancora confermato e parte scelta. I pannelli del registro lo fanno da soli; i campi devono avere un `id`.
+
 1. Chi registra un pannello, una voce o un pulsante dopo che la schermata è costruita non deve fare altro per i pannelli; per menu e barra chiama `barraCostruisci()`, per la tavolozza `tavolozzaCostruisci()`. Nei file letti prima dell'avvio (tutti quelli di `src/`) non serve mai.
 2. Tasti: modificatori nell'ordine `Ctrl+Alt+Maiusc+`, poi una lettera, una cifra, `F1`-`F12`, `Canc`, `Esc`, `Invio`. Niente segni di punteggiatura.
 3. POLARE e AGGANCIO sono già registrati dal nucleo con `daCollegare: true`: il modulo 1 li collega con `aggiustaPunto` e li registra di nuovo senza quel campo.

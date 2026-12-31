@@ -274,7 +274,7 @@ function tavDatiFinestra(id) {
   const casella = (campo, valore, segnaposto) => { const def = TAV_CAMPI[campo], c = el('input.casella', { type: 'text', id: 'tav-dato-' + campo, value: valore, placeholder: segnaposto || '', autocomplete: 'off', 'aria-label': def.titolo,
     onchange: () => { if (c.value.trim() !== valore) faiComando('datitavola', { campo, valore: c.value, tavola: id }, 'pannello'); tavDopo(rifai); } }); return el('label.tav-dato', {}, el('span.etichetta', { testo: def.titolo }), c); };
   const rifai = () => {
-    const qui = document.activeElement && corpo.contains(document.activeElement) && document.activeElement.id, tav = t(), comuni = W.doc.datiTavole || {};
+    const tav = t(), comuni = W.doc.datiTavole || {}, nota = document.getElementById('tav-revisione'), scritta = nota ? nota.value : '', riprendi = campoTieni(corpo);
     corpo.replaceChildren(el('h3', { testo: 'In tutte le tavole' }), ...['committente', 'oggetto', 'indirizzo', 'redatto', 'verificato'].map(k => casella(k, comuni[k] || '')),
       el('div.tav-dato', {}, el('span.etichetta', { testo: 'Logo' }), el('div.tav-logo', {}, comuni.logo ? el('img', { src: comuni.logo, alt: 'Logo' }) : el('span', { testo: 'Nessuno' }),
         el('button.btn', { type: 'button', id: 'tav-logo-scegli', testo: comuni.logo ? 'Cambia' : 'Scegli', onclick: () => tavScegliImmagine().then(src => { if (src && faiComando('datitavola', { campo: 'logo', valore: src }, 'pannello').ok) rifai(); }) }),
@@ -283,8 +283,8 @@ function tavDatiFinestra(id) {
       el('h3', { testo: 'Revisioni' }), tav.revisioni.length ? el('ul.tav-revisioni', {}, tav.revisioni.map(r => el('li', {}, el('b', { testo: r.sigla }), el('span', { testo: r.data }), el('span.cresce', { testo: r.testo }),
         el('button.bi', { type: 'button', 'aria-label': 'Togli la revisione ' + r.sigla, onclick: () => { faiComando('revisione', { togli: true, sigla: r.sigla, tavola: id }, 'pannello'); rifai(); } }, icona('cestino'))))) : el('p.pannello-nota', { testo: 'Nessuna revisione' }),
       el('div.tav-logo', {}, el('input.casella', { type: 'text', id: 'tav-revisione', placeholder: 'Che cosa è cambiato', 'aria-label': 'Testo della revisione', autocomplete: 'off', onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); aggiungi(); } } }), el('button.btn', { type: 'button', id: 'tav-revisione-aggiungi', testo: 'Aggiungi', onclick: () => aggiungi() })));
-    const dove = qui && document.getElementById(qui);
-    if (dove) dove.focus();
+    document.getElementById('tav-revisione').value = scritta;   // si aggiunge con il suo pulsante: rifare gli altri campi non la cancella
+    riprendi();
   };
   const aggiungi = () => { const c = document.getElementById('tav-revisione'); if (!c.value.trim()) return void c.focus(); faiComando('revisione', { testo: c.value, tavola: id }, 'pannello'); c.value = ''; rifai(); document.getElementById('tav-revisione').focus(); };
   rifai();
