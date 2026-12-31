@@ -59,6 +59,7 @@ Dopo i primi sette moduli un numero può essere di più moduli: conta il nome ch
 | tavole, finestre, cartigli (blocco D) | `14-tavole*` | `35-tavole*` | `44-aiuto-tavole*` | `65-tavole*` | `tav` | `tavole*` |
 | elenco di comandi e oggetti della proposta (blocco E) | `16-elenco*` | `34-elenco*` | `46-aiuto-elenco*` | `64-elenco*` | `elc` | `elenco*` |
 | legende (blocco Q) | `17-legende*` | `37-legende*` | `47-aiuto-legende*` | `67-legende*` | `leg` | `legende*` |
+| texture: menu, scala, editor (richiesta del 31/12/2026) | `17-texture*` | `37-texture*` | `47-aiuto-texture*` | `67-texture*` | `tex` | `texture*` |
 | maniglie (blocco G) | `13-maniglie*` | `33-maniglie*` | `42-aiuto-maniglie*` | `63-maniglie*` | `man` | `maniglie*` |
 | geometria e quote (blocco L, punti 1 e 2) | - | `21-geometria-archi`, `32-disegno-*`, `33-modifica-archi` | - | `63-disegno-quote*` | `dis`, `mod` | `disegno-*` |
 | affidabilità e disegni grandi (blocco M) | `16-affidabilita*` | `22-indice*`, `22-caratteri*`, `31-attesa*`, `31-copia*` | `46-aiuto-affidabilita*` | `56-resa*`, `68-attesa*`, `69-sottofondi-clic*`, `70-copia*` | `ind`, `resa`, `car`, `attesa`, `cop`, `sclic` | `affidabilita*` |
@@ -92,6 +93,7 @@ doc = {
   tavole: [ { id: 't31', nome: 'Tavola 1', formato: 'A3', orientamento: 'orizzontale', scala: 100, finestre: [...] } ],   // C6
   datiTavole: { committente: '...', logo: 'data:image/png;base64,...' },   // facoltativo: i dati comuni dei cartigli (C6)
   cartigli: [ { nome: 'Studio', posto: 'basso', alto: 36, colonne: [...] } ],   // facoltativo: i cartigli propri usati nel disegno (C6)
+  texture: { 'PIASTRELLE-60X60': { nome, titolo, categoria, misura: 'vera', largo: 0.6, alto: 0.6, sfalso: 0, oggetti: [...] } },   // facoltativo: le texture usate (C1, 8)
   vista: { cx, cy, zoom },               // l'ultima vista: non è un passo di annulla, la scrive il salvataggio
   prossimo: 42                           // contatore degli id: va solo avanti, un id non si ripete mai nemmeno dopo un annulla
 }
@@ -111,6 +113,7 @@ doc = {
    - Nomi riservati, da conservare se si incontrano: `tipologia`, `dati`, `materiale`, `altezza`, `davanzale`.
    Chi disegna o scrive un blocco prende gli oggetti con `libOggettiPerScala(blocco, scala)`, mai da `oggetti` da soli.
 7. **Tavole**: la forma sta in C6, con finestre, cartiglio e dati. Le legge e le completa `tavControlla` (`35-tavole.js`), chiamata da `docControlla` e da `t.tavola`.
+8. **Texture** (`37-texture.js`, `docs/moduli/texture.md`): `doc.texture`, un dizionario per nome, c'è solo se il disegno ne usa. Una definizione: `nome` (maiuscole, cifre, trattini), `titolo`, `descrizione`, `categoria` (id di `TEX_CATEGORIE`), `misura` (`vera`: il modulo è in metri; `carta`: in millimetri sulla carta), `largo`, `alto`, `sfalso` (di quanto ogni fila è spostata rispetto a quella sotto, nella stessa unità), `oggetti` (`linea`, `polilinea` anche con archi, `cerchio`, `arco`, `punto`, con la forma di C2 e senza `id` né `lucido`) oppure `righe` (famiglie come in `LIB_MOTIVI`, per ciò che arriva da un `.pat` o da un DXF), `modello` (facoltativo: `{ tipo, ...misure }`, da cui `oggetti` si rifà), `origine` come i blocchi. Si cambia con `texScrivi(ctx, dizionario)`, un'operazione su `doc`: si annulla come il resto. Una definizione che manca non è un errore: il tratteggio si vede a linee. `VERSIONE_DOC` resta 2: i campi sono tutti facoltativi, gli elenchi chiusi (`motivo`) non cambiano, e una versione 0.6 apre il disegno, conserva definizioni e campi e mostra al posto della texture il tratteggio a linee scritto in `motivo` e `passo`. Alzarla a 3 impedirebbe a una 0.6 di aprire anche i disegni senza texture, e ne cambierebbe il file. Limite: se una 0.6 sposta o specchia un tratteggio con una texture, il punto di partenza non lo segue.
 
 ### C2. Tipi di oggetto
 
@@ -127,7 +130,7 @@ Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli 
 | `quota` | `da`, `a` (i due punti misurati), `linea` (punto per cui passa la linea di quota), `modo` (`allineata`, `orizzontale`, `verticale`), `altezza` (del testo), `altezzaCarta` (facoltativa), `testo` (`''` = la misura calcolata), `stile` e `segue` (facoltativi, vedi sotto) | modulo 1 |
 | `quota-angolare` | `vertice`, `da`, `a` (un punto su ognuno dei due lati), `linea` (un punto dell'arco: dice anche quale dei due angoli si misura), `altezza`, `altezzaCarta`, `testo`, `stile`, `segue` | modulo 1 |
 | `quota-raggiale` | `centro`, `raggio`, `linea` (dove sta il testo), `diametro` (falso: raggio), `altezza`, `altezzaCarta`, `testo`, `stile`, `segue` | modulo 1 |
-| `tratteggio` | `contorno` (punti, chiuso), `archi` (facoltativo), `isole` (facoltativo: `[{ punti, archi }]`, le zone vuote), `motivo` (`linee`, `incrociato`, `pieno`, più quelli di `LIB_MOTIVI`: `prato bosco acqua ghiaia sabbia mattoni solchi`), `passo`, `angolo`, `superficie` (facoltativo: id in `LIB_SUPERFICI`; allora motivo, passo e angolo li dà la scala, `libTratteggioPerScala(o, scala)`), `segue` (facoltativo, vedi sotto), `seme` (facoltativo: il punto del clic dentro l'area) | modulo 1; il modulo 6 lo registra di nuovo |
+| `tratteggio` | `contorno` (punti, chiuso), `archi` (facoltativo), `isole` (facoltativo: `[{ punti, archi }]`, le zone vuote), `motivo` (`linee`, `incrociato`, `pieno`, più quelli di `LIB_MOTIVI`: `prato bosco acqua ghiaia sabbia mattoni solchi`), `passo`, `angolo`, `superficie` (facoltativo: id in `LIB_SUPERFICI`; allora motivo, passo e angolo li dà la scala, `libTratteggioPerScala(o, scala)`), `segue` (facoltativo, vedi sotto), `seme` (facoltativo: il punto del clic dentro l'area). Facoltativi, delle texture: `texture` (nome in `doc.texture`; allora motivo e passo valgono solo se la definizione manca), `fattore` (la scala della texture o della superficie), `carta` (`true` sulla carta, `false` misura vera; se manca, come la definizione), `partenza` (il punto da cui parte il disegno; se manca, l'origine), `specchiata`, `passoCarta` (millimetri: il passo di un motivo sulla carta, vince su `passo`), `fondo` (`tenue` o un inchiostro, sotto i tratti) | modulo 1; il modulo 6 e le texture lo registrano di nuovo |
 | `tracciato` | `segno` (id in `LIB_LINEE`: siepe, strada, confine, ...), `punti`, `chiusa`, `larghezza` (facoltativo), `morbida`, `ribalta`, `quota` (facoltativo) | modulo 6 |
 | `puntoquotato` | `pos`, `quota` | modulo 6 |
 | `muro` | `da`, `a`, `spessore`, `filo` (`asse`, `sinistra`, `destra`); facoltativi `arco` (muro curvo: tangente di un quarto dell'angolo, positiva in senso antiorario da `da` ad `a`, come il "bulge" del DXF) e `altezza` | modulo 6 |
@@ -177,7 +180,7 @@ tipoOggetto({
 
 Due campi facoltativi del tipo, per ciò che sta sopra il disegno senza farne parte: `senzaAgganci: true` (nessun aggancio lo prende) e `senzaLegenda: true` (le legende non lo contano).
 
-**`dipende`** dice quando le primitive di un oggetto vanno rifatte anche se l'oggetto non è cambiato: elenco di `scala` (altezza sulla carta), `blocchi`, `lucidi`, `muri` (muri, porte, finestre e pilastri), `stili` (stili di quota); oppure `(oggetto, doc) => elenco`. `[]` vuol dire: da nient'altro. Se manca, si rifanno a ogni cambiamento del disegno: è sempre giusto ma lento. Dichiarare meno di ciò che si legge è un errore: l'oggetto resterebbe vecchio. Lo controlla `prove/affidabilita.test.mjs`. Chi segue altri oggetti (`segue`, C2) non dichiara nulla per questo: il risultato è scritto nei suoi campi, e quando cambia ciò che segue gli arriva un'operazione vera, che l'indice legge come le altre.
+**`dipende`** dice quando le primitive di un oggetto vanno rifatte anche se l'oggetto non è cambiato: elenco di `scala` (altezza sulla carta), `blocchi`, `lucidi`, `muri` (muri, porte, finestre e pilastri), `stili` (stili di quota), `texture` (`doc.texture`); oppure `(oggetto, doc) => elenco`. `[]` vuol dire: da nient'altro. Se manca, si rifanno a ogni cambiamento del disegno: è sempre giusto ma lento. Dichiarare meno di ciò che si legge è un errore: l'oggetto resterebbe vecchio. Lo controlla `prove/affidabilita.test.mjs`. Chi segue altri oggetti (`segue`, C2) non dichiara nulla per questo: il risultato è scritto nei suoi campi, e quando cambia ciò che segue gli arriva un'operazione vera, che l'indice legge come le altre.
 
 Con campi e primitive un tipo ha già, senza altro codice: resa a schermo, ingombro, clic e riquadri di selezione, pannello Proprietà, `oggettoTrasformato` (sposta, ruota, scala, specchia), controllo in `docControlla`. Non serve altro per comparire nel disegno.
 
@@ -555,6 +558,7 @@ voceContesto({ dove: 'selezione', id: 'conta', titolo: 'Conta', ordine: 200, qua
 | `gruppo` | `{ gruppo }` | il titolo o il fondo di un gruppo di pulsanti |
 | `pannello` | `{ pannello }` (id; `tavolozza` per la tavolozza) | la testata di un pannello, la presa della tavolozza |
 | `libreria` | `{ blocco }` (nome) | un blocco del pannello Libreria |
+| `texture` | `{ texture }` (la chiave della voce, per esempio `texture:SPINA`) | una texture del pannello Texture |
 | `linguetta` | `{ tavola }` (la tavola, `null` per il Modello) | una linguetta, una carta del Tavolo |
 | `tavola` | `{ tavola, punto }`, punto in millimetri di carta | il foglio nello spazio carta, fuori dalle finestre |
 | `finestra` | `{ tavola, finestra, punto }` | una finestra di una tavola, che viene scelta. I dati sono quelli all'apertura: chi li mostra li rilegge dal disegno. Dentro una finestra valgono `selezione` e `vuoto` |
@@ -596,6 +600,7 @@ convertitore({
 | ultimo disegno aperto, tema, avvio | localStorage, voci `lucido-ultimo`, `lucido-tema`, `lucido-avvio` | |
 | segreti dei moduli (chiave dell'assistente, gettoni di Dropbox) | localStorage, voci proprie `lucido-assistente`, `lucido-dropbox` (e `lucido-dropbox-attesa` mentre si collega); mai in `D`, mai nei disegni, mai nella copia di sicurezza, mai nella cartella su Dropbox | del modulo |
 | libreria personale (blocchi e loro storia) | localStorage, voce `lucido-libreria`; entra nella copia di sicurezza (campo facoltativo `libreria`) e viaggia con la voce `libreria` (K4) | `libPersonaliScrivi` |
+| texture personali e loro storia | localStorage, voce `lucido-texture`; entra nella copia di sicurezza (campo facoltativo `texture`) e viaggia con la voce `texture` (K4) | `texPersonaliScrivi` |
 | memoria della sincronizzazione (revisioni e impronte dell'ultimo allineamento, eliminazioni da portare su Dropbox) | localStorage, voce `lucido-sincronizza`; non entra nella copia di sicurezza | `39-sincronizza.js` |
 | quando si è fatta l'ultima copia di sicurezza e quando la si è ricordata | localStorage, voce `lucido-ultima-copia`; di questo dispositivo, non entra nella copia | `31-copia.js` |
 | proposta in attesa e conversazione con l'assistente, una voce per disegno | IndexedDB `lucido-attesa`, un archivio a parte: non entra nei disegni, nella copia di sicurezza né su Dropbox; mai la chiave | `31-attesa.js` |
