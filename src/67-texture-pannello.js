@@ -79,6 +79,8 @@ alla('stato', id => {
   if (id === 'texture') { if (statoAcceso('texture') && statoAcceso('libreria')) statoCambia('libreria', false); notizia('laterale', 'texture'); if (statoAcceso('texture')) notizia('texture'); }
   if (id === 'libreria' && statoAcceso('libreria') && statoAcceso('texture')) statoCambia('texture', false);
 });
+// fra i pulsanti stanno con Disegna, accanto al tratteggio: TX in vista, gli altri in "Altri"
+for (const nome of ['texture', 'cambiatexture', 'texturecrea', 'editortexture', 'aggiornatexture', 'texturepersonali']) DISP_COMANDI[nome] = 'disegna';
 azioneBarra({ id: 'texture', titolo: 'Texture', icona: 'texture', ordine: 41, fai: () => texApriChiudi(), premuto: () => statoAcceso('texture') });
 voceMenu({ menu: 'Inserisci', id: 'texture-menu', titolo: 'Menu delle texture', icona: 'texture', dentro: 'texture-gruppo', ordine: 5, gruppo: null, fai: () => texApriChiudi(true) });
 voceMenu({ menu: 'Inserisci', id: 'texture-gruppo', titolo: 'Texture', raccoglie: true, ordine: 50 });

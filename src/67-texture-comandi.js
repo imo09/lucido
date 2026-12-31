@@ -31,9 +31,9 @@ function texNota(doc, oggetti) {
 }
 
 // ---------- TEXTURE ----------
-gruppoComandi({ id: 'texture', titolo: 'Texture', ordine: 15 });
+gruppoComandi({ id: 'texture', titolo: 'Texture', ordine: 18 });
 comando({
-  nome: 'texture', sigla: 'TX', titolo: 'Texture', gruppo: 'texture', icona: 'texture', ordine: 10,
+  nome: 'texture', sigla: 'TX', titolo: 'Texture', gruppo: 'texture', icona: 'texture', ordine: 100,
   parametri: {
     texture: { tipo: 'testo', descrizione: 'Nome o titolo, per esempio PARQUET-SPINA o Calcestruzzo; anche una superficie (prato) o un motivo (linee, incrociato, pieno)' },
     dentro: { tipo: 'punti', min: 1, facoltativo: true, descrizione: 'Punti, ognuno dentro un\'area da riempire' },
@@ -93,7 +93,7 @@ comando({
 
 // ---------- CAMBIA TEXTURE ----------
 comando({
-  nome: 'cambiatexture', sigla: 'TXC', titolo: 'Cambia texture', gruppo: 'texture', icona: 'cambiatexture', ordine: 20, elenco: false,
+  nome: 'cambiatexture', sigla: 'TXC', titolo: 'Cambia texture', gruppo: 'texture', icona: 'cambiatexture', ordine: 102, tavolozza: 'altri', elenco: false,
   parametri: {
     oggetti: { tipo: 'oggetti', descrizione: 'I tratteggi da cambiare', invito: 'Seleziona i tratteggi' },
     texture: { tipo: 'testo', facoltativo: true, descrizione: 'La texture nuova; se manca, cambia solo il resto' },
@@ -164,7 +164,7 @@ function texDaOggetti(doc, ids, da, a, misuraScelta = 'vera') {
   return { largo: (r.x2 - r.x1) * k, alto: (r.y2 - r.y1) * k, sfalso: 0, oggetti: oggetti.map(o => oggettoTrasformato(doc, o, m)) };
 }
 comando({
-  nome: 'texturecrea', sigla: 'TXN', titolo: 'Crea texture', gruppo: 'texture', ordine: 30, tavolozza: 'altri',
+  nome: 'texturecrea', sigla: 'TXN', titolo: 'Crea texture', gruppo: 'texture', ordine: 103, tavolozza: 'altri',
   parametri: {
     nome: { tipo: 'testo', descrizione: 'Se è già nel disegno la rifà, e i tratteggi che la usano cambiano' },
     modello: { tipo: 'scelta', valori: Object.keys(TEX_MODELLI), facoltativo: true, descrizione: 'Un disegno pronto da rifare con altre misure' },
@@ -232,7 +232,7 @@ function texConMisura(def, come) {
 
 // ---------- AGGIORNA TEXTURE ----------
 comando({
-  nome: 'aggiornatexture', sigla: 'TXA', titolo: 'Aggiorna le texture', gruppo: 'texture', ordine: 40, tavolozza: 'altri', subito: true, elenco: false,
+  nome: 'aggiornatexture', sigla: 'TXA', titolo: 'Aggiorna le texture', gruppo: 'texture', ordine: 105, tavolozza: 'altri', subito: true, elenco: false,
   parametri: { texture: { tipo: 'testo', facoltativo: true, descrizione: 'Una texture sola del disegno; se manca, tutte quelle cambiate nella libreria' } },
   aiuto: {
     breve: 'Rifà le texture del disegno che nella libreria sono cambiate: tutti i tratteggi che le usano prendono il disegno nuovo.',
@@ -252,7 +252,7 @@ comando({
 
 // ---------- TEXTURE PERSONALI ----------
 comando({
-  nome: 'texturepersonali', sigla: 'TXP', titolo: 'Texture personali', gruppo: 'texture', ordine: 50, tavolozza: 'altri', solaLettura: true,
+  nome: 'texturepersonali', sigla: 'TXP', titolo: 'Texture personali', gruppo: 'texture', ordine: 106, tavolozza: 'altri', solaLettura: true,
   parametri: {
     azione: { tipo: 'scelta', valori: ['elenco', 'salva', 'togli', 'esporta', 'importa'], predefinito: 'elenco', descrizione: 'elenco: tutte quelle che si possono usare; salva: ne tiene una del disegno fra le personali; togli: la toglie; esporta: scrive un file; importa: ne legge uno, anche .pat' },
     texture: { tipo: 'testo', facoltativo: true, descrizione: 'La texture da salvare, togliere o esportare; con elenco, una parola da cercare' },

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-LoaELsH+s6OCDse2WSCJTM4FSePE3vWqnUTdAZZRnAM=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-A+PTQ/TaH85Q3REEE210PEO+4SfxxHooCedw2bp5nAM='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-7gq6cZdF0VNZFXJoCIb0p1crOvKmxJVABli4UN8KdbY=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-A+PTQ/TaH85Q3REEE210PEO+4SfxxHooCedw2bp5nAM='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -21558,9 +21558,9 @@ function texNota(doc, oggetti) {
 }
 
 // ---------- TEXTURE ----------
-gruppoComandi({ id: 'texture', titolo: 'Texture', ordine: 15 });
+gruppoComandi({ id: 'texture', titolo: 'Texture', ordine: 18 });
 comando({
-  nome: 'texture', sigla: 'TX', titolo: 'Texture', gruppo: 'texture', icona: 'texture', ordine: 10,
+  nome: 'texture', sigla: 'TX', titolo: 'Texture', gruppo: 'texture', icona: 'texture', ordine: 100,
   parametri: {
     texture: { tipo: 'testo', descrizione: 'Nome o titolo, per esempio PARQUET-SPINA o Calcestruzzo; anche una superficie (prato) o un motivo (linee, incrociato, pieno)' },
     dentro: { tipo: 'punti', min: 1, facoltativo: true, descrizione: 'Punti, ognuno dentro un\'area da riempire' },
@@ -21620,7 +21620,7 @@ comando({
 
 // ---------- CAMBIA TEXTURE ----------
 comando({
-  nome: 'cambiatexture', sigla: 'TXC', titolo: 'Cambia texture', gruppo: 'texture', icona: 'cambiatexture', ordine: 20, elenco: false,
+  nome: 'cambiatexture', sigla: 'TXC', titolo: 'Cambia texture', gruppo: 'texture', icona: 'cambiatexture', ordine: 102, tavolozza: 'altri', elenco: false,
   parametri: {
     oggetti: { tipo: 'oggetti', descrizione: 'I tratteggi da cambiare', invito: 'Seleziona i tratteggi' },
     texture: { tipo: 'testo', facoltativo: true, descrizione: 'La texture nuova; se manca, cambia solo il resto' },
@@ -21691,7 +21691,7 @@ function texDaOggetti(doc, ids, da, a, misuraScelta = 'vera') {
   return { largo: (r.x2 - r.x1) * k, alto: (r.y2 - r.y1) * k, sfalso: 0, oggetti: oggetti.map(o => oggettoTrasformato(doc, o, m)) };
 }
 comando({
-  nome: 'texturecrea', sigla: 'TXN', titolo: 'Crea texture', gruppo: 'texture', ordine: 30, tavolozza: 'altri',
+  nome: 'texturecrea', sigla: 'TXN', titolo: 'Crea texture', gruppo: 'texture', ordine: 103, tavolozza: 'altri',
   parametri: {
     nome: { tipo: 'testo', descrizione: 'Se è già nel disegno la rifà, e i tratteggi che la usano cambiano' },
     modello: { tipo: 'scelta', valori: Object.keys(TEX_MODELLI), facoltativo: true, descrizione: 'Un disegno pronto da rifare con altre misure' },
@@ -21759,7 +21759,7 @@ function texConMisura(def, come) {
 
 // ---------- AGGIORNA TEXTURE ----------
 comando({
-  nome: 'aggiornatexture', sigla: 'TXA', titolo: 'Aggiorna le texture', gruppo: 'texture', ordine: 40, tavolozza: 'altri', subito: true, elenco: false,
+  nome: 'aggiornatexture', sigla: 'TXA', titolo: 'Aggiorna le texture', gruppo: 'texture', ordine: 105, tavolozza: 'altri', subito: true, elenco: false,
   parametri: { texture: { tipo: 'testo', facoltativo: true, descrizione: 'Una texture sola del disegno; se manca, tutte quelle cambiate nella libreria' } },
   aiuto: {
     breve: 'Rifà le texture del disegno che nella libreria sono cambiate: tutti i tratteggi che le usano prendono il disegno nuovo.',
@@ -21779,7 +21779,7 @@ comando({
 
 // ---------- TEXTURE PERSONALI ----------
 comando({
-  nome: 'texturepersonali', sigla: 'TXP', titolo: 'Texture personali', gruppo: 'texture', ordine: 50, tavolozza: 'altri', solaLettura: true,
+  nome: 'texturepersonali', sigla: 'TXP', titolo: 'Texture personali', gruppo: 'texture', ordine: 106, tavolozza: 'altri', solaLettura: true,
   parametri: {
     azione: { tipo: 'scelta', valori: ['elenco', 'salva', 'togli', 'esporta', 'importa'], predefinito: 'elenco', descrizione: 'elenco: tutte quelle che si possono usare; salva: ne tiene una del disegno fra le personali; togli: la toglie; esporta: scrive un file; importa: ne legge uno, anche .pat' },
     texture: { tipo: 'testo', facoltativo: true, descrizione: 'La texture da salvare, togliere o esportare; con elenco, una parola da cercare' },
@@ -21900,7 +21900,7 @@ function txedVista(chiave = '') {
 }
 schermata({ nome: 'texture', titolo: 'Editor delle texture', vista: txedVista });
 comando({
-  nome: 'editortexture', sigla: 'TXE', titolo: 'Editor delle texture', gruppo: 'texture', icona: 'editortexture', ordine: 35, solaLettura: true, assistente: false,
+  nome: 'editortexture', sigla: 'TXE', titolo: 'Editor delle texture', gruppo: 'texture', icona: 'editortexture', ordine: 104, tavolozza: 'altri', solaLettura: true, assistente: false,
   parametri: { texture: { tipo: 'testo', facoltativo: true, descrizione: 'La texture da modificare; se manca, se ne comincia una nuova' }, duplica: { tipo: 'booleano', facoltativo: true, descrizione: 'true parte da una copia' } },
   aiuto: {
     breve: 'Apre la schermata dove si disegna il modulo che si ripete, con accanto la texture ripetuta dal vivo.',
@@ -22288,6 +22288,8 @@ alla('stato', id => {
   if (id === 'texture') { if (statoAcceso('texture') && statoAcceso('libreria')) statoCambia('libreria', false); notizia('laterale', 'texture'); if (statoAcceso('texture')) notizia('texture'); }
   if (id === 'libreria' && statoAcceso('libreria') && statoAcceso('texture')) statoCambia('texture', false);
 });
+// fra i pulsanti stanno con Disegna, accanto al tratteggio: TX in vista, gli altri in "Altri"
+for (const nome of ['texture', 'cambiatexture', 'texturecrea', 'editortexture', 'aggiornatexture', 'texturepersonali']) DISP_COMANDI[nome] = 'disegna';
 azioneBarra({ id: 'texture', titolo: 'Texture', icona: 'texture', ordine: 41, fai: () => texApriChiudi(), premuto: () => statoAcceso('texture') });
 voceMenu({ menu: 'Inserisci', id: 'texture-menu', titolo: 'Menu delle texture', icona: 'texture', dentro: 'texture-gruppo', ordine: 5, gruppo: null, fai: () => texApriChiudi(true) });
 voceMenu({ menu: 'Inserisci', id: 'texture-gruppo', titolo: 'Texture', raccoglie: true, ordine: 50 });

@@ -64,7 +64,7 @@ function txedVista(chiave = '') {
 }
 schermata({ nome: 'texture', titolo: 'Editor delle texture', vista: txedVista });
 comando({
-  nome: 'editortexture', sigla: 'TXE', titolo: 'Editor delle texture', gruppo: 'texture', icona: 'editortexture', ordine: 35, solaLettura: true, assistente: false,
+  nome: 'editortexture', sigla: 'TXE', titolo: 'Editor delle texture', gruppo: 'texture', icona: 'editortexture', ordine: 104, tavolozza: 'altri', solaLettura: true, assistente: false,
   parametri: { texture: { tipo: 'testo', facoltativo: true, descrizione: 'La texture da modificare; se manca, se ne comincia una nuova' }, duplica: { tipo: 'booleano', facoltativo: true, descrizione: 'true parte da una copia' } },
   aiuto: {
     breve: 'Apre la schermata dove si disegna il modulo che si ripete, con accanto la texture ripetuta dal vivo.',
