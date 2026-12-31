@@ -1,6 +1,6 @@
-// LIBRERIA A SCHERMO, le voci: miniature, riquadri (uno per famiglia, più le linee e le superfici) e la scheda della voce scelta, con le
+// LIBRERIA A SCHERMO, le voci: miniature, riquadri (uno per famiglia, più le linee) e la scheda della voce scelta, con le
 // varianti, il disegno a ogni scala, i preferiti. Il pannello che le tiene insieme sta in 67-libreria-pannello.js.
-// Una voce si indica con la sua chiave: 'LAVABO' per un blocco, 'linea:siepe', 'superficie:prato'.
+// Una voce si indica con la sua chiave: 'LAVABO' per un blocco, 'linea:siepe'. Le superfici stanno nel menu delle texture (67-texture-pannello.js).
 // Preferiti e recenti stanno nelle preferenze: D.imp.libreria = { preferiti: [chiavi], recenti: [chiavi] }.
 
 Object.assign(ICONE, { stella: 'M12 4l2.4 5.2l5.6.7l-4.1 3.9l1 5.6l-4.9-2.7l-4.9 2.7l1-5.6l-4.1-3.9l5.6-.7z', 'lib-giu': 'M6 9l6 6l6-6' });
@@ -35,7 +35,6 @@ function libMieiCambia(campi) { D.imp.libreria = { ...libMiei(), ...campi }; sal
 // Di ogni famiglia il riquadro mostra una variante, la più comune; le altre si aprono nella scheda.
 const LIB_CAPI = { lavabo: 'LAVABO', vasca: 'VASCA-170X70', 'base-cucina': 'BASE-60', letto: 'LETTO-MATRIMONIALE', tavolo: 'TAVOLO-4-POSTI', divano: 'DIVANO-3-POSTI', radiatore: 'RADIATORE-80', albero: 'ALBERO-6', automobile: 'AUTO', 'mezzo-pesante': 'AUTOBUS', rotatoria: 'ROTATORIA-24', cancello: 'CANCELLO-CARRAIO-4' };
 const libLineaDiProva = scala => [[0, 0], [14, 1.5], [24, 10]].map(p => [p[0] * scala / 1000, p[1] * scala / 1000]);
-const libQuadroDiProva = scala => [[0, 0], [20, 0], [20, 14], [0, 14]].map(p => [p[0] * scala / 1000, p[1] * scala / 1000]);
 // una voce: { chiave, nome, titolo, sotto, categoria, famiglia, simbolo, prim(scala), avvia() }
 function libVoceBlocco(v) {
   const misure = v.simbolo ? 'simbolo' : v.misure ? misura(v.misure[0]) + ' x ' + misura(v.misure[1]) + ' m' : '';
@@ -43,9 +42,7 @@ function libVoceBlocco(v) {
 }
 const libVociSegni = () => [
   ...Object.entries(LIB_LINEE).map(([id, l]) => ({ chiave: 'linea:' + id, nome: id, titolo: l.titolo, sotto: 'linea', categoria: l.categoria, famiglia: null,
-    prim: scala => libTracciatoPrimitive({ segno: id, punti: libLineaDiProva(scala), larghezza: l.larghezza || undefined, morbida: !!l.morbida, ...(l.quota ? { quota: 100 } : {}) }, scala), avvia: () => libAvvia('tracciato', id) })),
-  ...Object.entries(LIB_SUPERFICI).map(([id, s]) => ({ chiave: 'superficie:' + id, nome: id, titolo: s.titolo, sotto: 'superficie', categoria: s.categoria, famiglia: null,
-    prim: scala => { const contorno = libQuadroDiProva(scala); return [...TIPI.tratteggio.primitive({ tipo: 'tratteggio', superficie: id, contorno, motivo: 'linee', passo: 1, angolo: 0 }, { ...W.doc, scala })]; }, avvia: () => libAvvia('superficie', id) }))];
+    prim: scala => libTracciatoPrimitive({ segno: id, punti: libLineaDiProva(scala), larghezza: l.larghezza || undefined, morbida: !!l.morbida, ...(l.quota ? { quota: 100 } : {}) }, scala), avvia: () => libAvvia('tracciato', id) }))];
 // l'elenco intero si rifà solo quando cambiano i blocchi del disegno o quelli personali
 const LIB_ELENCO = { chiave: '', voci: [] };
 function libTutte() {
@@ -95,7 +92,7 @@ function libMiniatura(prim) {
   return svg;
 }
 // la miniatura di un riquadro è a 1:100; ciò che a 1:100 non si vede bene (strade, ferrovie) si mostra a una scala più lontana
-const LIB_MINI_SCALA = { linea: 500, superficie: 100 };
+const LIB_MINI_SCALA = { linea: 500 };
 const libMini = v => { const scala = LIB_MINI_SCALA[v.chiave.split(':')[0]] || 100; return libMiniatura(v.prim(scala)) || el('span.lib-niente'); };
 
 // ---------- riquadri ----------

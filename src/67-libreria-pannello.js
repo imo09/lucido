@@ -63,7 +63,7 @@ pannello({
   azioni: () => [el('button.bq', { type: 'button', id: 'lib-nuovo', 'aria-label': 'Crea blocco dalla selezione', title: 'Crea blocco dalla selezione (B)', 'data-comando': 'blocco', onclick: () => avviaComando('blocco', 'pannello') }, icona('aggiungi')),
     el('button.bq', { type: 'button', id: 'lib-chiudi', 'aria-label': 'Chiudi la libreria', title: 'Chiudi la libreria', onclick: () => libApriChiudi(false) }, icona('indietro'))],
   disegna: () => [
-    el('div.lib-cerca', {}, el('input', { type: 'search', id: 'lib-cerca', 'aria-label': 'Cerca nella libreria', placeholder: 'Cerca blocchi, linee, superfici', autocomplete: 'off', value: LIB_STATO.cerca,
+    el('div.lib-cerca', {}, el('input', { type: 'search', id: 'lib-cerca', 'aria-label': 'Cerca nella libreria', placeholder: 'Cerca blocchi e linee', autocomplete: 'off', value: LIB_STATO.cerca,
       oninput: e => { LIB_STATO.cerca = e.target.value; libAggiornaVoci(); for (const b of document.querySelectorAll('.lib-cat')) b.setAttribute('aria-pressed', String(!LIB_STATO.cerca.trim() && b.dataset.categoria === LIB_STATO.categoria)); },
       onkeydown: e => e.stopPropagation() })),
     el('div.lib-categorie', { role: 'group', 'aria-label': 'Categorie della libreria' }, libCategorie().map(([id, titolo, breve]) =>

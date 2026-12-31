@@ -226,7 +226,7 @@ function texModuloTesto(def, o = {}) {
 if (TEX_TRATTEGGIO) tipoOggetto({
   ...TEX_TRATTEGGIO,
   campi: { ...TEX_TRATTEGGIO.campi, motivo: { ...TEX_TRATTEGGIO.campi.motivo, se: o => !o.texture }, passo: { ...TEX_TRATTEGGIO.campi.passo, se: o => !o.texture && !o.passoCarta }, superficie: { ...TEX_TRATTEGGIO.campi.superficie, se: o => !!o.superficie },
-    texture: { tipo: 'testo', titolo: 'Texture', facoltativo: true, se: o => !!o.texture }, fattore: { tipo: 'numero', titolo: 'Scala texture', facoltativo: true, predefinito: 1, se: o => !!(o.texture || o.superficie) }, carta: { tipo: 'booleano', titolo: 'Sulla carta', facoltativo: true, se: o => !!o.texture },
+    texture: { tipo: 'testo', titolo: 'Texture', facoltativo: true, se: o => !o.superficie }, fattore: { tipo: 'numero', titolo: 'Scala texture', facoltativo: true, predefinito: 1, se: o => !!(o.texture || o.superficie) }, carta: { tipo: 'booleano', titolo: 'Sulla carta', facoltativo: true, se: o => !!o.texture },
     partenza: { tipo: 'punto', titolo: 'Partenza', facoltativo: true, se: o => !!o.partenza }, specchiata: { tipo: 'booleano', titolo: 'Specchiata', facoltativo: true, nascosto: true }, passoCarta: { tipo: 'numero', titolo: 'Passo (mm carta)', facoltativo: true, se: o => !!o.passoCarta },
     fondo: { tipo: 'scelta', titolo: 'Fondo', valori: TEX_FONDI, facoltativo: true } },
   misure: (o, doc) => [...TEX_TRATTEGGIO.misure(o, doc), ...texMisure(o, doc)],

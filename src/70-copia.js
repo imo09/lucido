@@ -6,7 +6,7 @@
 async function esporta({ con, prima = false } = {}) {
   const tutto = await magazzinoTutti(), disegni = tutto.disegni.filter(d => !W || d.id !== W.doc.id), allegati = await allegatiTutti();
   if (W) disegni.unshift(W.doc);
-  const nome = '{{NOME}}-' + (prima ? 'prima-di-importare-' : 'copia-') + giorno(), libreria = libCopia(), testo = pacchetto(D, disegni, tutto.illeggibili.concat(libCopiaGuasta()), undefined, libreria);
+  const nome = '{{NOME}}-' + (prima ? 'prima-di-importare-' : 'copia-') + giorno(), libreria = libCopia(), texture = texCopia(), testo = pacchetto(D, disegni, tutto.illeggibili.concat(libCopiaGuasta(), texCopiaGuasta()), undefined, libreria, texture);
   // con un disegno che non si legge non si sa quali allegati usa: allora viaggiano tutti
   const voci = tutto.illeggibili.length ? allegati : copAllegatiDi(disegni, allegati), leggero = new Blob([testo]).size, pesante = leggero + voci.reduce((s, a) => s + (a.peso || 0), 0);
   const fai = async tutti => {
@@ -25,7 +25,7 @@ async function esporta({ con, prima = false } = {}) {
   const scegli = tutti => { f.close(); fai(tutti); };
   const f = finestra('Esporta la copia',
     el('h2', { testo: 'Copia di sicurezza' }),
-    el('p', { testo: copElenco([conta(disegni.length, 'disegno', 'disegni'), libQuanti(libreria)].filter(Boolean)) + ', con ' + conta(voci.length, 'allegato', 'allegati') + ': immagini, PDF e disegni messi sotto.' }),
+    el('p', { testo: copElenco([conta(disegni.length, 'disegno', 'disegni'), libQuanti(libreria), texQuante(texture)].filter(Boolean)) + ', con ' + conta(voci.length, 'allegato', 'allegati') + ': immagini, PDF e disegni messi sotto.' }),
     el('p', { testo: `Con gli allegati il file pesa ${copPeso(pesante)}, senza ${copPeso(leggero)}. Senza, i sottofondi vanno collegati di nuovo.` }),
     el('div.azioni', {},
       el('button.btn', { type: 'button', testo: 'Annulla', onclick: () => f.close() }),

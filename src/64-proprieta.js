@@ -52,9 +52,9 @@ function propScelte(riga, doc) {
 // propRiga(riga, ids, doc) -> la riga del pannello: nome e valore. Il valore si legge nel testo del pulsante, come prima si leggeva nella riga.
 function propRiga(riga, ids, doc) {
   if (!riga.modificabile) return el('div.prop', { 'data-prop': riga.chiave }, el('dt', { testo: riga.titolo }), el('dd', { testo: riga.testo, title: riga.testo }));
-  const scelte = propScelte(riga, doc);
+  const scelte = riga.chiave === 'texture' || riga.chiave === 'superficie' ? texMenuScelte(ids) : propScelte(riga, doc);
   const pulsante = el('button.prop-valore', { type: 'button', id: 'prop-' + riga.chiave, testo: riga.testo, title: riga.testo, 'aria-label': riga.titolo + ': ' + (riga.testo || 'vuoto') + ', cambia', 'aria-haspopup': scelte ? 'menu' : false, 'data-vari': riga.vari ? 'si' : false,
-    onclick: () => (scelte ? menuApri(pulsante, scelte.map(s => ({ ...s, fai: () => propScrivi(ids, s.argomenti) }))) : propApri(pulsante, riga, ids)) });
+    onclick: () => (scelte ? menuApri(pulsante, scelte.map(s => (s.argomenti ? { ...s, fai: () => propScrivi(ids, s.argomenti) } : s))) : propApri(pulsante, riga, ids)) });
   return el('div.prop', { 'data-prop': riga.chiave }, el('dt', { testo: riga.titolo }), el('dd', {}, pulsante));
 }
 

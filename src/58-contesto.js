@@ -29,7 +29,7 @@ function contestoApri(dove, dati, evento) {
   ctxMenu(() => contestoVoci(dove, dati), evento, CTX_TITOLI[dove] || 'Menu');
   return true;
 }
-const CTX_TITOLI = { selezione: 'Oggetti scelti', vuoto: 'Disegno', lucido: 'Lucido', pulsante: 'Pulsante', gruppo: 'Gruppo di pulsanti', pannello: 'Pannello', libreria: 'Blocco', linguetta: 'Tavola', tavola: 'Foglio', finestra: 'Finestra della tavola' };
+const CTX_TITOLI = { selezione: 'Oggetti scelti', vuoto: 'Disegno', lucido: 'Lucido', pulsante: 'Pulsante', gruppo: 'Gruppo di pulsanti', pannello: 'Pannello', libreria: 'Blocco', texture: 'Texture', linguetta: 'Tavola', tavola: 'Foglio', finestra: 'Finestra della tavola' };
 function ctxMenu(voci, evento, titolo) {
   const sotto = evento.target instanceof Element ? evento.target : null, suo = sotto && sotto.closest('button, [tabindex]') || AREA.sopra, fuoco = document.activeElement;
   menuApri(suo, voci, { punto: [evento.clientX, evento.clientY], titolo, ritorno: fuoco && fuoco !== document.body ? fuoco : suo });
@@ -68,6 +68,7 @@ function ctxLuogo(n) {
   let x;
   if ((x = trova('.lucido[data-lucido]'))) { const lucido = docLucido(W.doc, x.dataset.lucido); return lucido && ['lucido', { lucido }]; }
   if ((x = trova('.lib-voce[data-blocco]'))) return ['libreria', { blocco: x.dataset.blocco }];
+  if ((x = trova('.tex-voce[data-texture]'))) return ['texture', { texture: x.dataset.texture }];
   if ((x = trova('#linguette [role="tab"]'))) return ['linguetta', { tavola: W.doc.tavole.find(t => t.id === x.dataset.tavola) || null }];
   if ((x = trova('.tavolo-carta[data-tavola]'))) return ['linguetta', { tavola: W.doc.tavole.find(t => t.id === x.dataset.tavola) || null }];
   if ((x = trova('#tavolozza .strumento[data-comando]'))) return ['pulsante', { comando: x.dataset.comando, gruppo: x.closest('.gruppo-strumenti').dataset.gruppo }];

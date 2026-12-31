@@ -41,9 +41,9 @@ function texPersonaliScrivi(texture) {
   notizia('sincronizza-voce', 'texture');
 }
 const texPropria = d => { const { origine, ...resto } = d, prima = TEX_PERSONALI.voci[d.nome]; return texControlla({ ...resto, origine: { libreria: 'personale', nome: d.nome, edizione: prima ? libEdizione(prima) + 1 : 1 } }); };
-// texAggiornabile(definizione del disegno) -> quella di oggi, o null se è già l'ultima o non viene da una libreria
+// texAggiornabile(definizione del disegno) -> quella di oggi, o null se è già l'ultima. Senza origine vale quella personale con lo stesso nome
 function texAggiornabile(d) {
-  const o = d.origine, nuova = !o ? null : o.libreria === 'personale' ? TEX_PERSONALI.voci[o.nome] : texPronta(o.nome);
+  const o = d.origine || { libreria: 'personale', nome: d.nome }, nuova = o.libreria === 'personale' ? TEX_PERSONALI.voci[o.nome] : texPronta(o.nome);
   return nuova && !texUguali(nuova, d) && (o.libreria === 'personale' || libEdizione(nuova) > libEdizione(d)) ? nuova : null;
 }
 

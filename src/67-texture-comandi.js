@@ -64,7 +64,7 @@ comando({
       if (r.opzione) { if (TEX_PAGINA.menu) TEX_PAGINA.menu(); return; }
       try { voce = texTrova(ctx.doc, r); } catch (e) { if (!e.utente) throw e; ctx.di(e.message); }
     }
-    const fine = argomenti => { if (ctx.esegui({ texture: voce.chiave, ...texSenzaVuoti(modi), ...(isole ? {} : { isole }), ...argomenti })) Object.assign(TEX_ULTIMI, { ...modi, texture: voce.chiave }); };
+    const fine = argomenti => { if (ctx.esegui({ texture: voce.chiave, ...texSenzaVuoti(modi), ...(isole ? {} : { isole }), ...argomenti })) { Object.assign(TEX_ULTIMI, { ...modi, texture: voce.chiave }); notizia('texture-modi'); } };
     // l'anteprima con i tratti, finché sono pochi; altrimenti il solo contorno
     const vesti = area => { const o = { ...texTratteggio(voce, area, modi), ...(voce.def ? { prova: voce.def } : {}) }; return [...disBordi(area), ...(voce.def && (texFitta(voce.def, o, ctx.doc.scala) || texFamiglie(voce.def).tratti / texScala(voce.def, o, ctx.doc.scala) ** 2 * disAreaNetta(o) > 3000) ? [] : [o])]; };
     if (ctx.selezione.quanti() && !ctx.selezione.elenco().every(id => (docOggetto(ctx.doc, id) || {}).tipo === 'tratteggio')) return fine({ oggetti: ctx.selezione.elenco() });
@@ -77,7 +77,8 @@ comando({
       else if (r.opzione === 'Angolo') modi.angolo = yield chiedi.angolo('Angolo', { predefinito: modi.angolo || 0 });
       else if (r.opzione === 'Misura') modi.misura = (yield chiedi.opzione('Misura', ['Vera', 'Carta'])).toLowerCase();
       else if (r.opzione === 'Partenza') { const p = yield chiedi.punto('Da dove parte il disegno', { opzioni: ['Origine', 'Angolo', 'Centro'] }); if (p.opzione) { modi.parte = p.opzione.toLowerCase(); modi.partenza = undefined; } else modi.partenza = p; }
-      else if (r.opzione === 'Punti') {
+      if (['Scala', 'Angolo', 'Misura', 'Partenza'].includes(r.opzione)) { Object.assign(TEX_ULTIMI, modi); notizia('texture-modi'); }
+      if (r.opzione === 'Punti') {
         const punti = [yield chiedi.punto('Primo punto del contorno')];
         for (;;) {
           const p = yield chiedi.punto('Punto successivo del contorno', { da: punti[punti.length - 1], facoltativo: punti.length >= 3, anteprima: q => (punti.length > 1 ? vesti({ contorno: [...punti, q] }) : [{ tipo: 'linea', da: punti[0], a: q }]) });

@@ -1,0 +1,62 @@
+/* TEXTURE: il pannello con le miniature (le classi lib-* sono quelle della Libreria) e l'editor. Solo ruoli dei temi, nessun colore scritto a mano. */
+body:not([data-texture="aperta"]) #pannello-texture, body[data-modo]:not([data-modo="desktop"]) #pannello-texture { display: none; }
+body[data-modo]:not([data-modo="desktop"]) #laterali:not(:has(> :not(#pannello-texture, #pannello-libreria))) { display: none; }
+#pannello-texture { padding-bottom: 0; border-bottom: 0; }
+#pannello-texture .pannello-azioni { display: flex; gap: 4px; }
+#pannello-texture .pannello-corpo { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#tex-voci { flex: 1; min-height: 72px; overflow-y: auto; padding-bottom: 8px; }
+.tex-voce .lib-mini { width: 70px; height: 58px; stroke-width: .8; }
+.tex-voce .lib-niente { height: 58px; }
+#tex-scheda { flex: none; max-height: 66%; overflow-y: auto; border-top: 1px solid var(--linea); padding-bottom: 6px; }
+#tex-scheda:empty { display: none; }
+#tex-scheda .lib-azioni .btn { min-height: 30px; }
+#tex-scheda .lib-azioni { position: sticky; bottom: -6px; padding: 6px 8px 8px 12px; background: var(--pannello, var(--fondo)); }
+#tex-preferito[aria-pressed="true"] { color: var(--accento-testo); }
+#tex-preferito[aria-pressed="true"] svg { fill: currentColor; }
+.tex-tela { display: block; width: 240px; height: 110px; margin: 0 auto; border: 1px solid var(--linea); border-radius: 6px; }
+.tex-nota { padding: 4px 12px 8px; }
+.tex-nota[data-avviso="si"] { color: var(--testo); font-weight: 600; }
+.tex-misura { display: flex; align-items: center; gap: 4px; padding: 0 8px 8px 12px; }
+.tex-misura .segmenti { flex: 1; }
+.tex-misura .segmenti button { min-height: 26px; padding: 2px 6px; font-size: 11px; }
+.tex-campi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; padding: 0 12px 10px; }
+.tex-campo { display: grid; gap: 2px; min-width: 0; }
+.tex-campo label { color: var(--testo-2); font-size: 11px; }
+.tex-campo .casella { width: 100%; min-width: 0; height: 28px; min-height: 0; padding: 0 6px; font-size: 12px; }
+
+/* ---------- editor ---------- */
+body[data-vista="texture"] #vista { max-width: 1240px; }
+.txed { display: grid; gap: 12px; }
+.txed-riga { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 12px; }
+.txed-campo { display: grid; gap: 4px; flex: 0 1 130px; min-width: 0; }
+.txed-campo.largo { flex: 1 1 220px; }
+.txed-campo .casella { height: 36px; min-height: 0; }
+.txed-campo.misura { flex: 0 0 auto; }
+.txed-campo .etichetta { min-height: 0; font-size: 13px; }
+.txed-campo.misura .etichetta { display: flex; align-items: center; height: 20px; }
+.txed-campo .segmenti { padding: 2px; }
+.txed-campo .segmenti button { min-height: 30px; padding: 0 12px; font-size: 13px; }
+.txed-fine { position: sticky; bottom: 0; margin: 0; padding: 10px 0; border-top: 1px solid var(--linea); background: var(--fondo); }
+.txed-piano { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; }
+.txed-riquadro { display: grid; gap: 8px; align-content: start; min-width: 0; padding: 10px; border: 1px solid var(--linea); border-radius: 12px; background: var(--piano); }
+.txed-riquadro h2 { margin: 0; font-size: 13px; }
+.txed-riquadro canvas { display: block; width: 100%; height: 380px; border: 1px solid var(--linea); border-radius: 8px; }
+.txed-riquadro canvas:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 1px; }
+#txed-tela { touch-action: none; cursor: crosshair; }
+#txed-tela[data-strumento="scegli"] { cursor: default; }
+.txed-strumenti { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.txed-strumenti button { min-height: 30px; padding: 2px 9px; border: 1px solid var(--contorno); border-radius: 6px; background: var(--rialzo); color: var(--testo); font-size: 12px; }
+.txed-strumenti button[aria-pressed="true"] { border-color: var(--accento-testo); background: var(--accento-fondo); color: var(--accento-testo); font-weight: 600; }
+.txed-strumenti button:disabled { opacity: .45; }
+.txed-strumenti label { display: flex; align-items: center; gap: 4px; margin-left: 6px; color: var(--testo-2); font-size: 12px; }
+.txed-strumenti select.casella { width: 150px; }
+.txed-strumenti input.casella { width: 74px; }
+.txed-strumenti .casella { height: 30px; min-height: 0; padding: 0 6px; font-size: 12px; }
+.txed-stato { min-height: 17px; margin: 0; color: var(--testo-2); font-size: 12px; }
+.txed-elenco { max-height: 190px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.txed-elenco button { display: block; width: 100%; padding: 4px 8px; border: 0; border-radius: 4px; background: none; color: var(--testo); font-size: 12px; text-align: left; font-variant-numeric: tabular-nums; }
+.txed-elenco button:hover { background: var(--rialzo); }
+.txed-elenco button[aria-pressed="true"] { background: var(--accento-fondo); color: var(--accento-testo); }
+.txed-scrivi { display: flex; gap: 6px; }
+.txed-scrivi .casella { flex: 1; min-width: 0; height: 34px; min-height: 0; }
+@media (max-width: 860px) { .txed-piano { grid-template-columns: minmax(0, 1fr); } .txed-riquadro canvas { height: 320px; } }

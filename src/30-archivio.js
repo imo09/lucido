@@ -96,12 +96,12 @@ function datiDaParte() { try { return localStorage.getItem(CHIAVE_DA_PARTE); } c
 
 // pacchetto(dati, disegni, illeggibili) -> il testo del file .json da scaricare: si legge anche fuori dall'app.
 //   dati          le preferenze;   disegni   tutti i documenti;   illeggibili   [{ id, testo }] dei disegni che l'archivio non riesce a leggere, così come sono
-//   libreria      i blocchi personali (37-libreria-unione.js), se ce ne sono
-function pacchetto(dati, disegni = [], illeggibili = [], quando = new Date(), libreria = undefined) {
-  return JSON.stringify({ app: '{{NOME}}', versione: '{{VERSIONE}}', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
+//   libreria      i blocchi personali (37-libreria-unione.js), se ce ne sono;   texture   le texture personali (37-texture-personale.js), se ce ne sono
+function pacchetto(dati, disegni = [], illeggibili = [], quando = new Date(), libreria = undefined, texture = undefined) {
+  return JSON.stringify({ app: '{{NOME}}', versione: '{{VERSIONE}}', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(texture ? { texture } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
 }
 
-// apriPacchetto(testo) -> { dati, disegni, libreria? }: preferenze (null se il file non le porta), documenti, controllati, e i blocchi personali se ci sono. Se il file non va bene
+// apriPacchetto(testo) -> { dati, disegni, libreria?, texture? }: preferenze (null se il file non le porta), documenti, controllati, blocchi e texture personali se ci sono. Se il file non va bene
 // lancia un errore il cui messaggio dice perché, con parole da mostrare a schermo. Accetta anche le sole preferenze senza involucro
 // (il file scaricato dalla schermata di recupero) e un disegno singolo nel formato proprio.
 function apriPacchetto(testo) {
@@ -110,7 +110,8 @@ function apriPacchetto(testo) {
   if (p && p.app && p.app !== '{{NOME}}') throw new Error('È la copia di un\'altra app');
   const singolo = p && p.formato === FORMATO_DOC, dati = singolo ? null : p && p.app ? p.dati : p;
   const libreria = p && p.app && p.libreria && typeof p.libreria === 'object' && p.libreria.blocchi && typeof p.libreria.blocchi === 'object' ? p.libreria : null;
-  if ((dati && dati.schema > SCHEMA) || (libreria && libreria.versione > 1) || (singolo ? [p] : p && Array.isArray(p.disegni) ? p.disegni : []).some(d => d && d.versione > VERSIONE_DOC)) throw new Error('Copia più nuova: aggiorna l\'app');
-  try { return { dati: singolo ? null : controlla(dati), disegni: (singolo ? [p] : p.app && Array.isArray(p.disegni) ? p.disegni : []).map(docControlla), ...(libreria ? { libreria } : {}) }; }
+  const texture = p && p.app && p.texture && p.texture.blocchi && typeof p.texture.blocchi === 'object' ? p.texture : null;
+  if ((dati && dati.schema > SCHEMA) || (libreria && libreria.versione > 1) || (texture && texture.versione > 1) || (singolo ? [p] : p && Array.isArray(p.disegni) ? p.disegni : []).some(d => d && d.versione > VERSIONE_DOC)) throw new Error('Copia più nuova: aggiorna l\'app');
+  try { return { dati: singolo ? null : controlla(dati), disegni: (singolo ? [p] : p.app && Array.isArray(p.disegni) ? p.disegni : []).map(docControlla), ...(libreria ? { libreria } : {}), ...(texture ? { texture } : {}) }; }
   catch (e) { throw new Error('Questo file non è una copia'); }
 }
