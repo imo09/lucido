@@ -56,7 +56,7 @@ A schermo l'aggancio vale solo mentre un comando chiede un punto, una distanza o
 ## Limiti
 
 1. Polilinea: solo tratti dritti. I tratti ad arco chiedono un campo nuovo nel tipo `polilinea` del nucleo e non sono stati fatti.
-2. Raccorda: solo fra due linee. Per polilinee, archi e cerchi il comando lo dice; una polilinea si può prima esplodere.
+2. Raccorda (e Cima): solo fra due linee. Per polilinee, archi e cerchi il comando lo dice; una polilinea si può prima esplodere e poi riunire con Unisci.
 3. Offset di una polilinea: spigoli vivi, nessuna pulizia degli incroci quando la distanza supera le rientranze.
 4. Taglia: un tratto che non incontra limiti, o li tocca solo con un estremo, non viene tolto. Non c'è il taglio a recinto.
 5. Estendi: non allunga polilinee chiuse né cerchi; un arco prosegue solo lungo il suo cerchio.

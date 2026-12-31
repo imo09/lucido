@@ -67,7 +67,7 @@ const ELC_GENERI = { aggiunto: '', tolto: 'Toglie: ', cambiato: 'Cambia: ' };
 
 pannello({
   id: 'proposta', titolo: 'Proposta', ordine: 5, aiuto: 'proposta-oggetti', ascolta: ['proposta', 'aperto'],
-  azioni: () => W.registro.proposta && el('button.bq', { type: 'button', id: 'elc-sposta', 'aria-label': 'Sposta tutta la proposta', title: 'Sposta tutta la proposta (PS)', 'data-comando': 'proposta-sposta', onclick: () => avviaComando('proposta-sposta', 'pannello') }, icona('sposta')),
+  azioni: () => W.registro.proposta && el('button.bq', { type: 'button', id: 'elc-sposta', 'aria-label': 'Sposta tutta la proposta', title: 'Sposta tutta la proposta (PSP)', 'data-comando': 'proposta-sposta', onclick: () => avviaComando('proposta-sposta', 'pannello') }, icona('sposta')),
   disegna: () => {
     const p = W.registro.proposta;
     document.body.dataset.proposta = p ? 'si' : 'no';

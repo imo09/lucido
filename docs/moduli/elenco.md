@@ -18,8 +18,8 @@ Che cosa fa, come è fatto, che cosa devono sapere gli altri moduli, limiti. Le 
 |---|---|---|
 | `elenco` | EC | apre la finestra; con `testo` importa in un colpo, con `punto` e `conErrori` |
 | `istruzioni` | IS | copia il testo per un assistente esterno; senza appunti lo fa scaricare |
-| `proposta-togli` | PT | leva oggetti dalla proposta in attesa, per id o per lucido |
-| `proposta-sposta` | PS | sposta tutto ciò che la proposta aggiunge |
+| `proposta-togli` | PTG | leva oggetti dalla proposta in attesa, per id o per lucido |
+| `proposta-sposta` | PSP | sposta tutto ciò che la proposta aggiunge |
 
 Sono di sola lettura, perché il disegno cambia solo con Accetta, e l'assistente interno non li vede (`assistente: false`).
 
@@ -41,7 +41,7 @@ Sono di sola lettura, perché il disegno cambia solo con Accetta, e l'assistente
 ## E. Limiti
 
 1. Se il disegno cambia fra la finestra e il punto, l'elenco si prova di nuovo sul disegno di adesso.
-2. Gli agganci di PS prendono i punti del disegno, non quelli della proposta.
+2. Gli agganci di PSP prendono i punti del disegno, non quelli della proposta.
 3. Togliendo tutti gli oggetti di un lucido o di un blocco nuovo, il lucido e il blocco nascono lo stesso con Accetta.
 4. Il pannello mostra i primi 200 oggetti e dice quanti altri ce ne sono.
 5. Un comando che lavora su tutto il disegno, come `etichettavani` senza `vano`, tocca anche ciò che c'era: si vede nella proposta e si può togliere.

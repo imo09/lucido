@@ -94,7 +94,7 @@ test('scheda dei comandi del nucleo: sigla, strumento, tocco e sola lettura veng
 test('ricerca: per sigla, per parola, senza accenti; una o due lettere valgono solo come sigla o inizio di parola', () => {
   const m = nuovo(), cerca = t => semplice(m('gdCerca')(t)).map(v => v.chiave);
   assert.equal(cerca('L')[0], 'comando-linea', 'la sigla esatta viene prima');
-  assert.ok(cerca('L').length < 16, 'una lettera non trova mezza Guida: ' + cerca('L').length);
+  assert.ok(cerca('L').length < cerca('').length / 8, 'una lettera non trova mezza Guida: ' + cerca('L').length);
   assert.equal(cerca('la')[0], 'comando-lucido');
   assert.equal(cerca('cerchio')[0], 'comando-cerchio');
   assert.deepEqual(cerca('proprieta').slice(0, 2), ['comando-proprieta', 'proprieta'], 'senza accento: prima il comando con quel nome, poi la voce');

@@ -13,6 +13,11 @@ const modTitolo = o => (TIPI[o.tipo] ? TIPI[o.tipo].titolo : o.tipo).toLowerCase
 const modStile = o => Object.fromEntries(['lucido', 'colore', 'tipoLinea', 'penna'].filter(k => o[k] !== undefined && o[k] !== null).map(k => [k, o[k]]));
 // modCampi(oggetto) -> solo i campi dichiarati dal suo tipo: ciò che si passa a t.cambia dopo una trasformazione
 const modCampi = o => Object.fromEntries(Object.keys(TIPI[o.tipo].campi).filter(k => o[k] !== undefined).map(k => [k, o[k]]));
+// modEredita(oggetto) -> tutto ciò che un pezzo nuovo prende dall'oggetto da cui nasce: lucido, stile e anche i campi che questa versione non
+// conosce. Restano fuori l'id, il tipo e i campi propri del tipo.
+const modEredita = o => Object.fromEntries(Object.entries(o).filter(([k, v]) => v !== undefined && v !== null && k !== 'id' && k !== 'tipo' && !(TIPI[o.tipo] && k in TIPI[o.tipo].campi)));
+// modDiversi(prima, dopo) -> i campi che una trasformazione ha cambiato, anche quelli fuori dai campi dichiarati (lo specchio di un blocco)
+const modDiversi = (prima, dopo) => Object.fromEntries(Object.keys(dopo).filter(k => k !== 'id' && k !== 'tipo' && dopo[k] !== prima[k]).map(k => [k, dopo[k]]));
 // modSenzaDoppi(punti) -> la stessa spezzata senza punti ripetuti di seguito
 const modSenzaDoppi = punti => punti.filter((p, i) => i === 0 || !pUguali(p, punti[i - 1], MOD_FINE));
 
@@ -40,7 +45,7 @@ function modOffsetPunti(punti, chiusa, distanza, lato) {
 }
 // modOffset(oggetto, 0.1, [2, 3]) -> l'oggetto parallelo, a quella distanza, dalla parte del punto. Senza id: è un oggetto da aggiungere.
 function modOffset(o, distanza, lato) {
-  const base = { tipo: o.tipo, ...modStile(o) };
+  const base = { ...modEredita(o), tipo: o.tipo };
   if (o.tipo === 'linea') { const [da, a] = modOffsetPunti([o.da, o.a], false, distanza, lato); return { ...base, da, a }; }
   if (o.tipo === 'polilinea') return { ...base, punti: modOffsetPunti(o.punti, o.chiusa, distanza, lato), chiusa: o.chiusa };
   if (o.tipo === 'cerchio' || o.tipo === 'arco') {
@@ -75,7 +80,7 @@ function modTratto(giro, s1, s2) {
 // Linea e polilinea aperta: uno o due pezzi. Arco: uno o due archi. Cerchio e polilinea chiusa: un pezzo solo, e servono due incroci.
 function modTaglia(doc, o, punto, limiti) {
   const bordi = modBordi(doc, o, limiti), niente = () => erroreUtente('Taglia: ' + modTitolo(o) + ' non incontra nessun limite in quel tratto');
-  const base = { tipo: o.tipo, ...modStile(o) };
+  const base = { ...modEredita(o), tipo: o.tipo };
   if (o.tipo === 'linea' || o.tipo === 'polilinea') {
     const punti = o.tipo === 'linea' ? [o.da, o.a] : modSenzaDoppi(o.punti), chiusa = o.tipo === 'polilinea' && o.chiusa && punti.length > 2;
     const giro = chiusa ? [...punti, punti[0]] : punti, lati = giro.length - 1, tagli = [];
@@ -205,7 +210,7 @@ function modEsplodi(doc, o) {
   if (o.tipo === 'inserimento') {
     const blocco = doc.blocchi[o.blocco];
     if (!blocco) return null;
-    const base = blocco.base || [0, 0], m = matComponi(matTrasla(-base[0], -base[1]), matScala(o.scala), matRuota(o.angolo), matTrasla(o.pos[0], o.pos[1]));
+    const base = blocco.base || [0, 0], m = matComponi(matTrasla(-base[0], -base[1]), matScala(o.scala), o.specchio ? [-1, 0, 0, 1, 0, 0] : matIdentita(), matRuota(o.angolo), matTrasla(o.pos[0], o.pos[1]));   // la stessa matrice con cui si disegna
     return blocco.oggetti.map(dentro => {
       const { id, ...messo } = oggettoTrasformato(doc, dentro, m), suo = dentro.lucido !== undefined && docLucido(doc, dentro.lucido);
       return { ...stile, ...messo, lucido: suo ? suo.id : o.lucido };

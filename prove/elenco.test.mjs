@@ -134,7 +134,7 @@ test('proposta: spostarla tutta, aperture comprese, senza muovere ciò che c\'er
   assert.equal(b.lavoro.registro.fatti.length, 2);
 });
 
-test('riga di comando: EC chiede il punto se l\'elenco è già letto; PS e PT girano con la proposta in attesa', () => {
+test('riga di comando: EC chiede il punto se l\'elenco è già letto; PSP e PTG girano con la proposta in attesa', () => {
   const b = banco();
   b.riga('EC');
   assert.match(b.storia().at(-1), /Serve il testo/);
@@ -144,7 +144,7 @@ test('riga di comando: EC chiede il punto se l\'elenco è già letto; PS e PT gi
   assert.equal(b.lavoro.sessione.anteprima([1, 1]).length, 7);
   b.riga('5;5');
   assert.deepEqual(tondo(b.proposta().doc.oggetti[0].da), [5, 5]);
-  b.riga('PS 0;0 1;0'); b.riga('PT', 'QUOTE');
+  b.riga('PSP 0;0 1;0'); b.riga('PTG', 'QUOTE');
   assert.deepEqual(tondo(b.proposta().doc.oggetti[0].da), [6, 5]);
   assert.equal(b.proposta().differenze().aggiunti.length, 6);
   assert.equal(b.m('ELC').testo, '');

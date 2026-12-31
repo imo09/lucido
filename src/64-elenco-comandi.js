@@ -53,12 +53,12 @@ comando({
 });
 
 comando({
-  nome: 'proposta-togli', sigla: 'PT', titolo: 'Togli dalla proposta', gruppo: 'modifica', ordine: 200, solaLettura: true, assistente: false,
+  nome: 'proposta-togli', sigla: 'PTG', titolo: 'Togli dalla proposta', gruppo: 'modifica', ordine: 200, solaLettura: true, assistente: false,
   parametri: { oggetti: { tipo: 'testo', descrizione: 'Gli id degli oggetti da togliere, separati da virgole, oppure il nome di un lucido per toglierli tutti', invito: 'Id da togliere, separati da virgole, o nome di un lucido' } },
   aiuto: {
     breve: 'Toglie uno o più oggetti da una proposta in attesa, prima di accettarla.',
     passi: ['Scrivi gli id degli oggetti, separati da virgole, oppure il nome di un lucido.', 'Invio: la proposta si aggiorna.'],
-    esempio: 'PT ARREDI',
+    esempio: 'PTG ARREDI',
     attenzione: 'Un oggetto del disegno che la proposta cambia o cancella torna com\'era. Con un muro proposto se ne vanno anche le sue porte e finestre proposte.'
   },
   esegui(ctx, { oggetti }) {
@@ -69,12 +69,12 @@ comando({
 });
 
 comando({
-  nome: 'proposta-sposta', sigla: 'PS', titolo: 'Sposta proposta', gruppo: 'modifica', ordine: 201, solaLettura: true, assistente: false,
+  nome: 'proposta-sposta', sigla: 'PSP', titolo: 'Sposta proposta', gruppo: 'modifica', ordine: 201, solaLettura: true, assistente: false,
   parametri: { da: { tipo: 'punto', descrizione: 'Punto di partenza' }, a: { tipo: 'punto', descrizione: 'Punto di arrivo' } },
   aiuto: {
     breve: 'Sposta insieme tutti gli oggetti che una proposta in attesa aggiunge.',
     passi: ['Indica il punto di partenza.', 'Indica il punto di arrivo.'],
-    esempio: 'PS 0;0 12;3',
+    esempio: 'PSP 0;0 12;3',
     attenzione: 'Gli oggetti che c\'erano già non si muovono. Gli agganci prendono i punti del disegno, non quelli della proposta.'
   },
   esegui(ctx, { da, a }) { return { messaggio: conta(elcSposta(elcProposta(ctx), da, a), 'oggetto spostato', 'oggetti spostati') + ' nella proposta' }; },

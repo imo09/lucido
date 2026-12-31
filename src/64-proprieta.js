@@ -31,8 +31,9 @@ function propApri(pulsante, riga, ids) {
     const nuovo = document.getElementById(pulsante.id);
     if (conFuoco && nuovo) nuovo.focus();
   };
-  const campo = el('input.prop-campo', { type: 'text', id: 'prop-campo-' + riga.chiave, value: prima, placeholder: riga.vari ? 'vari' : '', autocomplete: 'off', spellcheck: 'false', 'aria-label': riga.titolo,
-    onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); chiudi(true, true); } else if (e.key === 'Escape') { e.stopPropagation(); chiudi(false, true); } },
+  const lungo = riga.tipo === 'testo' && ids.every(id => ['paragrafo', 'direttrice'].includes((docOggetto(W.doc, id) || {}).tipo));   // più righe: Maiusc+Invio va a capo
+  const campo = el(lungo ? 'textarea.prop-campo.prop-lungo' : 'input.prop-campo', { ...(lungo ? { rows: '4', testo: prima } : { type: 'text', value: prima }), id: 'prop-campo-' + riga.chiave, placeholder: riga.vari ? 'vari' : '', autocomplete: 'off', spellcheck: 'false', 'aria-label': riga.titolo,
+    onkeydown: e => { if (e.key === 'Enter' && !(lungo && e.shiftKey)) { e.preventDefault(); chiudi(true, true); } else if (e.key === 'Escape') { e.stopPropagation(); chiudi(false, true); } },
     onblur: () => chiudi(true, false) });
   pulsante.replaceWith(campo);
   campo.focus(); campo.select();

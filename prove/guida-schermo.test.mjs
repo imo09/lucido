@@ -108,7 +108,7 @@ test('Guida: la ricerca per parola o sigla nasconde ciò che non risponde, Invio
   // una sigla: una lettera sola trova il comando, non mezza Guida
   await p.fill('#gd-cerca', 'L');
   v = await visibili();
-  assert.ok(v.voci.includes('comando-linea') && v.voci.length < 16, 'sigla L: ' + v.voci);
+  assert.ok(v.voci.includes('comando-linea') && v.voci.length < v.tutte / 8, 'sigla L: ' + v.voci);
   await p.fill('#gd-cerca', 'F8');
   assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.gd [data-gd-testo]:not([hidden])')].every(n => /f8/i.test(n.textContent)) && document.querySelectorAll('.gd [data-gd-testo]:not([hidden])').length >= 2), true, 'un tasto si cerca nelle tabelle');
   await p.fill('#gd-cerca', 'zzzqqq');

@@ -14,8 +14,8 @@ Object.assign(AIUTO, {
     breve: 'L\'elenco di ciò che la proposta in attesa aggiunge, cambia o toglie, lucido per lucido. Il cestino leva una voce dalla proposta, non dal disegno.',
     serve: 'Accettare solo una parte di una proposta, o metterla in un altro punto.',
     come: 'Passando su una riga l\'oggetto si evidenzia sul disegno; un tocco lo porta in vista. Il cestino accanto al nome del lucido leva tutto ciò che sta su quel lucido. Le frecce in alto spostano insieme tutti gli oggetti aggiunti. Poi si accetta o si rifiuta come sempre.',
-    opzioni: 'Dalla riga di comando: PT toglie, con gli id o il nome di un lucido; PS sposta tutto.',
-    esempio: 'PT ARREDI leva dalla proposta tutti gli arredi.',
+    opzioni: 'Dalla riga di comando: PTG toglie, con gli id o il nome di un lucido; PSP sposta tutto.',
+    esempio: 'PTG ARREDI leva dalla proposta tutti gli arredi.',
     attenzione: 'Un oggetto che la proposta cambia o cancella torna com\'era. Con un muro proposto se ne vanno le sue porte e finestre proposte. Le singole voci non si modificano qui: si accetta e poi si corregge.'
   }
 });
