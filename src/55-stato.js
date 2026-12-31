@@ -200,7 +200,7 @@ function applicaModo() {
   const modo = modoDi();
   if (document.body.dataset.modo === modo) return;
   document.body.dataset.modo = modo;
-  if (W) { if (modo !== 'desktop') W.sessione.termina(); W.lettura = modo !== 'desktop'; }
+  if (W) { if (modo !== 'desktop' && !W.lettura) W.sessione.termina(); W.lettura = modo !== 'desktop'; }
   notizia('modo', modo);
 }
 addEventListener('resize', applicaModo);

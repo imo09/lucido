@@ -419,7 +419,7 @@ voceMenu({ menu: 'Strumenti', id: 'assistente', titolo: 'Assistente', tasti: 'AS
 // assistente: false lo tiene fuori dagli strumenti dati al modello (38-assistente.js, assComandoAmmesso).
 gruppoComandi({ id: 'assistente', titolo: 'Assistente', ordine: 95 });
 comando({
-  nome: 'assistente', sigla: 'ASS', titolo: 'Assistente', gruppo: 'assistente', icona: 'assistente', ordine: 10, solaLettura: true, tocco: true, assistente: false,
+  nome: 'assistente', sigla: 'ASS', titolo: 'Assistente', gruppo: 'assistente', icona: 'assistente', ordine: 10, solaLettura: true, tocco: true, foglio: true, assistente: false,
   parametri: { richiesta: { tipo: 'testo', facoltativo: true, descrizione: 'Che cosa chiedere, a parole: una misura, un conteggio, una modifica. Se manca, si apre soltanto il pannello' } },
   aiuto: {
     breve: 'Apre il pannello dell\'assistente e gli passa una richiesta scritta a parole. Le modifiche che prepara arrivano come proposta, da accettare o rifiutare.',

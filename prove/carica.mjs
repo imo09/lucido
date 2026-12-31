@@ -30,9 +30,9 @@ export function carica(file, ambiente = {}) {
 
 // ---------- il nucleo di lucido ----------
 // NUCLEO: i file che non toccano la pagina, nell'ordine in cui li unisce la build. Sono quelli da 20 a 39, più i file dei comandi
-// (da 60 a 69) che dichiarano in testa "si provano con node". Un modulo che aggiunge un file di motore o di comandi
+// (da 60 a 79) che dichiarano in testa "si provano con node". Un modulo che aggiunge un file di motore o di comandi
 // non deve fare nulla: viene preso da solo, se rispetta la regola di non toccare la pagina mentre viene letto.
-const eNucleo = f => /^(2\d|3\d)-/.test(f) || (/^6\d-/.test(f) && /si provano con node/.test(leggi('src/' + f).slice(0, 600)));
+const eNucleo = f => /^(2\d|3\d)-/.test(f) || (/^[67]\d-/.test(f) && /si provano con node/.test(leggi('src/' + f).slice(0, 600)));
 export const NUCLEO = SORGENTI.filter(eNucleo);
 
 // nucleo({ localStorage, ... }) -> prendi: tutto il nucleo caricato in un ambiente pulito

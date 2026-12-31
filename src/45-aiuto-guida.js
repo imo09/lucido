@@ -27,7 +27,7 @@ Object.assign(AIUTO, {
     titolo: 'Le zone dello schermo',
     breve: 'L\'area di lavoro ha sei zone: barra in alto, tavolozza, disegno, pannelli, riga di comando e barra di stato. Ognuna ha la sua voce qui sotto.',
     come: 'In alto: menu, nome del disegno con l\'esito del salvataggio, Annulla e Ripeti, Assistente, Libreria, Guida, Disegni e Impostazioni. A sinistra: la tavolozza degli strumenti. Al centro: il disegno, con le linguette del Modello e delle tavole. A destra: i pannelli Lucidi, Proprietà e Sottofondi. In basso: la riga di comando con la sua storia, poi la barra di stato.',
-    attenzione: 'Su tablet e telefono restano la barra, il disegno e le linguette: vedi il capitolo Tablet e telefono.'
+    attenzione: 'Su tablet e telefono restano la barra, il disegno, gli strumenti di revisione e le linguette: vedi il capitolo Tablet e telefono.'
   },
   'gd-area-barra': {
     titolo: 'Barra in alto e menu',
@@ -263,9 +263,10 @@ Object.assign(AIUTO, {
 
   // ----- Tablet e telefono -----
   'gd-tablet-revisione': {
-    titolo: 'Revisione da tablet',
-    breve: 'Su tablet, oltre a leggere, si potrà misurare e lasciare nuvole di revisione e note sul lucido REVISIONE. Su telefono il disegno si legge soltanto.',
-    come: 'I comandi adatti al tocco sono segnati nel Catalogo dei comandi, alla colonna Tocco. Tutte le altre modifiche passano dall\'assistente, che le prepara come proposta da accettare.',
-    attenzione: 'Misura, nuvole e note sono previste per una versione successiva: in questa, da tablet e telefono si legge e si accettano o rifiutano le proposte.'
+    titolo: 'Revisione da tablet e telefono',
+    breve: 'Su tablet e telefono, oltre a leggere, si misurano distanze e aree e si lasciano nuvole di revisione e note sul lucido REVISIONE.',
+    come: 'Tocca uno strumento nella barra: la striscia in alto dice che cosa indicare. Appoggia il dito sul disegno, trascina finché la lente mostra il punto giusto e alza il dito. Due dita spostano e ingrandiscono il disegno anche con uno strumento attivo.',
+    opzioni: 'Nella barra ci sono i comandi adatti al tocco, gli stessi segnati nella colonna Tocco del Catalogo dei comandi; quelli che non ci stanno sono in Altro.',
+    attenzione: 'Tutte le altre modifiche passano dall\'assistente, che le prepara come proposta da accettare.'
   }
 });

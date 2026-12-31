@@ -3,6 +3,7 @@
 // Il conto dei punti notevoli sta in 33-agganci.js (aggTrova, aggPolare) e si prova con node.
 
 const AGG_PRESA = 10;   // a quanti pixel dal cursore un punto notevole viene preso
+const AGG_PRESA_DITO = 22;   // con un dito, che copre ciò che indica: solo per i punti veri, non per "vicino"
 let aggSegno = null;    // l'ultimo punto preso: { tipo, titolo, p } e, per la guida polare, anche da
 
 // Gli agganci vengono prima di SNAP (50) e ORTO (60) e fermano la fila: un punto preso su un oggetto non si corregge più.
@@ -10,8 +11,8 @@ let aggSegno = null;    // l'ultimo punto preso: { tipo, titolo, p } e, per la g
 aggiustaPunto((p, { da, vista, lavoro }) => {
   aggSegno = null;
   const attiva = lavoro.sessione.attiva();
-  if (!attiva || !['punto', 'distanza', 'angolo'].includes(attiva.richiesta.tipo) || !statoAcceso('aggancio')) return p;
-  const trovato = aggTrova(lavoro.doc, p, AGG_PRESA / vista.zoom, { da });
+  if (!attiva || !['punto', 'distanza', 'angolo'].includes(attiva.richiesta.tipo) || attiva.richiesta.agganci === false || !statoAcceso('aggancio')) return p;
+  const trovato = (AREA.tocchi.size && aggTrova(lavoro.doc, p, AGG_PRESA_DITO / vista.zoom, { da, modi: { vicino: false } })) || aggTrova(lavoro.doc, p, AGG_PRESA / vista.zoom, { da });
   if (!trovato) return p;
   aggSegno = trovato;
   return { p: trovato.p, fermo: true };
@@ -48,6 +49,7 @@ sovrapposizione((c, { schermo, colore, cursore, lavoro }) => {
   else if (s.tipo === 'vicino') { c.moveTo(x - r, y - r); c.lineTo(x + r, y - r); c.lineTo(x - r, y + r); c.lineTo(x + r, y + r); c.closePath(); }
   else { c.moveTo(x - r, y - r); c.lineTo(x + r, y + r); c.moveTo(x + r, y - r); c.lineTo(x - r, y + r); }   // intersezione e guida polare: una croce
   c.stroke();
+  if (AREA.tocchi.size) return;   // con un dito il nome sta nella lente (73-revisione-schermo.js)
   c.font = '11px "Space Grotesk", system-ui, sans-serif';
   const largo = Math.ceil(c.measureText(s.titolo).width) + 12;
   c.lineWidth = 1; c.fillStyle = colore('--rialzo'); c.strokeStyle = colore('--contorno');

@@ -151,7 +151,7 @@ function legContiene(doc, nome, livello = 0) {
 function legDaContare(doc, oggetti) {
   const visibili = new Set(doc.lucidi.filter(l => l.visibile).map(l => l.id)), blocchi = new Map();
   const conLegenda = nome => { if (!blocchi.has(nome)) blocchi.set(nome, legContiene(doc, nome)); return blocchi.get(nome); };
-  return oggetti.filter(o => o.tipo !== 'legenda' && TIPI[o.tipo] && visibili.has(o.lucido) && !(o.tipo === 'inserimento' && conLegenda(o.blocco)));
+  return oggetti.filter(o => o.tipo !== 'legenda' && TIPI[o.tipo] && !TIPI[o.tipo].senzaLegenda && visibili.has(o.lucido) && !(o.tipo === 'inserimento' && conLegenda(o.blocco)));
 }
 // legOggetti(doc, legenda) -> gli oggetti che la legenda guarda: tutto il disegno, oppure i lucidi e la zona scelti in "da"
 function legOggetti(doc, legenda) {

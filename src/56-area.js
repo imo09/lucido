@@ -190,7 +190,7 @@ function puntatoreGiu(e) {
   AREA.sopra.setPointerCapture(e.pointerId);
   if (e.pointerType === 'touch') {
     AREA.tocchi.set(e.pointerId, posto(e));
-    if (AREA.tocchi.size === 2) { const [a, b] = [...AREA.tocchi.values()]; AREA.pizzico = { distanza: pDist(a, b), centro: pMedio(a, b) }; AREA.giu = null; return; }
+    if (AREA.tocchi.size === 2) { const [a, b] = [...AREA.tocchi.values()]; AREA.pizzico = { distanza: pDist(a, b), centro: pMedio(a, b) }; AREA.giu = AREA.trascina = null; notizia('pizzico'); return; }
   }
   if (e.button === 1) e.preventDefault();   // il tasto centrale trascina il disegno: niente scorrimento automatico del browser
   AREA.giu = { schermo: posto(e), tasto: e.button, mosso: false };
