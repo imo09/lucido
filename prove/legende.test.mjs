@@ -108,7 +108,7 @@ test('da dove legge: lucidi, zona, tutto il disegno, e un insieme di oggetti dat
   assert.equal(nomi(b).length, 5);
   assert.deepEqual(semplice(b.m('legRaccogli')(b.doc, b.doc.oggetti.slice(0, 1), { fonti: ['muri', 'aree'] })).map(g => [g.fonte, g.voci.length]), [['muri', 1], ['aree', 0]]);
   assert.match(b.esegui('legenda-imposta', { lucidi: 'NIENTE' }).errore, /non esiste/);
-  assert.match(b.esegui('legenda-imposta', { fonti: 'pesci' }).errore, /Si possono elencare: muri, aree, tracciati, vani, simboli, linee, lucidi/);
+  assert.match(b.esegui('legenda-imposta', { fonti: 'pesci' }).errore, /Si possono elencare: muri, aperture, aree, tracciati, vani, simboli, linee, lucidi/);
 });
 
 test('correzioni a mano: restano agli aggiornamenti e si annullano', () => {

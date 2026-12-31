@@ -57,7 +57,7 @@ function legTrova(doc, legenda, cerca) {
   return trovata;
 }
 const LEG_PARAMETRI = {
-  fonti: { tipo: 'testo', facoltativo: true, descrizione: 'Che cosa elencare, separato da virgole e nell\'ordine voluto: muri, aree, tracciati, vani, simboli, linee, lucidi. Oppure tutte. Se manca: muri, aree, tracciati, simboli' },
+  fonti: { tipo: 'testo', facoltativo: true, descrizione: 'Che cosa elencare, separato da virgole e nell\'ordine voluto: muri, aperture, aree, tracciati, vani, simboli, linee, lucidi. Oppure tutte. Se manca: muri, aree, tracciati, simboli' },
   titolo: { tipo: 'testo', facoltativo: true, descrizione: 'Il titolo in alto; vuoto per non averlo' },
   colonne: { tipo: 'numero', min: 1, facoltativo: true, descrizione: 'In quante colonne dividere le voci' },
   larghezza: { tipo: 'numero', min: 10, facoltativo: true, descrizione: 'Larghezza di una colonna, in millimetri di carta' },

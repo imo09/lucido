@@ -349,7 +349,7 @@ test('comandi guidati dalla riga di comando: muro con opzioni, porta con due cli
   // PORTA: un clic sul muro per il cardine, uno dalla parte in cui apre (che sceglie anche la mano)
   const sud = doc.oggetti[0].id;
   c.riga('PO L 0,90');
-  assert.match(s.invito(), /^PORTA {2}Muro, nel punto del cardine \(larghezza 0,90\) \[Larghezza\]:$/);
+  assert.match(s.invito(), /^PORTA {2}Muro, nel punto del cardine \(larghezza 0,90\) \[Larghezza\/Anta\]:$/);
   s.punto([3, 0.1], doc.oggetti[2].id === sud ? null : sud);
   assert.match(s.invito(), /^PORTA {2}Da che parte apre:$/);
   uguale(s.anteprima([2, 1]).map(o => [o.tipo, o.pos, o.mano, o.verso]), [['porta', [3, 0], 'dx', 1]]);
@@ -394,7 +394,7 @@ test('comandi guidati dalla riga di comando: muro con opzioni, porta con due cli
 });
 
 test('i comandi dell\'edilizia si descrivono da soli: sigle, esempi, strumenti per l\'assistente, voci della Guida', () => {
-  const m = nucleo(), sigle = { muro: 'MU', porta: 'PO', finestra: 'FIN', aprimuro: 'AM', vani: 'VA', etichettavani: 'EV', inserisci: 'I', libreria: 'LIB', blocco: 'B' };
+  const m = nucleo(), sigle = { muro: 'MU', porta: 'PO', finestra: 'FIN', portafinestra: 'PF', aprimuro: 'AM', pilastro: 'PIL', vani: 'VA', etichettavani: 'EV', inserisci: 'I', libreria: 'LIB', blocco: 'B' };
   for (const [nome, sigla] of Object.entries(sigle)) {
     const def = m('comandoTrova')(sigla), d = m('comandoDescrizione')(def), voce = m('aiutoComando')(def);
     assert.equal(def.nome, nome);
@@ -404,11 +404,11 @@ test('i comandi dell\'edilizia si descrivono da soli: sigle, esempi, strumenti p
     for (const par of Object.values(def.parametri)) assert.ok(par.descrizione.length > 10);
   }
   const strumenti = m('comandiStrumenti')().map(s => s.name);
-  for (const nome of ['edilizia_muro', 'edilizia_porta', 'edilizia_finestra', 'edilizia_aprimuro', 'interroga_vani', 'edilizia_etichettavani', 'blocchi_inserisci', 'blocchi_libreria', 'blocchi_blocco']) assert.ok(strumenti.includes(nome), nome);
+  for (const nome of ['edilizia_muro', 'edilizia_porta', 'edilizia_finestra', 'edilizia_aprimuro', 'edilizia_portafinestra', 'edilizia_pilastro', 'interroga_vani', 'edilizia_etichettavani', 'blocchi_inserisci', 'blocchi_libreria', 'blocchi_blocco']) assert.ok(strumenti.includes(nome), nome);
   uguale(['vani', 'libreria'].map(n => m('COMANDI')[n].solaLettura), [true, true]);
   uguale(m('comandoSchema')(m('COMANDI').inserisci).required, ['blocco']);
   uguale(m('GRUPPI').edilizia, { ordine: 15, tavolozza: true, id: 'edilizia', titolo: 'Edilizia' });
   // tipi con i campi del contratto
-  uguale(['muro', 'porta', 'finestra'].map(t => Object.keys(m('TIPI')[t].campi)), [['da', 'a', 'spessore', 'filo'], ['pos', 'larghezza', 'angolo', 'mano', 'verso', 'anta', 'muro'], ['pos', 'larghezza', 'angolo', 'spessore', 'muro']]);
+  uguale(['muro', 'porta', 'finestra', 'pilastro'].map(t => Object.keys(m('TIPI')[t].campi)), [['da', 'a', 'spessore', 'filo', 'arco', 'altezza'], ['pos', 'larghezza', 'angolo', 'mano', 'verso', 'anta', 'vetrata', 'altezza', 'muro'], ['pos', 'larghezza', 'angolo', 'spessore', 'altezza', 'davanzale', 'muro'], ['pos', 'forma', 'larghezza', 'profondita', 'angolo']]);
   uguale(m('oggettoDescrivi')(m('docNuovo')('x'), { id: 'o1', tipo: 'muro', lucido: 'l2', da: [0, 0], a: [4.4, 0], spessore: 0.3, filo: 'asse' }), 'Muro su MURI, 4,40 m');
 });

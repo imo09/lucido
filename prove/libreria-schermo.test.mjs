@@ -17,13 +17,13 @@ const colore = (p, punto, ruoli) => p.evaluate(([q, ruoli]) => {
 test('muri, porta e vani a schermo: tavolozza, riga di comando, due clic, campitura unita agli angoli', async () => {
   const { p, chiudi } = await pagina();
   // la tavolozza ha il gruppo Edilizia, nato dal registro; il menu Inserisci porta gli stessi comandi
-  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.gruppo-strumenti')].find(g => g.querySelector('h2').textContent === 'Edilizia') && [...document.querySelectorAll('.strumento')].filter(b => ['muro', 'porta', 'finestra', 'aprimuro'].includes(b.dataset.comando)).map(b => b.getAttribute('aria-label'))),
-    ['Muro (MU)', 'Porta (PO)', 'Finestra (FIN)', 'Apri muro (AM)']);
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.gruppo-strumenti')].find(g => g.querySelector('h2').textContent === 'Edilizia') && [...document.querySelectorAll('.strumento')].filter(b => ['muro', 'porta', 'finestra', 'portafinestra', 'aprimuro', 'pilastro'].includes(b.dataset.comando)).map(b => b.getAttribute('aria-label'))),
+    ['Muro (MU)', 'Porta (PO)', 'Finestra (FIN)', 'Portafinestra (PF)', 'Apri muro (AM)', 'Pilastro (PIL)']);
   await p.click('#menu-inserisci');
   const leggi = () => p.evaluate(() => [...document.querySelectorAll('.menu button')].map(b => b.textContent.trim())), voci = await leggi();
   assert.deepEqual(voci.slice(voci.indexOf('Edilizia'), voci.indexOf('Edilizia') + 6), ['Edilizia', 'Esterni', 'Inserisci bloccoI', 'Crea bloccoB', 'Libreria dei blocchi', 'Gestione dei blocchi'], 'nel menu, dopo le voci del disegno e prima dei sottofondi');
   await p.locator('.menu > button', { hasText: 'Edilizia' }).click();
-  assert.deepEqual((await leggi()).filter(v => /^(Muro|Porta|Finestra|Apri)/.test(v)), ['MuroMU', 'PortaPO', 'FinestraFIN', 'Apri muroAM']);
+  assert.deepEqual((await leggi()).filter(v => /^(Muro|Porta|Finestra|Apri|Pilastro)/.test(v)), ['MuroMU', 'PortaPO', 'FinestraFIN', 'PortafinestraPF', 'Apri muroAM', 'PilastroPIL']);
   await p.keyboard.press('Escape');
   await p.keyboard.press('Escape');
   // una stanza dalla riga di comando
@@ -37,7 +37,7 @@ test('muri, porta e vani a schermo: tavolozza, riga di comando, due clic, campit
     ['campitura', 'ink-nero', 'campitura', 'campitura', 'tavolo']);
   // la porta: strumento, un clic sul muro per il cardine, un clic dalla parte in cui apre
   await p.click('#strumento-porta');
-  assert.deepEqual((({ comando, richiesta, invito }) => [comando, richiesta, invito])(await stato(p)), ['porta', 'oggetto', 'PORTA  Muro, nel punto del cardine (larghezza 0,80) [Larghezza]:']);
+  assert.deepEqual((({ comando, richiesta, invito }) => [comando, richiesta, invito])(await stato(p)), ['porta', 'oggetto', 'PORTA  Muro, nel punto del cardine (larghezza 0,80) [Larghezza/Anta]:']);
   await clicDisegno(p, [3, 1.05]);
   assert.equal((await stato(p)).invito, 'PORTA  Da che parte apre:');
   await clicDisegno(p, [3.5, 2]);

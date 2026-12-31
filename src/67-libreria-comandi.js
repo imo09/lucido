@@ -167,7 +167,7 @@ gruppoComandi({ id: 'esterni', titolo: 'Esterni', ordine: 17 });
 comando({
   nome: 'tracciato', sigla: 'TT', titolo: 'Tracciato', gruppo: 'esterni', ordine: 10,
   parametri: {
-    segno: { tipo: 'scelta', valori: Object.keys(LIB_LINEE), predefinito: 'siepe', descrizione: 'Che cosa rappresenta la linea: ' + Object.entries(LIB_LINEE).map(([id, l]) => id + ' (' + l.titolo.toLowerCase() + ')').join(', ') },
+    segno: { tipo: 'scelta', valori: Object.keys(LIB_LINEE), predefinito: 'siepe', descrizione: 'Che cosa rappresenta la linea' },
     punti: { tipo: 'punti', min: 2, descrizione: 'I punti della linea: per una strada o una siepe, il suo asse' },
     chiusa: { tipo: 'booleano', predefinito: false, descrizione: 'true la chiude sul primo punto' },
     larghezza: { tipo: 'distanza', facoltativo: true, descrizione: 'La larghezza in metri, per le linee che ne hanno una; se manca, quella di partenza' },
@@ -216,7 +216,7 @@ comando({
 comando({
   nome: 'superficie', sigla: 'SUP', titolo: 'Superficie', gruppo: 'esterni', ordine: 20,
   parametri: {
-    superficie: { tipo: 'scelta', valori: Object.keys(LIB_SUPERFICI), predefinito: 'prato', descrizione: 'Che cosa rappresenta: ' + Object.entries(LIB_SUPERFICI).map(([id, s]) => id + ' (' + s.titolo.toLowerCase() + ')').join(', ') },
+    superficie: { tipo: 'scelta', valori: Object.keys(LIB_SUPERFICI), predefinito: 'prato', descrizione: 'Che cosa rappresenta la superficie' },
     punti: { tipo: 'punti', min: 3, facoltativo: true, descrizione: 'I vertici del contorno' },
     oggetti: { tipo: 'oggetti', facoltativo: true, descrizione: 'In alternativa ai punti: gli oggetti che fanno da contorno' },
     lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, quello consigliato, creato se non c\'è' }

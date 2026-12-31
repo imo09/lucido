@@ -126,9 +126,10 @@ Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli 
 | `tratteggio` | `contorno` (punti, chiuso), `motivo` (`linee`, `incrociato`, `pieno`, più quelli di `LIB_MOTIVI`: `prato bosco acqua ghiaia sabbia mattoni solchi`), `passo`, `angolo`, `superficie` (facoltativo: id in `LIB_SUPERFICI`; allora motivo, passo e angolo li dà la scala, `libTratteggioPerScala(o, scala)`) | modulo 1; il modulo 6 lo registra di nuovo |
 | `tracciato` | `segno` (id in `LIB_LINEE`: siepe, strada, confine, ...), `punti`, `chiusa`, `larghezza` (facoltativo), `morbida`, `ribalta`, `quota` (facoltativo) | modulo 6 |
 | `puntoquotato` | `pos`, `quota` | modulo 6 |
-| `muro` | `da`, `a`, `spessore`, `filo` (`asse`, `sinistra`, `destra`) | modulo 6 |
-| `porta` | `pos` (cardine), `larghezza`, `angolo` (direzione del muro), `mano` (`sx`, `dx`), `verso` (1 o -1: da che parte apre), `muro` (id o `null`) | modulo 6 |
-| `finestra` | `pos`, `larghezza`, `angolo`, `spessore`, `muro` (id o `null`) | modulo 6 |
+| `muro` | `da`, `a`, `spessore`, `filo` (`asse`, `sinistra`, `destra`); facoltativi `arco` (muro curvo: tangente di un quarto dell'angolo, positiva in senso antiorario da `da` ad `a`, come il "bulge" del DXF) e `altezza` | modulo 6 |
+| `porta` | `pos` (il capo del vano da cui l'anta si muove: il cardine), `larghezza`, `angolo` (direzione del vano), `mano` (`sx`, `dx`), `verso` (1 o -1: da che parte apre), `anta` (`battente`, `doppia`, `scorrevole`, `scomparsa`, `nessuna`), `muro` (id o `null`); facoltativi `vetrata` (`true`: portafinestra) e `altezza` | modulo 6 |
+| `finestra` | `pos`, `larghezza`, `angolo`, `spessore`, `muro` (id o `null`); facoltativi `altezza` e `davanzale` | modulo 6 |
+| `pilastro` | `pos` (centro), `forma` (`rettangolare`, `circolare`), `larghezza` (il diametro, se circolare), `profondita`, `angolo` | modulo 6 |
 | `paragrafo` | testo su più righe: `pos` (inizio della prima riga, sulla linea di base), `testo` (le righe separate da un a capo, `\n`), `altezza` (0,20), `altezzaCarta` (come nel testo), `interlinea` (1,60: quante altezze fra una riga e l'altra), `angolo` (0), `all` (`sx`, `centro`, `dx`) | maniglie |
 | `direttrice` | nota con la freccia: `punti` (dalla punta verso la nota, almeno due), `testo` (una o più righe, sempre orizzontali), `altezza` (0,15), `altezzaCarta` (come nel testo), `punta` (`freccia`, `punto`, `nessuna`) | maniglie |
 | `ellisse` | `centro`, `semiasse1`, `semiasse2`, `angolo` (direzione del primo semiasse, 0) | maniglie |
@@ -148,7 +149,7 @@ Un oggetto di un tipo non registrato resta nel documento, non si disegna e non s
 ```js
 tipoOggetto({
   nome: 'muro', titolo: 'Muro',
-  campi: {                                   // tipo: punto | punti | lunghezza | angolo | numero | testo | booleano | scelta | rif | blocco
+  campi: {                                   // tipo: punto | punti | lunghezza | verticale (una misura in altezza: Scala non la moltiplica; `zero: true` ammette 0) | angolo | numero | testo | booleano | scelta | rif | blocco
     da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' },
     spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 },            // senza predefinito il campo è dovuto, salvo facoltativo: true
     filo: { tipo: 'scelta', titolo: 'Filo', valori: ['asse', 'sinistra', 'destra'], predefinito: 'asse' }

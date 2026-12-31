@@ -11,10 +11,10 @@ Object.assign(AIUTO, {
   },
   edilizia: {
     titolo: 'Muri, porte e finestre',
-    breve: 'I muri hanno uno spessore e si uniscono da soli agli angoli e negli incontri a T. Porte, finestre e vani stanno dentro un muro, lo aprono e lo seguono quando si sposta.',
+    breve: 'I muri, dritti o curvi, hanno uno spessore e si uniscono da soli agli angoli e negli incontri a T. Porte, finestre e vani stanno dentro un muro, lo aprono e lo seguono quando si sposta.',
     serve: 'Disegnare una pianta con oggetti che sanno che cosa sono, invece che con linee sciolte.',
-    come: 'MU disegna i muri, un tratto dopo l\'altro, con lo spessore e il filo scelti. PO mette una porta: un clic sul muro per il cardine, un clic dalla parte in cui apre. FIN mette una finestra e AM apre un vano senza serramento. VA riconosce i vani chiusi dai muri e ne dà nome e superficie netta; EV scrive nome e superficie dentro ogni vano.',
-    opzioni: 'Filo del muro: Asse se i punti che indichi stanno in mezzeria, Sinistra o Destra se stanno su una faccia. Spessori più usati: 0,30 per i muri perimetrali, 0,10 per i tramezzi.',
+    come: 'MU disegna i muri, un tratto dopo l\'altro, con lo spessore e il filo scelti. Con l\'opzione Arco il tratto è curvo: un punto per cui passa, poi la fine; dopo, la maniglia di mezzo cambia la curva. PO mette una porta: un clic sul muro per il cardine, un clic dalla parte in cui apre. PF mette una portafinestra e PIL un pilastro, che dentro un vano si toglie dalla superficie. FIN mette una finestra e AM apre un vano senza serramento. VA riconosce i vani chiusi dai muri e ne dà nome e superficie netta; EV scrive nome e superficie dentro ogni vano.',
+    opzioni: 'Filo del muro: Asse se i punti che indichi stanno in mezzeria, Sinistra o Destra se stanno su una faccia. Spessori più usati: 0,30 per i muri perimetrali, 0,10 per i tramezzi. Anta, in PO: Battente, Doppia, Scorrevole lungo la parete, Scomparsa dentro il muro. In Proprietà si possono scrivere l\'altezza di muri, porte e finestre e il davanzale: sono dati, in pianta non cambiano nulla e Scala non li moltiplica.',
     esempio: 'MU 0;0 5;0 @0;4 @-5;0 C disegna una stanza di 5 per 4 metri, misurati in asse.',
     attenzione: 'Cancellando un muro, le sue porte e finestre restano nel disegno, tratteggiate: vanno cancellate o rimesse in un muro. Il nome di un vano è il testo scritto al suo interno.'
   }

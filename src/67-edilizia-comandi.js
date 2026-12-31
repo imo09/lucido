@@ -1,15 +1,26 @@
-// COMANDI DELL'EDILIZIA E DELLA LIBRERIA: muro, porta, finestra, aprimuro, vani, etichettavani, inserisci, libreria, blocco.
+// COMANDI DELL'EDILIZIA E DELLA LIBRERIA: muro, porta, finestra, aprimuro (portafinestra e pilastro in 67-edilizia-pilastri.js), vani, etichettavani, inserisci, libreria, blocco.
 // Non toccano la pagina: si provano con node (prove/libreria.test.mjs). La geometria sta in 37-edilizia.js, i blocchi pronti in 37-libreria.js.
 
 gruppoComandi({ id: 'edilizia', titolo: 'Edilizia', ordine: 15, tavolozza: true });
 
 // ciò che il comando guidato ricorda fra una volta e l'altra, finché l'app resta aperta
-const EDIL_ULTIMI = { spessore: 0.3, filo: 'asse', porta: 0.8, finestra: 1.2, vano: 0.9, blocco: '' };
+const EDIL_ULTIMI = { spessore: 0.3, filo: 'asse', anta: 'battente', porta: 0.8, portafinestra: 1.2, antaVetrata: 'doppia', finestra: 1.2, vano: 0.9, blocco: '' };
 // edilLucido(doc, 'MURI') -> l'id del lucido consigliato, se c'è e non è bloccato; altrimenti undefined, cioè il lucido corrente
 const edilLucido = (doc, nome) => { const l = nome && docLucido(doc, nome); return l && !l.bloccato ? l.id : undefined; };
 const edilSuLucido = (doc, scelto, consigliato) => { const id = scelto || edilLucido(doc, consigliato); return id ? { lucido: id } : {}; };
 
+// un dato di muri, porte e finestre: in pianta non cambia nulla, e Scala non lo moltiplica (docs/modello-dati.md)
+const EDIL_ALTEZZA = { tipo: 'distanza', facoltativo: true, descrizione: 'Un dato: in pianta non si vede' };
+
 // ---------- MURO ----------
+function edilMuroCurvo(ctx, { punti, spessore, filo, chiudi, passa, altezza, lucido }) {
+  if (punti.length !== 2 || chiudi) throw erroreUtente('Un muro curvo ha due punti: il primo, l\'ultimo, e "passa" per uno in mezzo', 'argomento');
+  const [da, a] = punti, arco = pUguali(da, a) ? 0 : edilArcoPer(da, a, passa);
+  if (pUguali(da, a) || pUguali(da, passa) || pUguali(a, passa)) throw erroreUtente('I tre punti di un muro curvo devono essere diversi');
+  const o = { tipo: 'muro', da, a, spessore, filo, ...(arco ? { arco } : {}), ...(altezza ? { altezza } : {}), ...edilSuLucido(ctx.doc, lucido, spessore <= 0.15 ? 'MURI-TRAMEZZI' : 'MURI') }, m = edilMuro(o);
+  if (m.curva && Math.min(edilRaggioA(m, m.lo), edilRaggioA(m, m.hi)) < 0.01) throw erroreUtente('La curva è troppo stretta per un muro di ' + misura(spessore) + ' m');
+  return { creati: [ctx.t.aggiungi(o)], messaggio: m.curva ? 'Muro curvo da ' + misura(spessore) + ' m, raggio ' + misura(m.curva.r) + ' m, ' + misura(m.L) + ' m in tutto' : 'I tre punti sono in fila: muro dritto da ' + misura(spessore) + ' m, ' + misura(m.L) + ' m in tutto' };
+}
 comando({
   nome: 'muro', sigla: 'MU', alias: ['WALL'], titolo: 'Muro', gruppo: 'edilizia', icona: 'muro', ordine: 10,
   parametri: {
@@ -17,19 +28,22 @@ comando({
     spessore: { tipo: 'distanza', predefinito: 0.3, descrizione: 'Lo spessore: 0.30 per un muro perimetrale, 0.10 per un tramezzo' },
     filo: { tipo: 'scelta', valori: ['asse', 'sinistra', 'destra'], predefinito: 'asse', descrizione: 'asse: i punti stanno in mezzeria; sinistra o destra: i punti stanno su quella faccia del muro, guardando dal primo punto al secondo' },
     chiudi: { tipo: 'booleano', facoltativo: true, descrizione: 'Aggiunge il tratto che dall\'ultimo punto torna al primo' },
+    passa: { tipo: 'punto', facoltativo: true, descrizione: 'Con due punti: il muro è un arco che passa di qui' },
+    altezza: EDIL_ALTEZZA,
     lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, MURI oppure MURI-TRAMEZZI fino a 0.15 di spessore' }
   },
   aiuto: {
     breve: 'Disegna muri con uno spessore, un tratto di seguito all\'altro. Agli angoli e negli incontri a T i muri si uniscono da soli.',
     passi: ['Se serve, scegli prima Spessore, Filo, Perimetrale (0,30) o Tramezzo (0,10).', 'Indica il primo punto, poi i successivi: a ogni punto nasce un tratto di muro.', 'Invio, Spazio o il tasto destro per finire.'],
-    opzioni: 'Spessore: la misura del muro. Filo: Asse, Sinistra o Destra, cioè dove passano i punti che indichi. Perimetrale e Tramezzo: gli spessori più usati. Chiudi: torna al primo punto. Indietro: toglie l\'ultimo tratto.',
+    opzioni: 'Arco: il tratto successivo è curvo; indichi un punto per cui passa, poi dove finisce. Spessore: la misura del muro. Filo: Asse, Sinistra o Destra, cioè dove passano i punti che indichi. Perimetrale e Tramezzo: gli spessori più usati. Chiudi: torna al primo punto. Indietro: toglie l\'ultimo tratto.',
     esempio: 'MU 0;0 5;0 @0;4 Invio',
-    attenzione: 'Un muro che arriva sul fianco di un altro si unisce a T se il suo punto finale cade sull\'asse o sulla faccia dell\'altro. Due muri fanno angolo pulito quando finiscono nello stesso punto.'
+    attenzione: 'Un muro che arriva sul fianco di un altro si unisce a T se il suo punto finale cade sull\'asse o sulla faccia dell\'altro. Due muri fanno angolo pulito quando finiscono nello stesso punto. Porte, finestre e vani funzionano anche nei muri curvi.'
   },
-  esegui(ctx, { punti, spessore, filo, chiudi, lucido }) {
+  esegui(ctx, { punti, spessore, filo, chiudi, passa, altezza, lucido }) {
+    if (passa) return edilMuroCurvo(ctx, { punti, spessore, filo, chiudi, passa, altezza, lucido });
     const giro = chiudi && punti.length > 2 ? [...punti, punti[0]] : punti, creati = [], dove = edilSuLucido(ctx.doc, lucido, spessore <= 0.15 ? 'MURI-TRAMEZZI' : 'MURI');
     let lunga = 0;
-    for (let i = 0; i + 1 < giro.length; i++) if (!pUguali(giro[i], giro[i + 1])) { creati.push(ctx.t.aggiungi({ tipo: 'muro', da: giro[i], a: giro[i + 1], spessore, filo, ...dove })); lunga += pDist(giro[i], giro[i + 1]); }
+    for (let i = 0; i + 1 < giro.length; i++) if (!pUguali(giro[i], giro[i + 1])) { creati.push(ctx.t.aggiungi({ tipo: 'muro', da: giro[i], a: giro[i + 1], spessore, filo, ...(altezza ? { altezza } : {}), ...dove })); lunga += pDist(giro[i], giro[i + 1]); }
     if (!creati.length) throw erroreUtente('I punti coincidono: nessun muro da disegnare');
     return { creati, messaggio: conta(creati.length, 'muro', 'muri') + ' da ' + misura(spessore) + ' m, ' + misura(lunga) + ' m in tutto' };
   },
@@ -46,12 +60,17 @@ comando({
     const { spessore, filo } = EDIL_ULTIMI, fatti = [];
     let da = primo;
     for (;;) {
-      const r = yield chiedi.punto('Punto successivo', { da, facoltativo: true, opzioni: fatti.length >= 2 ? ['Chiudi', 'Indietro'] : fatti.length ? ['Indietro'] : [],
+      const r = yield chiedi.punto('Punto successivo', { da, facoltativo: true, opzioni: ['Arco', ...(fatti.length >= 2 ? ['Chiudi', 'Indietro'] : fatti.length ? ['Indietro'] : [])],
         anteprima: p => pUguali(p, da) ? [] : [{ tipo: 'muro', da, a: p, spessore, filo }] });
       if (r === null) return;
       if (r.opzione === 'Chiudi') { ctx.esegui({ punti: [da, primo], spessore, filo }, { zitto: true }); return; }
       if (r.opzione === 'Indietro') { const ultimo = fatti.pop(); ctx.t.tornaA(ultimo.segno); da = ultimo.da; continue; }
       const segno = ctx.t.ops.length;
+      if (r.opzione === 'Arco') {
+        const passa = yield chiedi.punto('Un punto dell\'arco', { da }), fine = yield chiedi.punto('Fine dell\'arco', { da: passa, anteprima: p => (pUguali(p, da) || pUguali(p, passa) ? [] : [{ tipo: 'muro', da, a: p, spessore, filo, arco: edilArcoPer(da, p, passa) || undefined }]) });
+        if (ctx.esegui({ punti: [da, fine], passa, spessore, filo }, { zitto: true })) { fatti.push({ segno, da }); da = fine; }
+        continue;
+      }
       if (ctx.esegui({ punti: [da, r], spessore, filo }, { zitto: true })) { fatti.push({ segno, da }); da = r; }
     }
   }
@@ -71,55 +90,71 @@ function edilPosto(doc, { muro, punto, distanza }, larghezza, modo) {
   }
   let s0;
   if (distanza !== undefined) s0 = distanza;
-  else if (punto) { const s = edilLungo(m, punto)[0]; s0 = modo === 'centro' ? s - larghezza / 2 : modo === 'fine' ? s - larghezza : s; }
+  else if (punto) { const s = edilLungo(m, punto)[0]; s0 = modo === 'centro' ? s - edilLuce(m, larghezza) / 2 : modo === 'fine' ? s - edilLuce(m, larghezza) : s; }
   else throw erroreUtente('Serve la posizione: un punto sul muro, oppure la distanza dall\'inizio del muro', 'argomento');
   if (Math.abs(s0) < EDIL_TOLL) s0 = 0;
-  if (s0 < 0 || s0 + larghezza > m.L + EDIL_TOLL) throw erroreUtente('Il vano di ' + misura(larghezza) + ' m non sta in quel punto del muro, che è lungo ' + misura(m.L) + ' m');
-  if (m.vani.some(v => v.s1 > s0 + EDIL_TOLL && v.s0 < s0 + larghezza - EDIL_TOLL)) throw erroreUtente('In quel punto del muro c\'è già un\'apertura');
-  return { m, s0 };
+  const luce = edilLuce(m, larghezza);
+  if (s0 < 0 || s0 + luce > m.L + EDIL_TOLL) throw erroreUtente('Il vano di ' + misura(larghezza) + ' m non sta in quel punto del muro, che è lungo ' + misura(m.L) + ' m');
+  if (m.vani.some(v => v.s1 > s0 + EDIL_TOLL && v.s0 < s0 + luce - EDIL_TOLL)) throw erroreUtente('In quel punto del muro c\'è già un\'apertura');
+  return { m, s0, s1: s0 + luce };
 }
 const EDIL_POSTO = {
-  muro: { tipo: 'oggetto', facoltativo: true, descrizione: 'Il muro che ospita il vano; se manca, il muro più vicino al punto' },
-  distanza: { tipo: 'numero', min: 0, facoltativo: true, descrizione: 'In alternativa al punto: quanto dista il vano dall\'inizio del muro (il suo punto "da"), in metri' }
+  muro: { tipo: 'oggetto', facoltativo: true, descrizione: 'Il muro del vano; se manca, il più vicino al punto' },
+  distanza: { tipo: 'numero', min: 0, facoltativo: true, descrizione: 'Al posto del punto: quanto dista il vano dall\'inizio del muro ("da")' }
 };
+// edilMettiPorta(ctx, argomenti) -> l'esito: una porta o una portafinestra nel suo muro
+function edilMettiPorta(ctx, { muro, punto, distanza, larghezza, anta, vetrata, altezza, mano, verso, lato, lucido }) {
+  const { m, s0, s1 } = edilPosto(ctx.doc, { muro, punto, distanza }, larghezza, distanza !== undefined ? 'inizio' : anta === 'doppia' ? 'centro' : mano === 'dx' ? 'fine' : 'inizio');
+  if (anta === 'scomparsa') {   // l'anta aperta sta dentro il muro: lì ci deve essere muro pieno
+    const [x0, x1] = mano === 'dx' ? [s1, 2 * s1 - s0] : [2 * s0 - s1, s0];
+    if (x0 < -EDIL_TOLL || x1 > m.L + EDIL_TOLL || m.vani.some(v => v.s1 > x0 + EDIL_TOLL && v.s0 < x1 - EDIL_TOLL)) throw erroreUtente('Per una porta a scomparsa di ' + misura(larghezza) + ' m servono altrettanti metri di muro pieno accanto al vano, dalla parte in cui rientra');
+  }
+  const apre = lato ? (edilLungo(m, lato)[1] >= m.c ? 1 : -1) : verso < 0 ? -1 : 1;
+  const o = { tipo: 'porta', pos: edilPunto(m, mano === 'dx' ? s1 : s0, m.c), larghezza, angolo: edilAngoloVano(m, s0, s1), mano, verso: apre, ...(anta === 'battente' ? {} : { anta }), ...(vetrata ? { vetrata: true } : {}), ...(altezza ? { altezza } : {}), muro: m.id, ...edilSuLucido(ctx.doc, lucido, 'APERTURE') };
+  return { creati: [ctx.t.aggiungi(o)], muro: m.id, messaggio: edilNome(o) + ' da ' + misura(larghezza) + ' m nel muro ' + m.id + ', a ' + misura(s0) + ' m dal suo inizio' };
+}
+// edilGuidaPorta(ctx, { cosa, domanda, ante, ricorda, vetrata }): il muro con un clic, poi da che parte apre. Il primo clic vuol dire una cosa diversa per ogni anta.
+const edilMaiuscola = s => s[0].toUpperCase() + s.slice(1);
+const EDIL_CLIC = { battente: 'Muro, nel punto del cardine', doppia: 'Muro, nel centro del vano', scorrevole: 'Muro, dal lato in cui l\'anta scorre via', scomparsa: 'Muro, dal lato in cui l\'anta rientra' };
+function* edilGuidaPorta(ctx, { cosa, domanda, ante, ricorda, vetrata }) {
+  const nomi = ante.map(edilMaiuscola), scelto = yield* edilChiediMuro(ctx, () => EDIL_CLIC[EDIL_ULTIMI[ricorda]], cosa, domanda, { Anta: function* () { EDIL_ULTIMI[ricorda] = (yield chiedi.opzione('Come si apre', nomi, { predefinito: edilMaiuscola(EDIL_ULTIMI[ricorda]) })).toLowerCase(); } });
+  const anta = EDIL_ULTIMI[ricorda], { m, s, punto } = scelto, larghezza = EDIL_ULTIMI[cosa];
+  const dati = p => { const [lungo, fuori] = edilLungo(m, p); return { anta, ...(vetrata ? { vetrata } : {}), mano: anta === 'doppia' || lungo >= s ? 'sx' : 'dx', verso: fuori >= m.c ? 1 : -1 }; };
+  const prova = p => { const d = dati(p), luce = edilLuce(m, larghezza), s0 = anta === 'doppia' ? s - luce / 2 : d.mano === 'dx' ? s - luce : s; return [{ tipo: 'porta', pos: edilPunto(m, d.mano === 'dx' ? s0 + luce : s0, m.c), larghezza, angolo: edilAngoloVano(m, s0, s0 + luce), muro: m.id, ...d }]; };
+  const lato = yield chiedi.punto(anta === 'scomparsa' ? 'Da che parte sta il vano' : 'Da che parte apre', { anteprima: prova });
+  const { vetrata: _, ...resto } = dati(lato);
+  ctx.esegui({ muro: m.id, punto, larghezza, ...resto });
+}
 
 comando({
   nome: 'porta', sigla: 'PO', alias: ['DOOR'], titolo: 'Porta', gruppo: 'edilizia', icona: 'porta', ordine: 20,
   parametri: {
     ...EDIL_POSTO,
-    punto: { tipo: 'punto', facoltativo: true, descrizione: 'Dove sta il cardine: viene portato sul muro' },
+    punto: { tipo: 'punto', facoltativo: true, descrizione: 'Il cardine: viene portato sul muro. Con anta doppia, il centro del vano; con scorrevole e scomparsa, lo stipite oltre il quale scorre l\'anta' },
     larghezza: { tipo: 'distanza', predefinito: 0.8, descrizione: 'La luce della porta: di solito 0.70, 0.80 o 0.90' },
-    mano: { tipo: 'scelta', valori: ['sx', 'dx'], predefinito: 'sx', descrizione: 'sx: dal cardine il vano prosegue nella direzione del muro (da "da" verso "a"); dx: nella direzione opposta' },
+    anta: { tipo: 'scelta', valori: EDIL_ANTE.filter(a => a !== 'nessuna'), predefinito: 'battente', descrizione: 'doppia: due ante a battente; scorrevole: lungo la faccia del muro; scomparsa: rientra nel muro' },
+    altezza: EDIL_ALTEZZA,
+    mano: { tipo: 'scelta', valori: ['sx', 'dx'], predefinito: 'sx', descrizione: 'sx: dal cardine il vano prosegue da "da" verso "a" del muro; dx: al contrario' },
     verso: { tipo: 'numero', predefinito: 1, descrizione: '1: apre a sinistra del muro, guardando da "da" verso "a"; -1: a destra' },
-    lato: { tipo: 'punto', facoltativo: true, descrizione: 'In alternativa a verso: un punto dalla parte in cui la porta apre, per esempio dentro la stanza' },
+    lato: { tipo: 'punto', facoltativo: true, descrizione: 'Al posto di verso: un punto dalla parte in cui apre, per esempio nella stanza' },
     lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, APERTURE' }
   },
   aiuto: {
-    breve: 'Mette una porta in un muro: apre il vano e disegna anta e arco di apertura.',
-    passi: ['Fai clic sul muro nel punto in cui va il cardine.', 'Fai clic dalla parte in cui la porta deve aprire: il clic sceglie anche la mano, cioè da che parte del cardine sta il vano.'],
-    opzioni: 'Larghezza: la luce della porta, per esempio 0,70, 0,80 o 0,90.',
+    breve: 'Mette una porta in un muro: apre il vano e disegna l\'anta.',
+    passi: ['Se serve, scegli prima Larghezza e Anta.', 'Fai clic sul muro nel punto in cui va il cardine; il centro del vano per due ante, il lato in cui l\'anta scorre via per una scorrevole.', 'Fai clic dalla parte in cui la porta deve aprire: il clic sceglie anche la mano, cioè da che parte del cardine sta il vano.'],
+    opzioni: 'Larghezza: la luce della porta, per esempio 0,70, 0,80 o 0,90. Anta: Battente, Doppia, Scorrevole lungo la parete, Scomparsa dentro il muro.',
     esempio: 'PO L 0,90 Invio, poi un clic sul muro e uno dalla parte in cui apre',
     attenzione: 'La porta resta legata al suo muro: se il muro si sposta lo segue, se il muro viene cancellato resta tratteggiata e va rimessa a posto.'
   },
-  esegui(ctx, { muro, punto, distanza, larghezza, mano, verso, lato, lucido }) {
-    const { m, s0 } = edilPosto(ctx.doc, { muro, punto, distanza }, larghezza, distanza === undefined && mano === 'dx' ? 'fine' : 'inizio');
-    const pos = edilPunto(m, mano === 'dx' ? s0 + larghezza : s0, m.c), apre = lato ? (edilLungo(m, lato)[1] >= m.c ? 1 : -1) : verso < 0 ? -1 : 1;
-    const id = ctx.t.aggiungi({ tipo: 'porta', pos, larghezza, angolo: m.ang, mano, verso: apre, muro: m.id, ...edilSuLucido(ctx.doc, lucido, 'APERTURE') });
-    return { creati: [id], muro: m.id, messaggio: 'Porta da ' + misura(larghezza) + ' m nel muro ' + m.id + ', a ' + misura(s0) + ' m dal suo inizio' };
-  },
-  *guida(ctx) {
-    const scelto = yield* edilChiediMuro(ctx, 'Muro, nel punto del cardine', 'porta', 'Larghezza della porta');
-    const { m, s, punto: cardine } = scelto, larghezza = EDIL_ULTIMI.porta;
-    const dati = p => { const [lungo, fuori] = edilLungo(m, p); return { mano: lungo >= s ? 'sx' : 'dx', verso: fuori >= m.c ? 1 : -1 }; };
-    const lato = yield chiedi.punto('Da che parte apre', { anteprima: p => [{ tipo: 'porta', pos: cardine, larghezza, angolo: m.ang, muro: m.id, ...dati(p) }] });
-    ctx.esegui({ muro: m.id, punto: cardine, larghezza, ...dati(lato) });
-  }
+  esegui: (ctx, argomenti) => edilMettiPorta(ctx, argomenti),
+  *guida(ctx) { yield* edilGuidaPorta(ctx, { cosa: 'porta', domanda: 'Larghezza della porta', ante: EDIL_ANTE.filter(a => a !== 'nessuna'), ricorda: 'anta' }); }
 });
 
-// edilChiediMuro: chiede un muro con un clic (che dà anche il punto), con l'opzione Larghezza; riprova finché non è un muro
-function* edilChiediMuro(ctx, messaggio, cosa, domanda) {
+// edilChiediMuro: chiede un muro con un clic (che dà anche il punto), con l'opzione Larghezza e quelle in più; riprova finché non è un muro
+function* edilChiediMuro(ctx, messaggio, cosa, domanda, altre = {}) {
   for (;;) {
-    const r = yield chiedi.oggetto(messaggio + ' (larghezza ' + misura(EDIL_ULTIMI[cosa]) + ')', { opzioni: ['Larghezza'] });
+    const r = yield chiedi.oggetto((typeof messaggio === 'function' ? messaggio() : messaggio) + ' (larghezza ' + misura(EDIL_ULTIMI[cosa]) + ')', { opzioni: ['Larghezza', ...Object.keys(altre)] });
+    if (altre[r.opzione]) { yield* altre[r.opzione](); continue; }
     if (r.opzione === 'Larghezza') { EDIL_ULTIMI[cosa] = yield chiedi.distanza(domanda, { predefinito: EDIL_ULTIMI[cosa] }); continue; }
     const o = docOggetto(ctx.doc, r.id);
     if (!o || o.tipo !== 'muro') { ctx.di('Quello non è un muro: fai clic su un muro'); continue; }
@@ -135,6 +170,8 @@ comando({
     ...EDIL_POSTO,
     punto: { tipo: 'punto', facoltativo: true, descrizione: 'Il centro della finestra: viene portato sul muro' },
     larghezza: { tipo: 'distanza', predefinito: 1.2, descrizione: 'La larghezza della finestra' },
+    altezza: EDIL_ALTEZZA,
+    davanzale: { tipo: 'numero', min: 0, facoltativo: true, descrizione: 'Quanto sta sopra il pavimento, in metri. Un dato, come l\'altezza' },
     lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, APERTURE' }
   },
   aiuto: {
@@ -144,9 +181,9 @@ comando({
     esempio: 'FIN L 1,40 Invio, poi un clic sul muro',
     attenzione: 'La finestra prende lo spessore del muro e lo segue quando il muro si sposta.'
   },
-  esegui(ctx, { muro, punto, distanza, larghezza, lucido }) {
-    const { m, s0 } = edilPosto(ctx.doc, { muro, punto, distanza }, larghezza, 'centro');
-    const id = ctx.t.aggiungi({ tipo: 'finestra', pos: edilPunto(m, s0, m.c), larghezza, angolo: m.ang, spessore: m.t, muro: m.id, ...edilSuLucido(ctx.doc, lucido, 'APERTURE') });
+  esegui(ctx, { muro, punto, distanza, larghezza, altezza, davanzale, lucido }) {
+    const { m, s0, s1 } = edilPosto(ctx.doc, { muro, punto, distanza }, larghezza, 'centro');
+    const id = ctx.t.aggiungi({ tipo: 'finestra', pos: edilPunto(m, s0, m.c), larghezza, angolo: edilAngoloVano(m, s0, s1), spessore: m.t, ...(altezza ? { altezza } : {}), ...(davanzale === undefined ? {} : { davanzale }), muro: m.id, ...edilSuLucido(ctx.doc, lucido, 'APERTURE') });
     return { creati: [id], muro: m.id, messaggio: 'Finestra da ' + misura(larghezza) + ' m nel muro ' + m.id + ', a ' + misura(s0) + ' m dal suo inizio' };
   },
   *guida(ctx) {
@@ -171,8 +208,8 @@ comando({
     attenzione: 'Il vano è un oggetto: si seleziona dalle due linee sottili sulle facce del muro e si toglie con Cancella, che richiude il muro.'
   },
   esegui(ctx, { muro, punto, distanza, larghezza, lucido }) {
-    const { m, s0 } = edilPosto(ctx.doc, { muro, punto, distanza }, larghezza, 'centro');
-    const id = ctx.t.aggiungi({ tipo: 'porta', anta: 'nessuna', pos: edilPunto(m, s0, m.c), larghezza, angolo: m.ang, mano: 'sx', verso: 1, muro: m.id, ...edilSuLucido(ctx.doc, lucido, 'APERTURE') });
+    const { m, s0, s1 } = edilPosto(ctx.doc, { muro, punto, distanza }, larghezza, 'centro');
+    const id = ctx.t.aggiungi({ tipo: 'porta', anta: 'nessuna', pos: edilPunto(m, s0, m.c), larghezza, angolo: edilAngoloVano(m, s0, s1), mano: 'sx', verso: 1, muro: m.id, ...edilSuLucido(ctx.doc, lucido, 'APERTURE') });
     return { creati: [id], muro: m.id, messaggio: 'Vano da ' + misura(larghezza) + ' m nel muro ' + m.id + ', a ' + misura(s0) + ' m dal suo inizio' };
   },
   *guida(ctx) {
@@ -189,11 +226,11 @@ comando({
     breve: 'Riconosce i vani chiusi dai muri e ne dà nome, superficie netta, perimetro e dimensioni. Per ogni vano dà anche contorno, centro e pareti con il loro lato (nord, est, sud, ovest).',
     passi: ['Scrivi VA e Invio: l\'elenco dei vani compare nella storia dei comandi.'],
     esempio: 'VA Invio',
-    attenzione: 'Il nome di un vano è il testo scritto al suo interno; senza testo si chiama Vano 1, Vano 2. La superficie è netta: va da faccia a faccia dei muri. Un tramezzo che non chiude e un pilastro in mezzo al vano non vengono tolti dalla superficie.'
+    attenzione: 'Il nome di un vano è il testo scritto al suo interno; senza testo si chiama Vano 1, Vano 2. La superficie è netta: va da faccia a faccia dei muri, tolti i pilastri. Un tramezzo che non chiude non viene tolto dalla superficie.'
   },
   esegui(ctx, { punto }) {
     const tutti = edilVani(ctx.doc), vani = (punto ? tutti.filter(v => poligonoContiene(v.contorno, punto)) : tutti).map(v => ({ nome: v.nome, area: arrotonda(v.area), perimetro: arrotonda(v.perimetro),
-      rettangolare: v.rettangolare, dimensioni: v.dimensioni, centro: v.centro, contorno: v.contorno, muri: v.muri, pareti: v.pareti, aperture: v.aperture }));
+      rettangolare: v.rettangolare, dimensioni: v.dimensioni, centro: v.centro, contorno: v.contorno, muri: v.muri, pilastri: v.pilastri, pareti: v.pareti, aperture: v.aperture }));
     if (!vani.length) return { vani, messaggio: punto ? 'Quel punto non sta in un vano chiuso' : 'Nessun vano chiuso dai muri' };
     return { vani, totale: arrotonda(vani.reduce((s, v) => s + v.area, 0)), messaggio: conta(vani.length, 'vano', 'vani') + '. ' + vani.map(edilVanoTesto).join('; ') };
   }
@@ -247,7 +284,7 @@ function libInVano(doc, blocco, nomeVano, parete) {
   const candidate = v.pareti.filter(p => !parete || p.lato === parete);
   if (!candidate.length) throw erroreUtente('Il vano ' + v.nome + ' non ha una parete a ' + parete);
   const libere = candidate.filter(p => !p.aperture.length), scelta = (parete || !libere.length ? candidate : libere).reduce((a, b) => b.lunghezza > a.lunghezza ? b : a);
-  return { pos: pMedio(scelta.da, scelta.a), angolo: pAngolo(scelta.da, scelta.a) };
+  return { pos: scelta.medio || pMedio(scelta.da, scelta.a), angolo: scelta.curva ? scelta.angolo : pAngolo(scelta.da, scelta.a) };
 }
 comando({
   nome: 'inserisci', sigla: 'I', alias: ['INSERT'], titolo: 'Inserisci blocco', gruppo: 'blocchi', icona: 'blocco', ordine: 10,
