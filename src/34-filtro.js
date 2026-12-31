@@ -24,6 +24,7 @@ function riqPrimTocca(prim, r) {
     if (rqContienePunto(r, pPolare(prim.c, prim.r, prim.da)) || rqContienePunto(r, pPolare(prim.c, prim.r, prim.a))) return true;
     return lati.some(([a, b]) => cerchioSegmento(prim.c, prim.r, a, b).some(p => angoloNellArco(pAngolo(prim.c, p), prim.da, prim.a)));
   }
+  if (primCurva(prim)) return primLati(prim).some(x => riqPrimTocca(x, r)) || (!!prim.riempi && disDentroPrim(prim, angoli[0]));
   const punti = primSpezzata(prim);
   if (!punti.length) return false;
   if (punti.length === 1) return rqContienePunto(r, punti[0]);
@@ -203,7 +204,7 @@ function propRighe(doc, oggetti) {
     const altre = tutte.map(r => r.find(x => x.chiave === riga.chiave && x.tipo === riga.tipo && !x.calcolata));
     if (altre.some(x => !x)) continue;
     const vari = altre.some(x => x.testo !== riga.testo || JSON.stringify(x.valore) !== JSON.stringify(riga.valore));
-    righe.push({ ...riga, valore: vari ? undefined : riga.valore, testo: vari ? 'vari' : riga.testo, vari, modificabile: riga.tipo !== 'punti' });
+    righe.push({ ...riga, valore: vari ? undefined : riga.valore, testo: vari ? 'vari' : riga.testo, vari, modificabile: riga.tipo !== 'punti' && !CAMPI_A_PARTE.includes(riga.tipo) });
   }
   if (!uno) {
     const lunghe = oggetti.map(o => filtroMisura(doc, o, 'lunghezza'));

@@ -38,7 +38,8 @@ function modStira(o, rq, d) {
   const campi = {};
   for (const [k, campo] of Object.entries(TIPI[o.tipo] ? TIPI[o.tipo].campi : {})) {
     if (campo.tipo === 'punto' && ePunto(o[k]) && dentro(o[k])) campi[k] = pSomma(o[k], d);
-    else if (campo.tipo === 'punti' && Array.isArray(o[k]) && o[k].some(dentro)) campi[k] = o[k].map(porta);
+    else if (campo.tipo === 'punti' && Array.isArray(o[k]) && o[k].some(dentro)) campi[k] = o[k].map(porta);   // i lati curvi tengono la loro ampiezza
+    else if (campo.tipo === 'isole' && Array.isArray(o[k]) && o[k].some(x => x.punti.some(dentro))) campi[k] = o[k].map(x => ({ ...x, punti: x.punti.map(porta) }));
   }
   if (o.tipo === 'quota') { if (campi.da && campi.a) campi.linea = pSomma(o.linea, d); }   // spostata tutta: anche la sua linea
   return Object.keys(campi).length ? campi : null;
@@ -47,12 +48,12 @@ function modStira(o, rq, d) {
 // ---------- unisci ----------
 // modUnisci(oggetti) -> { gruppi: [{ primo, altri, nuovo }], fuori }: per ogni gruppo di pezzi che si uniscono l'oggetto che ne nasce, senza id.
 //   linee sulla stessa retta, anche staccate     una linea sola, da un capo all'altro
-//   archi dello stesso cerchio                   un arco solo, in senso antiorario dal primo; se fanno il giro, un cerchio
-//   linee e polilinee aperte che si toccano      una polilinea; se il giro si chiude è chiusa
+//   linee, archi e polilinee aperte in fila      una polilinea, con gli archi come lati curvi; se il giro si chiude è chiusa
+//   archi dello stesso cerchio, anche staccati   un arco solo, in senso antiorario dal primo; se fanno il giro, un cerchio
 // fuori: quanti oggetti non hanno trovato con chi unirsi.
 function modUnisci(oggetti) {
-  const linee = oggetti.filter(o => o.tipo === 'linea' && !pUguali(o.da, o.a)), archi = oggetti.filter(o => o.tipo === 'arco'), gruppi = [];
-  const nasce = (primo, tipo, campi) => ({ ...modEredita(primo), tipo, ...campi });
+  const linee = oggetti.filter(o => o.tipo === 'linea' && !pUguali(o.da, o.a)), gruppi = [], usati = new Set();
+  const nasce = (primo, tipo, campi) => ({ ...modEredita(primo), tipo, ...campi }), tocca = (a, b) => pUguali(a, b, MOD_NON_CHIUSI);
   if (linee.length > 1 && linee.length === oggetti.length) {
     const p = linee[0], u = disVersore(p.da, p.a), lungo = q => disScalare(pMeno(q, p.da), u), fuori = q => Math.abs(disVettore(u, pMeno(q, p.da)));
     if (linee.every(l => fuori(l.da) < MOD_NON_CHIUSI && fuori(l.a) < MOD_NON_CHIUSI)) {
@@ -60,64 +61,39 @@ function modUnisci(oggetti) {
       return { gruppi: [{ primo: p, altri: linee.slice(1), nuovo: nasce(p, 'linea', { da: capi[0], a: capi[capi.length - 1] }) }], fuori: 0 };
     }
   }
-  const usati = new Set();
-  for (const primo of archi) {
-    if (usati.has(primo)) continue;
-    const altri = archi.filter(x => x !== primo && !usati.has(x) && pUguali(x.centro, primo.centro, MOD_NON_CHIUSI) && Math.abs(x.raggio - primo.raggio) < MOD_NON_CHIUSI);
-    if (!altri.length) continue;
-    // girando in senso antiorario dal primo: il giro finisce dove finisce l'ultimo
+  // archi dello stesso cerchio: girando in senso antiorario dal primo, il giro finisce dove finisce l'ultimo
+  const stesso = (x, y) => tocca(x.centro, y.centro) && Math.abs(x.raggio - y.raggio) < MOD_NON_CHIUSI;
+  const tondi = (primo, altri) => {
     const fine = Math.max(arcoAmpiezza(primo.da, primo.a), ...altri.map(x => aNorma(x.da - primo.da) + arcoAmpiezza(x.da, x.a)));
     for (const x of [primo, ...altri]) usati.add(x);
     gruppi.push({ primo, altri, nuovo: fine >= 360 - 1e-6 ? nasce(primo, 'cerchio', { centro: primo.centro, raggio: primo.raggio }) : nasce(primo, 'arco', { centro: primo.centro, raggio: primo.raggio, da: primo.da, a: aNorma(primo.da + fine) }) });
-  }
-  const liberi = oggetti.filter(o => (o.tipo === 'linea' && !pUguali(o.da, o.a)) || (o.tipo === 'polilinea' && !o.chiusa && o.punti.length > 1)), tocca = (a, b) => pUguali(a, b, MOD_NON_CHIUSI);
+  };
+  const giroDi = o => (o.tipo === 'arco' ? { punti: [pPolare(o.centro, o.raggio, o.da), pPolare(o.centro, o.raggio, o.a)], archi: [disPiega(arcoAmpiezza(o.da, o.a))] } : modGiro(null, o));
+  const liberi = oggetti.filter(o => (o.tipo === 'linea' && !pUguali(o.da, o.a)) || o.tipo === 'arco' || (o.tipo === 'polilinea' && !o.chiusa && o.punti.length > 1));
   while (liberi.length) {
-    const primo = liberi.shift(), punti = primo.tipo === 'linea' ? [primo.da, primo.a] : primo.punti.slice(), altri = [];
+    const primo = liberi.shift(), altri = [], capi = () => [giro.punti[0], giro.punti[giro.punti.length - 1]];
+    const chiuso = () => tocca(...capi()) && (giro.archi.length > 2 || (giro.archi.length === 2 && giro.archi.some(b => b)));   // due lati chiudono solo se uno è curvo
+    let giro = giroDi(primo);
     for (let i = 0; i < liberi.length;) {
-      const o = liberi[i], suoi = o.tipo === 'linea' ? [o.da, o.a] : o.punti, giro = suoi.slice().reverse(), inizio = punti[0], fine = punti[punti.length - 1];
-      if (tocca(suoi[0], fine)) punti.push(...suoi.slice(1)); else if (tocca(giro[0], fine)) punti.push(...giro.slice(1));
-      else if (tocca(giro[0], inizio)) punti.unshift(...suoi.slice(0, -1)); else if (tocca(suoi[0], inizio)) punti.unshift(...giro.slice(0, -1));
+      const suo = giroDi(liberi[i]), contro = disInverti(suo), [inizio, fine] = capi(), da = suo.punti[0], a = contro.punti[0];
+      if (tocca(da, fine)) giro = disCuci(giro, suo); else if (tocca(a, fine)) giro = disCuci(giro, contro);
+      else if (tocca(a, inizio)) giro = disCuci(suo, giro); else if (tocca(da, inizio)) giro = disCuci(contro, giro);
       else { i++; continue; }
-      altri.push(o); liberi.splice(i, 1);
-      if (punti.length > 3 && tocca(punti[0], punti[punti.length - 1])) break;   // il giro è chiuso
+      altri.push(...liberi.splice(i, 1));
+      if (chiuso()) break;
       i = 0;
     }
     if (!altri.length) continue;
-    const chiusa = punti.length > 3 && tocca(punti[0], punti[punti.length - 1]);
-    if (chiusa) punti.pop();
+    if ([primo, ...altri].every(o => o.tipo === 'arco' && stesso(o, primo))) { tondi(primo, altri); continue; }
+    const chiusa = chiuso();
     for (const o of [primo, ...altri]) usati.add(o);
-    gruppi.push({ primo, altri, nuovo: nasce(primo, 'polilinea', { punti: modSenzaDoppi(punti), chiusa }) });
+    gruppi.push({ primo, altri, nuovo: nasce(primo, 'polilinea', modCampiGiro(disGiroPulito(giro), chiusa)) });
+  }
+  for (const primo of oggetti) {
+    const altri = primo.tipo === 'arco' && !usati.has(primo) ? oggetti.filter(x => x !== primo && x.tipo === 'arco' && !usati.has(x) && stesso(x, primo)) : [];
+    if (altri.length) tondi(primo, altri);
   }
   return { gruppi, fuori: oggetti.filter(o => !usati.has(o)).length };
-}
-
-// ---------- lungo un oggetto ----------
-// modGiro(doc, oggetto) -> la spezzata da percorrere (con il primo punto ripetuto in fondo se è chiusa), o null per cerchi e archi
-function modGiro(doc, o) {
-  if (o.tipo === 'linea') return [o.da, o.a];
-  if (o.tipo === 'polilinea') return o.chiusa ? [...o.punti, o.punti[0]] : o.punti;
-  if (o.tipo === 'ellisse') { const [x] = oggettoPrimitive(doc, o); return [...x.punti, x.punti[0]]; }
-  return null;
-}
-// modPosto(giro, punto) -> dove sta il punto lungo la spezzata: numero del lato più la frazione lungo il lato (come in modTratto)
-function modPosto(giro, p) {
-  let s = 0, minima = Infinity;
-  for (let i = 0; i + 1 < giro.length; i++) {
-    const lungo = pDist(giro[i], giro[i + 1]);
-    if (lungo < EPS) continue;
-    const v = segVicino(p, giro[i], giro[i + 1]), d = pDist(p, v);
-    if (d < minima - 1e-12) { minima = d; s = i + pDist(giro[i], v) / lungo; }
-  }
-  return s;
-}
-// modPostoA(giro, metri) -> lo stesso, a una distanza data dall'inizio
-function modPostoA(giro, metri) {
-  for (let i = 0; i + 1 < giro.length; i++) {
-    const lungo = pDist(giro[i], giro[i + 1]);
-    if (metri <= lungo + 1e-9 && lungo > EPS) return i + Math.min(1, metri / lungo);
-    metri -= lungo;
-  }
-  return giro.length - 1;
 }
 
 // ---------- spezza ----------
@@ -126,13 +102,12 @@ function modPostoA(giro, metri) {
 function modSpezza(o, p1, p2 = null) {
   const base = { ...modEredita(o), tipo: o.tipo }, niente = testo => { throw erroreUtente('Spezza: ' + testo); };
   if (o.tipo === 'linea' || o.tipo === 'polilinea') {
-    const chiusa = o.tipo === 'polilinea' && o.chiusa, giro = chiusa ? [...o.punti, o.punti[0]] : o.tipo === 'linea' ? [o.da, o.a] : o.punti, lati = giro.length - 1;
-    let s1 = modPosto(giro, p1), s2 = p2 ? modPosto(giro, p2) : s1;
+    const chiusa = o.tipo === 'polilinea' && o.chiusa, giro = modGiro(null, o), lati = giro.archi.length, pezzo = t => modDaGiro(o, t);
+    let s1 = disPosto(giro, p1).s, s2 = p2 ? disPosto(giro, p2).s : s1;
     const uno = Math.abs(s2 - s1) < MOD_FINE;   // un punto solo, o due nello stesso posto
-    const pezzo = t => (o.tipo === 'linea' ? { ...base, da: t[0], a: t[t.length - 1] } : { ...base, punti: t, chiusa: false });
-    if (chiusa) return [pezzo(s2 > s1 || uno ? modSenzaDoppi([...modTratto(giro, s2, lati), ...(s1 > MOD_FINE ? modTratto(giro, 0, s1) : [])]) : modTratto(giro, s2, s1))];
+    if (chiusa) return [pezzo(s2 > s1 || uno ? (s1 > MOD_FINE ? disCuci(disTratto(giro, s2, lati), disTratto(giro, 0, s1)) : disTratto(giro, s2, lati)) : disTratto(giro, s2, s1))];
     if (s1 > s2) [s1, s2] = [s2, s1];
-    const pezzi = [...(s1 > MOD_FINE ? [pezzo(modTratto(giro, 0, s1))] : []), ...(s2 < lati - MOD_FINE ? [pezzo(modTratto(giro, s2, lati))] : [])];
+    const pezzi = [...(s1 > MOD_FINE ? [pezzo(disTratto(giro, 0, s1))] : []), ...(s2 < lati - MOD_FINE ? [pezzo(disTratto(giro, s2, lati))] : [])];
     if (!pezzi.length) niente('i due punti prendono tutto l\'oggetto. Per toglierlo c\'è Cancella');
     if (pezzi.length === 1 && uno) niente('il punto è su un estremo, non c\'è nulla da dividere');
     return pezzi;
@@ -156,17 +131,16 @@ function modDividi(doc, o, { parti, passo }) {
   const giro = modGiro(doc, o), tondo = o.tipo === 'cerchio' || o.tipo === 'arco', chiusa = o.tipo === 'cerchio' || o.tipo === 'ellisse' || (o.tipo === 'polilinea' && !!o.chiusa);
   if (!giro && !tondo) throw erroreUtente('Dividi vale per linee, polilinee, cerchi, archi ed ellissi, non per ' + modTitolo(o));
   const ampiezza = o.tipo === 'cerchio' ? 360 : tondo ? arcoAmpiezza(o.da, o.a) : 0, partenza = o.tipo === 'arco' ? o.da : 0;
-  const lungo = tondo ? o.raggio * ampiezza * Math.PI / 180 : disPerimetro(giro, false), tratto = passo || lungo / parti, quanti = Math.floor(lungo / tratto + 1e-9);
+  const lungo = tondo ? o.raggio * ampiezza * Math.PI / 180 : disLungo(giro), tratto = passo || lungo / parti, quanti = Math.floor(lungo / tratto + 1e-9);
   if (quanti > MOD_MASSIMO) throw erroreUtente('Dividi: verrebbero più di ' + MOD_MASSIMO + ' parti');
   if (quanti < 1 || (passo && lungo - passo < 1e-9)) throw erroreUtente('Dividi: l\'oggetto è lungo ' + misura(lungo) + ' m, meno del passo');
   const resto = Math.max(0, lungo - quanti * tratto), avanza = resto > 1e-6, segni = [];   // le distanze dall'inizio a cui si divide
   for (let i = chiusa ? 0 : 1; i < quanti + (avanza ? 1 : 0); i++) segni.push(i * tratto);
-  const angolo = d => partenza + d / o.raggio * 180 / Math.PI, inizio = d => (tondo ? pPolare(o.centro, o.raggio, angolo(d)) : modTratto(giro, Math.max(0, modPostoA(giro, d)), giro.length - 1)[0]);
+  const angolo = d => partenza + d / o.raggio * 180 / Math.PI, inizio = d => (tondo ? pPolare(o.centro, o.raggio, angolo(d)) : disPostoPunto(giro, disPostoA(giro, d)));
   const capi = chiusa ? [...segni, lungo] : [0, ...segni, lungo], base = modEredita(o);
   const pezzi = o.tipo === 'ellisse' ? null : capi.slice(1).map((fine, i) => {
     if (tondo) return { ...base, tipo: 'arco', centro: o.centro, raggio: o.raggio, da: aNorma(angolo(capi[i])), a: aNorma(angolo(fine)) };
-    const t = modTratto(giro, modPostoA(giro, capi[i]), modPostoA(giro, fine));
-    return o.tipo === 'linea' ? { ...base, tipo: 'linea', da: t[0], a: t[t.length - 1] } : { ...base, tipo: 'polilinea', punti: t, chiusa: false };
+    return modDaGiro(o, disTratto(giro, disPostoA(giro, capi[i]), disPostoA(giro, fine)));
   });
   return { punti: segni.map(inizio), pezzi: pezzi && pezzi.length > 1 ? pezzi : null, resto: avanza ? resto : 0, tratto };
 }
@@ -175,7 +149,7 @@ function modDividi(doc, o, { parti, passo }) {
 // modCima(linea1, linea2, d1, d2, clic1, clic2) -> { primo, secondo, taglio }: come Raccorda, ma fra le due linee nasce un tratto dritto,
 // a d1 dall'incrocio sulla prima e a d2 sulla seconda. Con tutte e due a zero è uno spigolo e taglio è null.
 function modCima(o1, o2, d1, d2, clic1 = null, clic2 = null) {
-  for (const o of [o1, o2]) if (o.tipo !== 'linea') throw erroreUtente('Cima vale fra due linee: ' + modTitolo(o) + ' non va bene. Una polilinea si può prima esplodere');
+  for (const o of [o1, o2]) if (o.tipo !== 'linea') throw erroreUtente('Cima vale fra due linee: ' + modTitolo(o) + ' non va bene. In una polilinea si smussano due suoi lati vicini');
   const r = modRaccorda(o1, o2, 0, clic1, clic2), x = segIncrocio(o1.da, o1.a, o2.da, o2.a, true);
   const accorcia = (campi, d) => {
     const capo = pUguali(campi.da, x, MOD_FINE) ? 'da' : 'a', fermo = campi[capo === 'da' ? 'a' : 'da'];

@@ -22,6 +22,7 @@ function aggDaPrimitive(primitive) {
   for (const x of primitive) {
     if (x.p === 'cerchio') punti.push({ tipo: 'centro', p: x.c });
     else if (x.p === 'arco') punti.push({ tipo: 'centro', p: x.c }, { tipo: 'estremo', p: pPolare(x.c, x.r, x.da) }, { tipo: 'estremo', p: pPolare(x.c, x.r, x.a) });
+    else if (primCurva(x)) for (const lato of primLati(x)) punti.push(...aggDaPrimitive([lato]));
     else if (x.p === 'linea') {
       const s = primSpezzata(x);
       for (let i = 0; i < s.length; i++) { punti.push({ tipo: 'estremo', p: s[i] }); if (i + 1 < s.length) punti.push({ tipo: 'medio', p: pMedio(s[i], s[i + 1]) }); }
@@ -38,6 +39,7 @@ function aggVicino(x, p) {
     const e1 = pPolare(x.c, x.r, x.da), e2 = pPolare(x.c, x.r, x.a);
     return pDist(p, e1) <= pDist(p, e2) ? e1 : e2;
   }
+  if (primCurva(x)) return primLati(x).map(lato => aggVicino(lato, p)).reduce((a, b) => (pDist(b, p) < pDist(a, p) ? b : a));
   const s = primSpezzata(x);
   let meglio = s[0], minima = Infinity;
   for (let i = 0; i + 1 < s.length; i++) { const v = segVicino(p, s[i], s[i + 1]), d = pDist(p, v); if (d < minima) { minima = d; meglio = v; } }
@@ -50,6 +52,7 @@ function aggPerpendicolari(x, da) {
     const ang = pAngolo(x.c, da);
     return [ang, ang + 180].filter(a => x.p === 'cerchio' || angoloNellArco(aNorma(a), x.da, x.a)).map(a => pPolare(x.c, x.r, a));
   }
+  if (primCurva(x)) return primLati(x).flatMap(lato => aggPerpendicolari(lato, da));
   const s = primSpezzata(x), piedi = [];
   for (let i = 0; i + 1 < s.length; i++) {
     const a = s[i], b = s[i + 1], lunga = pDist(a, b);
@@ -72,7 +75,7 @@ function aggTrova(doc, p, tolleranza, { da = null, modi = null } = {}) {
     const tipo = TIPI[o.tipo];
     if (!tipo || !lucidoUsabile(doc, o, true)) continue;
     const tocca = rqSiToccano(oggettoIngombro(doc, o), zona);
-    if (!tocca && o.tipo !== 'arco') continue;   // il centro di un arco può stare fuori dal suo ingombro
+    if (!tocca && o.tipo !== 'arco' && !(o.tipo === 'polilinea' && o.archi)) continue;   // il centro di un arco può stare fuori dal suo ingombro
     const suoi = [...(tipo.agganci ? tipo.agganci(o, doc) : []), ...(tocca && !AGG_SEMPLICI.includes(o.tipo) ? aggDaPrimitive(oggettoPrimitive(doc, o)) : [])];
     for (const a of suoi) { const d = pDist(a.p, p); if (d <= tolleranza && ammesso(a.tipo)) notevoli.push({ tipo: a.tipo, p: a.p, d, id: o.id }); }
     if (tocca && !['testo', 'quota', 'tratteggio'].includes(o.tipo)) for (const x of oggettoPrimitive(doc, o)) if (x.p !== 'testo' && primDistanza(x, p) <= tolleranza) presso.push({ id: o.id, x });

@@ -41,6 +41,7 @@ const TIPI_PARAMETRO = {
   distanza: { schema: () => ({ type: 'number', exclusiveMinimum: 0 }), unita: 'metri' },
   numero: { schema: () => ({ type: 'number' }) },
   angolo: { schema: () => ({ type: 'number' }), unita: 'gradi' },
+  numeri: { schema: par => ({ type: 'array', items: { type: 'number' }, minItems: par.min || 1 }) },
   testo: { schema: () => ({ type: 'string' }) },
   scelta: { schema: par => ({ type: 'string', enum: par.valori }) },
   booleano: { schema: () => ({ type: 'boolean' }) },
@@ -64,6 +65,7 @@ function valoreLeggi(par, v, doc, chiave) {
     case 'distanza': { const n = numero(v); if (!(n > (par.min || 0))) throw no('serve una misura maggiore di ' + misura(par.min || 0)); return n; }
     case 'numero': { const n = numero(v); if (par.min !== undefined && n < par.min) throw no('il minimo è ' + misura(par.min)); return n; }
     case 'angolo': return numero(v);
+    case 'numeri': { if (!Array.isArray(v) || v.length < (par.min || 1)) throw no('serve un elenco di numeri'); return v.map(numero); }
     case 'testo': { if (typeof v !== 'string' || (!v.trim() && !par.facoltativo)) throw no('serve un testo'); return v; }
     case 'scelta': { const trovato = par.valori.find(x => x.toLowerCase() === String(v).toLowerCase()); if (!trovato) throw no('i valori ammessi sono ' + par.valori.join(', ')); return trovato; }
     case 'booleano': { if (typeof v !== 'boolean') throw no('serve true oppure false'); return v; }
@@ -163,7 +165,7 @@ function aiutoComando(def) {
 }
 // argomentiTesto(comando, argomenti) -> "0,00;0,00 4,40;0,00": gli argomenti come si scriverebbero nella riga di comando
 function argomentiTesto(def, argomenti) {
-  const scrivi = (par, v) => par.tipo === 'punto' ? scriviPunto(v) : par.tipo === 'punti' ? v.map(p => scriviPunto(p)).join(' ') : par.tipo === 'oggetti' ? conta(v.length, 'oggetto', 'oggetti')
+  const scrivi = (par, v) => par.tipo === 'punto' ? scriviPunto(v) : par.tipo === 'punti' ? v.map(p => scriviPunto(p)).join(' ') : par.tipo === 'numeri' ? v.map(n => misura(n)).join(' ') : par.tipo === 'oggetti' ? conta(v.length, 'oggetto', 'oggetti')
     : typeof v === 'number' ? misura(v) : typeof v === 'boolean' ? (v ? 'sì' : 'no') : String(v);
   return Object.entries(def.parametri).filter(([chiave]) => argomenti[chiave] !== undefined).map(([chiave, par]) => scrivi(par, argomenti[chiave])).join(' ');
 }
@@ -239,6 +241,7 @@ function* guidaDaParametri(ctx) {
     else if (par.tipo === 'booleano') { const r = yield chiedi.opzione(invito, ['Sì', 'No'], { ...opz, predefinito: par.predefinito === undefined ? undefined : par.predefinito ? 'Sì' : 'No' }); v = r === null ? null : r === 'Sì'; }
     else if (par.tipo === 'oggetti') v = yield chiedi.selezione(invito, opz);
     else if (par.tipo === 'oggetto') { const r = yield chiedi.oggetto(invito, opz); v = r && r.id; }
+    else if (par.tipo === 'numeri') { v = []; for (;;) { const n = yield chiedi.numero(invito, { facoltativo: v.length >= (par.min || 1) || !!par.facoltativo }); if (n === null) break; v.push(n); } if (!v.length) v = null; }
     else if (par.tipo === 'lucido') v = yield chiedi.testo(invito, opz);
     else v = yield chiedi[par.tipo](invito, opz);
     if (v !== null && v !== undefined) argomenti[chiave] = v;

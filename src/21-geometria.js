@@ -119,7 +119,8 @@ const matAngolo = (m, gradi) => pAngolo(matPunto(m, [0, 0]), matPunto(m, pPolare
 // ---------- primitive ----------
 // Ogni tipo di oggetto si scompone in primitive (22-documento.js, tipoOggetto). Su queste lavorano la resa a schermo,
 // l'ingombro, i test di selezione e, per chi li aggiungerà, le esportazioni e gli agganci.
-//   { p: 'linea',   punti: [[x,y], ...], chiusa: false, riempi: null | 'campitura' | 'pieno' }
+//   { p: 'linea',   punti: [[x,y], ...], chiusa: false, riempi: null | 'campitura' | 'pieno' }     facoltativi: archi (un numero per punto,
+//                   21-geometria-archi.js) e isole [{ punti, archi }] (i vuoti di una figura piena)
 //   { p: 'arco',    c: [x,y], r, da, a }                      da "da" ad "a" in senso antiorario
 //   { p: 'cerchio', c: [x,y], r }
 //   { p: 'testo',   pos: [x,y], testo, h, angolo: 0, all: 'sx' | 'centro' | 'dx' }     h = altezza delle maiuscole, in metri
@@ -137,6 +138,7 @@ function testoAngoli(t) {
 }
 // primSpezzata(primitiva) -> i punti di una spezzata che la segue (per archi e cerchi è un'approssimazione)
 function primSpezzata(prim) {
+  if (prim.p === 'linea' && prim.archi && primCurva(prim)) return disSpezzata(disGiro(prim.punti, prim.archi, prim.chiusa));
   if (prim.p === 'linea') return prim.chiusa && prim.punti.length > 2 ? [...prim.punti, prim.punti[0]] : prim.punti;
   if (prim.p === 'arco') return arcoSpezzata(prim.c, prim.r, prim.da, prim.a);
   if (prim.p === 'cerchio') return arcoSpezzata(prim.c, prim.r, 0, 360);
@@ -151,6 +153,7 @@ function primIngombro(prim) {
     for (const quadrante of [0, 90, 180, 270]) if (angoloNellArco(quadrante, prim.da, prim.a)) punti.push(pPolare(prim.c, prim.r, quadrante));
     return rqDaPunti(punti);
   }
+  if (prim.archi && primCurva(prim)) return primLati({ ...prim, isole: null }).reduce((r, x) => rqUnisci(r, primIngombro(x)), rqVuoto());
   return rqDaPunti(prim.p === 'testo' ? testoAngoli(prim) : prim.punti || []);
 }
 // primDistanza(primitiva, punto) -> quanto dista il punto dal segno. Un testo e una figura riempita valgono per tutta la loro area.
@@ -160,6 +163,7 @@ function primDistanza(prim, p) {
     if (angoloNellArco(pAngolo(prim.c, p), prim.da, prim.a)) return Math.abs(pDist(p, prim.c) - prim.r);
     return Math.min(pDist(p, pPolare(prim.c, prim.r, prim.da)), pDist(p, pPolare(prim.c, prim.r, prim.a)));
   }
+  if (primCurva(prim)) return prim.riempi && disDentroPrim(prim, p) ? 0 : primLati(prim).reduce((d, x) => Math.min(d, primDistanza(x, p)), Infinity);
   const punti = primSpezzata(prim);
   if ((prim.p === 'testo' || prim.riempi) && punti.length > 3 && poligonoContiene(punti, p)) return 0;
   if (punti.length === 1) return pDist(p, punti[0]);
@@ -184,6 +188,7 @@ function primTocca(prim, r) {
   // con il modulo della selezione il test è il suo, esatto per cerchi e archi e per area nelle figure riempite: un solo test per tutti
   if (typeof riqPrimTocca === 'function') return riqPrimTocca(prim, r);
   if (!rqSiToccano(primIngombro(prim), r)) return false;
+  if (primCurva(prim)) return primLati(prim).some(x => primTocca(x, r));
   const punti = primSpezzata(prim);
   if (punti.length === 1) return rqContienePunto(r, punti[0]);
   for (let i = 0; i + 1 < punti.length; i++) if (segToccaRq(punti[i], punti[i + 1], r)) return true;
@@ -193,6 +198,11 @@ function primTocca(prim, r) {
 function primIncroci(A, B) {
   const tonda = x => x.p === 'cerchio' || x.p === 'arco', sulArco = (x, p) => x.p === 'cerchio' || angoloNellArco(pAngolo(x.c, p), x.da, x.a);
   if (A.p === 'testo' || B.p === 'testo') return [];
+  if (primCurva(A) || primCurva(B)) {   // lato per lato: gli archi di una spezzata si incrociano esatti
+    const lati = x => (primCurva(x) ? primLati(x) : [x]), punti = [];
+    for (const a of lati(A)) for (const b of lati(B)) for (const p of primIncroci(a, b)) if (!punti.some(u => pUguali(u, p, 1e-6))) punti.push(p);
+    return punti;
+  }
   if (tonda(A) && tonda(B)) return cerchioCerchio(A.c, A.r, B.c, B.r).filter(p => sulArco(A, p) && sulArco(B, p));
   if (tonda(A)) return primIncroci(B, A);
   const a = primSpezzata(A), b = tonda(B) ? null : primSpezzata(B), unici = [];

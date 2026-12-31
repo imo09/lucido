@@ -36,6 +36,10 @@ function espPrimitiva(prim, { X, Y, k, mm, colore: base, tipoLinea, tinta }) {
     if (prim.punti.length < 2) return '';
     const riempi = prim.riempi === 'pieno' ? ` fill="${colore}"` : prim.riempi === 'campitura' ? ` fill="${colore}" fill-opacity="0.12"` : '';
     if (prim.tipoLinea === 'nessuna' && !riempi) return '';   // una campitura senza bordo e senza riempimento non lascia segno
+    if (primCurva(prim)) {   // lati curvi e isole: un percorso solo, con i vuoti lasciati vuoti
+      const giro = (punti, archi, chiusa) => { const g = disGiro(punti, archi, chiusa); return `M${X(punti[0])} ${Y(punti[0])}` + g.archi.map((b, i) => { const q = g.punti[i + 1], r = disCurvo(g, i) && espN(disTondo(g.punti[i], q, b).r * k); return r ? `A${r} ${r} 0 ${Math.abs(b) > 1 ? 1 : 0} ${b > 0 ? 0 : 1} ${X(q)} ${Y(q)}` : `L${X(q)} ${Y(q)}`; }).join('') + (chiusa ? 'Z' : ''); };
+      return `<path d="${giro(prim.punti, prim.archi, prim.chiusa)}${(prim.isole || []).map(x => giro(x.punti, x.archi, true)).join('')}"${riempi && riempi + ' fill-rule="evenodd"'}${prim.tipoLinea === 'nessuna' ? ' stroke="none"' : altro}/>`;
+    }
     return `<${prim.chiusa ? 'polygon' : 'polyline'} points="${prim.punti.map(p => X(p) + ',' + Y(p)).join(' ')}"${riempi}${prim.tipoLinea === 'nessuna' ? ' stroke="none"' : altro}/>`;
   }
   if (prim.tipoLinea === 'nessuna') return '';   // la primitiva è solo campitura (i muri), il tratto non si disegna

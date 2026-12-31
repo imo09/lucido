@@ -139,7 +139,7 @@ test('contorni presi dagli oggetti: figure chiuse, linee e archi messi in fila, 
 test('POLILINEA: guidata con Chiudi e Indietro, in un colpo, con Esc che tiene i punti dati', () => {
   const b = banchetto();
   assert.equal(b.riga('PL 0;0 4;0').richiesta.messaggio, 'Punto successivo');
-  uguale(b.riga('4;3').richiesta.opzioni, ['Chiudi', 'Indietro']);
+  uguale(b.riga('4;3').richiesta.opzioni, ['Chiudi', 'Indietro', 'Arco']);
   uguale(tondo(b.lavoro.sessione.anteprima([0, 3])), [{ tipo: 'polilinea', punti: [[0, 0], [4, 0], [4, 3], [0, 3]], chiusa: false }], 'anteprima con il cursore');
   b.riga('9;9', 'I', 'C');
   uguale(b.oggetti().map(({ tipo, punti, chiusa }) => ({ tipo, punti, chiusa })), [{ tipo: 'polilinea', punti: [[0, 0], [4, 0], [4, 3]], chiusa: true }]);

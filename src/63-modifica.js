@@ -39,7 +39,8 @@ function* modScelta(ctx, invito) { return ctx.selezione.quanti() ? ctx.selezione
 // modSostituisci(ctx, oggetto, pezzi) -> { cambiati, creati, tolti }: mette i pezzi al posto dell'oggetto. Il primo pezzo, se è dello stesso tipo, tiene il suo id.
 function modSostituisci(ctx, o, pezzi) {
   const esito = { cambiati: [], creati: [], tolti: [] }, [primo, ...altri] = pezzi;
-  if (primo && primo.tipo === o.tipo) { ctx.t.cambia(o.id, modCampi(primo)); esito.cambiati.push(o.id); }
+  const vuoti = Object.fromEntries(Object.keys(TIPI[o.tipo].campi).filter(k => o[k] !== undefined && TIPI[o.tipo].campi[k].facoltativo).map(k => [k, undefined]));   // ciò che il pezzo non ha più (gli archi)
+  if (primo && primo.tipo === o.tipo) { ctx.t.cambia(o.id, { ...vuoti, ...modCampi(primo) }); esito.cambiati.push(o.id); }
   else { ctx.t.togli(o.id); esito.tolti.push(o.id); if (primo) altri.unshift(primo); }
   for (const pezzo of altri) esito.creati.push(ctx.t.aggiungi(pezzo));
   return esito;
@@ -295,20 +296,29 @@ comando({
 comando({
   nome: 'raccorda', sigla: 'F', alias: ['FILLET'], titolo: 'Raccorda', gruppo: 'modifica', icona: 'raccorda', ordine: 90,
   parametri: {
-    primo: { tipo: 'oggetto', descrizione: 'La prima linea' },
-    secondo: { tipo: 'oggetto', descrizione: 'La seconda linea' },
+    primo: { tipo: 'oggetto', descrizione: 'La prima linea, oppure una polilinea' },
+    secondo: { tipo: 'oggetto', facoltativo: true, descrizione: 'La seconda linea. Per il vertice di una polilinea è di nuovo la polilinea, con i due punti; se manca si raccordano tutti i suoi vertici' },
     raggio: { tipo: 'numero', min: 0, predefinito: 0, descrizione: 'Il raggio dell\'arco di raccordo, in metri; zero porta le due linee a incontrarsi a spigolo' },
     punto1: { tipo: 'punto', facoltativo: true, descrizione: 'Un punto sulla parte della prima linea da tenere; se manca, la più lunga' },
     punto2: { tipo: 'punto', facoltativo: true, descrizione: 'Un punto sulla parte della seconda linea da tenere; se manca, la più lunga' }
   },
   aiuto: {
-    breve: 'Unisce due linee con un arco di raccordo; con raggio zero le porta a incontrarsi a spigolo.',
+    breve: 'Unisce due linee, o due lati vicini di una polilinea, con un arco di raccordo; con raggio zero li porta a incontrarsi a spigolo.',
     passi: ['Fai clic sulla prima linea, dalla parte da tenere.', 'Fai clic sulla seconda linea, dalla parte da tenere.'],
-    opzioni: 'Raggio: cambia il raggio del raccordo; resta valido per le volte dopo. Zero fa lo spigolo.',
+    opzioni: 'Raggio: cambia il raggio del raccordo; resta valido per le volte dopo. Zero fa lo spigolo. Tutti: raccorda in una volta i vertici di una polilinea.',
     esempio: 'F R 0,50',
-    attenzione: 'Vale fra due linee: allunga o accorcia ognuna fino al raccordo. Per i vertici di una polilinea, prima Esplodi. Le linee parallele non si raccordano.'
+    attenzione: 'Allunga o accorcia le due linee fino al raccordo. In una polilinea i due clic vanno su due lati dritti vicini, e l\'arco ne diventa un lato; un vertice già raccordato si rifà con un altro raggio. Le linee parallele non si raccordano.'
   },
   esegui(ctx, { primo, secondo, raggio, punto1, punto2 }) {
+    if (!secondo) {
+      const { campi, fatti, saltati } = modRaccordaTutti(docOggetto(ctx.doc, primo), raggio);
+      ctx.t.cambia(primo, { archi: undefined, ...campi });
+      return { cambiati: [primo], messaggio: conta(fatti, 'vertice raccordato', 'vertici raccordati') + ' con raggio ' + misura(raggio) + ' m' + (saltati ? ', ' + conta(saltati, 'lasciato', 'lasciati') + ' com\'era: il raggio non ci sta' : '') };
+    }
+    if (primo === secondo && docOggetto(ctx.doc, primo).tipo === 'polilinea') {
+      ctx.t.cambia(primo, { archi: undefined, ...modRaccordaLati(docOggetto(ctx.doc, primo), raggio, punto1, punto2) });
+      return { cambiati: [primo], messaggio: raggio > 0 ? 'Vertice raccordato con raggio ' + misura(raggio) + ' m' : 'Vertice a spigolo' };
+    }
     const o1 = docOggetto(ctx.doc, primo), o2 = docOggetto(ctx.doc, secondo), r = modRaccorda(o1, o2, raggio, punto1 || null, punto2 || null);
     ctx.t.cambia(primo, r.primo); ctx.t.cambia(secondo, r.secondo);
     const creati = r.arco ? [ctx.t.aggiungi({ ...r.arco, ...modStile(o1) })] : [];
@@ -317,8 +327,9 @@ comando({
   *guida(ctx) {
     let raggio = MOD_ULTIMI.raccordo, primo;
     for (;;) {
-      primo = yield chiedi.oggetto('Prima linea (raggio ' + misura(raggio) + ')', { opzioni: ['Raggio'] });
+      primo = yield chiedi.oggetto('Prima linea (raggio ' + misura(raggio) + ')', { opzioni: ['Raggio', 'Tutti'] });
       if (!primo.opzione) break;
+      if (primo.opzione === 'Tutti') { const { id } = yield chiedi.oggetto('Polilinea di cui raccordare i vertici (raggio ' + misura(raggio) + ')'); return void ctx.esegui({ primo: id, raggio }); }
       MOD_ULTIMI.raccordo = raggio = yield chiedi.numero('Raggio del raccordo', { predefinito: raggio, min: 0 });
     }
     const secondo = yield chiedi.oggetto('Seconda linea');
@@ -331,7 +342,7 @@ comando({
   nome: 'esplodi', sigla: 'X', alias: ['EXPLODE'], titolo: 'Esplodi', gruppo: 'modifica', icona: 'esplodi', ordine: 95,
   parametri: { oggetti: { tipo: 'oggetti', descrizione: 'Gli oggetti da scomporre', invito: 'Seleziona gli oggetti da esplodere' } },
   aiuto: {
-    breve: 'Scompone un oggetto nei suoi pezzi semplici: una polilinea nelle sue linee, un blocco nei suoi oggetti.',
+    breve: 'Scompone un oggetto nei suoi pezzi semplici: una polilinea nelle sue linee e nei suoi archi, un blocco nei suoi oggetti.',
     passi: ['Seleziona gli oggetti e premi Invio.'],
     esempio: 'X tutto Invio',
     attenzione: 'Quote e tratteggi diventano linee e testi sciolti: la misura di una quota esplosa non si aggiorna più. Linee, cerchi, archi e testi sono già semplici e restano come sono.'

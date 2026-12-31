@@ -137,7 +137,12 @@ function dxfMuovi(o, m) {
   const specchio = matRibalta(m), p = q => matPunto(m, q), k = Math.sqrt(sx * sy), ang = a => matAngolo(m, a);
   switch (o.tipo) {
     case 'linea': return [{ ...o, da: p(o.da), a: p(o.a) }];
-    case 'polilinea': return [{ ...o, punti: o.punti.map(p) }];
+    case 'polilinea': {
+      if (!disArchi(o.punti, o.archi)) return [{ ...o, punti: o.punti.map(p) }];
+      if (uniforme) return [{ ...o, punti: o.punti.map(p), archi: specchio ? o.archi.map(b => (b ? -b : 0)) : o.archi }];
+      const { archi, ...dritta } = o, punti = disSpezzata(disGiro(o.punti, archi, o.chiusa), DXF_PASSO_ARCO);   // con due scale diverse un arco non è più un arco
+      return [{ ...dritta, punti: (o.chiusa ? punti.slice(0, -1) : punti).map(p) }];
+    }
     case 'tratteggio': return [{ ...o, contorno: o.contorno.map(p), passo: o.passo * k, angolo: ang(o.angolo) }];
     case 'quota': return [{ ...o, da: p(o.da), a: p(o.a), linea: p(o.linea), altezza: o.altezza * k, modo: uniforme && !specchio && Math.abs(m[1]) < 1e-9 && m[0] > 0 ? o.modo : 'allineata' }];
     case 'cerchio': return uniforme ? [{ ...o, centro: p(o.centro), raggio: o.raggio * sx }] : [{ tipo: 'polilinea', lucido: o.lucido, ...dxfSuo(o), chiusa: true, punti: arcoSpezzata(o.centro, o.raggio, 0, 360, DXF_PASSO_ARCO).slice(0, -1).map(p) }];
@@ -196,24 +201,12 @@ function dxfLeggi(contenuto, opzioni = {}) {
   const rovescio = v => dxfN(v, 230, 1) < 0;   // disegnato su un piano visto da sotto: le X vanno ribaltate
   const girati = (v, oggetti) => rovescio(v) ? oggetti.flatMap(o => dxfMuovi(o, [-1, 0, 0, 1, 0, 0]) || aperto(o.blocco, matComponi(matScala(o.scala), matRuota(o.angolo), matTrasla(o.pos[0], o.pos[1]), [-1, 0, 0, 1, 0, 0]), o.lucido)) : oggetti;
 
-  // una polilinea con i suoi archi: tratti dritti in polilinee, archi in archi
+  // una polilinea con i suoi archi: il "bulge" del formato è lo stesso numero di "archi" (21-geometria-archi.js)
   const daVertici = (base, vertici, chiusa) => {
-    const pulita = vertici.filter((p, i) => i === 0 || !pUguali(p.p, vertici[i - 1].p) || vertici[i - 1].b);
-    if (pulita.length < 2) return [];
-    if (!pulita.some((p, i) => p.b && (chiusa || i < pulita.length - 1))) return [{ tipo: 'polilinea', ...base, punti: pulita.map(p => p.p), chiusa: chiusa && pulita.length > 2 }];
-    conta1(cx.conti, 'polilineeConArchi');
-    const giro = chiusa ? [...pulita, pulita[0]] : pulita, fuori = [];
-    let tratto = [giro[0].p];
-    const chiudiTratto = () => { if (tratto.length === 2) fuori.push({ tipo: 'linea', ...base, da: tratto[0], a: tratto[1] }); else if (tratto.length > 2) fuori.push({ tipo: 'polilinea', ...base, punti: tratto, chiusa: false }); };
-    for (let i = 0; i + 1 < giro.length; i++) {
-      const a = giro[i].p, b = giro[i + 1].p, bulge = giro[i].b, corda = pDist(a, b);
-      if (!bulge || corda < 1e-12) { tratto.push(b); continue; }
-      chiudiTratto(); tratto = [b];
-      const centro = pSomma(pMedio(a, b), pPer([-(b[1] - a[1]), b[0] - a[0]], (1 - bulge * bulge) / (4 * bulge))), raggio = corda * (1 + bulge * bulge) / (4 * Math.abs(bulge));
-      fuori.push({ tipo: 'arco', ...base, centro, raggio, da: pAngolo(centro, bulge > 0 ? a : b), a: pAngolo(centro, bulge > 0 ? b : a) });
-    }
-    chiudiTratto();
-    return fuori;
+    const g = disGiroPulito(disGiro(vertici.map(v => v.p), vertici.map(v => v.b || 0), chiusa && vertici.length > 1), 1e-9), giro = chiusa && (g.archi.length > 2 || (g.archi.length === 2 && g.archi.some(b => b)));
+    if (!g.archi.length) return [];
+    const { punti, archi } = disDaGiro(chiusa && !giro ? { punti: g.punti.slice(0, 2), archi: g.archi.slice(0, 1) } : g, giro);
+    return [{ tipo: 'polilinea', ...base, punti, ...(archi ? { archi } : {}), chiusa: giro }];
   };
   // una curva data per punti
   const spezzata = (base, punti, chiusa) => { conta1(cx.conti, 'curve'); const p = punti.filter((q, i) => i === 0 || !pUguali(q, punti[i - 1])); return p.length < 2 ? [] : [{ tipo: 'polilinea', ...base, punti: chiusa && p.length > 2 && pUguali(p[0], p[p.length - 1], 1e-9) ? p.slice(0, -1) : p, chiusa: chiusa && p.length > 2 }]; };
@@ -409,7 +402,6 @@ function dxfLeggi(contenuto, opzioni = {}) {
   const persi = Object.entries(cx.nonLetti).sort((a, b) => b[1] - a[1]), quantiPersi = persi.reduce((n, x) => n + x[1], 0);
   if (quantiPersi) avvisi.push(conta(quantiPersi, 'oggetto non letto', 'oggetti non letti') + ': ' + persi.map(([tipo, n]) => n + ' ' + tipo).join(', ') + '.');
   const c = cx.conti;
-  if (c.polilineeConArchi) avvisi.push(conta(c.polilineeConArchi, 'polilinea con archi divisa', 'polilinee con archi divise') + ' in tratti dritti e archi.');
   if (c.curve) avvisi.push(conta(c.curve, 'curva (ellisse o spline) letta come polilinea approssimata', 'curve (ellissi o spline) lette come polilinee approssimate') + '.');
   if (c.blocchiAperti) avvisi.push(conta(c.blocchiAperti, 'blocco specchiato o con scale diverse sui due assi: letto come oggetti sciolti', 'blocchi specchiati o con scale diverse sui due assi: letti come oggetti sciolti') + '.');
   if (c.quoteAperte) avvisi.push(conta(c.quoteAperte, 'quota letta come disegno (linee e testo): non si aggiorna da sola.', 'quote lette come disegno (linee e testo): non si aggiornano da sole.'));
@@ -507,6 +499,12 @@ function dxfScrivi(doc, opzioni = {}) {
     if (o.penna) w(370, Math.round(o.penna * 100));
     if (sub) w(100, sub);
   };
+  // i vertici di una spezzata, ognuno con il "bulge" del lato che comincia lì, se è curvo
+  const spezzataFile = (punti, archi, chiusa, o, proprietario) => {
+    const curve = disArchi(punti, archi);
+    w(0, 'LWPOLYLINE'); stile(o, proprietario, 'AcDbPolyline'); w(90, punti.length); w(70, chiusa ? 1 : 0); w(43, 0);
+    punti.forEach((p, i) => { w(10, p[0]); w(20, p[1]); if (curve && curve[i] && (chiusa || i < punti.length - 1)) w(42, curve[i]); });
+  };
   const xyz = (p, codice = 10) => { w(codice, p[0]); w(codice + 10, p[1]); w(codice + 20, 0); };
   // una primitiva (21-geometria.js) come oggetto del file: serve ai tipi che il DXF non conosce (muri, porte, finestre) e al disegno delle quote
   const primitiva = (prim, o, proprietario) => {
@@ -515,8 +513,8 @@ function dxfScrivi(doc, opzioni = {}) {
     if (prim.p === 'linea') {
       if (prim.punti.length < 2) return;
       if (senzaTratto) { /* solo il pieno, più sotto */ }
-      else if (prim.punti.length === 2 && !prim.chiusa) { w(0, 'LINE'); stile(o, proprietario, 'AcDbLine'); xyz(prim.punti[0]); xyz(prim.punti[1], 11); }
-      else { w(0, 'LWPOLYLINE'); stile(o, proprietario, 'AcDbPolyline'); w(90, prim.punti.length); w(70, prim.chiusa ? 1 : 0); w(43, 0); for (const p of prim.punti) { w(10, p[0]); w(20, p[1]); } }
+      else if (prim.punti.length === 2 && !prim.chiusa && !primCurva(prim)) { w(0, 'LINE'); stile(o, proprietario, 'AcDbLine'); xyz(prim.punti[0]); xyz(prim.punti[1], 11); }
+      else spezzataFile(prim.punti, prim.archi, prim.chiusa, o, proprietario);
       if (prim.riempi === 'pieno' && prim.punti.length > 2) campitura({ contorno: prim.punti, motivo: 'pieno', passo: 0.1, angolo: 0 }, o, proprietario);
     } else if (prim.p === 'cerchio') { w(0, 'CIRCLE'); stile(o, proprietario, 'AcDbCircle'); xyz(prim.c); w(40, prim.r); }
     else if (prim.p === 'arco') { w(0, 'ARC'); stile(o, proprietario, 'AcDbCircle'); xyz(prim.c); w(40, prim.r); w(100, 'AcDbArc'); w(50, aNorma(prim.da)); w(51, aNorma(prim.a)); }
@@ -541,7 +539,7 @@ function dxfScrivi(doc, opzioni = {}) {
   const oggetto = (o, proprietario) => {
     switch (o.tipo) {
       case 'linea': w(0, 'LINE'); stile(o, proprietario, 'AcDbLine'); xyz(o.da); xyz(o.a, 11); return;
-      case 'polilinea': if (o.punti.length < 2) { nonScritti.polilinea = (nonScritti.polilinea || 0) + 1; return; } w(0, 'LWPOLYLINE'); stile(o, proprietario, 'AcDbPolyline'); w(90, o.punti.length); w(70, o.chiusa ? 1 : 0); w(43, 0); for (const p of o.punti) { w(10, p[0]); w(20, p[1]); } return;
+      case 'polilinea': if (o.punti.length < 2) { nonScritti.polilinea = (nonScritti.polilinea || 0) + 1; return; } spezzataFile(o.punti, o.archi, o.chiusa, o, proprietario); return;
       case 'cerchio': w(0, 'CIRCLE'); stile(o, proprietario, 'AcDbCircle'); xyz(o.centro); w(40, o.raggio); return;
       case 'arco': w(0, 'ARC'); stile(o, proprietario, 'AcDbCircle'); xyz(o.centro); w(40, o.raggio); w(100, 'AcDbArc'); w(50, aNorma(o.da)); w(51, aNorma(o.a)); return;
       case 'testo': scritta({ ...o, altezza: altezzaVera(o, doc) }, o, proprietario); return;

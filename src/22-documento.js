@@ -23,7 +23,8 @@ const copia = valore => JSON.parse(JSON.stringify(valore));   // il documento è
 // tipoOggetto({ nome, titolo, campi, primitive, misure, agganci, dopoSpecchio }) registra un tipo. Chi aggiunge un tipo lo fa dal
 // proprio file: resa a schermo, ingombro, selezione, proprietà, sposta e ruota funzionano da subito, perché lavorano su campi e primitive.
 //   campi         { chiave: { tipo, titolo, predefinito, valori } }   tipo: punto | punti | lunghezza | angolo | numero | testo |
-//                 booleano | scelta (con valori) | rif (id di un altro oggetto) | blocco (nome di un blocco). Senza predefinito il campo è dovuto,
+//                 booleano | scelta (con valori) | rif (id di un altro oggetto) | blocco (nome di un blocco) | archi (un numero per ogni punto) |
+//                 isole ([{ punti, archi }]). Senza predefinito il campo è dovuto,
 //                 salvo facoltativo: true (può mancare o valere null).
 //   primitive     (oggetto, doc) -> elenco di primitive (21-geometria.js)
 //   misure        (oggetto, doc) -> [{ titolo, valore, unita: 'm' | 'm²' | '°' }]   valori calcolati, per Proprietà e assistente
@@ -39,6 +40,8 @@ function tipoOggetto(def) {
 const CONTROLLI_CAMPO = {
   punto: ePunto,
   punti: v => Array.isArray(v) && v.length > 0 && v.every(ePunto),
+  archi: v => Array.isArray(v) && v.every(Number.isFinite),
+  isole: v => Array.isArray(v) && v.every(x => x && Array.isArray(x.punti) && x.punti.length > 1 && x.punti.every(ePunto) && (x.archi === undefined || (Array.isArray(x.archi) && x.archi.every(Number.isFinite)))),
   lunghezza: v => Number.isFinite(v) && v > 0,
   angolo: Number.isFinite,
   numero: Number.isFinite,
@@ -76,17 +79,16 @@ tipoOggetto({
 
 tipoOggetto({
   nome: 'polilinea', titolo: 'Polilinea',
-  campi: { punti: { tipo: 'punti', titolo: 'Punti' }, chiusa: { tipo: 'booleano', titolo: 'Chiusa', predefinito: false } },
-  primitive: o => [{ p: 'linea', punti: o.punti, chiusa: o.chiusa }],
-  misure: o => {
-    const giro = o.chiusa ? [...o.punti, o.punti[0]] : o.punti;
-    let lunga = 0, area = 0;
-    for (let i = 0; i + 1 < giro.length; i++) { lunga += pDist(giro[i], giro[i + 1]); area += giro[i][0] * giro[i + 1][1] - giro[i + 1][0] * giro[i][1]; }
-    return [{ titolo: 'Lunghezza', valore: lunga, unita: 'm' }, ...(o.chiusa ? [{ titolo: 'Area', valore: Math.abs(area) / 2, unita: 'm²' }] : [])];
+  campi: { punti: { tipo: 'punti', titolo: 'Punti' }, archi: { tipo: 'archi', titolo: 'Archi', facoltativo: true }, chiusa: { tipo: 'booleano', titolo: 'Chiusa', predefinito: false } },
+  primitive: o => [{ p: 'linea', punti: o.punti, chiusa: o.chiusa, ...(disArchi(o.punti, o.archi) ? { archi: o.archi } : {}) }],
+  misure: o => {   // lati curvi compresi: 21-geometria-archi.js
+    const giro = disGiro(o.punti, o.archi, o.chiusa);
+    return [{ titolo: 'Lunghezza', valore: disLungo(giro), unita: 'm' }, ...(o.chiusa ? [{ titolo: 'Area', valore: Math.abs(disAreaGiro(giro)), unita: 'm²' }] : [])];
   },
   agganci: o => {
-    const giro = o.chiusa ? [...o.punti, o.punti[0]] : o.punti;
-    return [...o.punti.map(p => ({ tipo: 'estremo', p })), ...giro.slice(1).map((p, i) => ({ tipo: 'medio', p: pMedio(giro[i], p) }))];
+    const giro = disGiro(o.punti, o.archi, o.chiusa);
+    return [...o.punti.map(p => ({ tipo: 'estremo', p })), ...giro.archi.map((_, i) => ({ tipo: 'medio', p: disPuntoLato(giro, i, 0.5) })),
+      ...disLati(giro).filter(x => x.p === 'arco').map(x => ({ tipo: 'centro', p: x.c }))];
   }
 });
 
@@ -261,17 +263,23 @@ function oggettoTrasformato(doc, o, m) {
     if (v === undefined || v === null) continue;
     if (campo.tipo === 'punto') nuovo[chiave] = matPunto(m, v);
     else if (campo.tipo === 'punti') nuovo[chiave] = v.map(p => matPunto(m, p));
+    else if (campo.tipo === 'archi') { if (matRibalta(m)) nuovo[chiave] = v.map(b => (b ? -b : 0)); }   // uno specchio gira ogni arco dall'altra parte
+    else if (campo.tipo === 'isole') nuovo[chiave] = v.map(x => ({ ...x, punti: x.punti.map(p => matPunto(m, p)), ...(x.archi && matRibalta(m) ? { archi: x.archi.map(b => (b ? -b : 0)) } : {}) }));
     else if (campo.tipo === 'lunghezza') nuovo[chiave] = v * fattore;
     else if (campo.tipo === 'angolo') nuovo[chiave] = matAngolo(m, v);
   }
   return matRibalta(m) && tipo.dopoSpecchio ? { ...nuovo, ...tipo.dopoSpecchio(nuovo) } : nuovo;
 }
 
+const CAMPI_A_PARTE = ['archi', 'isole'];   // si vedono in Proprietà solo se ci sono, e da lì non si scrivono
+
 // campoTesto('lunghezza', 4.4) -> "4,40 m": un valore come si scrive a schermo
 function campoTesto(tipo, v, doc) {
   if (v === undefined || v === null) return '';
   if (tipo === 'punto') return coppia(v);
   if (tipo === 'punti') return conta(v.length, 'punto', 'punti');
+  if (tipo === 'archi') return conta(v.filter(b => b).length, 'lato curvo', 'lati curvi');
+  if (tipo === 'isole') return conta(v.length, 'isola', 'isole');
   if (tipo === 'lunghezza' || tipo === 'm') return misura(v) + ' m';
   if (tipo === 'm²') return misura(v) + ' m²';
   if (tipo === 'angolo' || tipo === '°') return gradi(v);
@@ -286,6 +294,7 @@ function oggettoProprieta(doc, o) {
   const tipo = TIPI[o.tipo], lucido = docLucido(doc, o.lucido), stile = oggettoStile(doc, o);
   const righe = [{ chiave: 'lucido', titolo: 'Lucido', tipo: 'lucido', valore: o.lucido, testo: lucido ? lucido.nome : '' }];
   for (const [chiave, campo] of Object.entries(tipo ? tipo.campi : {})) {
+    if (CAMPI_A_PARTE.includes(campo.tipo) && !(o[chiave] && Object.keys(o[chiave]).length)) continue;
     const valore = chiave === 'altezza' ? altezzaVera(o, doc) : o[chiave];   // con l'altezza sulla carta si legge quella che ne viene alla scala del disegno
     righe.push({ chiave, titolo: campo.titolo || chiave, tipo: campo.tipo, valore, testo: campoTesto(campo.tipo, valore, doc), valori: campo.valori });
   }

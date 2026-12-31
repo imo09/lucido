@@ -100,7 +100,7 @@ function tavVisto(doc, f) {
 const tavDocFinestra = (doc, f) => tavVisto(doc, f).visto;
 
 function tavPrimGira(prim, m, gradi) {
-  if (prim.p === 'linea') return { ...prim, punti: prim.punti.map(p => matPunto(m, p)) };
+  if (prim.p === 'linea') return { ...prim, punti: prim.punti.map(p => matPunto(m, p)), ...(prim.isole ? { isole: prim.isole.map(x => ({ ...x, punti: x.punti.map(p => matPunto(m, p)) })) } : {}) };
   if (prim.p === 'testo') return { ...prim, pos: matPunto(m, prim.pos), angolo: (prim.angolo || 0) + gradi };
   return prim.p === 'arco' ? { ...prim, c: matPunto(m, prim.c), da: prim.da + gradi, a: prim.a + gradi } : { ...prim, c: matPunto(m, prim.c) };
 }

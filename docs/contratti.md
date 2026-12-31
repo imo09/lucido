@@ -111,7 +111,7 @@ Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli 
 | Tipo | Campi | Chi lo registra |
 |---|---|---|
 | `linea` | `da`, `a` (punti) | nucleo |
-| `polilinea` | `punti`, `chiusa` (falso) | nucleo |
+| `polilinea` | `punti`, `chiusa` (falso), `archi` (facoltativo: i lati curvi, vedi sotto) | nucleo |
 | `cerchio` | `centro`, `raggio` | nucleo |
 | `arco` | `centro`, `raggio`, `da`, `a` (angoli; va da `da` ad `a` in senso antiorario) | nucleo |
 | `testo` | `pos`, `testo`, `altezza` (0,20 m: altezza delle maiuscole nel disegno), `altezzaCarta` (facoltativa, vedi sotto), `angolo` (0), `all` (`sx`, `centro`, `dx`) | nucleo |
@@ -133,6 +133,8 @@ In DXF, DWG, SVG e stampa i tipi del modulo maniglie escono scomposti nelle loro
 
 Un oggetto di un tipo non registrato resta nel documento, non si disegna e non si perde.
 
+**Lati curvi** (polilinee e contorni): `archi`, un numero per ogni punto, quello del lato che va da quel punto al successivo (l'ultimo chiude la figura; se è aperta vale 0). 0 è un lato dritto; altrimenti è la tangente di un quarto dell'angolo dell'arco, positiva in senso antiorario, cioè il "bulge" del DXF: 1 mezzo giro, 0,4142 un quarto di giro, oltre 1 più di mezzo giro. Non cambia se la figura si sposta, si ruota o si scala; uno specchio ne inverte il segno. Se il campo manca i lati sono tutti dritti: i disegni di prima restano identici e `VERSIONE_DOC` non sale. Se non ha un numero per punto (l'ha cambiato chi non lo conosce) non vale, e i lati si vedono dritti. Non si legge mai da soli: `disGiro(o.punti, o.archi, o.chiusa)` dà il giro da percorrere, e con quello si lavora (C4).
+
 **Altezza sulla carta** (testi e quote): `altezzaCarta`, in millimetri. Se c'è vale lei, e l'altezza nel disegno si ricava dalla scala di chi guarda: `altezzaVera(o, doc)` = `altezzaCarta` x `doc.scala` / 1000. Nel Modello la scala è quella del disegno, in una finestra di una tavola quella della finestra. Se manca vale `altezza`, in metri: i disegni già fatti restano identici. Un tipo nuovo che scrive un testo dichiara `altezzaCarta: CAMPO_CARTA` e usa `altezzaVera(o, doc)` nelle sue primitive. I comandi TESTO e QUOTA creano altezze sulla carta, salvo quando si dà un'altezza in metri.
 
 ### C3. Registrare un tipo
@@ -140,7 +142,7 @@ Un oggetto di un tipo non registrato resta nel documento, non si disegna e non s
 ```js
 tipoOggetto({
   nome: 'muro', titolo: 'Muro',
-  campi: {                                   // tipo: punto | punti | lunghezza | angolo | numero | testo | booleano | scelta | rif | blocco
+  campi: {                                   // tipo: punto | punti | lunghezza | angolo | numero | testo | booleano | scelta | rif | blocco | archi | isole
     da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' },
     spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 },            // senza predefinito il campo è dovuto, salvo facoltativo: true
     filo: { tipo: 'scelta', titolo: 'Filo', valori: ['asse', 'sinistra', 'destra'], predefinito: 'asse' }
@@ -159,7 +161,7 @@ Con campi e primitive un tipo ha già, senza altro codice: resa a schermo, ingom
 Le primitive sono i quattro pezzi in cui si scompone ogni oggetto (`21-geometria.js`):
 
 ```js
-{ p: 'linea',   punti: [[x,y], ...], chiusa: false, riempi: null | 'campitura' | 'pieno' }
+{ p: 'linea',   punti: [[x,y], ...], chiusa: false, riempi: null | 'campitura' | 'pieno' }   // facoltativi: archi (C2) e isole [{ punti, archi }], i vuoti di una figura piena
 { p: 'arco',    c: [x,y], r, da, a }
 { p: 'cerchio', c: [x,y], r }
 { p: 'testo',   pos: [x,y], testo, h, angolo, all }
@@ -177,6 +179,7 @@ Le primitive sono i quattro pezzi in cui si scompone ogni oggetto (`21-geometria
 | segmenti, cerchi, archi | `segVicino segDistanza segIncrocio segToccaRq cerchioSegmento cerchioCerchio angoloNellArco arcoAmpiezza arcoSpezzata poligonoContiene` |
 | matrici `[a,b,c,d,e,f]` | `matIdentita matTrasla matRuota matScala matSpecchia matComponi matPunto matRibalta matFattore matAngolo` |
 | una primitiva | `primIngombro primDistanza primDentro primTocca primIncroci primSpezzata` |
+| spezzate con lati curvi (`21-geometria-archi.js`, prefisso `dis`) | un giro è `{ punti, archi }`: `disGiro` lo fa, `disDaGiro` torna ai campi, `disLati` e `primLati` danno i lati uno per uno come linee e archi, `disPosto disPostoA disPostoPunto disTratto disInverti disCuci disGiroPulito` lo percorrono, `disLungo disAreaGiro disAreaContorno disContiene disSpezzata` lo misurano, `disPiega disPiegaTre disPiegaTangente` fanno un arco. `primCurva(prim)` dice se una linea ha lati curvi o isole: `primSpezzata` in quel caso è solo un'approssimazione |
 | un oggetto | `oggettoPrimitive oggettoIngombro oggettoDistanza oggettoDentro oggettoTocca oggettoStile oggettoTrasformato oggettoProprieta oggettoDescrivi oggettoControlla` |
 | il documento | `docOggetto docLucido docIngombro docRevisione docRiassunto oggettiNelPunto oggettiNelRiquadro lucidoUsabile` |
 
@@ -290,7 +293,7 @@ comando({
 });
 ```
 
-1. **Tipi di parametro**: `punto punti distanza numero angolo testo scelta booleano oggetti oggetto lucido`. Ognuno: `{ tipo, descrizione, facoltativo, predefinito, valori (scelta), min, invito }`. `argomentiControlla` li mette in ordine: un punto può arrivare come `[x, y]`, `{ x, y }` o `"4,40;2"`; un numero anche come testo all'italiana; un lucido per nome o per id (diventa id).
+1. **Tipi di parametro**: `punto punti distanza numero numeri angolo testo scelta booleano oggetti oggetto lucido`. Ognuno: `{ tipo, descrizione, facoltativo, predefinito, valori (scelta), min, invito }`. `argomentiControlla` li mette in ordine: un punto può arrivare come `[x, y]`, `{ x, y }` o `"4,40;2"`; un numero anche come testo all'italiana; un lucido per nome o per id (diventa id).
 2. **`esegui` è l'unico punto in cui il comando scrive**, con `ctx.t` (sezione E). Riceve argomenti già controllati. Per un errore che dipende da chi usa l'app lancia `erroreUtente('frase da mostrare', 'codice')`: il disegno torna com'era. Restituisce un oggetto di soli dati: `messaggio` (una riga per la storia dei comandi), `creati`, `cambiati`, `tolti` (elenchi di id), più ciò che serve a chi chiama.
 3. **`ctx`**: `{ doc, t, registro, lavoro, selezione, vista, comando, fonte, proposta, di(testo) }`. `ctx.doc` è il documento su cui si lavora: quello vero, oppure la copia di una proposta. Un comando non usa mai `W`: così funziona anche in proposta e nelle prove.
 4. Altri campi: `subito: true` (dalla riga parte senza chiedere nulla, con i predefiniti), `senzaPasso: true` (agisce sul registro stesso: `annulla`, `ripeti`; `ctx.t` non c'è, c'è `ctx.registro`), `assistente: false` (il comando non entra fra gli strumenti dati all'assistente; quelli del gruppo `file` ne restano fuori comunque).

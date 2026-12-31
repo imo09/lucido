@@ -65,6 +65,19 @@ function ridisegnaSopra() {
 // ---------- resa ----------
 const TRATTI = { continua: [], tratteggiata: [8, 5], puntinata: [2, 4], 'tratto-punto': [10, 4, 2, 4] };
 
+// tracciaGiro(c, vista, punti, archi, chiusa): aggiunge al percorso una spezzata, con i lati curvi disegnati come archi veri
+function tracciaGiro(c, v, punti, archi, chiusa) {
+  const curva = !!disArchi(punti, archi), g = curva ? disGiro(punti, archi, chiusa) : { punti };
+  g.punti.forEach((p, i) => {
+    const [x, y] = vistaSchermo(v, p);
+    if (!i) return c.moveTo(x, y);
+    if (!curva || !disCurvo(g, i - 1)) return c.lineTo(x, y);
+    const t = disTondo(g.punti[i - 1], p, g.archi[i - 1]), [cx, cy] = vistaSchermo(v, t.c), r = t.r * v.zoom, giro = v.giro || 0;
+    if (r > 1e6) return c.lineTo(x, y);   // un raggio enorme a schermo è una retta, e canvas non lo saprebbe disegnare
+    c.arc(cx, cy, r, -disRad((t.orario ? t.a : t.da) + giro), -disRad((t.orario ? t.da : t.a) + giro), !t.orario);
+  });
+  if (chiusa) c.closePath();
+}
 // traccia(c, primitiva, vista, stile): disegna una primitiva. stile = { colore, largo, tratto }
 function traccia(c, prim, v, stile) {
   c.strokeStyle = c.fillStyle = stile.colore;
@@ -81,9 +94,9 @@ function traccia(c, prim, v, stile) {
   }
   c.beginPath();
   if (prim.p === 'linea') {
-    prim.punti.forEach((p, i) => { const [x, y] = vistaSchermo(v, p); if (i) c.lineTo(x, y); else c.moveTo(x, y); });
-    if (prim.chiusa) c.closePath();
-    if (prim.riempi) { c.fillStyle = prim.riempi === 'pieno' ? stile.colore : colore('--campitura'); c.fill(); }
+    tracciaGiro(c, v, prim.punti, prim.archi, prim.chiusa);
+    for (const x of prim.isole || []) tracciaGiro(c, v, x.punti, x.archi, true);
+    if (prim.riempi) { c.fillStyle = prim.riempi === 'pieno' ? stile.colore : colore('--campitura'); c.fill('evenodd'); }
   } else {
     const [x, y] = vistaSchermo(v, prim.c), cerchio = prim.p === 'cerchio', giro = v.giro || 0;
     c.arc(x, y, prim.r * v.zoom, cerchio ? 0 : -(prim.da + giro) * Math.PI / 180, cerchio ? Math.PI * 2 : -(prim.a + giro) * Math.PI / 180, !cerchio);

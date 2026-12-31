@@ -17,38 +17,58 @@ comando({
   parametri: {
     punti: { tipo: 'punti', min: 2, descrizione: 'I vertici in fila' },
     chiusa: { tipo: 'booleano', facoltativo: true, descrizione: 'true se l\'ultimo vertice torna al primo' },
+    archi: { tipo: 'numeri', facoltativo: true, descrizione: 'I lati curvi: per ogni lato, nell\'ordine dei punti, i gradi percorsi dal suo arco, positivi in senso antiorario e negativi in senso orario; 0 è un lato dritto, 180 mezzo giro. Uno per lato, compreso quello che chiude. Se manca i lati sono tutti dritti' },
     lucido: DIS_LUCIDO
   },
   aiuto: {
-    breve: 'Disegna una spezzata che resta un oggetto solo, aperta o chiusa.',
+    breve: 'Disegna una spezzata che resta un oggetto solo, aperta o chiusa, con lati dritti e archi.',
     passi: ['Indica il primo punto.', 'Indica i punti successivi, con un clic o scrivendo le coordinate.', 'Invio per finire, oppure Chiudi per tornare al primo punto.'],
-    opzioni: 'Chiudi: unisce l\'ultimo punto al primo e finisce. Indietro: toglie l\'ultimo punto.',
+    opzioni: 'Arco: i lati seguenti sono curvi e continuano nella direzione dell\'ultimo. Passante, fra gli archi: si dà prima un punto per cui l\'arco deve passare, poi la fine. Linea: di nuovo lati dritti. Chiudi: unisce l\'ultimo punto al primo e finisce. Indietro: toglie l\'ultimo punto.',
     esempio: 'PL 0;0 4;0 4;3 C',
-    attenzione: 'I tratti sono tutti dritti: per una curva si usa Arco. Esc tiene i punti già dati. Una polilinea chiusa ha un\'area e può fare da contorno a un tratteggio.'
+    attenzione: 'Se il primo lato è un arco non c\'è ancora una direzione da continuare: si dà il punto per cui passa. Esc tiene i punti già dati. Una polilinea chiusa ha un\'area e può fare da contorno a un tratteggio.'
   },
-  esegui(ctx, { punti, chiusa, lucido }) {
-    const vertici = modSenzaDoppi(punti);
-    if (chiusa && vertici.length > 2 && pUguali(vertici[0], vertici[vertici.length - 1])) vertici.pop();
+  esegui(ctx, { punti, chiusa, archi, lucido }) {
+    const doppio = chiusa && punti.length > 2 && pUguali(punti[0], punti[punti.length - 1]), suoi = doppio ? punti.slice(0, -1) : punti, lati = suoi.length - (chiusa ? 0 : 1);
+    if (archi && archi.length !== lati && archi.length !== punti.length) throw erroreUtente('Polilinea: gli archi devono essere uno per lato, ' + lati, 'argomento');
+    if (archi && archi.some(a => Math.abs(a) >= 360)) throw erroreUtente('Polilinea: un lato curvo fa meno di un giro intero', 'argomento');
+    const { punti: vertici, archi: curve } = disDaGiro(disGiroPulito(disGiro(suoi, archi ? suoi.map((_, i) => disPiega(archi[i] || 0)) : null, chiusa)), chiusa);
     if (vertici.length < 2) throw erroreUtente('Polilinea: servono almeno due punti diversi');
-    if (chiusa && vertici.length < 3) throw erroreUtente('Polilinea: per chiuderla servono almeno tre punti diversi');
-    const id = ctx.t.aggiungi({ tipo: 'polilinea', punti: vertici, chiusa: !!chiusa, ...disSu(lucido) });
-    return { creati: [id], messaggio: 'Polilinea ' + (chiusa ? 'chiusa ' : '') + 'di ' + conta(vertici.length, 'punto', 'punti') + ', ' + misura(disPerimetro(vertici, !!chiusa)) + ' m' };
+    if (chiusa && vertici.length < 3 && !curve) throw erroreUtente('Polilinea: per chiuderla servono almeno tre punti diversi');
+    const id = ctx.t.aggiungi({ tipo: 'polilinea', punti: vertici, ...(curve ? { archi: curve } : {}), chiusa: !!chiusa, ...disSu(lucido) });
+    return { creati: [id], messaggio: 'Polilinea ' + (chiusa ? 'chiusa ' : '') + 'di ' + conta(vertici.length, 'punto', 'punti') + ', ' + misura(disLungoContorno(vertici, curve, !!chiusa)) + ' m' };
   },
   *guida(ctx) {
-    const punti = [yield chiedi.punto('Primo punto')];
-    let finita = false;
+    const punti = [yield chiedi.punto('Primo punto')], piega = [];   // piega: il numero di ogni lato già dato (21-geometria-archi.js)
+    const gradiDi = b => disAmpiezza(b) * Math.sign(b), esegui = chiusa => ctx.esegui({ punti, ...(chiusa ? { chiusa } : {}), ...(piega.some(b => b) ? { archi: piega.map(gradiDi) } : {}) });
+    const ultimo = () => punti[punti.length - 1], direzione = () => disDirezione({ punti, archi: piega }, piega.length - 1, true);
+    const fantasma = (p, b) => [{ tipo: 'polilinea', punti: [...punti, p], ...(b || piega.some(x => x) ? { archi: [...piega, b || 0, 0] } : {}), chiusa: false }], aggiungi = (p, b) => { if (!pUguali(p, ultimo())) { punti.push(p); piega.push(b || 0); } };
+    let finita = false, arco = false, passante = false;
     try {
       for (;;) {
-        const r = yield chiedi.punto('Punto successivo', { da: punti[punti.length - 1], facoltativo: true, opzioni: punti.length >= 3 ? ['Chiudi', 'Indietro'] : punti.length >= 2 ? ['Indietro'] : [],
-          anteprima: p => [{ tipo: 'polilinea', punti: [...punti, p], chiusa: false }] });
+        const tangente = p => disPiegaTangente(direzione(), ultimo(), p), curva = arco && !passante && piega.length > 0, cerca = arco && !curva;
+        const r = yield chiedi.punto(cerca ? 'Punto per cui passa l\'arco' : curva ? 'Fine dell\'arco' : 'Punto successivo', { da: ultimo(), facoltativo: true,
+          opzioni: [...(punti.length >= 3 || (punti.length === 2 && (piega[0] || curva)) ? ['Chiudi'] : []), ...(punti.length >= 2 ? ['Indietro'] : []), arco ? 'Linea' : 'Arco', ...(curva ? ['Passante'] : [])],
+          anteprima: p => fantasma(p, curva ? tangente(p) : 0) });
         if (r === null) break;
-        if (r.opzione === 'Chiudi') { finita = true; return void ctx.esegui({ punti, chiusa: true }); }
-        if (r.opzione === 'Indietro') { punti.pop(); continue; }
-        if (!pUguali(r, punti[punti.length - 1])) punti.push(r);
+        if (r.opzione === 'Chiudi') {
+          const b = curva ? tangente(punti[0]) : 0;
+          if (b === null) { ctx.di('Da qui l\'arco tangente non può tornare al primo punto: scegli Linea o Passante'); continue; }
+          piega.push(b); finita = true;
+          return void esegui(true);
+        }
+        if (r.opzione === 'Indietro') { punti.pop(); piega.pop(); continue; }
+        if (r.opzione === 'Passante') { passante = true; continue; }
+        if (r.opzione) { arco = r.opzione === 'Arco'; passante = false; continue; }
+        if (pUguali(r, ultimo())) continue;
+        if (curva) { const b = tangente(r); if (b === null) ctx.di('L\'arco tangente non può tornare indietro: scegli Linea o Passante'); else aggiungi(r, b); continue; }
+        if (!cerca) { aggiungi(r, 0); continue; }
+        const fine = yield chiedi.punto('Fine dell\'arco', { da: ultimo(), anteprima: p => fantasma(p, disPiegaTre(ultimo(), r, p)) });
+        aggiungi(fine, disPiegaTre(ultimo(), r, fine));
+        passante = false;
       }
     } finally {
       // anche con Esc ciò che è stato disegnato resta
-      if (!finita && punti.length >= 2) ctx.esegui({ punti });
+      if (!finita && punti.length >= 2) esegui(false);
     }
   }
 });

@@ -279,7 +279,8 @@ const assIngombro = rq => rqEVuoto(rq) ? null : [rq.x1, rq.y1, rq.x2, rq.y2];
 function assLunghezza(doc, o) {
   let somma = 0;
   for (const prim of oggettoPrimitive(doc, o)) {
-    if (prim.p === 'linea') { const giro = prim.chiusa ? [...prim.punti, prim.punti[0]] : prim.punti; for (let i = 0; i + 1 < giro.length; i++) somma += pDist(giro[i], giro[i + 1]); }
+    if (primCurva(prim)) somma += disLungo(disGiro(prim.punti, prim.archi, prim.chiusa));
+    else if (prim.p === 'linea') { const giro = prim.chiusa ? [...prim.punti, prim.punti[0]] : prim.punti; for (let i = 0; i + 1 < giro.length; i++) somma += pDist(giro[i], giro[i + 1]); }
     else if (prim.p === 'cerchio') somma += 2 * Math.PI * prim.r;
     else if (prim.p === 'arco') somma += prim.r * ((((prim.a - prim.da) % 360) + 360) % 360 || 360) * Math.PI / 180;
   }

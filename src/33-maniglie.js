@@ -8,6 +8,7 @@
 //     lato       solo per il punto medio di una spezzata: i campi con quel lato spostato e il resto fermo
 //     aggiungi   per vertici e punti medi di una spezzata: i campi con un vertice in più in q
 //     togli      per i vertici: i campi senza quel vertice
+//     curva      per il punto medio di un lato: i campi con quel lato fatto passare per q, curvo;  dritto()  solo per un lato curvo: lo raddrizza
 //   braccio: a che distanza dal perno sta la maniglia di rotazione, in metri; chi disegna la calcola dallo zoom. Con zero non c'è.
 // Un tipo che qui non ha un caso suo ha una maniglia per ogni campo punto e per ogni vertice.
 
@@ -19,24 +20,50 @@ if (typeof AGG_SEMPLICI !== 'undefined' && Array.isArray(AGG_SEMPLICI)) AGG_SEMP
 // manSpostato(doc, oggetto, da, q) -> i campi dell'oggetto portato via tutto intero, da un punto a un altro
 const manSpostato = (doc, o, da, q) => {
   const nuovo = oggettoTrasformato(doc, o, matTrasla(q[0] - da[0], q[1] - da[1]));
-  return Object.fromEntries(Object.entries(TIPI[o.tipo].campi).filter(([k, campo]) => o[k] !== undefined && (campo.tipo === 'punto' || campo.tipo === 'punti')).map(([k]) => [k, nuovo[k]]));
+  return Object.fromEntries(Object.entries(TIPI[o.tipo].campi).filter(([k, campo]) => o[k] !== undefined && ['punto', 'punti', 'isole'].includes(campo.tipo)).map(([k]) => [k, nuovo[k]]));
 };
 const manNiente = testo => { throw erroreUtente(testo); };
 
 // Le maniglie di una spezzata: un vertice per punto e il medio di ogni lato. campo è il nome dei punti; minimo, quanti ne devono restare.
-function manSpezzata(doc, o, campo, chiusa, minimo) {
-  const punti = o[campo], n = punti.length, con = fai => { const nuovi = punti.slice(); fai(nuovi); return { [campo]: nuovi }; };
-  const vertici = punti.map((p, i) => ({ nome: 'vertice-' + i, titolo: 'Vertice', p, muovi: q => con(v => { v[i] = q; }),
-    aggiungi: q => con(v => v.splice(i === 0 && !chiusa ? 0 : i + 1, 0, q)),
-    togli: () => (n <= minimo ? manNiente('Vertice: ' + modTitolo(o) + ' deve avere almeno ' + conta(minimo, 'vertice', 'vertici')) : con(v => v.splice(i, 1))) }));
+// Con curva: true i lati possono essere archi (campo "archi", 21-geometria-archi.js). Un vertice che si sposta non cambia l'ampiezza dei lati
+// curvi vicini; uno aggiunto su un arco lo divide, uno tolto fra due archi dello stesso cerchio li riunisce.
+// sua: { punti, archi, scrivi(punti, archi), nome } quando la spezzata non è un campo dell'oggetto ma, per esempio, un'isola di un tratteggio.
+function manSpezzata(doc, o, campo, chiusa, minimo, curva = false, sua = null) {
+  const { punti, archi: numeri, scrivi, nome = '' } = sua || { punti: o[campo], archi: o.archi, scrivi: (v, a) => ({ [campo]: v, ...(curva && (a.some(b => b) || o.archi) ? { archi: a.some(b => b) ? a : undefined } : {}) }) };
+  const n = punti.length, archi = (curva && disArchi(punti, numeri)) || punti.map(() => 0), g = disGiro(punti, archi, chiusa);
+  const con = fai => { const v = punti.slice(), a = archi.slice(); fai(v, a); return scrivi(v, a); };
+  const dividi = (i, q) => (v, a) => { const f = disFrazione(g, i, q), b = Math.atan(archi[i]); v.splice(i + 1, 0, q); a.splice(i, 1, f > 0 && b ? Math.tan(f * b) : 0, f < 1 && b ? Math.tan((1 - f) * b) : 0); };
+  // tolto il vertice i, i suoi due lati diventano uno: curvo se erano due archi dello stesso cerchio
+  const fuso = i => {
+    const h = (i - 1 + n) % n;
+    if (!disCurvo(g, h) || !disCurvo(g, i) || archi[h] * archi[i] < 0) return 0;
+    const [x, y] = [h, i].map(k => disTondo(g.punti[k], g.punti[k + 1], archi[k])), mezzo = Math.atan(archi[h]) + Math.atan(archi[i]);
+    return pUguali(x.c, y.c, MAN_TOLL) && Math.abs(x.r - y.r) < MAN_TOLL && Math.abs(mezzo) < 1.57 ? Math.tan(mezzo) : 0;
+  };
+  const togli = i => {
+    const no = quanti => manNiente('Vertice: ' + modTitolo(o) + ' deve avere almeno ' + conta(quanti, 'vertice', 'vertici')), curve = archi.some(b => b);
+    if (n <= (curve && chiusa ? 2 : minimo)) return no(minimo);
+    return con((v, a) => {
+      if (chiusa || (i > 0 && i < n - 1)) a[(i - 1 + n) % n] = fuso(i); else if (i === n - 1) a[i - 1] = 0;
+      v.splice(i, 1); a.splice(i, 1);
+      if (chiusa && v.length < 3 && !a.some(b => b)) no(3);
+    });
+  };
+  const vertici = punti.map((p, i) => ({ nome: nome + 'vertice-' + i, titolo: 'Vertice', p, muovi: q => con(v => { v[i] = q; }), togli: () => togli(i),
+    aggiungi: q => (i === 0 && !chiusa ? con((v, a) => { v.unshift(q); a.unshift(0); }) : i === n - 1 && !chiusa ? con((v, a) => { v.push(q); a.push(0); }) : con(dividi(i, q))) }));
   const lati = [];
   for (let i = 0; i < (chiusa ? n : n - 1); i++) {
-    const j = (i + 1) % n, p = pMedio(punti[i], punti[j]);
-    lati.push({ nome: 'lato-' + i, titolo: 'Punto medio', p, muovi: q => manSpostato(doc, o, p, q), aggiungi: q => con(v => v.splice(i + 1, 0, q)),
-      lato: q => con(v => { const d = pMeno(q, p); v[i] = pSomma(v[i], d); v[j] = pSomma(v[j], d); }) });
+    const j = (i + 1) % n, p = disPuntoLato(g, i, 0.5), curvo = disCurvo(g, i), piega = q => con((v, a) => { a[i] = disPiegaTre(punti[i], q, punti[j]); });
+    lati.push({ nome: nome + 'lato-' + i, titolo: curvo ? 'Punto di mezzo' : 'Punto medio', p, muovi: curvo ? piega : q => manSpostato(doc, o, p, q), aggiungi: q => con(dividi(i, q)),
+      lato: q => con(v => { const d = pMeno(q, p); v[i] = pSomma(v[i], d); v[j] = pSomma(v[j], d); }), ...(curva ? { curva: piega } : {}), ...(curvo ? { dritto: () => con((v, a) => { a[i] = 0; }) } : {}) });
   }
-  return [...vertici, ...lati];
+  // il centro di ogni lato curvo porta via tutta la figura, come quello di un arco
+  const centri = lati.map((_, i) => i).filter(i => disCurvo(g, i)).map(i => { const { c } = disTondo(g.punti[i], g.punti[i + 1], archi[i]); return { nome: nome + 'centro-' + i, titolo: 'Centro', p: c, muovi: q => manSpostato(doc, o, c, q) }; });
+  return [...vertici, ...lati, ...centri];
 }
+// manTratteggio(doc, oggetto) -> le maniglie del contorno e delle sue isole
+const manTratteggio = (doc, o) => [...manSpezzata(doc, o, 'contorno', true, 3, true), ...(o.isole || []).flatMap((x, k) => manSpezzata(doc, o, '', true, 3, true, {
+  punti: x.punti, archi: x.archi, nome: 'isola-' + k + '-', scrivi: (punti, archi) => ({ isole: o.isole.map((y, h) => (h === k ? { punti, ...(archi.some(b => b) ? { archi } : {}) } : y)) }) }))];
 
 // Porte e finestre scorrono lungo il loro muro, senza uscirne; senza muro si spostano libere. Dall'altro capo si cambia la larghezza.
 function manApertura(doc, o) {
@@ -62,8 +89,8 @@ function manDi(doc, o, braccio = 0) {
   const gira = perno => (braccio > 0 ? [{ nome: 'angolo', titolo: 'Rotazione', p: pPolare(perno, braccio, o.angolo), perno, muovi: q => ({ angolo: pUguali(perno, q) ? o.angolo : pAngolo(perno, q) }) }] : []);
   switch (o.tipo) {
     case 'linea': case 'muro': return [campo('da', 'Estremo'), campo('a', 'Estremo'), tutto('medio', 'Punto medio', pMedio(o.da, o.a))];
-    case 'polilinea': return manSpezzata(doc, o, 'punti', o.chiusa, o.chiusa ? 3 : 2);
-    case 'tratteggio': return manSpezzata(doc, o, 'contorno', true, 3);
+    case 'polilinea': return manSpezzata(doc, o, 'punti', o.chiusa, o.chiusa ? 3 : 2, true);
+    case 'tratteggio': return manTratteggio(doc, o);
     case 'direttrice': return manSpezzata(doc, o, 'punti', false, 2).filter(m => m.nome.startsWith('vertice'));
     case 'cerchio': return [tutto('centro', 'Centro', o.centro), ...[0, 90, 180, 270].map(a => raggio(pPolare(o.centro, o.raggio, a)))];
     case 'arco': {
@@ -98,12 +125,15 @@ function manVicina(doc, ids, p, tolleranza, braccio = 0) {
 // manCambi(doc, ids, da, a, modo) -> [{ id, campi }]: che cosa cambia portando in "a" la maniglia che sta in "da".
 // Se più oggetti scelti hanno una maniglia nello stesso punto si muovono insieme: due muri che si toccano restano uniti.
 //   modo   'maniglia' il caso normale;  'lato' sposta il lato di una spezzata;  'aggiungi' e 'togli' un vertice;
+//          'curva' fa curvo un lato, che passa per "a";  'dritto' lo raddrizza;
 //          'ruota' gira gli oggetti che hanno il perno in "da", perché guardino verso "a"
 const MAN_ASSENTE = { maniglia: 'in quel punto gli oggetti scelti non hanno una maniglia', lato: 'in quel punto non c\'è il medio di un lato', aggiungi: 'in quel punto non si può aggiungere un vertice',
-  togli: 'in quel punto non c\'è un vertice da togliere', ruota: 'in quel punto non c\'è un oggetto che ruota' };
+  togli: 'in quel punto non c\'è un vertice da togliere', ruota: 'in quel punto non c\'è un oggetto che ruota',
+  curva: 'in quel punto non c\'è il medio di un lato che si può curvare', dritto: 'in quel punto non c\'è il punto di mezzo di un lato curvo' };
+const MAN_SENZA_ARRIVO = ['togli', 'dritto'];
 function manCambi(doc, ids, da, a, modo = 'maniglia') {
   const cambi = [], ruota = modo === 'ruota';
-  if (modo !== 'togli' && !ePunto(a)) manNiente('Maniglia: manca il punto di arrivo');
+  if (!MAN_SENZA_ARRIVO.includes(modo) && !ePunto(a)) manNiente('Maniglia: manca il punto di arrivo');
   for (const id of ids) {
     const o = docOggetto(doc, id);
     if (!o || !TIPI[o.tipo]) continue;
@@ -122,8 +152,11 @@ function manCambi(doc, ids, da, a, modo = 'maniglia') {
 function manVertice(doc, o, azione, p) {
   const campo = o.tipo === 'tratteggio' ? 'contorno' : 'punti', chiusa = o.tipo === 'tratteggio' || !!o.chiusa;
   if (!['polilinea', 'tratteggio', 'direttrice'].includes(o.tipo)) manNiente('Vertice vale per polilinee, tratteggi e direttrici: ' + modTitolo(o) + ' non ha vertici da aggiungere o togliere');
-  const tutte = manSpezzata(doc, o, campo, chiusa, chiusa ? 3 : 2), vicina = (prefisso, distanza) => tutte.filter(m => m.nome.startsWith(prefisso)).sort((x, y) => distanza(x) - distanza(y))[0];
-  if (azione === 'togli') return vicina('vertice', m => pDist(m.p, p)).togli();
-  if (o[campo].some(v => pUguali(v, p, MAN_TOLL))) manNiente('Vertice: in quel punto ce n\'è già uno');
-  return vicina('lato', m => { const i = Number(m.nome.slice(5)); return segDistanza(p, o[campo][i], o[campo][(i + 1) % o[campo].length]); }).aggiungi(p);
+  const curva = o.tipo !== 'direttrice', tutte = o.tipo === 'tratteggio' ? manTratteggio(doc, o) : manSpezzata(doc, o, campo, chiusa, chiusa ? 3 : 2, curva);
+  if (azione === 'togli') return tutte.filter(m => m.togli).sort((x, y) => pDist(x.p, p) - pDist(y.p, p))[0].togli();
+  if (tutte.some(m => m.togli && pUguali(m.p, p, MAN_TOLL))) manNiente('Vertice: in quel punto ce n\'è già uno');
+  // il lato più vicino, fra quelli del contorno e delle isole
+  const giri = [{ nome: '', g: disGiro(o[campo], curva ? o.archi : null, chiusa) }, ...(o.isole || []).map((x, k) => ({ nome: 'isola-' + k + '-', g: disGiro(x.punti, x.archi, true) }))].map(x => ({ ...x, ...disPosto(x.g, p) }));
+  const { nome, g, s } = giri.sort((x, y) => x.d - y.d)[0];
+  return tutte.find(m => m.nome === nome + 'lato-' + Math.min(Math.floor(s), g.archi.length - 1)).aggiungi(p);
 }

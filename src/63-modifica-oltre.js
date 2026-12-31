@@ -134,13 +134,13 @@ comando({
 // ---------- UNISCI ----------
 comando({
   nome: 'unisci', sigla: 'J', alias: ['JOIN'], titolo: 'Unisci', gruppo: 'modifica', icona: 'unisci', ordine: 92,
-  parametri: { oggetti: { tipo: 'oggetti', descrizione: 'Le linee, le polilinee aperte o gli archi da unire', invito: 'Seleziona gli oggetti da unire' } },
+  parametri: { oggetti: { tipo: 'oggetti', descrizione: 'Le linee, gli archi e le polilinee aperte da unire', invito: 'Seleziona gli oggetti da unire' } },
   aiuto: {
-    breve: 'Fa di più pezzi un oggetto solo: linee e polilinee che si toccano diventano una polilinea.',
+    breve: 'Fa di più pezzi un oggetto solo: linee, archi e polilinee che si toccano diventano una polilinea.',
     passi: ['Seleziona i pezzi e premi Invio.'],
-    opzioni: 'Linee tutte sulla stessa retta, anche staccate, diventano una linea sola. Archi dello stesso cerchio diventano un arco, o un cerchio se fanno il giro.',
+    opzioni: 'Linee tutte sulla stessa retta, anche staccate, diventano una linea sola. Archi solo dello stesso cerchio, anche staccati, diventano un arco, o un cerchio se fanno il giro.',
     esempio: 'J tutto Invio',
-    attenzione: 'I capi devono toccarsi: se manca un tratto, prima Raccorda o Estendi. Il risultato prende lucido e stile del primo pezzo scelto. Un arco non entra in una polilinea: le polilinee hanno solo tratti dritti.'
+    attenzione: 'I capi devono toccarsi: se manca un tratto, prima Raccorda o Estendi. Il risultato prende lucido e stile del primo pezzo scelto.'
   },
   esegui(ctx, { oggetti }) {
     const { buoni, coda } = modUsabili(ctx, oggetti, 'unire'), { gruppi, fuori } = modUnisci(buoni), cambiati = [], creati = [], tolti = [];
@@ -251,22 +251,27 @@ comando({
 comando({
   nome: 'cima', sigla: 'CHA', alias: ['CHAMFER'], titolo: 'Cima', gruppo: 'modifica', icona: 'cima', ordine: 91, tavolozza: false,
   parametri: {
-    primo: { tipo: 'oggetto', descrizione: 'La prima linea' },
-    secondo: { tipo: 'oggetto', descrizione: 'La seconda linea' },
+    primo: { tipo: 'oggetto', descrizione: 'La prima linea, oppure una polilinea' },
+    secondo: { tipo: 'oggetto', descrizione: 'La seconda linea; per il vertice di una polilinea, di nuovo la polilinea, con i due punti sui due lati' },
     distanza1: { tipo: 'numero', min: 0, predefinito: 0.1, descrizione: 'Quanto togliere dall\'incrocio sulla prima linea, in metri' },
     distanza2: { tipo: 'numero', min: 0, facoltativo: true, descrizione: 'Quanto togliere sulla seconda; se manca, come sulla prima' },
     punto1: { tipo: 'punto', facoltativo: true, descrizione: 'Un punto sulla parte della prima linea da tenere; se manca, la più lunga' },
     punto2: { tipo: 'punto', facoltativo: true, descrizione: 'Un punto sulla parte della seconda linea da tenere; se manca, la più lunga' }
   },
   aiuto: {
-    breve: 'Smussa lo spigolo fra due linee con un tratto dritto.',
+    breve: 'Smussa lo spigolo fra due linee, o fra due lati vicini di una polilinea, con un tratto dritto.',
     passi: ['Fai clic sulla prima linea, dalla parte da tenere.', 'Fai clic sulla seconda linea, dalla parte da tenere.'],
     opzioni: 'Distanze: quanto togliere sulla prima e sulla seconda linea; restano valide per le volte dopo.',
     esempio: 'CHA D 0,10 0,10',
-    attenzione: 'Vale fra due linee: allunga o accorcia ognuna. Per i vertici di una polilinea, prima Esplodi. Per uno spigolo rotondo c\'è Raccorda.'
+    attenzione: 'Allunga o accorcia le due linee. In una polilinea i due clic vanno su due lati dritti vicini. Per uno spigolo rotondo c\'è Raccorda.'
   },
   esegui(ctx, { primo, secondo, distanza1, distanza2, punto1, punto2 }) {
-    const o1 = docOggetto(ctx.doc, primo), d2 = distanza2 === undefined ? distanza1 : distanza2, r = modCima(o1, docOggetto(ctx.doc, secondo), distanza1, d2, punto1 || null, punto2 || null);
+    const o1 = docOggetto(ctx.doc, primo), d2 = distanza2 === undefined ? distanza1 : distanza2;
+    if (primo === secondo && o1.tipo === 'polilinea') {
+      ctx.t.cambia(primo, { archi: undefined, ...modCimaLati(o1, distanza1, d2, punto1, punto2) });
+      return { cambiati: [primo], messaggio: distanza1 > 0 || d2 > 0 ? 'Cima di ' + misura(distanza1) + ' x ' + misura(d2) + ' m' : 'Vertice a spigolo' };
+    }
+    const r = modCima(o1, docOggetto(ctx.doc, secondo), distanza1, d2, punto1 || null, punto2 || null);
     ctx.t.cambia(primo, r.primo); ctx.t.cambia(secondo, r.secondo);
     const creati = r.taglio && !pUguali(r.taglio.da, r.taglio.a) ? [ctx.t.aggiungi({ ...r.taglio, ...modStile(o1) })] : [];
     return { cambiati: [primo, secondo], creati, messaggio: creati.length ? 'Cima di ' + misura(distanza1) + ' x ' + misura(d2) + ' m' : 'Linee unite a spigolo' };

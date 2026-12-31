@@ -15,7 +15,7 @@ const ELC_ESEMPIO = [
 ];
 
 // ---------- istruzioni ----------
-const ELC_TIPI = { punto: 'punto [x, y]', punti: 'elenco di punti [[x, y], ...]', distanza: 'numero maggiore di zero, in metri', numero: 'numero', angolo: 'gradi', testo: 'testo', booleano: 'true o false',
+const ELC_TIPI = { punto: 'punto [x, y]', punti: 'elenco di punti [[x, y], ...]', distanza: 'numero maggiore di zero, in metri', numero: 'numero', angolo: 'gradi', numeri: 'elenco di numeri [0, 180, ...]', testo: 'testo', booleano: 'true o false',
   oggetti: 'elenco di riferimenti ["$nome.0", ...] oppure "$nome" per tutti', oggetto: 'riferimento "$nome.0"', lucido: 'nome di un lucido' };
 // elcComandoTesto(comando) -> le righe che lo descrivono: a che cosa serve e i suoi argomenti
 function elcComandoTesto(def) {

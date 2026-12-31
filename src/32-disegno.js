@@ -14,11 +14,10 @@ const disVersore = (a, b) => { const d = pDist(a, b); return d < EPS ? [1, 0] : 
 // disArcoTrePunti([1,0], [0,1], [-1,0]) -> { centro: [0,0], raggio: 1, da: 0, a: 180 }
 // L'arco parte dal primo punto, passa per il secondo e finisce nel terzo. null se i tre punti sono in fila.
 function disArcoTrePunti(p1, p2, p3) {
-  const d = 2 * (p1[0] * (p2[1] - p3[1]) + p2[0] * (p3[1] - p1[1]) + p3[0] * (p1[1] - p2[1]));
-  const grande = Math.max(pDist(p1, p2), pDist(p2, p3), pDist(p1, p3));
+  // i conti si fanno dal primo punto: con coordinate grandi i quadrati si mangerebbero i decimali
+  const b = pMeno(p2, p1), c = pMeno(p3, p1), d = 2 * disVettore(b, c), grande = Math.max(pDist(p1, p2), pDist(p2, p3), pDist(p1, p3));
   if (grande < EPS || Math.abs(d) < 1e-9 * grande * grande) return null;
-  const q = p => p[0] * p[0] + p[1] * p[1];
-  const centro = [(q(p1) * (p2[1] - p3[1]) + q(p2) * (p3[1] - p1[1]) + q(p3) * (p1[1] - p2[1])) / d, (q(p1) * (p3[0] - p2[0]) + q(p2) * (p1[0] - p3[0]) + q(p3) * (p2[0] - p1[0])) / d];
+  const q = p => p[0] * p[0] + p[1] * p[1], centro = [p1[0] + (q(b) * c[1] - q(c) * b[1]) / d, p1[1] + (q(c) * b[0] - q(b) * c[0]) / d];
   const a1 = pAngolo(centro, p1), a2 = pAngolo(centro, p2), a3 = pAngolo(centro, p3), antiorario = aNorma(a2 - a1) < aNorma(a3 - a1);
   return { centro, raggio: pDist(centro, p1), da: antiorario ? a1 : a3, a: antiorario ? a3 : a1 };
 }
@@ -34,8 +33,8 @@ function disArcoCentro(centro, inizio, fine) {
 // ---------- misure ----------
 // disArea([[0,0],[4,0],[4,3],[0,3]]) -> 12     Area di un poligono, senza segno.
 function disArea(punti) {
-  let somma = 0;
-  for (let i = 0; i < punti.length; i++) somma += disVettore(punti[i], punti[(i + 1) % punti.length]);
+  let somma = 0;   // dal primo punto: con coordinate grandi (quelle di una mappa) partire dall'origine costerebbe i decimali
+  for (let i = 1; i + 1 < punti.length; i++) somma += disVettore(pMeno(punti[i], punti[0]), pMeno(punti[i + 1], punti[0]));
   return Math.abs(somma) / 2;
 }
 // disPerimetro(punti, chiusa) -> la lunghezza della spezzata; con chiusa = true conta anche il lato che torna al primo punto

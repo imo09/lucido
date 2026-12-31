@@ -80,11 +80,10 @@ test('testi: segni speciali, codici di formato dei testi lunghi, caratteri fuori
 test('stanza-r12.dxf: R12 senza unità; polilinea con arco, blocco, testi allineati, lucidi; ciò che non si legge si conta', () => {
   const m = ambiente(), letto = m('dxfLeggi')(new Uint8Array(esempio('stanza-r12.dxf'))), doc = m('docControlla')({ ...letto.doc }), o = semplice(doc.oggetti);
   assert.deepEqual(semplice(letto.avvisi), [
-    'File DXF di AutoCAD R12: 12 oggetti letti, 4 lucidi, 1 blocco.',
+    'File DXF di AutoCAD R12: 10 oggetti letti, 4 lucidi, 1 blocco.',
     'Il file non dichiara le unità: lette come metri. Se le misure non tornano, importalo di nuovo scegliendo centimetri o millimetri.',
     'Il disegno misura 440,00 x 350,00 m.',
     '4 oggetti non letti: 2 POINT, 1 INSERT senza blocco, 1 3DFACE.',
-    '1 polilinea con archi divisa in tratti dritti e archi.',
     '1 blocco specchiato o con scale diverse sui due assi: letto come oggetti sciolti.']);
   assert.deepEqual(semplice(letto.rapporto.nonLetti), { POINT: 2, 'INSERT senza blocco': 1, '3DFACE': 1 });
   // i lucidi: colore, tipo di linea, bloccato, spento
@@ -93,11 +92,8 @@ test('stanza-r12.dxf: R12 senza unità; polilinea con arco, blocco, testi alline
   // con le unità giuste la stanza misura 4,40 x 3,00 m
   const cm = m('docControlla')({ ...m('dxfLeggi')(new Uint8Array(esempio('stanza-r12.dxf')), { unita: 'cm' }).doc }), c = semplice(cm.oggetti);
   assert.match(m('dxfLeggi')(new Uint8Array(esempio('stanza-r12.dxf')), { unita: 'cm' }).avvisi[1], /^Unità scelte da te: centimetri, misure convertite in metri\.$/);
-  // la polilinea chiusa con un arco: un tratto dritto, l'arco (raggio 0,50, un quarto di giro), un altro tratto
-  assert.deepEqual(tondo(c.slice(0, 3).map(senzaId)), [
-    { tipo: 'polilinea', lucido: 'l2', punti: [[0, 0], [4.4, 0], [4.4, 2.5]], chiusa: false },
-    { tipo: 'arco', lucido: 'l2', centro: [3.9, 2.5], raggio: 0.5, da: 0, a: 90 },
-    { tipo: 'polilinea', lucido: 'l2', punti: [[3.9, 3], [0, 3], [0, 0]], chiusa: false }]);
+  // la polilinea chiusa con un arco resta un oggetto solo: il terzo lato è un quarto di giro (raggio 0,50)
+  assert.deepEqual(tondo(senzaId(c[0])), { tipo: 'polilinea', lucido: 'l2', punti: [[0, 0], [4.4, 0], [4.4, 2.5], [3.9, 3], [0, 3]], archi: [0, 0, 0.414214, 0, 0], chiusa: true });
   assert.deepEqual(tondo(c.find(x => x.tipo === 'cerchio')), { id: c.find(x => x.tipo === 'cerchio').id, tipo: 'cerchio', lucido: 'l3', centro: [1, 1.5], raggio: 0.45 });
   // l'arco porta colore e tipo di linea suoi
   const arco = c.find(x => x.tipo === 'arco' && x.lucido === 'l3');
@@ -110,17 +106,16 @@ test('stanza-r12.dxf: R12 senza unità; polilinea con arco, blocco, testi alline
   assert.deepEqual(tondo(semplice(cm.blocchi.PORTA.oggetti)), [{ tipo: 'linea', lucido: 'l1', da: [0, 0], a: [0.8, 0] }, { tipo: 'arco', lucido: 'l1', centro: [0, 0], raggio: 0.8, da: 0, a: 90 }]);
   const sciolti = c.slice(-3, -1).map(senzaId);
   assert.deepEqual(tondo(sciolti), [{ tipo: 'linea', lucido: 'l2', da: [3, 0], a: [2.2, 0] }, { tipo: 'arco', lucido: 'l2', centro: [3, 0], raggio: 0.8, da: 90, a: 180 }]);
-  assert.equal(o.length, 12);
+  assert.equal(o.length, 10);
 });
 
 test('dettagli-2010.dxf con i tipi quota e tratteggio: millimetri in metri, testi lunghi, quote, tratteggi, curve, colore vero, xref', () => {
   const m = conTipi(ambiente()), letto = m('dxfLeggi')(new Uint8Array(esempio('dettagli-2010.dxf'))), doc = m('docControlla')({ ...letto.doc }), o = tondo(semplice(doc.oggetti));
   assert.deepEqual(semplice(letto.avvisi), [
-    'File DXF di AutoCAD 2010: 20 oggetti letti, 5 lucidi, 1 blocco.',
+    'File DXF di AutoCAD 2010: 18 oggetti letti, 5 lucidi, 1 blocco.',
     'Unità del file: millimetri, misure convertite in metri.',
     'Il disegno misura 7,60 x 5,29 m.',
     '3 oggetti non letti: 2 MULTILEADER, 1 IMAGE.',
-    '1 polilinea con archi divisa in tratti dritti e archi.',
     '2 curve (ellissi o spline) lette come polilinee approssimate.',
     '1 blocco specchiato o con scale diverse sui due assi: letto come oggetti sciolti.',
     '1 quota letta come disegno (linee e testo): non si aggiorna da sola.',
@@ -130,11 +125,11 @@ test('dettagli-2010.dxf con i tipi quota e tratteggio: millimetri in metri, test
     'Tipi di linea non riconosciuti, letti come continua: BATTING.']);
   // lucidi: penna dal peso di linea, colore vero, lucido congelato spento
   assert.deepEqual(semplice(doc.lucidi).map(l => [l.nome, l.colore, l.tipoLinea, l.penna, l.visibile]), [['0', 'nero', 'continua', 0.25, true], ['A-MURI', 'nero', 'continua', 0.5, true], ['A-QUOTE', 'acqua', 'continua', 0.18, true], ['A-COLORE', '#3366cc', 'tratteggiata', 0.35, true], ['A-STRANO', 'magenta', 'continua', 0.25, false]]);
-  // polilinea con un mezzo cerchio (bulge -1): tratto, arco orario diventato antiorario, tratto
-  assert.deepEqual(o.slice(0, 3).map(senzaId), [{ tipo: 'linea', lucido: 'l2', da: [0, 0], a: [4.4, 0] }, { tipo: 'arco', lucido: 'l2', centro: [4.4, 1.5], raggio: 1.5, da: 90, a: 270 }, { tipo: 'linea', lucido: 'l2', da: [4.4, 3], a: [0, 3] }]);
-  assert.deepEqual(senzaId(o[3]), { tipo: 'polilinea', lucido: 'l2', colore: '#ff00ff', penna: 0.7, punti: [[6, 0], [7, 0], [7, 1]], chiusa: true }, 'colore vero e penna dell\'oggetto');
+  // polilinea con un mezzo cerchio in senso orario (bulge -1): un oggetto solo
+  assert.deepEqual(senzaId(o[0]), { tipo: 'polilinea', lucido: 'l2', punti: [[0, 0], [4.4, 0], [4.4, 3], [0, 3]], archi: [0, -1, 0, 0], chiusa: false });
+  assert.deepEqual(senzaId(o[1]), { tipo: 'polilinea', lucido: 'l2', colore: '#ff00ff', penna: 0.7, punti: [[6, 0], [7, 0], [7, 1]], chiusa: true }, 'colore vero e penna dell\'oggetto');
   // testo lungo: due righe, la seconda più in basso di 5/3 dell'altezza; attacco in alto a sinistra
-  assert.deepEqual(o.slice(4, 7).map(senzaId), [
+  assert.deepEqual(o.slice(2, 5).map(senzaId), [
     { tipo: 'testo', lucido: 'l4', pos: [1, 2.3], testo: 'Soggiorno', altezza: 0.2, angolo: 0, all: 'sx' },
     { tipo: 'testo', lucido: 'l4', pos: [1, 1.966667], testo: '21,50 m² °', altezza: 0.2, angolo: 0, all: 'sx' },
     { tipo: 'testo', lucido: 'l4', pos: [1, 1], testo: 'È qui: 45°', altezza: 0.15, angolo: 30, all: 'sx' }]);
@@ -216,14 +211,14 @@ test('oggetti di altri moduli: un tipo che l\'app sa disegnare esce come linee e
 });
 
 test('lo strato dei formati: un .dxf si apre come disegno nuovo e si scrive; un file che non è un DXF lo dice', async () => {
-  const m = ambiente(), letto = await m('formatoLeggi')('Stanza R12.DXF', esempio('stanza-r12.dxf').buffer.slice(esempio('stanza-r12.dxf').byteOffset, esempio('stanza-r12.dxf').byteOffset + esempio('stanza-r12.dxf').length));
-  assert.deepEqual([letto.formato, letto.copia, letto.doc.nome, letto.doc.oggetti.length, letto.avvisi.length], ['dxf', false, 'Stanza R12', 12, 6]);
+  const m = ambiente(), letto = await m('formatoLeggi')('Stanza R12.DXF', new Uint8Array(esempio('stanza-r12.dxf')).buffer);
+  assert.deepEqual([letto.formato, letto.copia, letto.doc.nome, letto.doc.oggetti.length, letto.avvisi.length], ['dxf', false, 'Stanza R12', 10, 5]);
   assert.match(letto.doc.id, /^d/);
   assert.ok(m('estensioniLeggibili')().includes('.dxf') && m('estensioniLeggibili')().includes('.dwg'));
   assert.ok(m('formatiScrivibili')().some(c => c.nome === 'dxf') && m('formatiScrivibili')().some(c => c.nome === 'dwg'));
   const scritto = await m('formatoScrivi')('dxf', letto.doc);
   assert.deepEqual([scritto.nomeFile, scritto.mime], ['Stanza R12.dxf', 'application/dxf']);
-  assert.equal((await m('formatoLeggi')('x.dxf', scritto.contenuto)).doc.oggetti.length, 12);
+  assert.equal((await m('formatoLeggi')('x.dxf', scritto.contenuto)).doc.oggetti.length, 10);
   await assert.rejects(m('formatoLeggi')('x.dxf', 'questo non è un disegno'), e => e.utente && /non si legge come DXF/.test(e.message));
   await assert.rejects(m('formatoLeggi')('x.dxf', new Uint8Array(Buffer.from('AutoCAD Binary DXF\r\n\x1a\0'))), e => e.utente && /DXF binario/.test(e.message));
 });
