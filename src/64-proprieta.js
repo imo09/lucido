@@ -31,8 +31,9 @@ function propApri(pulsante, riga, ids) {
     const nuovo = document.getElementById(pulsante.id);
     if (conFuoco && nuovo) nuovo.focus();
   };
-  const campo = el('input.prop-campo', { type: 'text', id: 'prop-campo-' + riga.chiave, value: prima, placeholder: riga.vari ? 'vari' : '', autocomplete: 'off', spellcheck: 'false', 'aria-label': riga.titolo,
-    onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); chiudi(true, true); } else if (e.key === 'Escape') { e.stopPropagation(); chiudi(false, true); } },
+  const lungo = riga.tipo === 'testo' && ids.every(id => ['paragrafo', 'direttrice'].includes((docOggetto(W.doc, id) || {}).tipo));   // più righe: Maiusc+Invio va a capo
+  const campo = el(lungo ? 'textarea.prop-campo.prop-lungo' : 'input.prop-campo', { ...(lungo ? { rows: '4', testo: prima } : { type: 'text', value: prima }), id: 'prop-campo-' + riga.chiave, placeholder: riga.vari ? 'vari' : '', autocomplete: 'off', spellcheck: 'false', 'aria-label': riga.titolo,
+    onkeydown: e => { if (e.key === 'Enter' && !(lungo && e.shiftKey)) { e.preventDefault(); chiudi(true, true); } else if (e.key === 'Escape') { e.stopPropagation(); chiudi(false, true); } },
     onblur: () => chiudi(true, false) });
   pulsante.replaceWith(campo);
   campo.focus(); campo.select();
@@ -76,7 +77,7 @@ function filtroPannello(conto) {
         FILTRO_COSE.map(([v, titolo]) => el('option', { value: v, testo: titolo, selected: v === stato.cosa }))),
       eColore ? el('select.filtro-valore', { id: 'filtro-valore', 'aria-label': 'Colore', onchange: e => { stato.valore = e.target.value; } }, colori.map(c => el('option', { value: c, testo: c, selected: c === valore() })))
         : el('input.filtro-valore', { id: 'filtro-valore', type: 'text', value: stato.valore, autocomplete: 'off', spellcheck: 'false', placeholder: stato.cosa === 'testo' ? 'parole' : '0,10', 'aria-label': stato.cosa === 'testo' ? 'Parole contenute' : 'Misura in metri',
-          oninput: e => { stato.valore = e.target.value; }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); perProprieta('tieni'); } } }),
+          oninput: e => { stato.valore = e.target.value; }, onkeydown: e => { if (e.key === 'Enter' && !(lungo && e.shiftKey)) { e.preventDefault(); perProprieta('tieni'); } } }),
       el('button.bo', { type: 'button', id: 'filtro-tieni', testo: 'Tieni', 'aria-label': 'Tieni solo gli oggetti con questa proprietà', title: 'Tieni solo gli oggetti con questa proprietà', onclick: () => perProprieta('tieni') }),
       el('button.bo', { type: 'button', id: 'filtro-escludi', testo: 'Togli', 'aria-label': 'Togli gli oggetti con questa proprietà', title: 'Togli gli oggetti con questa proprietà', onclick: () => perProprieta('escludi') })));
 }

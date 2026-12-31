@@ -83,8 +83,8 @@ sovrapposizione((c, { schermo, colore: tono, vista }) => {
 
 // ---------- icone dei comandi del modulo ----------
 Object.assign(ICONE, {
-  maniglia: 'M6 18L18 6M3.5 15.5h5v5h-5zM15.5 3.5h5v5h-5z',
-  vertice: 'M4 19L12 6l8 13M9.5 3.5h5v5h-5z',
+  maniglia: 'M8.5 15.5l7-7M3.5 15.5h5v5h-5zM15.5 3.5h5v5h-5z',
+  vertice: 'M4 20L10.5 8.5M13.5 8.5L20 20M9.5 3.5h5v5h-5z',
 });
 
 // ---------- menu, guida ----------

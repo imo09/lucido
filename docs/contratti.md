@@ -375,6 +375,8 @@ Il nucleo, con ordine 100: rotella (zoom sul cursore), tasto centrale o Spazio p
 
 4. **Maniglie** (`33-maniglie.js`, ordine 30, prima dei riquadri): i quadratini degli oggetti scelti si trascinano. Dove stanno e che cosa cambiano lo dice `manDi(doc, oggetto)`; un tipo nuovo ha una maniglia per ogni campo `punto` e per ogni vertice di un campo `punti`, senza altro codice. Il gesto è il comando `maniglia` guidato: chi aggiusta i punti vale anche qui.
 
+5. **Appunti** (`33-modifica-oltre.js`, `63-modifica-appunti.js`): `modPrendi(doc, ids, base)` dà gli oggetti con i lucidi e i blocchi che servono, come soli dati (`{ formato: 'lucido-appunti', versione, base, oggetti, lucidi, blocchi }`); `modPosa(ctx, dati, punto)` li mette in un disegno, dentro il comando di chi chiama. La pagina ascolta gli eventi `copy`, `cut` e `paste`: chi tratta altro materiale incollato chiama `preventDefault()` prima, o lascia passare ciò che non è suo.
+
 ### F3. Aiuto: il formato dei dati
 
 1. **Voci scritte**: `AIUTO.chiave = { titolo, breve, serve, come, opzioni, esempio, attenzione }`. `titolo` al massimo 30 caratteri, `breve` una o due frasi, almeno un paragrafo. Un modulo aggiunge le sue con `Object.assign(AIUTO, {...})` dal suo file di aiuto.

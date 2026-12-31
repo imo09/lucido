@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-kq+tYrN/46+CAe5uz5KATP7P9WTz7EhaIT7igz1wkSc=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-JgJkfBykAtg3z/YCvNHciWaKOG4o4uP4AzMsayiLqGQ='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-jhvQ/rP1S40pHbu75Ze8PUJRMxFGpmpRuoFL88z7CHw=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-BZ0wsyVIVq/s3LqiNvQOi+YnaLjz68Tp3j/lDvfilZE='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -411,6 +411,7 @@ body[data-modo]:not([data-modo="desktop"]) #laterali { grid-area: 1 / 1; z-index
 .prop-valore:hover, .prop-valore:focus-visible { border-color: var(--contorno); background: var(--rialzo); }
 .prop-valore:disabled { color: var(--testo-2); cursor: default; border-color: transparent; background: none; }
 .prop-campo { display: block; width: 100%; height: 24px; padding: 0 4px; margin-left: -4px; border: 1px solid var(--accento-testo); border-radius: 4px; background: var(--rialzo); color: var(--testo); font: inherit; }
+.prop-lungo { height: auto; margin: 2px 0; padding: 4px; resize: vertical; outline-offset: -2px; }
 .prop-campo::placeholder { color: var(--testo-2); opacity: 1; }
 .prop-campo[aria-invalid="true"] { border-color: var(--no); }
 
@@ -2952,6 +2953,281 @@ function manVertice(doc, o, azione, p) {
   if (azione === 'togli') return vicina('vertice', m => pDist(m.p, p)).togli();
   if (o[campo].some(v => pUguali(v, p, MAN_TOLL))) manNiente('Vertice: in quel punto ce n\'è già uno');
   return vicina('lato', m => { const i = Number(m.nome.slice(5)); return segDistanza(p, o[campo][i], o[campo][(i + 1) % o[campo].length]); }).aggiungi(p);
+}
+
+// ---- 33-modifica-oltre.js ----
+// MODIFICA, SECONDA PARTE: la geometria di serie, stira, unisci, spezza, dividi, cima, allinea e la forma degli appunti (copia e incolla fra
+// disegni). Motore, senza pagina: si prova con node (prove/maniglie-comandi.test.mjs). Come in 33-modifica.js le funzioni ricevono oggetti
+// del documento e restituiscono dati nuovi: chi scrive è il comando (63-modifica-oltre.js, 63-modifica-appunti.js).
+
+const MOD_NON_CHIUSI = 1e-4;     // estremi più vicini di un decimo di millimetro si toccano
+const MOD_MASSIMO = 5000;        // oltre questi oggetti una serie o una divisione è quasi sempre un errore di battitura
+
+// ---------- serie ----------
+// modSerieGriglia(righe, colonne, passoX, passoY) -> le matrici delle copie, senza l'originale. Le righe salgono lungo Y, le colonne vanno lungo X.
+function modSerieGriglia(righe, colonne, passoX, passoY) {
+  const matrici = [];
+  for (let r = 0; r < righe; r++) for (let c = 0; c < colonne; c++) if (r || c) matrici.push(matTrasla(c * passoX, r * passoY));
+  return matrici;
+}
+// modSeriePolare(centro, quanti, totale, ruota, perno) -> le matrici delle copie. quanti conta anche l'originale. Con 360 gradi le copie
+// si dividono il giro; con un angolo minore la prima e l'ultima stanno ai suoi capi. Senza ruota gli oggetti restano dritti e gira il perno.
+function modSeriePolare(centro, quanti, totale, ruota, perno) {
+  const passo = Math.abs(Math.abs(totale) - 360) < 1e-9 ? totale / quanti : totale / (quanti - 1);
+  return Array.from({ length: quanti - 1 }, (_, i) => {
+    const giro = matRuota(passo * (i + 1), centro);
+    if (ruota) return giro;
+    const p = matPunto(giro, perno);
+    return matTrasla(p[0] - perno[0], p[1] - perno[1]);
+  });
+}
+
+// ---------- stira ----------
+// modStira(oggetto, riquadro, spostamento) -> i campi che cambiano, o null. Si muovono i punti dentro il riquadro, gli altri restano.
+// Cerchi, testi, blocchi e simili non si deformano: se il loro punto è dentro si spostano interi. Le aperture dei muri le tratta il comando.
+function modStira(o, rq, d) {
+  const dentro = p => rqContienePunto(rq, p), porta = p => (dentro(p) ? pSomma(p, d) : p);
+  if (o.tipo === 'arco') {
+    const da = pPolare(o.centro, o.raggio, o.da), a = pPolare(o.centro, o.raggio, o.a);
+    if (dentro(da) && dentro(a)) return { centro: pSomma(o.centro, d) };
+    if (!dentro(da) && !dentro(a)) return null;
+    return disArcoTrePunti(porta(da), pSomma(pPolare(o.centro, o.raggio, o.da + arcoAmpiezza(o.da, o.a) / 2), pPer(d, 0.5)), porta(a));
+  }
+  const campi = {};
+  for (const [k, campo] of Object.entries(TIPI[o.tipo] ? TIPI[o.tipo].campi : {})) {
+    if (campo.tipo === 'punto' && ePunto(o[k]) && dentro(o[k])) campi[k] = pSomma(o[k], d);
+    else if (campo.tipo === 'punti' && Array.isArray(o[k]) && o[k].some(dentro)) campi[k] = o[k].map(porta);
+  }
+  if (o.tipo === 'quota') { if (campi.da && campi.a) campi.linea = pSomma(o.linea, d); }   // spostata tutta: anche la sua linea
+  return Object.keys(campi).length ? campi : null;
+}
+
+// ---------- unisci ----------
+// modUnisci(oggetti) -> { gruppi: [{ primo, altri, nuovo }], fuori }: per ogni gruppo di pezzi che si uniscono l'oggetto che ne nasce, senza id.
+//   linee sulla stessa retta, anche staccate     una linea sola, da un capo all'altro
+//   archi dello stesso cerchio                   un arco solo, in senso antiorario dal primo; se fanno il giro, un cerchio
+//   linee e polilinee aperte che si toccano      una polilinea; se il giro si chiude è chiusa
+// fuori: quanti oggetti non hanno trovato con chi unirsi.
+function modUnisci(oggetti) {
+  const linee = oggetti.filter(o => o.tipo === 'linea' && !pUguali(o.da, o.a)), archi = oggetti.filter(o => o.tipo === 'arco'), gruppi = [];
+  const nasce = (primo, tipo, campi) => ({ ...modEredita(primo), tipo, ...campi });
+  if (linee.length > 1 && linee.length === oggetti.length) {
+    const p = linee[0], u = disVersore(p.da, p.a), lungo = q => disScalare(pMeno(q, p.da), u), fuori = q => Math.abs(disVettore(u, pMeno(q, p.da)));
+    if (linee.every(l => fuori(l.da) < MOD_NON_CHIUSI && fuori(l.a) < MOD_NON_CHIUSI)) {
+      const capi = linee.flatMap(l => [l.da, l.a]).sort((a, b) => lungo(a) - lungo(b));
+      return { gruppi: [{ primo: p, altri: linee.slice(1), nuovo: nasce(p, 'linea', { da: capi[0], a: capi[capi.length - 1] }) }], fuori: 0 };
+    }
+  }
+  const usati = new Set();
+  for (const primo of archi) {
+    if (usati.has(primo)) continue;
+    const altri = archi.filter(x => x !== primo && !usati.has(x) && pUguali(x.centro, primo.centro, MOD_NON_CHIUSI) && Math.abs(x.raggio - primo.raggio) < MOD_NON_CHIUSI);
+    if (!altri.length) continue;
+    // girando in senso antiorario dal primo: il giro finisce dove finisce l'ultimo
+    const fine = Math.max(arcoAmpiezza(primo.da, primo.a), ...altri.map(x => aNorma(x.da - primo.da) + arcoAmpiezza(x.da, x.a)));
+    for (const x of [primo, ...altri]) usati.add(x);
+    gruppi.push({ primo, altri, nuovo: fine >= 360 - 1e-6 ? nasce(primo, 'cerchio', { centro: primo.centro, raggio: primo.raggio }) : nasce(primo, 'arco', { centro: primo.centro, raggio: primo.raggio, da: primo.da, a: aNorma(primo.da + fine) }) });
+  }
+  const liberi = oggetti.filter(o => (o.tipo === 'linea' && !pUguali(o.da, o.a)) || (o.tipo === 'polilinea' && !o.chiusa && o.punti.length > 1)), tocca = (a, b) => pUguali(a, b, MOD_NON_CHIUSI);
+  while (liberi.length) {
+    const primo = liberi.shift(), punti = primo.tipo === 'linea' ? [primo.da, primo.a] : primo.punti.slice(), altri = [];
+    for (let i = 0; i < liberi.length;) {
+      const o = liberi[i], suoi = o.tipo === 'linea' ? [o.da, o.a] : o.punti, giro = suoi.slice().reverse(), inizio = punti[0], fine = punti[punti.length - 1];
+      if (tocca(suoi[0], fine)) punti.push(...suoi.slice(1)); else if (tocca(giro[0], fine)) punti.push(...giro.slice(1));
+      else if (tocca(giro[0], inizio)) punti.unshift(...suoi.slice(0, -1)); else if (tocca(suoi[0], inizio)) punti.unshift(...giro.slice(0, -1));
+      else { i++; continue; }
+      altri.push(o); liberi.splice(i, 1);
+      if (punti.length > 3 && tocca(punti[0], punti[punti.length - 1])) break;   // il giro è chiuso
+      i = 0;
+    }
+    if (!altri.length) continue;
+    const chiusa = punti.length > 3 && tocca(punti[0], punti[punti.length - 1]);
+    if (chiusa) punti.pop();
+    for (const o of [primo, ...altri]) usati.add(o);
+    gruppi.push({ primo, altri, nuovo: nasce(primo, 'polilinea', { punti: modSenzaDoppi(punti), chiusa }) });
+  }
+  return { gruppi, fuori: oggetti.filter(o => !usati.has(o)).length };
+}
+
+// ---------- lungo un oggetto ----------
+// modGiro(doc, oggetto) -> la spezzata da percorrere (con il primo punto ripetuto in fondo se è chiusa), o null per cerchi e archi
+function modGiro(doc, o) {
+  if (o.tipo === 'linea') return [o.da, o.a];
+  if (o.tipo === 'polilinea') return o.chiusa ? [...o.punti, o.punti[0]] : o.punti;
+  if (o.tipo === 'ellisse') { const [x] = oggettoPrimitive(doc, o); return [...x.punti, x.punti[0]]; }
+  return null;
+}
+// modPosto(giro, punto) -> dove sta il punto lungo la spezzata: numero del lato più la frazione lungo il lato (come in modTratto)
+function modPosto(giro, p) {
+  let s = 0, minima = Infinity;
+  for (let i = 0; i + 1 < giro.length; i++) {
+    const lungo = pDist(giro[i], giro[i + 1]);
+    if (lungo < EPS) continue;
+    const v = segVicino(p, giro[i], giro[i + 1]), d = pDist(p, v);
+    if (d < minima - 1e-12) { minima = d; s = i + pDist(giro[i], v) / lungo; }
+  }
+  return s;
+}
+// modPostoA(giro, metri) -> lo stesso, a una distanza data dall'inizio
+function modPostoA(giro, metri) {
+  for (let i = 0; i + 1 < giro.length; i++) {
+    const lungo = pDist(giro[i], giro[i + 1]);
+    if (metri <= lungo + 1e-9 && lungo > EPS) return i + Math.min(1, metri / lungo);
+    metri -= lungo;
+  }
+  return giro.length - 1;
+}
+
+// ---------- spezza ----------
+// modSpezza(oggetto, p1, p2) -> i pezzi che restano togliendo il tratto fra i due punti; senza p2 l'oggetto si divide in p1.
+// In una figura chiusa si toglie il tratto che va da p1 a p2: in senso antiorario per un cerchio, nel verso in cui è disegnata per una polilinea.
+function modSpezza(o, p1, p2 = null) {
+  const base = { ...modEredita(o), tipo: o.tipo }, niente = testo => { throw erroreUtente('Spezza: ' + testo); };
+  if (o.tipo === 'linea' || o.tipo === 'polilinea') {
+    const chiusa = o.tipo === 'polilinea' && o.chiusa, giro = chiusa ? [...o.punti, o.punti[0]] : o.tipo === 'linea' ? [o.da, o.a] : o.punti, lati = giro.length - 1;
+    let s1 = modPosto(giro, p1), s2 = p2 ? modPosto(giro, p2) : s1;
+    const uno = Math.abs(s2 - s1) < MOD_FINE;   // un punto solo, o due nello stesso posto
+    const pezzo = t => (o.tipo === 'linea' ? { ...base, da: t[0], a: t[t.length - 1] } : { ...base, punti: t, chiusa: false });
+    if (chiusa) return [pezzo(s2 > s1 || uno ? modSenzaDoppi([...modTratto(giro, s2, lati), ...(s1 > MOD_FINE ? modTratto(giro, 0, s1) : [])]) : modTratto(giro, s2, s1))];
+    if (s1 > s2) [s1, s2] = [s2, s1];
+    const pezzi = [...(s1 > MOD_FINE ? [pezzo(modTratto(giro, 0, s1))] : []), ...(s2 < lati - MOD_FINE ? [pezzo(modTratto(giro, s2, lati))] : [])];
+    if (!pezzi.length) niente('i due punti prendono tutto l\'oggetto. Per toglierlo c\'è Cancella');
+    if (pezzi.length === 1 && uno) niente('il punto è su un estremo, non c\'è nulla da dividere');
+    return pezzi;
+  }
+  if (o.tipo === 'cerchio' || o.tipo === 'arco') {
+    const a1 = pAngolo(o.centro, p1), a2 = p2 ? pAngolo(o.centro, p2) : a1, arco = (da, a) => ({ ...base, tipo: 'arco', centro: o.centro, raggio: o.raggio, da: aNorma(da), a: aNorma(a) });
+    if (o.tipo === 'cerchio') { if (Math.min(aNorma(a2 - a1), aNorma(a1 - a2)) < 1e-6) niente('un cerchio si apre con due punti diversi'); return [arco(a2, a1)]; }
+    const ampiezza = arcoAmpiezza(o.da, o.a), lungo = a => { const g = aNorma(a - o.da); return g <= ampiezza ? g : g - ampiezza < 360 - g ? ampiezza : 0; };
+    const [s1, s2] = [lungo(a1), lungo(a2)].sort((x, y) => x - y), pezzi = [...(s1 > 1e-6 ? [arco(o.da, o.da + s1)] : []), ...(s2 < ampiezza - 1e-6 ? [arco(o.da + s2, o.a)] : [])];
+    if (!pezzi.length) niente('i due punti prendono tutto l\'arco. Per toglierlo c\'è Cancella');
+    if (pezzi.length === 1 && s2 - s1 < 1e-6) niente('il punto è su un estremo, non c\'è nulla da dividere');
+    return pezzi;
+  }
+  return niente('vale per linee, polilinee, cerchi e archi, non per ' + modTitolo(o));
+}
+
+// ---------- dividi ----------
+// modDividi(doc, oggetto, { parti, passo }) -> { punti, pezzi, resto }: i punti che dividono l'oggetto in parti uguali, oppure uno ogni "passo"
+// metri dall'inizio; i pezzi che ne nascono (null se il tipo non si può spezzare); quanto avanza in fondo.
+function modDividi(doc, o, { parti, passo }) {
+  const giro = modGiro(doc, o), tondo = o.tipo === 'cerchio' || o.tipo === 'arco', chiusa = o.tipo === 'cerchio' || o.tipo === 'ellisse' || (o.tipo === 'polilinea' && !!o.chiusa);
+  if (!giro && !tondo) throw erroreUtente('Dividi vale per linee, polilinee, cerchi, archi ed ellissi, non per ' + modTitolo(o));
+  const ampiezza = o.tipo === 'cerchio' ? 360 : tondo ? arcoAmpiezza(o.da, o.a) : 0, partenza = o.tipo === 'arco' ? o.da : 0;
+  const lungo = tondo ? o.raggio * ampiezza * Math.PI / 180 : disPerimetro(giro, false), tratto = passo || lungo / parti, quanti = Math.floor(lungo / tratto + 1e-9);
+  if (quanti > MOD_MASSIMO) throw erroreUtente('Dividi: verrebbero più di ' + MOD_MASSIMO + ' parti');
+  if (quanti < 1 || (passo && lungo - passo < 1e-9)) throw erroreUtente('Dividi: l\'oggetto è lungo ' + misura(lungo) + ' m, meno del passo');
+  const resto = Math.max(0, lungo - quanti * tratto), avanza = resto > 1e-6, segni = [];   // le distanze dall'inizio a cui si divide
+  for (let i = chiusa ? 0 : 1; i < quanti + (avanza ? 1 : 0); i++) segni.push(i * tratto);
+  const angolo = d => partenza + d / o.raggio * 180 / Math.PI, inizio = d => (tondo ? pPolare(o.centro, o.raggio, angolo(d)) : modTratto(giro, Math.max(0, modPostoA(giro, d)), giro.length - 1)[0]);
+  const capi = chiusa ? [...segni, lungo] : [0, ...segni, lungo], base = modEredita(o);
+  const pezzi = o.tipo === 'ellisse' ? null : capi.slice(1).map((fine, i) => {
+    if (tondo) return { ...base, tipo: 'arco', centro: o.centro, raggio: o.raggio, da: aNorma(angolo(capi[i])), a: aNorma(angolo(fine)) };
+    const t = modTratto(giro, modPostoA(giro, capi[i]), modPostoA(giro, fine));
+    return o.tipo === 'linea' ? { ...base, tipo: 'linea', da: t[0], a: t[t.length - 1] } : { ...base, tipo: 'polilinea', punti: t, chiusa: false };
+  });
+  return { punti: segni.map(inizio), pezzi: pezzi && pezzi.length > 1 ? pezzi : null, resto: avanza ? resto : 0, tratto };
+}
+
+// ---------- cima ----------
+// modCima(linea1, linea2, d1, d2, clic1, clic2) -> { primo, secondo, taglio }: come Raccorda, ma fra le due linee nasce un tratto dritto,
+// a d1 dall'incrocio sulla prima e a d2 sulla seconda. Con tutte e due a zero è uno spigolo e taglio è null.
+function modCima(o1, o2, d1, d2, clic1 = null, clic2 = null) {
+  for (const o of [o1, o2]) if (o.tipo !== 'linea') throw erroreUtente('Cima vale fra due linee: ' + modTitolo(o) + ' non va bene. Una polilinea si può prima esplodere');
+  const r = modRaccorda(o1, o2, 0, clic1, clic2), x = segIncrocio(o1.da, o1.a, o2.da, o2.a, true);
+  const accorcia = (campi, d) => {
+    const capo = pUguali(campi.da, x, MOD_FINE) ? 'da' : 'a', fermo = campi[capo === 'da' ? 'a' : 'da'];
+    if (d > pDist(x, fermo) - MOD_FINE) throw erroreUtente('Cima: la distanza di ' + misura(d) + ' m è più lunga di una delle linee');
+    return { ...campi, [capo]: pSomma(x, pPer(disVersore(x, fermo), d)) };
+  };
+  const primo = accorcia(r.primo, d1), secondo = accorcia(r.secondo, d2), capo = campi => (pDist(campi.da, x) < pDist(campi.a, x) ? campi.da : campi.a);
+  return { primo, secondo, taglio: d1 > 0 || d2 > 0 ? { tipo: 'linea', da: capo(primo), a: capo(secondo) } : null };
+}
+
+// ---------- allinea ----------
+// modAllinea(da1, a1, da2, a2, scala) -> la matrice che porta da1 in a1 e gira perché da2 cada nella direzione di a2; con scala ci arriva esatto.
+// Senza il secondo paio è un semplice spostamento.
+function modAllinea(da1, a1, da2 = null, a2 = null, scala = false) {
+  if (!da2 || !a2) return matTrasla(a1[0] - da1[0], a1[1] - da1[1]);
+  if (pUguali(da1, da2) || pUguali(a1, a2)) throw erroreUtente('Allinea: i due punti di partenza, e i due di arrivo, devono essere diversi');
+  return matComponi(matTrasla(a1[0] - da1[0], a1[1] - da1[1]), matRuota(pAngolo(a1, a2) - pAngolo(da1, da2), a1), matScala(scala ? pDist(a1, a2) / pDist(da1, da2) : 1, a1));
+}
+
+// ---------- proprietà che passano da un oggetto all'altro ----------
+// Lucido, colore, tipo di linea e penna passano sempre; questi campi solo fra oggetti dello stesso tipo.
+const MOD_PASSANO = { testo: ['altezza'], paragrafo: ['altezza', 'interlinea'], quota: ['altezza'], direttrice: ['altezza', 'punta'], tratteggio: ['motivo', 'passo', 'angolo'], punto: ['segno'] };
+// modProprieta(da, a) -> i campi di "a" da cambiare perché somigli a "da". Uno stile che "da" prende dal lucido lo prende dal lucido anche "a".
+function modProprieta(da, a) {
+  const campi = {};
+  for (const k of ['lucido', 'colore', 'tipoLinea', 'penna', ...(da.tipo === a.tipo ? MOD_PASSANO[da.tipo] || [] : [])]) if ((da[k] ?? undefined) !== (a[k] ?? undefined)) campi[k] = da[k] ?? undefined;
+  return campi;
+}
+
+// ---------- appunti: portare oggetti da un disegno a un altro ----------
+// modPrendi(doc, ids, base) -> { formato, versione, base, oggetti, lucidi, blocchi }: gli oggetti con tutto ciò che serve per rifarli altrove,
+// cioè i lucidi su cui stanno e i blocchi che usano, anche quelli dentro altri blocchi. Sono soli dati: si scrivono come testo.
+const MOD_FORMATO_APPUNTI = 'lucido-appunti';
+// modDentro(blocco) -> tutti i suoi oggetti, anche quelli dei livelli di dettaglio della libreria
+const modDentro = b => [...b.oggetti, ...Object.values(b.dettagli || {}).flat()];
+function modPrendi(doc, ids, base) {
+  const oggetti = ids.map(id => docOggetto(doc, id)).filter(o => o && TIPI[o.tipo]), blocchi = {}, lucidi = new Set();
+  const guarda = o => { if (o.lucido !== undefined) lucidi.add(o.lucido); const b = o.tipo === 'inserimento' && doc.blocchi[o.blocco]; if (b && !blocchi[o.blocco]) { blocchi[o.blocco] = b; modDentro(b).forEach(guarda); } };
+  oggetti.forEach(guarda);
+  return copia({ formato: MOD_FORMATO_APPUNTI, versione: VERSIONE_DOC, base, oggetti, blocchi, lucidi: doc.lucidi.filter(l => lucidi.has(l.id)) });
+}
+// modAppuntiLeggi(testo) -> gli stessi dati, controllati; null se il testo non viene dagli appunti dell'app
+function modAppuntiLeggi(testo) {
+  let d;
+  try { d = JSON.parse(testo); } catch (e) { return null; }
+  if (!d || d.formato !== MOD_FORMATO_APPUNTI) return null;
+  if (d.versione > VERSIONE_DOC) throw erroreUtente('Gli appunti vengono da una versione più nuova dell\'app: aggiornala per incollarli');
+  try {
+    if (!ePunto(d.base) || !Array.isArray(d.lucidi) || !d.lucidi.every(l => l && typeof l.nome === 'string' && l.nome)) throw new Error('forma non valida');
+    const blocchi = Object.fromEntries(Object.entries(d.blocchi || {}).map(([nome, b]) => [nome, { ...b, nome, oggetti: b.oggetti.map(oggettoControlla) }]));
+    return { ...d, blocchi, oggetti: d.oggetti.map(oggettoControlla).filter(o => TIPI[o.tipo]) };
+  } catch (e) { throw erroreUtente('Gli appunti non si leggono: ' + e.message); }
+}
+// modPosa(ctx, dati, punto) -> { creati, lucidi, blocchi, rinominati }: mette gli oggetti nel disegno, con la base nel punto.
+// Un lucido con lo stesso nome si usa com'è, altrimenti nasce con il suo stile. Un blocco uguale si usa; uno con lo stesso nome ma disegnato
+// in un altro modo entra con un nome nuovo, così né il disegno né gli oggetti incollati cambiano aspetto.
+function modPosa(ctx, dati, punto) {
+  const doc = ctx.doc, qui = new Map(), nomi = new Map(), rinominati = [], nuoviLucidi = [];
+  for (const l of dati.lucidi) {
+    const suo = doc.lucidi.find(x => x.nome.toLowerCase() === l.nome.toLowerCase());
+    if (suo) qui.set(l.id, suo.id);
+    else { const { id, visibile, bloccato, ...stile } = l; qui.set(id, ctx.t.lucido.aggiungi(stile)); nuoviLucidi.push(l.nome); }
+  }
+  // la firma dice com'è fatto un blocco senza guardare gli id dei lucidi né i nomi dei blocchi che contiene: di quelli guarda il disegno
+  const firme = (blocchi, lucidi) => {
+    const nota = new Map(), nomeDi = id => { const l = lucidi.find(x => x.id === id); return l ? l.nome.toLowerCase() : id; };
+    const firma = nome => {
+      if (nota.has(nome) || !blocchi[nome]) return nota.get(nome) || nome;
+      nota.set(nome, nome);
+      const b = blocchi[nome], testo = JSON.stringify([b.base || [0, 0], b.oggetti.map(({ id, lucido, ...o }) => [lucido === undefined ? null : nomeDi(lucido),
+        Object.entries(o).map(([k, v]) => [k, o.tipo === 'inserimento' && k === 'blocco' ? firma(v) : v]).sort(([x], [y]) => (x < y ? -1 : 1))])]);
+      nota.set(nome, testo);
+      return testo;
+    };
+    return firma;
+  };
+  const suoi = firme(doc.blocchi, doc.lucidi), portati = firme(dati.blocchi, dati.lucidi);
+  for (const nome of Object.keys(dati.blocchi)) {
+    // il primo nome libero, o quello di un blocco disegnato nello stesso modo: incollando due volte non nascono doppioni
+    let scelto = nome;
+    for (let n = 2; doc.blocchi[scelto] ? suoi(scelto) !== portati(nome) : scelto !== nome && dati.blocchi[scelto]; n++) scelto = nome + '-' + n;
+    nomi.set(nome, scelto);
+    if (scelto !== nome) rinominati.push(scelto);
+  }
+  const traduci = o => ({ ...o, ...(o.lucido === undefined ? {} : { lucido: qui.get(o.lucido) || doc.corrente }), ...(o.tipo === 'inserimento' && nomi.has(o.blocco) ? { blocco: nomi.get(o.blocco) } : {}) });
+  let nuoviBlocchi = 0;
+  for (const [nome, b] of Object.entries(dati.blocchi)) {
+    if (doc.blocchi[nomi.get(nome)]) continue;
+    const { libreria, ...resto } = b;   // con un nome nuovo non è più quello della libreria
+    ctx.t.blocco.aggiungi({ ...resto, ...(libreria && nomi.get(nome) === nome ? { libreria } : {}), nome: nomi.get(nome), oggetti: b.oggetti.map(traduci),
+      ...(b.dettagli ? { dettagli: Object.fromEntries(Object.entries(b.dettagli).map(([k, v]) => [k, v.map(traduci)])) } : {}) }); nuoviBlocchi++;
+  }
+  const m = matTrasla(punto[0] - dati.base[0], punto[1] - dati.base[1]);
+  return { creati: modAggiungiTutti(ctx, dati.oggetti.map(o => oggettoTrasformato(doc, traduci(o), m)), null), lucidi: nuoviLucidi, blocchi: nuoviBlocchi, rinominati };
 }
 
 // ---- 33-modifica.js ----
@@ -8209,6 +8485,222 @@ async function scaricaDisegno(formato) {
   catch (e) { if (!e.utente) throw e; avviso(e.message, { durata: 6 }); }
 }
 
+// ---- 62-disegno-tipi.js ----
+// COMANDI CHE CREANO I TIPI AGGIUNTI: testo su più righe, direttrice, ellisse, poligono, punto, retta di costruzione.
+// Non toccano la pagina: si provano con node (prove/maniglie-comandi.test.mjs). I tipi stanno in 32-disegno-tipi.js.
+
+const DIS_LUCIDO_TIPI = { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido su cui disegnare; se manca, quello corrente' };
+const DIS_ULTIMI_TIPI = { paragrafo: 0.2, nota: 0.15, lati: 6 };   // le ultime misure usate, proposte la volta dopo
+// disChiediRighe(primo, altra) -> le righe scritte una alla volta, fino a un Invio a vuoto; ne serve almeno una
+function* disChiediRighe(primo, altra) {
+  const righe = [yield chiedi.testo(primo)];
+  for (;;) { const r = yield chiedi.testo(altra, { facoltativo: true }); if (r === null) return righe.join('\n'); righe.push(r); }
+}
+const disPulito = testo => disRighe(testo).map(r => r.trimEnd()).join('\n').replace(/\n+$/, '');
+
+// ---------- TESTO SU PIÙ RIGHE ----------
+comando({
+  nome: 'paragrafo', sigla: 'MT', alias: ['MTEXT'], titolo: 'Testo su più righe', gruppo: 'annota', icona: 'paragrafo', ordine: 15,
+  parametri: {
+    pos: { tipo: 'punto', descrizione: 'Il punto in cui comincia la prima riga, sulla linea di base' },
+    testo: { tipo: 'testo', descrizione: 'Le righe, separate da un a capo (\\n)' },
+    altezza: { tipo: 'distanza', predefinito: 0.2, descrizione: 'L\'altezza delle maiuscole nel disegno: 0.2 sono 2 mm sulla carta in scala 1:100' },
+    angolo: { tipo: 'angolo', predefinito: 0, descrizione: 'L\'inclinazione delle righe' },
+    all: { tipo: 'scelta', valori: ['sx', 'centro', 'dx'], predefinito: 'sx', descrizione: 'Da che parte del punto si stendono le righe: sx a destra del punto, centro a cavallo, dx a sinistra' },
+    interlinea: { tipo: 'numero', predefinito: 1.6, min: 1, descrizione: 'La distanza fra una riga e l\'altra, in altezze del testo' },
+    lucido: DIS_LUCIDO_TIPI
+  },
+  aiuto: {
+    breve: 'Scrive un testo di più righe che resta un oggetto solo.',
+    passi: ['Indica il punto in cui comincia la prima riga.', 'Scrivi l\'altezza, oppure Invio per quella proposta.', 'Scrivi le righe, ognuna seguita da Invio.', 'Invio a vuoto per finire.'],
+    esempio: 'MT 1;1 0,20 Invio, poi le righe una alla volta e Invio a vuoto',
+    attenzione: 'Le righe vanno a capo dove lo decidi tu: il testo non si adatta da solo a una larghezza. Allineamento, interlinea e angolo si cambiano dalle Proprietà; nel campo del testo Maiusc+Invio va a capo.'
+  },
+  esegui(ctx, { pos, testo, altezza, angolo, all, interlinea, lucido }) {
+    const pulito = disPulito(testo);
+    if (!pulito.trim()) throw erroreUtente('Testo su più righe: non c\'è nulla da scrivere');
+    const id = ctx.t.aggiungi({ tipo: 'paragrafo', pos, testo: pulito, altezza, angolo, all, interlinea, ...disSu(lucido) });
+    return { creati: [id], messaggio: 'Testo di ' + conta(disRighe(pulito).length, 'riga', 'righe') };
+  },
+  *guida(ctx) {
+    const pos = yield chiedi.punto('Inizio della prima riga'), altezza = yield chiedi.distanza('Altezza', { predefinito: DIS_ULTIMI_TIPI.paragrafo });
+    const testo = yield* disChiediRighe('Prima riga', 'Riga successiva, oppure Invio per finire');
+    if (ctx.esegui({ pos, testo, altezza })) DIS_ULTIMI_TIPI.paragrafo = altezza;
+  }
+});
+
+// ---------- DIRETTRICE ----------
+comando({
+  nome: 'direttrice', sigla: 'LE', alias: ['LEADER', 'MLEADER'], titolo: 'Direttrice', gruppo: 'annota', icona: 'direttrice', ordine: 25,
+  parametri: {
+    punti: { tipo: 'punti', min: 2, descrizione: 'Dalla punta, sull\'oggetto da indicare, fino a dove comincia la nota' },
+    testo: { tipo: 'testo', descrizione: 'La nota; le righe si separano con un a capo (\\n)' },
+    altezza: { tipo: 'distanza', predefinito: 0.15, descrizione: 'L\'altezza del testo della nota' },
+    punta: { tipo: 'scelta', valori: ['freccia', 'punto', 'nessuna'], predefinito: 'freccia', descrizione: 'Come finisce la linea sull\'oggetto: punto si usa per indicare una superficie' },
+    lucido: DIS_LUCIDO_TIPI
+  },
+  aiuto: {
+    breve: 'Mette una nota con una freccia che indica un punto del disegno.',
+    passi: ['Indica il punto a cui la freccia deve arrivare.', 'Indica dove passa la linea; Invio per finire la linea.', 'Scrivi la nota, una riga alla volta, e Invio a vuoto per finire.'],
+    opzioni: 'Punta: freccia, punto oppure nessuna.',
+    esempio: 'LE 1;1 2;2 Invio, poi la nota e Invio a vuoto',
+    attenzione: 'La nota sta sempre in orizzontale, dalla parte verso cui va l\'ultimo tratto. La linea e il testo sono un oggetto solo, ma la freccia non segue l\'oggetto che indica se questo si sposta.'
+  },
+  esegui(ctx, { punti, testo, altezza, punta, lucido }) {
+    const vertici = modSenzaDoppi(punti), pulito = disPulito(testo);
+    if (vertici.length < 2) throw erroreUtente('Direttrice: servono almeno due punti diversi');
+    if (!pulito.trim()) throw erroreUtente('Direttrice: manca la nota');
+    const id = ctx.t.aggiungi({ tipo: 'direttrice', punti: vertici, testo: pulito, altezza, punta, ...disSu(lucido) });
+    return { creati: [id], messaggio: 'Nota "' + disRighe(pulito)[0] + '"' };
+  },
+  *guida(ctx) {
+    let punta = 'freccia', primo;
+    for (;;) {
+      primo = yield chiedi.punto('Punto da indicare', { opzioni: ['Punta'] });
+      if (!primo.opzione) break;
+      punta = (yield chiedi.opzione('Come finisce la linea', ['Freccia', 'Punto', 'Nessuna'], { predefinito: 'Freccia' })).toLowerCase();
+    }
+    const punti = [primo], altezza = DIS_ULTIMI_TIPI.nota;
+    for (;;) {
+      const p = yield chiedi.punto(punti.length > 1 ? 'Punto successivo, oppure Invio per scrivere la nota' : 'Punto successivo', { da: punti[punti.length - 1], facoltativo: punti.length > 1, anteprima: q => [{ tipo: 'direttrice', punti: [...punti, q], testo: 'Nota', altezza, punta }] });
+      if (p === null) break;
+      if (!pUguali(p, punti[punti.length - 1])) punti.push(p);
+    }
+    ctx.esegui({ punti, testo: yield* disChiediRighe('Nota', 'Riga successiva, oppure Invio per finire'), altezza, punta });
+  }
+});
+
+// ---------- ELLISSE ----------
+comando({
+  nome: 'ellisse', sigla: 'EL', alias: ['ELLIPSE'], titolo: 'Ellisse', gruppo: 'disegna', icona: 'ellisse', ordine: 45, tavolozza: false,
+  parametri: {
+    centro: { tipo: 'punto', descrizione: 'Il centro' },
+    asse: { tipo: 'punto', descrizione: 'La fine del primo semiasse: ne dà lunghezza e direzione' },
+    semiasse: { tipo: 'distanza', descrizione: 'La lunghezza del secondo semiasse, perpendicolare al primo' },
+    lucido: DIS_LUCIDO_TIPI
+  },
+  aiuto: {
+    breve: 'Disegna un\'ellisse dal centro e dai due semiassi.',
+    passi: ['Indica il centro.', 'Indica la fine del primo semiasse.', 'Scrivi la lunghezza del secondo semiasse, o indicala con un clic: vale la distanza dal centro.'],
+    esempio: 'EL 0;0 2;0 1',
+    attenzione: 'Un\'ellisse non si taglia e non si copia in parallelo. In DXF e DWG esce come polilinea chiusa di ' + DIS_LATI_ELLISSE + ' lati.'
+  },
+  esegui(ctx, { centro, asse, semiasse, lucido }) {
+    const lungo = pDist(centro, asse);
+    if (lungo < MOD_FINE) throw erroreUtente('Ellisse: il primo semiasse ha lunghezza zero');
+    const id = ctx.t.aggiungi({ tipo: 'ellisse', centro, semiasse1: lungo, semiasse2: semiasse, angolo: pAngolo(centro, asse), ...disSu(lucido) });
+    return { creati: [id], messaggio: 'Ellisse di ' + misura(lungo * 2) + ' x ' + misura(semiasse * 2) + ' m' };
+  },
+  *guida(ctx) {
+    const centro = yield chiedi.punto('Centro'), asse = yield chiedi.punto('Fine del primo semiasse', { da: centro });
+    const semiasse = yield chiedi.distanza('Secondo semiasse', { da: centro, anteprima: p => (pUguali(p, centro) || pUguali(asse, centro) ? [] : [{ tipo: 'ellisse', centro, semiasse1: pDist(centro, asse), semiasse2: pDist(centro, p), angolo: pAngolo(centro, asse) }]) });
+    ctx.esegui({ centro, asse, semiasse });
+  }
+});
+
+// ---------- POLIGONO ----------
+// disPoligono(centro, lati, punto, modo) -> i vertici. Con modo "vertice" il punto è un vertice, con "lato" è il punto di mezzo di un lato.
+function disPoligono(centro, lati, punto, modo) {
+  const mezzo = 180 / lati, r = pDist(centro, punto), a = pAngolo(centro, punto);
+  return Array.from({ length: lati }, (_, i) => (modo === 'lato' ? pPolare(centro, r / Math.cos(mezzo * Math.PI / 180), a + mezzo + i * mezzo * 2) : pPolare(centro, r, a + i * mezzo * 2)));
+}
+comando({
+  nome: 'poligono', sigla: 'POL', alias: ['POLYGON'], titolo: 'Poligono', gruppo: 'disegna', icona: 'poligono', ordine: 55, tavolozza: false,
+  parametri: {
+    lati: { tipo: 'numero', min: 3, descrizione: 'Quanti lati, da 3 a 120' },
+    centro: { tipo: 'punto', descrizione: 'Il centro' },
+    punto: { tipo: 'punto', descrizione: 'Un vertice, oppure il punto di mezzo di un lato: vedi modo' },
+    modo: { tipo: 'scelta', valori: ['vertice', 'lato'], predefinito: 'vertice', descrizione: 'vertice: il punto è un vertice; lato: il punto è a metà di un lato' },
+    lucido: DIS_LUCIDO_TIPI
+  },
+  aiuto: {
+    breve: 'Disegna un poligono regolare: nasce una polilinea chiusa.',
+    passi: ['Scrivi quanti lati.', 'Indica il centro.', 'Indica un vertice, con un clic o con una misura nella direzione del cursore.'],
+    opzioni: 'Lato: il punto indicato è a metà di un lato, invece che un vertice. Serve quando si conosce la distanza fra lati opposti.',
+    esempio: 'POL 6 0;0 1;0'
+  },
+  esegui(ctx, { lati, centro, punto, modo, lucido }) {
+    if (!Number.isInteger(lati) || lati < 3 || lati > 120) throw erroreUtente('Poligono: i lati sono un numero intero da 3 a 120');
+    if (pUguali(centro, punto)) throw erroreUtente('Poligono: centro e punto coincidono');
+    const punti = disPoligono(centro, lati, punto, modo), id = ctx.t.aggiungi({ tipo: 'polilinea', punti, chiusa: true, ...disSu(lucido) });
+    return { creati: [id], messaggio: 'Poligono di ' + lati + ' lati lunghi ' + misura(pDist(punti[0], punti[1])) + ' m' };
+  },
+  *guida(ctx) {
+    const lati = yield chiedi.numero('Quanti lati', { min: 3, predefinito: DIS_ULTIMI_TIPI.lati }), centro = yield chiedi.punto('Centro');
+    for (let modo = 'vertice'; ;) {
+      const p = yield chiedi.punto(modo === 'lato' ? 'Punto di mezzo di un lato' : 'Un vertice', { da: centro, opzioni: [modo === 'lato' ? 'Vertice' : 'Lato'],
+        anteprima: q => (pUguali(q, centro) || !Number.isInteger(lati) || lati > 120 ? [] : [{ tipo: 'polilinea', chiusa: true, punti: disPoligono(centro, lati, q, modo) }]) });
+      if (p.opzione) { modo = p.opzione.toLowerCase(); continue; }
+      if (ctx.esegui({ lati, centro, punto: p, modo })) DIS_ULTIMI_TIPI.lati = lati;
+      return;
+    }
+  }
+});
+
+// ---------- PUNTO ----------
+comando({
+  nome: 'punto', sigla: 'PT', alias: ['POINT'], titolo: 'Punto', gruppo: 'disegna', icona: 'punto', ordine: 70, tavolozza: false,
+  parametri: {
+    punti: { tipo: 'punti', min: 1, descrizione: 'Dove mettere i punti' },
+    segno: { tipo: 'distanza', predefinito: 0.1, descrizione: 'Quanto è larga la croce con cui si vede, in metri' },
+    lucido: DIS_LUCIDO_TIPI
+  },
+  aiuto: {
+    breve: 'Mette dei punti di riferimento, a cui poi ci si aggancia. Si vedono come piccole croci.',
+    passi: ['Indica dove mettere il punto.', 'Continua con altri punti, oppure Invio per finire.'],
+    esempio: 'PT 1;1 2;1 Invio',
+    attenzione: 'La croce si stampa come il resto del disegno: per non stamparla, metti i punti su un lucido da nascondere. La sua larghezza è fra le Proprietà.'
+  },
+  esegui(ctx, { punti, segno, lucido }) {
+    const creati = punti.map(pos => ctx.t.aggiungi({ tipo: 'punto', pos, segno, ...disSu(lucido) }));
+    return { creati, messaggio: conta(creati.length, 'punto', 'punti') };
+  },
+  *guida(ctx) {
+    for (let fatti = 0; ; fatti++) {
+      const p = yield chiedi.punto(fatti ? 'Un altro punto' : 'Dove mettere il punto', { facoltativo: fatti > 0, anteprima: q => [{ tipo: 'punto', pos: q }] });
+      if (p === null) return;
+      ctx.esegui({ punti: [p] }, { zitto: true });
+    }
+  }
+});
+
+// ---------- RETTA DI COSTRUZIONE ----------
+comando({
+  nome: 'retta', sigla: 'XL', alias: ['XLINE'], titolo: 'Retta di costruzione', gruppo: 'disegna', icona: 'retta', ordine: 15, tavolozza: false,
+  parametri: {
+    punto: { tipo: 'punto', descrizione: 'Un punto per cui passa' },
+    angolo: { tipo: 'angolo', predefinito: 0, descrizione: 'La direzione: 0 orizzontale, 90 verticale' },
+    lucido: DIS_LUCIDO_TIPI
+  },
+  aiuto: {
+    breve: 'Disegna una retta che attraversa tutto il disegno, da usare come guida.',
+    passi: ['Indica un punto per cui deve passare.', 'Indica un secondo punto, o scrivi l\'angolo: la retta ne prende la direzione.', 'Continua con altre rette per lo stesso punto, oppure Invio per finire.'],
+    opzioni: 'Orizzontale, Verticale: ogni punto indicato dà una retta in quella direzione, fino a Invio.',
+    esempio: 'XL 0;0 90 Invio',
+    attenzione: 'La retta è lunga quanto il resto del disegno più un margine, e si allunga da sola quando il disegno cresce. Si stampa come le altre linee: conviene tenerla su un lucido da nascondere. In DXF e DWG esce come linea.'
+  },
+  esegui(ctx, { punto, angolo, lucido }) {
+    const id = ctx.t.aggiungi({ tipo: 'retta', pos: punto, angolo: aNorma(angolo), ...disSu(lucido) });
+    return { creati: [id], messaggio: 'Retta di costruzione a ' + gradi(aNorma(angolo)) };
+  },
+  *guida(ctx) {
+    const primo = yield chiedi.punto('Un punto della retta', { opzioni: ['Orizzontale', 'Verticale'] });
+    if (primo.opzione) {
+      const angolo = primo.opzione === 'Verticale' ? 90 : 0;
+      for (let fatte = 0; ; fatte++) {
+        const p = yield chiedi.punto('Dove passa', { facoltativo: fatte > 0, anteprima: q => [{ tipo: 'retta', pos: q, angolo }] });
+        if (p === null) return;
+        ctx.esegui({ punto: p, angolo });
+      }
+    }
+    for (let fatte = 0; ; fatte++) {
+      const angolo = yield chiedi.angolo(fatte ? 'Direzione di un\'altra retta' : 'Direzione', { da: primo, facoltativo: fatte > 0, anteprima: q => (pUguali(q, primo) ? [] : [{ tipo: 'retta', pos: primo, angolo: pAngolo(primo, q) }]) });
+      if (angolo === null) return;
+      ctx.esegui({ punto: primo, angolo });
+    }
+  }
+});
+
 // ---- 62-disegno.js ----
 // COMANDI DI DISEGNO: polilinea, arco, rettangolo, testo, quota, tratteggio. Non toccano la pagina: si provano con node.
 // La geometria e i tipi quota e tratteggio stanno in 32-disegno.js; qui ci sono solo le registrazioni dei comandi (docs/contratti.md, sezione D).
@@ -8686,8 +9178,8 @@ sovrapposizione((c, { schermo, colore: tono, vista }) => {
 
 // ---------- icone dei comandi del modulo ----------
 Object.assign(ICONE, {
-  maniglia: 'M6 18L18 6M3.5 15.5h5v5h-5zM15.5 3.5h5v5h-5z',
-  vertice: 'M4 19L12 6l8 13M9.5 3.5h5v5h-5z',
+  maniglia: 'M8.5 15.5l7-7M3.5 15.5h5v5h-5zM15.5 3.5h5v5h-5z',
+  vertice: 'M4 20L10.5 8.5M13.5 8.5L20 20M9.5 3.5h5v5h-5z',
 });
 
 // ---------- menu, guida ----------
@@ -8785,6 +9277,503 @@ comando({
     }
   }
 });
+
+// ---- 63-modifica-appunti.js ----
+// APPUNTI: copiare oggetti e incollarli, anche in un altro disegno. Comandi: copia-appunti, taglia-appunti, incolla.
+// Non toccano la pagina: si provano con node (prove/maniglie-comandi.test.mjs). Ciò che è stato copiato sta nella memoria dell'app, quindi passa
+// da un disegno all'altro della stessa scheda; gli appunti del sistema, per passare da una scheda all'altra, li tratta 63-modifica-schermo.js.
+
+const MOD_APPUNTI = { dati: null, scrivi: null };   // scrivi: la pagina ci mette la funzione che porta il testo negli appunti del sistema
+// modAppuntiMetti(dati): li tiene l'app e, se può, anche il sistema
+function modAppuntiMetti(dati) { MOD_APPUNTI.dati = dati; if (MOD_APPUNTI.scrivi) MOD_APPUNTI.scrivi(JSON.stringify(dati)); return dati; }
+// modAngoloBasso(doc, oggetti) -> l'angolo in basso a sinistra del riquadro che li contiene: il punto base se non se ne sceglie uno
+const modAngoloBasso = (doc, oggetti) => { const r = oggetti.reduce((x, o) => rqUnisci(x, oggettoIngombro(doc, o)), rqVuoto()); return rqEVuoto(r) ? [0, 0] : [r.x1, r.y1]; };
+// modCopiaAppunti(ctx, ids, base) -> { quanti, dati }
+function modCopiaAppunti(ctx, ids, base) {
+  const oggetti = ids.map(id => docOggetto(ctx.doc, id)).filter(o => o && TIPI[o.tipo]);
+  if (!oggetti.length) throw erroreUtente('Nulla da copiare: gli oggetti scelti sono di un tipo che questa versione non conosce');
+  return modAppuntiMetti(modPrendi(ctx.doc, oggetti.map(o => o.id), base || modAngoloBasso(ctx.doc, oggetti)));
+}
+const MOD_BASE = { tipo: 'punto', facoltativo: true, descrizione: 'Il punto che poi andrà sul punto di inserimento; se manca, l\'angolo in basso a sinistra' };
+
+comando({
+  nome: 'copia-appunti', sigla: 'CAP', alias: ['COPYCLIP', 'COPYBASE'], titolo: 'Copia negli appunti', gruppo: 'modifica', icona: 'copiaappunti', ordine: 70, tavolozza: false, solaLettura: true, assistente: false,
+  parametri: { oggetti: { tipo: 'oggetti', descrizione: 'Gli oggetti da copiare', invito: 'Seleziona gli oggetti da copiare' }, base: MOD_BASE },
+  aiuto: {
+    breve: 'Copia gli oggetti selezionati per incollarli altrove, anche in un altro disegno.',
+    passi: ['Seleziona gli oggetti e premi Invio.', 'Indica il punto base, quello che poi andrà sul punto di inserimento. Invio a vuoto prende l\'angolo in basso a sinistra.'],
+    esempio: 'CAP tutto Invio 0;0',
+    attenzione: 'Ctrl+C fa lo stesso con la selezione, senza chiedere il punto base. Con gli oggetti si copiano i loro lucidi e i loro blocchi. Per una copia nello stesso disegno è più diretto Copia.'
+  },
+  esegui(ctx, { oggetti, base }) {
+    const dati = modCopiaAppunti(ctx, oggetti, base);
+    return { quanti: dati.oggetti.length, messaggio: conta(dati.oggetti.length, 'oggetto copiato', 'oggetti copiati') + ' negli appunti' };
+  },
+  *guida(ctx) {
+    const oggetti = yield* modScelta(ctx, 'Seleziona gli oggetti da copiare'), base = yield chiedi.punto('Punto base, oppure Invio per l\'angolo in basso a sinistra', { facoltativo: true });
+    ctx.esegui({ oggetti, ...(base ? { base } : {}) });
+  }
+});
+
+comando({
+  nome: 'taglia-appunti', sigla: 'TAP', alias: ['CUTCLIP'], titolo: 'Taglia negli appunti', gruppo: 'modifica', icona: 'tagliaappunti', ordine: 71, tavolozza: false, assistente: false,
+  parametri: { oggetti: { tipo: 'oggetti', descrizione: 'Gli oggetti da portare via', invito: 'Seleziona gli oggetti da portare via' }, base: MOD_BASE },
+  aiuto: {
+    breve: 'Toglie gli oggetti selezionati dal disegno e li tiene pronti da incollare, anche in un altro disegno.',
+    passi: ['Seleziona gli oggetti e premi Invio.'],
+    esempio: 'TAP tutto Invio',
+    attenzione: 'Ctrl+X fa lo stesso. Il punto base è l\'angolo in basso a sinistra. Annulla rimette gli oggetti nel disegno. Per togliere un tratto fra due incroci il comando è Taglia.'
+  },
+  esegui(ctx, { oggetti, base }) {
+    const { buoni, coda } = modUsabili(ctx, oggetti, 'tagliare'), ids = buoni.map(o => o.id), dati = modCopiaAppunti(ctx, ids, base);
+    for (const id of ids) ctx.t.togli(id);
+    return { tolti: ids, messaggio: conta(dati.oggetti.length, 'oggetto portato', 'oggetti portati') + ' negli appunti' + coda };
+  },
+  *guida(ctx) { ctx.esegui({ oggetti: yield* modScelta(ctx, 'Seleziona gli oggetti da portare via') }); }
+});
+
+comando({
+  nome: 'incolla', sigla: 'INC', alias: ['PASTECLIP'], titolo: 'Incolla', gruppo: 'modifica', icona: 'incolla', ordine: 72, tavolozza: false, assistente: false,
+  parametri: { punto: { tipo: 'punto', facoltativo: true, descrizione: 'Dove va il punto base; se manca, nello stesso posto che gli oggetti avevano nel disegno da cui vengono' } },
+  aiuto: {
+    breve: 'Mette nel disegno gli oggetti copiati, anche da un altro disegno, con i lucidi e i blocchi che servono.',
+    passi: ['Copia gli oggetti con Ctrl+C o con Copia negli appunti; se serve, apri un altro disegno.', 'Avvia Incolla: gli oggetti seguono il cursore.', 'Indica il punto di inserimento.'],
+    opzioni: 'Originale: nello stesso posto che avevano nel disegno da cui vengono.',
+    esempio: 'INC 3;2',
+    attenzione: 'Ctrl+V fa lo stesso. Un lucido che c\'è già si usa com\'è, gli altri nascono. Un blocco con lo stesso nome ma disegnato in un altro modo entra con un nome nuovo, e il comando lo dice. Ctrl+V di un\'immagine la mette fra i sottofondi. Da menu e riga di comando si incolla ciò che è stato copiato in questa scheda; con Ctrl+V anche da un\'altra.'
+  },
+  esegui(ctx, { punto }) {
+    const dati = MOD_APPUNTI.dati;
+    if (!dati) throw erroreUtente('Non c\'è nulla da incollare: prima copia degli oggetti con Ctrl+C');
+    const r = modPosa(ctx, dati, punto || dati.base);
+    return { creati: r.creati, messaggio: conta(r.creati.length, 'oggetto incollato', 'oggetti incollati') + (r.lucidi.length ? ', ' + conta(r.lucidi.length, 'lucido nuovo', 'lucidi nuovi') + ' (' + r.lucidi.join(', ') + ')' : '')
+      + (r.blocchi ? ', ' + conta(r.blocchi, 'blocco nuovo', 'blocchi nuovi') : '') + (r.rinominati.length ? '. Con un nome nuovo, perché qui quello vecchio è un altro blocco: ' + r.rinominati.join(', ') : '') };
+  },
+  *guida(ctx) {
+    const dati = MOD_APPUNTI.dati;
+    if (!dati) throw erroreUtente('Non c\'è nulla da incollare: prima copia degli oggetti con Ctrl+C');
+    // l'anteprima disegna gli oggetti come verranno; un blocco che qui ancora non c'è si vede con i suoi oggetti
+    const mostra = o => (o.tipo === 'inserimento' && dati.blocchi[o.blocco] ? modEsplodi({ blocchi: dati.blocchi, lucidi: dati.lucidi }, o) || [] : [o]), pochi = dati.oggetti.slice(0, 80).flatMap(mostra).slice(0, 400);
+    const p = yield chiedi.punto('Punto di inserimento', { opzioni: ['Originale'], anteprima: q => pochi.map(o => oggettoTrasformato(ctx.doc, o, matTrasla(q[0] - dati.base[0], q[1] - dati.base[1]))) });
+    ctx.esegui(p.opzione ? {} : { punto: p });
+  }
+});
+
+// ---- 63-modifica-oltre.js ----
+// COMANDI DI MODIFICA, SECONDA PARTE: serie, stira, unisci, copia proprietà, spezza, dividi, cima, allinea, ordine di visualizzazione.
+// Non toccano la pagina: si provano con node (prove/maniglie-comandi.test.mjs). La geometria sta in 33-modifica-oltre.js.
+
+const MOD_ULTIMI_OLTRE = { cima1: 0.1, cima2: 0.1, parti: 2 };   // le ultime misure usate, proposte la volta dopo
+// modIntero(n, minimo, 'Serie: le righe') -> n, oppure un errore per chi usa l'app
+function modIntero(n, minimo, cosa) { if (!Number.isInteger(n) || n < minimo) throw erroreUtente(cosa + ' devono essere un numero intero, almeno ' + minimo); return n; }
+// modCentro(doc, oggetti) -> il centro del riquadro che li contiene
+const modCentro = (doc, oggetti) => { const r = oggetti.reduce((x, o) => rqUnisci(x, oggettoIngombro(doc, o)), rqVuoto()); return rqEVuoto(r) ? [0, 0] : rqCentro(r); };
+
+// ---------- SERIE ----------
+comando({
+  nome: 'serie', sigla: 'SR', alias: ['ARRAY'], titolo: 'Serie', gruppo: 'modifica', icona: 'serie', ordine: 52,
+  parametri: {
+    oggetti: { tipo: 'oggetti', descrizione: 'Gli oggetti da ripetere', invito: 'Seleziona gli oggetti da ripetere' },
+    tipo: { tipo: 'scelta', valori: ['rettangolare', 'polare'], predefinito: 'rettangolare', descrizione: 'rettangolare: righe e colonne; polare: intorno a un centro' },
+    colonne: { tipo: 'numero', predefinito: 1, min: 1, descrizione: 'Rettangolare: quante colonne, lungo X, contando l\'originale' },
+    righe: { tipo: 'numero', predefinito: 1, min: 1, descrizione: 'Rettangolare: quante righe, lungo Y, contando l\'originale' },
+    passoX: { tipo: 'numero', facoltativo: true, descrizione: 'Rettangolare: distanza fra una colonna e l\'altra, in metri; negativa verso sinistra' },
+    passoY: { tipo: 'numero', facoltativo: true, descrizione: 'Rettangolare: distanza fra una riga e l\'altra, in metri; negativa verso il basso' },
+    centro: { tipo: 'punto', facoltativo: true, descrizione: 'Polare: il centro intorno a cui ripetere' },
+    quanti: { tipo: 'numero', facoltativo: true, min: 2, descrizione: 'Polare: quanti elementi in tutto, contando l\'originale' },
+    angolo: { tipo: 'angolo', predefinito: 360, descrizione: 'Polare: l\'angolo da riempire; 360 fa il giro completo, negativo in senso orario' },
+    ruota: { tipo: 'booleano', predefinito: true, descrizione: 'Polare: false lascia dritte le copie' }
+  },
+  aiuto: {
+    breve: 'Ripete gli oggetti selezionati in righe e colonne, oppure in cerchio intorno a un centro.',
+    passi: ['Seleziona gli oggetti e premi Invio.', 'Scegli Rettangolare o Polare.', 'Rettangolare: colonne, righe, poi la distanza fra le colonne e fra le righe.', 'Polare: centro, numero di elementi, angolo da riempire, copie ruotate sì o no.'],
+    opzioni: 'Una distanza negativa va verso sinistra o verso il basso.',
+    esempio: 'SR tutto Invio R 4 2 3,00 5,00',
+    attenzione: 'I numeri contano anche l\'originale: 4 colonne sono tre copie più quello che c\'è già. La distanza si misura da un elemento al successivo, non è lo spazio vuoto fra i due. Le copie sono oggetti sciolti: cambiare l\'originale non le cambia. Porte e finestre ripetute con il loro muro stanno nel muro nuovo.'
+  },
+  esegui(ctx, { oggetti, tipo, colonne, righe, passoX, passoY, centro, quanti, angolo, ruota }) {
+    const { buoni, coda } = modUsabili(ctx, oggetti, 'ripetere');
+    let matrici;
+    if (tipo === 'polare') {
+      if (!centro || !quanti) throw erroreUtente('Serie polare: servono il centro e il numero di elementi', 'argomento');
+      if (Math.abs(angolo) < 1e-9 || Math.abs(angolo) > 360 + 1e-9) throw erroreUtente('Serie polare: l\'angolo da riempire va da 0 a 360 gradi');
+      modIntero(quanti, 2, 'Serie: gli elementi');
+      if (buoni.length * quanti > MOD_MASSIMO) throw erroreUtente('Serie: verrebbero più di ' + MOD_MASSIMO + ' oggetti');
+      matrici = modSeriePolare(centro, quanti, angolo, ruota, modCentro(ctx.doc, buoni));
+    } else {
+      modIntero(colonne, 1, 'Serie: le colonne'); modIntero(righe, 1, 'Serie: le righe');
+      if (colonne * righe < 2) throw erroreUtente('Serie: servono almeno due righe o due colonne');
+      if ((colonne > 1 && !passoX) || (righe > 1 && !passoY)) throw erroreUtente('Serie: manca la distanza fra le ' + (colonne > 1 && !passoX ? 'colonne' : 'righe'), 'argomento');
+      if (buoni.length * colonne * righe > MOD_MASSIMO) throw erroreUtente('Serie: verrebbero più di ' + MOD_MASSIMO + ' oggetti');
+      matrici = modSerieGriglia(righe, colonne, passoX || 0, passoY || 0);
+    }
+    const creati = matrici.flatMap(m => modApplica(ctx, buoni, m, true));
+    return { creati, messaggio: (tipo === 'polare' ? 'Serie polare di ' + quanti : 'Serie di ' + colonne + ' x ' + righe) + ': ' + conta(creati.length, 'oggetto nuovo', 'oggetti nuovi') + coda };
+  },
+  *guida(ctx) {
+    const oggetti = yield* modScelta(ctx, 'Seleziona gli oggetti da ripetere');
+    const tipo = (yield chiedi.opzione('Come ripeterli', ['Rettangolare', 'Polare'], { predefinito: 'Rettangolare' })).toLowerCase();
+    // una copia per volta è di più di quanto serve: per l'anteprima ne bastano duecento
+    const fantasmi = matrici => { const scelte = matrici.slice(0, Math.max(1, Math.floor(200 / oggetti.length))); return scelte.flatMap(m => modFantasmi(ctx, oggetti, m)); };
+    if (tipo === 'polare') {
+      const centro = yield chiedi.punto('Centro'), quanti = yield chiedi.numero('Quanti elementi, con l\'originale', { min: 2 });
+      const angolo = yield chiedi.angolo('Angolo da riempire', { predefinito: 360 }), ruota = (yield chiedi.opzione('Ruotare le copie', ['Sì', 'No'], { predefinito: 'Sì' })) === 'Sì';
+      return void ctx.esegui({ oggetti, tipo, centro, quanti, angolo, ruota });
+    }
+    const colonne = yield chiedi.numero('Colonne, con l\'originale', { min: 1, predefinito: 2 }), righe = yield chiedi.numero('Righe, con l\'originale', { min: 1, predefinito: 1 });
+    const argomenti = { oggetti, tipo, colonne, righe }, da = modCentro(ctx.doc, oggetti.map(id => docOggetto(ctx.doc, id)).filter(Boolean)), interi = Number.isInteger(colonne) && Number.isInteger(righe);
+    // la distanza si scrive, anche negativa, oppure si dà con un clic: vale la parte lungo X o lungo Y dal centro degli oggetti
+    const distanza = function* (nome, asse) {
+      const r = yield chiedi.numero('Distanza fra le ' + nome, { opzioni: ['Clic'] });
+      if (!r.opzione) return r;
+      const p = yield chiedi.punto('Dove cade il centro ' + (asse ? 'della riga' : 'della colonna') + ' successiva', { da, anteprima: q => (interi ? fantasmi(asse ? modSerieGriglia(righe, colonne, argomenti.passoX || 0, q[1] - da[1]) : modSerieGriglia(1, colonne, q[0] - da[0], 0)) : []) });
+      return p[asse] - da[asse];
+    };
+    if (colonne > 1) argomenti.passoX = yield* distanza('colonne', 0);
+    if (righe > 1) argomenti.passoY = yield* distanza('righe', 1);
+    ctx.esegui(argomenti);
+  }
+});
+
+// ---------- STIRA ----------
+// modStiraTutti(ctx, oggetti, riquadro, spostamento) -> gli oggetti cambiati, come { id, campi }. Muri prima, aperture poi: quelle dei muri
+// mossi tutti interi le porta con sé il registro, le altre scorrono lungo il loro muro.
+function modStiraTutti(doc, oggetti, rq, d) {
+  const cambi = [], muri = new Map();
+  for (const o of oggetti) {
+    if (EDIL_APERTURE.includes(o.tipo) && o.muro && docOggetto(doc, o.muro)) continue;
+    const campi = modStira(o, rq, d);
+    if (!campi) continue;
+    if (ePunto(o.da) && ePunto(o.a) && pUguali({ ...o, ...campi }.da, { ...o, ...campi }.a, MOD_FINE)) throw erroreUtente('Stira: ' + modTitolo(o) + ' avrebbe lunghezza zero');
+    cambi.push({ id: o.id, campi });
+    if (o.tipo === 'muro') muri.set(o.id, campi);
+  }
+  for (const o of oggetti) {
+    if (!EDIL_APERTURE.includes(o.tipo) || !o.muro || !docOggetto(doc, o.muro) || !edilEstremi(o).every(p => rqContienePunto(rq, p))) continue;
+    const suo = muri.get(o.muro), muro = { ...docOggetto(doc, o.muro), ...suo }, m = edilMuro(muro);
+    if (suo && suo.da && suo.a) continue;
+    const pos = pSomma(o.pos, d), dentro = edilVano({ ...o, pos }, m);
+    if (suo && dentro) cambi.push({ id: o.id, campi: { pos } });
+    else if (!suo) { const campi = manDi(doc, o).find(x => x.nome === 'pos').muovi(pos); if (!pUguali(campi.pos, o.pos)) cambi.push({ id: o.id, campi }); }
+  }
+  return cambi;
+}
+comando({
+  nome: 'stira', sigla: 'S', alias: ['STRETCH'], titolo: 'Stira', gruppo: 'modifica', icona: 'stira', ordine: 54,
+  parametri: {
+    angolo1: { tipo: 'punto', descrizione: 'Un angolo del riquadro che prende i punti da muovere' },
+    angolo2: { tipo: 'punto', descrizione: 'L\'angolo opposto' },
+    da: { tipo: 'punto', descrizione: 'Il punto base' },
+    a: { tipo: 'punto', descrizione: 'Dove deve finire il punto base' },
+    oggetti: { tipo: 'oggetti', facoltativo: true, descrizione: 'Solo questi oggetti; se mancano, tutti quelli visibili e non bloccati' }
+  },
+  aiuto: {
+    breve: 'Sposta solo i punti che stanno in un riquadro: ciò che è a cavallo si allunga o si accorcia, ciò che è tutto dentro si sposta.',
+    passi: ['Indica due angoli del riquadro intorno alla parte da muovere.', 'Indica il punto base.', 'Indica il punto di arrivo, con un clic o con le coordinate relative, per esempio @0,50;0.'],
+    esempio: 'S 3,5;-1 5;4 0;0 @1;0',
+    attenzione: 'Se ci sono oggetti selezionati stira solo quelli. Cerchi, testi e blocchi non si deformano: se il loro centro o il punto di inserimento è nel riquadro si spostano interi. Porte e finestre restano nel loro muro.'
+  },
+  esegui(ctx, { angolo1, angolo2, da, a, oggetti }) {
+    if (pUguali(da, a)) throw erroreUtente('Stira: punto base e punto di arrivo coincidono');
+    const tutti = oggetti || ctx.doc.oggetti.filter(o => lucidoUsabile(ctx.doc, o, false)).map(o => o.id);
+    if (!tutti.length) throw erroreUtente('Stira: non ci sono oggetti');
+    const { buoni, coda } = modUsabili(ctx, tutti, 'stirare'), cambi = modStiraTutti(ctx.doc, buoni, rqDaPunti([angolo1, angolo2]), pMeno(a, da));
+    if (!cambi.length) throw erroreUtente('Stira: nel riquadro non c\'è nessun punto da muovere');
+    for (const { id, campi } of cambi) ctx.t.cambia(id, campi);
+    return { cambiati: cambi.map(c => c.id), messaggio: conta(cambi.length, 'oggetto stirato', 'oggetti stirati') + ' di ' + misura(pDist(da, a)) + ' m' + coda };
+  },
+  *guida(ctx) {
+    const scelti = ctx.selezione.quanti() ? { oggetti: ctx.selezione.elenco() } : {}, riquadro = p => [{ tipo: 'polilinea', chiusa: true, punti: rqAngoli(rqDaPunti([angolo1, p])) }];
+    const angolo1 = yield chiedi.punto('Primo angolo del riquadro');
+    const angolo2 = yield chiedi.punto('Angolo opposto', { anteprima: riquadro });
+    const da = yield chiedi.punto('Punto base', { anteprima: () => riquadro(angolo2) });
+    const buoni = (scelti.oggetti || ctx.doc.oggetti.filter(o => lucidoUsabile(ctx.doc, o, false)).map(o => o.id)).map(id => docOggetto(ctx.doc, id)).filter(o => o && TIPI[o.tipo] && lucidoUsabile(ctx.doc, o, false));
+    const a = yield chiedi.punto('Punto di arrivo', { da, anteprima: p => [{ tipo: 'linea', da, a: p }, ...modStiraTutti(ctx.doc, buoni, rqDaPunti([angolo1, angolo2]), pMeno(p, da)).slice(0, 80).map(({ id, campi }) => ({ ...docOggetto(ctx.doc, id), ...campi }))] });
+    ctx.esegui({ angolo1, angolo2, da, a, ...scelti });
+  }
+});
+
+// ---------- UNISCI ----------
+comando({
+  nome: 'unisci', sigla: 'J', alias: ['JOIN'], titolo: 'Unisci', gruppo: 'modifica', icona: 'unisci', ordine: 92,
+  parametri: { oggetti: { tipo: 'oggetti', descrizione: 'Le linee, le polilinee aperte o gli archi da unire', invito: 'Seleziona gli oggetti da unire' } },
+  aiuto: {
+    breve: 'Fa di più pezzi un oggetto solo: linee e polilinee che si toccano diventano una polilinea.',
+    passi: ['Seleziona i pezzi e premi Invio.'],
+    opzioni: 'Linee tutte sulla stessa retta, anche staccate, diventano una linea sola. Archi dello stesso cerchio diventano un arco, o un cerchio se fanno il giro.',
+    esempio: 'J tutto Invio',
+    attenzione: 'I capi devono toccarsi: se manca un tratto, prima Raccorda o Estendi. Il risultato prende lucido e stile del primo pezzo scelto. Un arco non entra in una polilinea: le polilinee hanno solo tratti dritti.'
+  },
+  esegui(ctx, { oggetti }) {
+    const { buoni, coda } = modUsabili(ctx, oggetti, 'unire'), { gruppi, fuori } = modUnisci(buoni), cambiati = [], creati = [], tolti = [];
+    if (!gruppi.length) throw erroreUtente('Unisci: i pezzi scelti non si toccano agli estremi e non stanno sulla stessa retta o sullo stesso cerchio');
+    for (const { primo, altri, nuovo } of gruppi) {
+      const esito = modSostituisci(ctx, primo, [nuovo]);
+      cambiati.push(...esito.cambiati); creati.push(...esito.creati); tolti.push(...esito.tolti);
+      for (const o of altri) { ctx.t.togli(o.id); tolti.push(o.id); }
+    }
+    return { cambiati, creati, tolti, messaggio: conta(buoni.length - fuori, 'pezzo unito', 'pezzi uniti') + ' in ' + gruppi.map(g => modTitolo(g.nuovo) + (g.nuovo.chiusa ? ' chiusa' : '')).join(', ') + (fuori ? ', ' + conta(fuori, 'oggetto lasciato', 'oggetti lasciati') + ' com\'era' : '') + coda };
+  },
+  *guida(ctx) { ctx.esegui({ oggetti: yield* modScelta(ctx, 'Seleziona gli oggetti da unire') }); }
+});
+
+// ---------- COPIA PROPRIETÀ ----------
+comando({
+  nome: 'copia-proprieta', sigla: 'MA', alias: ['MATCHPROP'], titolo: 'Copia proprietà', gruppo: 'modifica', icona: 'copiaproprieta', ordine: 82, tavolozza: false,
+  parametri: {
+    da: { tipo: 'oggetto', descrizione: 'L\'oggetto da cui prendere le proprietà' },
+    oggetti: { tipo: 'oggetti', descrizione: 'Gli oggetti che devono somigliargli', invito: 'Seleziona gli oggetti a cui darle' }
+  },
+  aiuto: {
+    breve: 'Dà ad altri oggetti il lucido, il colore, il tipo di linea e la penna di un oggetto.',
+    passi: ['Fai clic sull\'oggetto da cui prendere le proprietà.', 'Seleziona gli oggetti a cui darle e premi Invio.'],
+    esempio: 'MA, clic sull\'oggetto modello, clic sugli altri, Invio',
+    attenzione: 'Fra oggetti dello stesso tipo passano anche altezza dei testi e delle quote, motivo, passo e angolo dei tratteggi, punta delle direttrici. Misure e posizioni non cambiano mai: nemmeno lo spessore dei muri.'
+  },
+  esegui(ctx, { da, oggetti }) {
+    const { buoni, coda } = modUsabili(ctx, oggetti.filter(id => id !== da), 'cambiare'), modello = docOggetto(ctx.doc, da), cambiati = [];
+    for (const o of buoni) { const campi = modProprieta(modello, o); if (Object.keys(campi).length) { ctx.t.cambia(o.id, campi); cambiati.push(o.id); } }
+    if (!cambiati.length) throw erroreUtente('Copia proprietà: gli oggetti scelti le hanno già uguali');
+    return { cambiati, messaggio: 'Proprietà copiate su ' + conta(cambiati.length, 'oggetto', 'oggetti') + coda };
+  },
+  *guida(ctx) {
+    ctx.selezione.svuota();
+    const { id } = yield chiedi.oggetto('Oggetto da cui prendere le proprietà');
+    ctx.esegui({ da: id, oggetti: yield chiedi.selezione('Seleziona gli oggetti a cui darle') });
+  }
+});
+
+// ---------- SPEZZA ----------
+comando({
+  nome: 'spezza', sigla: 'BR', alias: ['BREAK'], titolo: 'Spezza', gruppo: 'modifica', icona: 'spezza', ordine: 84, tavolozza: false,
+  parametri: {
+    oggetto: { tipo: 'oggetto', descrizione: 'L\'oggetto da spezzare: linea, polilinea, cerchio o arco' },
+    da: { tipo: 'punto', descrizione: 'Dove comincia il tratto da togliere' },
+    a: { tipo: 'punto', facoltativo: true, descrizione: 'Dove finisce; se manca l\'oggetto si divide in due nel primo punto senza togliere nulla' }
+  },
+  aiuto: {
+    breve: 'Toglie il tratto di un oggetto fra due punti, oppure lo divide in due in un punto.',
+    passi: ['Fai clic sull\'oggetto.', 'Indica il primo punto della rottura.', 'Indica il secondo punto: il tratto in mezzo sparisce. Invio a vuoto divide l\'oggetto nel primo punto.'],
+    esempio: 'BR, clic su una linea, 1;0 2;0',
+    attenzione: 'Un punto fuori dall\'oggetto vale per il posto più vicino. In un cerchio sparisce il tratto dal primo al secondo punto in senso antiorario. Una polilinea chiusa spezzata in un punto solo si apre lì. Per togliere un tratto fra due incroci è più rapido Taglia.'
+  },
+  esegui(ctx, { oggetto, da, a }) {
+    const o = docOggetto(ctx.doc, oggetto), pezzi = modSpezza(o, da, a || null), esito = modSostituisci(ctx, o, pezzi);
+    return { ...esito, messaggio: modTitolo(o)[0].toUpperCase() + modTitolo(o).slice(1) + (pezzi.length > 1 ? ' in due pezzi' : a ? ', tolto un tratto' : ' aperta in un punto') };
+  },
+  *guida(ctx) {
+    const { id } = yield chiedi.oggetto('Oggetto da spezzare'), da = yield chiedi.punto('Primo punto della rottura');
+    const a = yield chiedi.punto('Secondo punto, oppure Invio per dividere nel primo', { facoltativo: true, anteprima: p => { try { return modSpezza(docOggetto(ctx.doc, id), da, p); } catch (e) { return []; } } });
+    ctx.esegui({ oggetto: id, da, ...(a ? { a } : {}) });
+  }
+});
+
+// ---------- DIVIDI ----------
+comando({
+  nome: 'dividi', sigla: 'DIV', alias: ['DIVIDE', 'MEASURE'], titolo: 'Dividi', gruppo: 'modifica', icona: 'dividi', ordine: 86, tavolozza: false,
+  parametri: {
+    oggetto: { tipo: 'oggetto', descrizione: 'L\'oggetto da dividere: linea, polilinea, cerchio, arco, ellisse' },
+    parti: { tipo: 'numero', facoltativo: true, min: 2, descrizione: 'In quante parti uguali' },
+    passo: { tipo: 'distanza', facoltativo: true, descrizione: 'In alternativa alle parti: una divisione ogni tanti metri dall\'inizio' },
+    modo: { tipo: 'scelta', valori: ['punti', 'pezzi'], predefinito: 'punti', descrizione: 'punti: mette dei punti e lascia l\'oggetto intero; pezzi: lo spezza davvero' }
+  },
+  aiuto: {
+    breve: 'Divide un oggetto in parti uguali, o ogni tanti metri, mettendo dei punti a cui agganciarsi.',
+    passi: ['Fai clic sull\'oggetto.', 'Scrivi in quante parti dividerlo.'],
+    opzioni: 'Passo: invece del numero di parti, una distanza da ripetere dall\'inizio. Pezzi: spezza l\'oggetto invece di mettere i punti.',
+    esempio: 'DIV, clic su una linea, 4',
+    attenzione: 'I punti nascono sul lucido corrente e l\'oggetto resta com\'è. Con il passo l\'ultima parte è ciò che avanza, e il comando dice quanto. Un\'ellisse si divide solo con i punti.'
+  },
+  esegui(ctx, { oggetto, parti, passo, modo }) {
+    if (!parti === !passo) throw erroreUtente('Dividi: serve il numero di parti oppure il passo', 'argomento');
+    if (parti) modIntero(parti, 2, 'Dividi: le parti');
+    const o = docOggetto(ctx.doc, oggetto), r = modDividi(ctx.doc, o, { parti, passo });
+    const come = ', ognuno di ' + misura(r.tratto) + ' m' + (r.resto ? ', avanzano ' + misura(r.resto) + ' m' : '');
+    if (modo === 'pezzi') {
+      if (!r.pezzi) throw erroreUtente('Dividi: un\'ellisse si divide solo con i punti');
+      return { ...modSostituisci(ctx, o, r.pezzi), tratto: r.tratto, resto: r.resto, messaggio: modTitolo(o)[0].toUpperCase() + modTitolo(o).slice(1) + ' in ' + conta(r.pezzi.length, 'pezzo', 'pezzi') + come };
+    }
+    const creati = r.punti.map(pos => ctx.t.aggiungi({ tipo: 'punto', pos }));
+    return { creati, tratto: r.tratto, resto: r.resto, messaggio: conta(creati.length, 'punto', 'punti') + ' su ' + modTitolo(o) + ', tratti di ' + misura(r.tratto) + ' m' + (r.resto ? ', avanzano ' + misura(r.resto) + ' m' : '') };
+  },
+  *guida(ctx) {
+    const { id } = yield chiedi.oggetto('Oggetto da dividere');
+    let modo = 'punti';
+    for (;;) {
+      const r = yield chiedi.numero('In quante parti', { min: 2, predefinito: MOD_ULTIMI_OLTRE.parti, opzioni: ['Passo', modo === 'punti' ? 'Pezzi' : 'Segni'] });
+      if (r.opzione === 'Passo') return void ctx.esegui({ oggetto: id, passo: yield chiedi.distanza('Passo'), modo });
+      if (r.opzione) { modo = r.opzione === 'Pezzi' ? 'pezzi' : 'punti'; continue; }
+      if (ctx.esegui({ oggetto: id, parti: r, modo })) MOD_ULTIMI_OLTRE.parti = r;
+      return;
+    }
+  }
+});
+
+// ---------- CIMA ----------
+comando({
+  nome: 'cima', sigla: 'CHA', alias: ['CHAMFER'], titolo: 'Cima', gruppo: 'modifica', icona: 'cima', ordine: 91, tavolozza: false,
+  parametri: {
+    primo: { tipo: 'oggetto', descrizione: 'La prima linea' },
+    secondo: { tipo: 'oggetto', descrizione: 'La seconda linea' },
+    distanza1: { tipo: 'numero', min: 0, predefinito: 0.1, descrizione: 'Quanto togliere dall\'incrocio sulla prima linea, in metri' },
+    distanza2: { tipo: 'numero', min: 0, facoltativo: true, descrizione: 'Quanto togliere sulla seconda; se manca, come sulla prima' },
+    punto1: { tipo: 'punto', facoltativo: true, descrizione: 'Un punto sulla parte della prima linea da tenere; se manca, la più lunga' },
+    punto2: { tipo: 'punto', facoltativo: true, descrizione: 'Un punto sulla parte della seconda linea da tenere; se manca, la più lunga' }
+  },
+  aiuto: {
+    breve: 'Smussa lo spigolo fra due linee con un tratto dritto.',
+    passi: ['Fai clic sulla prima linea, dalla parte da tenere.', 'Fai clic sulla seconda linea, dalla parte da tenere.'],
+    opzioni: 'Distanze: quanto togliere sulla prima e sulla seconda linea; restano valide per le volte dopo.',
+    esempio: 'CHA D 0,10 0,10',
+    attenzione: 'Vale fra due linee: allunga o accorcia ognuna. Per i vertici di una polilinea, prima Esplodi. Per uno spigolo rotondo c\'è Raccorda.'
+  },
+  esegui(ctx, { primo, secondo, distanza1, distanza2, punto1, punto2 }) {
+    const o1 = docOggetto(ctx.doc, primo), d2 = distanza2 === undefined ? distanza1 : distanza2, r = modCima(o1, docOggetto(ctx.doc, secondo), distanza1, d2, punto1 || null, punto2 || null);
+    ctx.t.cambia(primo, r.primo); ctx.t.cambia(secondo, r.secondo);
+    const creati = r.taglio && !pUguali(r.taglio.da, r.taglio.a) ? [ctx.t.aggiungi({ ...r.taglio, ...modStile(o1) })] : [];
+    return { cambiati: [primo, secondo], creati, messaggio: creati.length ? 'Cima di ' + misura(distanza1) + ' x ' + misura(d2) + ' m' : 'Linee unite a spigolo' };
+  },
+  *guida(ctx) {
+    let primo;
+    for (;;) {
+      primo = yield chiedi.oggetto('Prima linea (distanze ' + misura(MOD_ULTIMI_OLTRE.cima1) + ' e ' + misura(MOD_ULTIMI_OLTRE.cima2) + ')', { opzioni: ['Distanze'] });
+      if (!primo.opzione) break;
+      MOD_ULTIMI_OLTRE.cima1 = yield chiedi.numero('Distanza sulla prima linea', { predefinito: MOD_ULTIMI_OLTRE.cima1, min: 0 });
+      MOD_ULTIMI_OLTRE.cima2 = yield chiedi.numero('Distanza sulla seconda linea', { predefinito: MOD_ULTIMI_OLTRE.cima1, min: 0 });
+    }
+    const secondo = yield chiedi.oggetto('Seconda linea');
+    ctx.esegui({ primo: primo.id, secondo: secondo.id, distanza1: MOD_ULTIMI_OLTRE.cima1, distanza2: MOD_ULTIMI_OLTRE.cima2, ...(primo.punto ? { punto1: primo.punto } : {}), ...(secondo.punto ? { punto2: secondo.punto } : {}) });
+  }
+});
+
+// ---------- ALLINEA ----------
+comando({
+  nome: 'allinea', sigla: 'AL', alias: ['ALIGN'], titolo: 'Allinea', gruppo: 'modifica', icona: 'allinea', ordine: 56, tavolozza: false,
+  parametri: {
+    oggetti: { tipo: 'oggetti', descrizione: 'Gli oggetti da allineare', invito: 'Seleziona gli oggetti da allineare' },
+    da1: { tipo: 'punto', descrizione: 'Un punto degli oggetti' },
+    a1: { tipo: 'punto', descrizione: 'Dove deve finire quel punto' },
+    da2: { tipo: 'punto', facoltativo: true, descrizione: 'Un secondo punto degli oggetti' },
+    a2: { tipo: 'punto', facoltativo: true, descrizione: 'La direzione in cui deve finire il secondo punto' },
+    scala: { tipo: 'booleano', predefinito: false, descrizione: 'true ingrandisce o riduce perché anche il secondo punto arrivi esatto' }
+  },
+  aiuto: {
+    breve: 'Sposta e ruota insieme gli oggetti perché due loro punti finiscano dove serve.',
+    passi: ['Seleziona gli oggetti e premi Invio.', 'Indica un punto degli oggetti e dove deve finire.', 'Indica un secondo punto e dove deve finire; Invio a vuoto fa solo lo spostamento.', 'Scegli se scalare: Invio per non farlo.'],
+    esempio: 'AL tutto Invio 0;0 5;0 1;0 5;1 No',
+    attenzione: 'Senza scala il primo punto arriva esatto e il secondo dà solo la direzione.'
+  },
+  esegui(ctx, { oggetti, da1, a1, da2, a2, scala }) {
+    if (!da2 !== !a2) throw erroreUtente('Allinea: del secondo paio di punti ne manca uno', 'argomento');
+    const { buoni, coda } = modUsabili(ctx, oggetti, 'allineare'), m = modAllinea(da1, a1, da2 || null, a2 || null, scala), cambiati = modApplica(ctx, buoni, m);
+    return { cambiati, messaggio: conta(cambiati.length, 'oggetto allineato', 'oggetti allineati') + (da2 ? ', rotazione ' + gradi(aNorma(pAngolo(a1, a2) - pAngolo(da1, da2))) + (scala ? ', scala ' + misura(matFattore(m), 3) : '') : '') + coda };
+  },
+  *guida(ctx) {
+    const oggetti = yield* modScelta(ctx, 'Seleziona gli oggetti da allineare'), prova = fai => { try { return modFantasmi(ctx, oggetti, fai()); } catch (e) { return []; } };
+    const da1 = yield chiedi.punto('Primo punto degli oggetti');
+    const a1 = yield chiedi.punto('Dove deve finire', { da: da1, anteprima: p => [{ tipo: 'linea', da: da1, a: p }, ...prova(() => modAllinea(da1, p))] });
+    const da2 = yield chiedi.punto('Secondo punto degli oggetti', { facoltativo: true });
+    if (!da2) return void ctx.esegui({ oggetti, da1, a1 });
+    const a2 = yield chiedi.punto('Dove deve finire il secondo', { da: a1, anteprima: p => [{ tipo: 'linea', da: a1, a: p }, ...prova(() => modAllinea(da1, a1, da2, p))] });
+    const scala = (yield chiedi.opzione('Scalare perché anche il secondo punto arrivi esatto', ['Sì', 'No'], { predefinito: 'No' })) === 'Sì';
+    ctx.esegui({ oggetti, da1, a1, da2, a2, scala });
+  }
+});
+
+// ---------- ORDINE DI VISUALIZZAZIONE ----------
+comando({
+  nome: 'ordine', sigla: 'DR', alias: ['DRAWORDER'], titolo: 'Ordine di visualizzazione', gruppo: 'modifica', icona: 'ordine', ordine: 88, tavolozza: false,
+  parametri: {
+    oggetti: { tipo: 'oggetti', descrizione: 'Gli oggetti da portare davanti o dietro', invito: 'Seleziona gli oggetti' },
+    dove: { tipo: 'scelta', valori: ['davanti', 'fondo', 'sopra', 'sotto'], predefinito: 'davanti', descrizione: 'davanti a tutto, in fondo a tutto, appena sopra o appena sotto l\'oggetto di riferimento' },
+    riferimento: { tipo: 'oggetto', facoltativo: true, descrizione: 'L\'oggetto di riferimento, per sopra e sotto' }
+  },
+  aiuto: {
+    breve: 'Decide che cosa si vede sopra quando gli oggetti si coprono: porta davanti o in fondo.',
+    passi: ['Seleziona gli oggetti e premi Invio.', 'Scegli Davanti, Fondo, Sopra o Sotto. Per Sopra e Sotto fai clic sull\'oggetto di riferimento.'],
+    esempio: 'DR tutto Invio Fondo',
+    attenzione: 'Conta soprattutto per i tratteggi pieni e per i muri, che coprono ciò che sta sotto. Fra loro gli oggetti scelti tengono l\'ordine che avevano. I sottofondi restano sempre sotto il disegno.'
+  },
+  esegui(ctx, { oggetti, dove, riferimento }) {
+    const { buoni, coda } = modUsabili(ctx, oggetti, 'riordinare'), vicino = dove === 'sopra' || dove === 'sotto', scelti = new Set(buoni.map(o => o.id));
+    if (vicino && !riferimento) throw erroreUtente('Ordine: per ' + dove + ' serve l\'oggetto di riferimento', 'argomento');
+    if (vicino && scelti.has(riferimento)) throw erroreUtente('Ordine: l\'oggetto di riferimento è fra quelli da riordinare');
+    const fila = ctx.doc.oggetti.filter(o => scelti.has(o.id));
+    for (const o of fila) ctx.t.op({ su: 'oggetti', fa: 'togli', id: o.id });
+    const indice = dove === 'davanti' ? ctx.doc.oggetti.length : dove === 'fondo' ? 0 : ctx.doc.oggetti.findIndex(o => o.id === riferimento) + (dove === 'sopra' ? 1 : 0);
+    fila.forEach((voce, i) => ctx.t.op({ su: 'oggetti', fa: 'aggiungi', voce, indice: indice + i }));
+    return { cambiati: fila.map(o => o.id), messaggio: conta(fila.length, 'oggetto portato', 'oggetti portati') + ' ' + { davanti: 'davanti a tutto', fondo: 'in fondo a tutto', sopra: 'sopra il riferimento', sotto: 'sotto il riferimento' }[dove] + coda };
+  },
+  *guida(ctx) {
+    const oggetti = yield* modScelta(ctx, 'Seleziona gli oggetti'), dove = (yield chiedi.opzione('Dove portarli', ['Davanti', 'Fondo', 'Sopra', 'Sotto'], { predefinito: 'Davanti' })).toLowerCase();
+    const vicino = dove === 'sopra' || dove === 'sotto' ? { riferimento: (yield chiedi.oggetto('Oggetto di riferimento')).id } : {};
+    ctx.esegui({ oggetti, dove, ...vicino });
+  }
+});
+
+// ---- 63-modifica-schermo.js ----
+// COMANDI DI MODIFICA E DI DISEGNO AGGIUNTI, LA PARTE IN PAGINA: icone, voci dei menu, appunti del sistema (Ctrl+C, Ctrl+X, Ctrl+V).
+
+Object.assign(ICONE, {
+  serie: 'M3.5 3.5h3.5v3.5h-3.5zM10.25 3.5h3.5v3.5h-3.5zM17 3.5h3.5v3.5h-3.5zM3.5 10.25h3.5v3.5h-3.5zM10.25 10.25h3.5v3.5h-3.5zM17 10.25h3.5v3.5h-3.5zM3.5 17h3.5v3.5h-3.5zM10.25 17h3.5v3.5h-3.5zM17 17h3.5v3.5h-3.5z',
+  stira: 'M4 7h9v10H4zM16 7v10M13 12h8M18 9l3 3-3 3',
+  unisci: 'M3 12h7M7 9l3 3-3 3M21 12h-7M17 9l-3 3 3 3M12 5v14',
+  copiaproprieta: 'M5 4h12v5H5zM17 6.5h3V12h-8v3M10 15h4v5h-4z',
+  spezza: 'M3 16L10 12.5M14 10.5L21 7M10 8v9M14 6v9',
+  dividi: 'M3 12h18M7.5 8.5v7M12 8.5v7M16.5 8.5v7',
+  cima: 'M5 4v9l6 7h9',
+  allinea: 'M3 21L21 12M5 14l9-4.5-3-6L2 8z',
+  ordine: 'M4 4h10v10H4zM17 10h3v10H10v-3',
+  copiaappunti: 'M8 5H5v15h14V5h-3M9 3h6v4H9zM8 12h8M8 16h5',
+  tagliaappunti: 'M5 4l11 12M19 4L8 16M6 15a3 3 0 1 0 0 6a3 3 0 0 0 0-6ZM18 15a3 3 0 1 0 0 6a3 3 0 0 0 0-6Z',
+  incolla: 'M8 5H5v15h14V5h-3M9 3h6v4H9zM12 10v7M9 14l3 3 3-3',
+  paragrafo: 'M4 5h16M4 10h16M4 15h16M4 20h9',
+  direttrice: 'M4 20L11 9h4M4 20l.6-5M4 20l4.3-2.6M17 6h4M17 9h4M17 12h3',
+  ellisse: 'M12 6a9 6 0 1 0 0 12a9 6 0 1 0 0-12',
+  poligono: 'M12 3l8 4.6v8.8L12 21l-8-4.6V7.6z',
+  punto: 'M12 5v14M5 12h14M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
+  retta: 'M3 21L21 3M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6'
+});
+
+// ---------- menu ----------
+[['retta', 12], ['ellisse', 35], ['poligono', 45], ['punto', 55], ['paragrafo', 72], ['direttrice', 85]].forEach(([nome, ordine]) => voceMenu({ menu: 'Inserisci', comando: nome, ordine }));
+[['taglia-appunti', 32], ['copia-appunti', 34], ['incolla', 36], ['serie', 152], ['stira', 154], ['allinea', 156], ['unisci', 242], ['cima', 244], ['spezza', 246], ['dividi', 248]]
+  .forEach(([nome, ordine]) => voceMenu({ menu: 'Modifica', comando: nome, ordine }));
+
+[['copia-proprieta', 40], ['ordine', 50]].forEach(([nome, ordine]) => voceMenu({ menu: 'Formato', comando: nome, ordine }));
+
+// ---------- appunti del sistema ----------
+// Si ascoltano gli eventi copy, cut e paste del browser, che non chiedono permessi: Ctrl+C, Ctrl+X e Ctrl+V arrivano da qui e non da
+// scorciatoia(), che fermerebbe anche l'incolla delle immagini (69-riferimenti-schermo.js) e la copia di un testo scritto in un campo.
+// Avviati dal menu o dalla riga di comando, Copia e Taglia provano a scrivere negli appunti del sistema; Incolla usa la memoria dell'app,
+// perché leggere gli appunti del sistema senza Ctrl+V chiederebbe un permesso.
+MOD_APPUNTI.scrivi = testo => { try { navigator.clipboard.writeText(testo).catch(() => {}); } catch (e) { /* senza permesso resta la memoria dell'app */ } };
+// in un campo di testo copia e incolla restano quelli del browser; la riga di comando conta come campo solo se dentro c'è del testo scelto
+function modAppuntiQui(e) {
+  if (e.defaultPrevented || !W || W.lettura || document.body.dataset.vista !== 'lavoro' || document.body.dataset.modo !== 'desktop' || document.querySelector('dialog[open]') || !e.clipboardData) return false;
+  const dove = document.activeElement, riga = document.getElementById('comando');
+  if (dove && dove !== riga && dove.matches('input, textarea, select, [contenteditable]')) return false;
+  return e.type === 'paste' || ((dove !== riga || riga.selectionStart === riga.selectionEnd) && String(getSelection()) === '' && W.selezione.quanti() > 0 && !W.sessione.attiva());
+}
+for (const [evento, nome] of [['copy', 'copia-appunti'], ['cut', 'taglia-appunti']]) addEventListener(evento, e => {
+  if (!modAppuntiQui(e)) return;
+  // il testo va nell'evento, che lo porta negli appunti senza permessi: la scrittura diretta qui non serve
+  const { scrivi } = MOD_APPUNTI;
+  MOD_APPUNTI.scrivi = testo => e.clipboardData.setData('text/plain', testo);
+  try { faiComando(nome, { oggetti: W.selezione.elenco() }, 'tasto'); } finally { MOD_APPUNTI.scrivi = scrivi; }
+  e.preventDefault();
+});
+addEventListener('paste', e => {
+  if (!modAppuntiQui(e)) return;
+  let dati = null;
+  try { dati = modAppuntiLeggi(e.clipboardData.getData('text/plain')); } catch (errore) { if (!errore.utente) throw errore; e.preventDefault(); return void W.sessione.scrivi('errore', errore.message); }
+  if (!dati) return;   // un testo qualunque, o un'immagine: non è cosa di questo modulo
+  e.preventDefault();
+  MOD_APPUNTI.dati = dati;
+  avviaComando('incolla', 'tasto');
+});
+if (typeof scorcGesto === 'function') for (const [tasti, titolo, comando] of [['Ctrl+C', 'Copia gli oggetti scelti negli appunti', 'copia-appunti'], ['Ctrl+X', 'Porta gli oggetti scelti negli appunti e li toglie dal disegno', 'taglia-appunti'], ['Ctrl+V', 'Incolla gli oggetti copiati, anche da un altro disegno; un\'immagine va fra i sottofondi', 'incolla']])
+  scorcGesto({ tasti, titolo, gruppo: 'tastiera', guida: 'comando-' + comando });
 
 // ---- 63-modifica.js ----
 // COMANDI DI MODIFICA: sposta, copia, ruota, specchia, scala, offset, taglia, estendi, raccorda, esplodi. Non toccano la pagina: si provano con node.
@@ -9360,8 +10349,9 @@ function propApri(pulsante, riga, ids) {
     const nuovo = document.getElementById(pulsante.id);
     if (conFuoco && nuovo) nuovo.focus();
   };
-  const campo = el('input.prop-campo', { type: 'text', id: 'prop-campo-' + riga.chiave, value: prima, placeholder: riga.vari ? 'vari' : '', autocomplete: 'off', spellcheck: 'false', 'aria-label': riga.titolo,
-    onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); chiudi(true, true); } else if (e.key === 'Escape') { e.stopPropagation(); chiudi(false, true); } },
+  const lungo = riga.tipo === 'testo' && ids.every(id => ['paragrafo', 'direttrice'].includes((docOggetto(W.doc, id) || {}).tipo));   // più righe: Maiusc+Invio va a capo
+  const campo = el(lungo ? 'textarea.prop-campo.prop-lungo' : 'input.prop-campo', { ...(lungo ? { rows: '4', testo: prima } : { type: 'text', value: prima }), id: 'prop-campo-' + riga.chiave, placeholder: riga.vari ? 'vari' : '', autocomplete: 'off', spellcheck: 'false', 'aria-label': riga.titolo,
+    onkeydown: e => { if (e.key === 'Enter' && !(lungo && e.shiftKey)) { e.preventDefault(); chiudi(true, true); } else if (e.key === 'Escape') { e.stopPropagation(); chiudi(false, true); } },
     onblur: () => chiudi(true, false) });
   pulsante.replaceWith(campo);
   campo.focus(); campo.select();
@@ -9405,7 +10395,7 @@ function filtroPannello(conto) {
         FILTRO_COSE.map(([v, titolo]) => el('option', { value: v, testo: titolo, selected: v === stato.cosa }))),
       eColore ? el('select.filtro-valore', { id: 'filtro-valore', 'aria-label': 'Colore', onchange: e => { stato.valore = e.target.value; } }, colori.map(c => el('option', { value: c, testo: c, selected: c === valore() })))
         : el('input.filtro-valore', { id: 'filtro-valore', type: 'text', value: stato.valore, autocomplete: 'off', spellcheck: 'false', placeholder: stato.cosa === 'testo' ? 'parole' : '0,10', 'aria-label': stato.cosa === 'testo' ? 'Parole contenute' : 'Misura in metri',
-          oninput: e => { stato.valore = e.target.value; }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); perProprieta('tieni'); } } }),
+          oninput: e => { stato.valore = e.target.value; }, onkeydown: e => { if (e.key === 'Enter' && !(lungo && e.shiftKey)) { e.preventDefault(); perProprieta('tieni'); } } }),
       el('button.bo', { type: 'button', id: 'filtro-tieni', testo: 'Tieni', 'aria-label': 'Tieni solo gli oggetti con questa proprietà', title: 'Tieni solo gli oggetti con questa proprietà', onclick: () => perProprieta('tieni') }),
       el('button.bo', { type: 'button', id: 'filtro-escludi', testo: 'Togli', 'aria-label': 'Togli gli oggetti con questa proprietà', title: 'Togli gli oggetti con questa proprietà', onclick: () => perProprieta('escludi') })));
 }

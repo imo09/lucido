@@ -18,5 +18,6 @@
 .prop-valore:hover, .prop-valore:focus-visible { border-color: var(--contorno); background: var(--rialzo); }
 .prop-valore:disabled { color: var(--testo-2); cursor: default; border-color: transparent; background: none; }
 .prop-campo { display: block; width: 100%; height: 24px; padding: 0 4px; margin-left: -4px; border: 1px solid var(--accento-testo); border-radius: 4px; background: var(--rialzo); color: var(--testo); font: inherit; }
+.prop-lungo { height: auto; margin: 2px 0; padding: 4px; resize: vertical; outline-offset: -2px; }
 .prop-campo::placeholder { color: var(--testo-2); opacity: 1; }
 .prop-campo[aria-invalid="true"] { border-color: var(--no); }
