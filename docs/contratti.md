@@ -85,7 +85,9 @@ doc = {
   oggetti: [ { id: 'o17', tipo: 'linea', lucido: 'l2', da: [0, 0], a: [4.4, 0] } ],   // nell'ordine in cui si disegnano
   sottofondi: [],                        // C5
   blocchi: { 'PORTA-80': { nome: 'PORTA-80', base: [0, 0], oggetti: [...], descrizione: '', categoria: '' } },
-  tavole: [ { id: 't31', nome: 'Tavola 1', formato: 'A3', orientamento: 'orizzontale', scala: 100, centro: null } ],
+  tavole: [ { id: 't31', nome: 'Tavola 1', formato: 'A3', orientamento: 'orizzontale', scala: 100, finestre: [...] } ],   // C6
+  datiTavole: { committente: '...', logo: 'data:image/png;base64,...' },   // facoltativo: i dati comuni dei cartigli (C6)
+  cartigli: [ { nome: 'Studio', posto: 'basso', alto: 36, colonne: [...] } ],   // facoltativo: i cartigli propri usati nel disegno (C6)
   vista: { cx, cy, zoom },               // l'ultima vista: non è un passo di annulla, la scrive il salvataggio
   prossimo: 42                           // contatore degli id: va solo avanti, un id non si ripete mai nemmeno dopo un annulla
 }
@@ -97,7 +99,7 @@ doc = {
 4. **Inchiostri** (`INCHIOSTRI`): `nero grigio piombo rosso arancio giallo verde acqua azzurro blu magenta marrone`. Sono nomi, non valori: ogni tema ha il suo valore (`--ink-nome`). `nero` è l'inchiostro di base, chiaro sul tavolo scuro e scuro sul foglio chiaro. Un colore `#rrggbb` è ammesso solo come dato arrivato da un file: la tela lo usa com'è, salvo quando sul tavolo non si vedrebbe.
 5. **Tipi di linea** (`TIPI_LINEA`): `continua tratteggiata puntinata tratto-punto`. **Penne** (`PENNE`): millimetri sulla carta.
 6. **Blocchi**: gli oggetti dentro un blocco hanno la stessa forma degli altri, in coordinate proprie del blocco; `base` è il punto che finisce sulla posizione dell'inserimento.
-7. **Tavole**: per ora solo la forma qui sopra e il contorno del foglio sul disegno (`tavolaRiquadro(doc, tavola)`, `FOGLI`). Finestre, cartiglio e stampa li aggiunge il modulo 3 come campi nuovi della tavola: `docControlla` li conserva.
+7. **Tavole**: la forma sta in C6, con finestre, cartiglio e dati. Le legge e le completa `tavControlla` (`35-tavole.js`), chiamata da `docControlla` e da `t.tavola`.
 
 ### C2. Tipi di oggetto
 
@@ -192,6 +194,39 @@ sottofondo = {
 3. Un sottofondo `bloccato` non si sposta con i comandi di modifica; uno non bloccato si seleziona solo con i gesti che il modulo 7 gli dedica.
 4. La copia di sicurezza non porta gli allegati (limite dichiarato): il modulo 7 li esporta con il formato `lucidopacco` ("Scarica con allegati"), un disegno alla volta.
 5. Aggiunte del modulo 7. Sui sottofondi di genere `disegno`: `origine` (il punto del disegno esterno che finisce su `pos`) e `spenti` (nomi dei lucidi del riferimento spenti da qui). I sottofondi nascono sul lucido `SOTTOFONDI`, creato la prima volta, e non bloccati. Il modulo registra la resa di tutti e tre i generi, anche di `immagine`. I contenuti letti stanno in `RIF_CONTENUTI`; un comando che trova un contenuto non ancora letto risponde con il codice `non-pronto` e avvia la lettura. Per chi ha un file fra le mani: `rifAllegatoPronto({ nome, tipo, dati })`, `rifPrepara(chiave, pagina, { vettori })`, `rifImmagineZona({ sottofondo, da, a, lato, disegno })` (dettagli in `docs/moduli/riferimenti.md`).
+
+### C6. Tavole, finestre, cartiglio
+
+Misure in millimetri di carta, dall'angolo in basso a sinistra del foglio; l'asse Y sale.
+
+```js
+tavola = {
+  id: 't31', nome: 'Pianta', formato: 'A3', orientamento: 'orizzontale',
+  scala: 100,                                  // quella proposta alle finestre nuove
+  margini: { sx: 20, dx: 10, sopra: 10, sotto: 10 }, riquadro: true,      // riquadro: la squadratura si disegna
+  disposizione: 'intera',                      // l'ultima applicata (TAV_DISPOSIZIONI)
+  cartiglio: 'ridotto' | null,                 // un nome di TAV_CARTIGLI o di doc.cartigli
+  dati: { titolo: '', numero: '' },            // ciò che vale solo per questa tavola; vince su doc.datiTavole
+  revisioni: [ { sigla: 'A', data: '31/12/2026', testo: 'Emissione' } ],
+  finestre: [ {
+    id: 'f1', nome: '',                        // l'id vale dentro la tavola; non si ripete (tavola.prossima va solo avanti)
+    x: 25, y: 48, largo: 380, alto: 234,       // posto e misure sul foglio
+    scala: 100, centro: [4.4, 3], angolo: 0,   // il punto del modello che sta al centro (null: il centro del disegno); di quanto gira il disegno
+    spenti: ['l5'], nascosti: ['o12'],         // lucidi e oggetti che qui non si vedono: nel modello restano
+    sottofondi: false, bordo: true, bloccata: false       // bloccata: scala e inquadratura non cambiano
+  } ], prossima: 2
+}
+```
+
+1. **Tavole di prima**: una tavola senza `finestre` diventa una tavola con una finestra grande come il foglio, alla sua scala e al suo centro, senza bordo, margini, riquadro né cartiglio: sulla carta esce identica. La versione del documento non sale, perché i campi sono solo aggiunti.
+2. **Che cosa mostra una finestra**: `tavOggettiVisibili(doc, tavola, finestra)` dà gli oggetti, nell'ordine del disegno (finestra: la voce o il suo id; funziona senza pagina). Un lucido spento nel disegno è spento ovunque; `spenti` ne toglie altri.
+3. **Il disegno visto da una finestra**: `tavDocFinestra(doc, finestra)` dà un documento da sola lettura con la scala della finestra e i suoi lucidi: `oggettoPrimitive(quello, o)` rende altezze sulla carta e dettaglio dei blocchi giusti. `tavMatrice(doc, finestra)` porta dal modello (metri) al foglio (millimetri).
+4. **Dove si è**: `lavoro.tavola` (id o `null`: Modello), `lavoro.finestra` (la finestra in cui si è entrati, o `null`), `lavoro.scelta` (la finestra scelta sul foglio). Si cambiano con `tavVai(lavoro, idTavola)` e `tavEntra(lavoro, idFinestra)`, non a mano. Sul foglio `lavoro.vista` è in millimetri; dentro una finestra è in metri come nel Modello, quindi i comandi di disegno funzionano senza saperne nulla.
+5. **Sul foglio, fuori dalle finestre**, i comandi che lavorano sul modello non partono a mano (`tavVieta`): quelli dei gruppi `tavole`, `vista`, `lucidi`, `file` sì. Un comando può dire `foglio: true` per partire lo stesso.
+6. **Ciò che si vede e si sceglie**: `docFiltro(doc, fn)` toglie da `lucidoUsabile` gli oggetti che la finestra in cui si è non mostra: agganci, clic e riquadri non li prendono.
+7. **Cartiglio**: `{ nome, titolo, posto: 'basso' | 'destra' | 'angolo', largo, alto, colonne: [{ largo, righe: [{ alto, celle: [{ largo, campo, testo, immagine, etichetta, h, all }] }] }] }`. `largo` o `alto` a `null` prende tutto il lato; colonne, righe e celle si stirano in proporzione. I dati si leggono con `tavValore(doc, tavola, campo)`: scala, numero, data e titolo si compilano da soli se nessuno li scrive.
+8. **Segni del foglio**: `tavSegni(doc, tavola)` dà squadratura, bordi e cartiglio come primitive in millimetri; `tavSvg(doc, tavola, { colori, sottofondi })` il foglio intero in SVG, lo stesso che va in stampa.
+9. **Nei formati**: in DXF e DWG va il Modello intero; tavole, finestre e cartigli restano nel documento di lucido. L'intorno del foglio ha il ruolo `--piano`.
 
 ## D. Comandi
 
@@ -303,7 +338,7 @@ t.cambia(id, { a: [4, 0], colore: 'rosso' })   // id e tipo non si cambiano; un 
 t.togli(id)
 t.lucido.aggiungi({ nome, colore })  -> id      t.lucido.cambia(id, campi)      t.lucido.togli(id)
 t.blocco.aggiungi({ nome, base, oggetti })      t.blocco.togli(nome)
-t.tavola.aggiungi(dati) -> id        t.tavola.cambia(id, campi)      t.tavola.togli(id)
+t.tavola.aggiungi(dati) -> id        t.tavola.cambia(id, campi)      t.tavola.togli(id)      t.tavola.sposta(id, posto)   // posto nell'ordine, da 0
 t.sottofondo.aggiungi(dati) -> id    t.sottofondo.cambia(id, campi)  t.sottofondo.togli(id)
 t.documento({ corrente, nome, scala })
 t.op({ su, fa, ... })                           // l'operazione nuda: solo per ciò che i gesti non coprono
@@ -363,8 +398,8 @@ puntatore(e => {
 Il nucleo, con ordine 100: rotella (zoom sul cursore), tasto centrale o Spazio più trascinamento (pan), due dita (pan e zoom), tasto destro (Invio), clic (risposta alla richiesta in corso, oppure selezione).
 
 1. `aggiustaPunto(fn, ordine)`: `fn(punto, { da, vista, lavoro, schermo })` risponde il punto corretto, oppure `{ p, fermo: true }` per fermare la fila (un aggancio vince su ORTO e SNAP). Il nucleo registra SNAP (50) e ORTO (60).
-2. `sovrapposizione(fn, ordine)`: `fn(c, { vista, schermo(p), colore(ruolo), cursore, lavoro })` disegna sulla tela di sopra a ogni movimento (riquadri di selezione, segni di aggancio). `ridisegnaSopra()` la fa ridisegnare, `ridisegna()` rifà anche il disegno.
-3. Vista: `W.vista = { cx, cy, zoom, largo, alto }`, `vistaSchermo`, `vistaMondo`, `vistaRiquadro`, `vistaZooma`, `vistaSposta`, `vistaInquadra`. Chi la cambia chiama `notizia('vista')`.
+2. `sovrapposizione(fn, ordine)`: `fn(c, { vista, schermo(p), colore(ruolo), cursore, lavoro })` disegna sulla tela di sopra a ogni movimento (riquadri di selezione, segni di aggancio). Lavora in metri: sul foglio di una tavola, fuori dalle finestre, non viene chiamata, salvo che la funzione abbia `fn.foglio = true` (allora la vista è in millimetri). `ridisegnaSopra()` la fa ridisegnare, `ridisegna()` rifà anche il disegno.
+3. Vista: `W.vista = { cx, cy, zoom, largo, alto }`, `vistaSchermo`, `vistaMondo`, `vistaRiquadro`, `vistaZooma`, `vistaSposta`, `vistaInquadra`. Chi la cambia chiama `notizia('vista')`. Dentro una finestra girata c'è anche `vista.giro`, in gradi: chi converte con le funzioni qui accanto non deve farci nulla, chi moltiplica per `zoom` da sé ne tiene conto per gli angoli.
 4. Costanti: `PRESA` (pixel entro cui un clic prende un oggetto), `PASSO_SNAP`, `PASSO_GRIGLIA`.
 5. Agganci (modulo 1): `aggTrova(doc, p, tolleranza, { da, modi })` dà `{ tipo, titolo, p, id }`; a schermo ha ordine 20 fra gli aggiustatori, POLARE 55; il tipo preso si legge in `#lavoro[data-aggancio]`. Un modulo aggiunge una fonte di punti notevoli con `aggFonte((doc, p, tolleranza) => [{ tipo, p }])`: lo fa il modulo 7 per i punti dei disegni collegati e i vertici dei PDF (tipo `sottofondo`). Non si registra un secondo aggiustatore per gli agganci.
 
@@ -444,7 +479,7 @@ convertitore({
 6. **PDF** come sottofondo (modulo 7): il lettore è una libreria di terzi caricata a richiesta, come sopra.
 7. **Librerie di terzi caricate a richiesta**: sono l'unica eccezione alla regola "nessuna libreria" (deroga in `docs/progetto.md`). Stanno in una cartella `lib/` accanto alla pagina, con licenza e provenienza scritte; non entrano in `index.html`. La regola di sicurezza della pagina oggi non le lascia eseguire: chi aggiunge la prima allarga la riga in `src/00-pagina.html` del minimo che serve (`script-src` con `'self'`, `'wasm-unsafe-eval'` per WebAssembly), lo scrive nelle deroghe e aggiorna la prova in `prove/regole.test.mjs`; i file vanno aggiunti all'elenco `FILE` del service worker perché l'app resti usabile senza rete.
 8. **La regola com'è adesso**: `script-src` con le impronte della build, `'self'` (lettore di PDF, modulo 7) e `'wasm-unsafe-eval'` (LibreDWG, modulo 3); `connect-src` con `'self'` (il file wasm dalla cartella dell'app) e l'indirizzo del servizio dell'assistente (modulo 5), l'unico esterno; `worker-src 'self'`. La controlla `prove/regole.test.mjs`. I nove file di `lib/pdfjs/` stanno in `FILE`; quelli di `lib/libredwg/` no, per il peso (11,5 MB): entrano nella memoria dell'app dopo il primo uso, e al primo DWG serve la rete.
-9. **Chi usa i formati da un altro modulo**: `dxfLeggi`, `dxfScrivi`, `dwgLeggi`, `dwgScrivi`, `espSvg`, `espImmagine(doc, { zona, largo, alto })` (PNG in base64, la usa `guarda` dell'assistente quando non c'è una proposta), `stampaFinestra()`: tabella in `docs/moduli/formati.md`, sezione E.
+9. **Chi usa i formati da un altro modulo**: `dxfLeggi`, `dxfScrivi`, `dwgLeggi`, `dwgScrivi`, `espSvg`, `espImmagine(doc, { zona, largo, alto })` (PNG in base64, la usa `guarda` dell'assistente quando non c'è una proposta), `stampaFinestra({ tavole })`, comando `stampa` con `tavole` ("tutte", oppure nomi separati da virgole: un documento solo, ogni pagina del suo formato): tabella in `docs/moduli/formati.md`, sezione E.
 
 ### H2. Dove stanno i dati
 
@@ -477,6 +512,7 @@ Chi cambia qualcosa lo dice con `notizia('nome', dato)`; chi deve ridisegnarsi a
 
 | Notizia | Quando |
 |---|---|
+| `tavola` | si è passati a un'altra tavola, al Modello, dentro o fuori da una finestra, o è cambiata la finestra scelta |
 | `documento` | un passo, un annulla, un ripeti, un'operazione di un comando in corso |
 | `selezione` | cambia la selezione |
 | `vista` | pan, zoom, misure dell'area |
@@ -489,7 +525,7 @@ Chi cambia qualcosa lo dice con `notizia('nome', dato)`; chi deve ridisegnarsi a
 | `modo` `tema` | computer, tablet o telefono; tema chiaro o scuro |
 | `laterale` | si è aperta una colonna laterale (dato: il suo id): le altre si chiudono |
 
-Globali della pagina: `D` (preferenze), `W` (il disegno aperto: `{ doc, registro, selezione, vista, sessione, lettura, tavola }`), `INDICE`, `AREA` (le due tele). `W` cambia quando si apre un altro disegno: non se ne tiene una copia, si ascolta `aperto`.
+Globali della pagina: `D` (preferenze), `W` (il disegno aperto: `{ doc, registro, selezione, vista, sessione, lettura, tavola, finestra, scelta }`), `INDICE`, `AREA` (le due tele). `W` cambia quando si apre un altro disegno: non se ne tiene una copia, si ascolta `aperto`.
 
 ## J. Che cosa aspetta ogni modulo
 

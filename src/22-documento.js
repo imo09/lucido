@@ -194,7 +194,8 @@ function docControlla(d) {
     if (!b || !Array.isArray(b.oggetti)) throw new Error('blocco ' + nome + ' non valido');
     doc.blocchi[nome] = { ...b, nome, base: ePunto(b.base) ? b.base : [0, 0], oggetti: b.oggetti.map(oggettoControlla) };
   }
-  doc.tavole = (Array.isArray(d.tavole) ? d.tavole : []).filter(t => t && typeof t.id === 'string' && typeof t.nome === 'string');
+  doc.tavole = (Array.isArray(d.tavole) ? d.tavole : []).filter(t => t && typeof t.id === 'string' && typeof t.nome === 'string').map(tavControlla);
+  tavControllaDati(doc);
   doc.sottofondi = (Array.isArray(d.sottofondi) ? d.sottofondi : []).map(sottofondoControlla);
   for (const s of doc.sottofondi) if (!lucidi.has(s.lucido)) throw new Error('sottofondo ' + s.id + ' su un lucido che non esiste');
   if (!Number.isFinite(doc.scala) || doc.scala <= 0) doc.scala = 100;
@@ -303,7 +304,11 @@ function oggettoDescrivi(doc, o) {
 
 // ---------- domande al documento ----------
 
-const lucidoUsabile = (doc, o, ancheBloccati) => { const l = docLucido(doc, o.lucido); return !!l && l.visibile && (ancheBloccati || !l.bloccato); };
+// docFiltro(doc, oggetto => true o false): mentre si lavora dentro una finestra di una tavola, gli oggetti che lì non si vedono non contano per
+// clic, riquadri, agganci e ingombro (35-tavole.js). null lo toglie.
+const FILTRI = new WeakMap();
+function docFiltro(doc, fn) { if (fn) FILTRI.set(doc, fn); else FILTRI.delete(doc); }
+const lucidoUsabile = (doc, o, ancheBloccati) => { const l = docLucido(doc, o.lucido), filtro = FILTRI.get(doc); return !!l && l.visibile && (ancheBloccati || !l.bloccato) && (!filtro || filtro(o)); };
 
 // docIngombro(doc) -> il riquadro che contiene tutti gli oggetti dei lucidi visibili (vuoto se non c'è nulla: vedi rqEVuoto)
 function docIngombro(doc, { soloVisibili = true } = {}) {
