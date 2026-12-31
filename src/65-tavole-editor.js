@@ -36,7 +36,7 @@ function tvedDisegna() {
   const t = tvedTavola(), nodo = TVED.nodo;
   if (!t || !nodo || !nodo.isConnected) return;
   const c = TVED.c, posto = tavCartiglioPosto(c, t), L = posto.x2 - posto.x1, A = posto.y2 - posto.y1, rq = { x1: 0, y1: 0, x2: L, y2: A }, voce = tvedVoce(), scorso = nodo.querySelector('.tved-finestra');
-  const attivo = document.activeElement && nodo.contains(document.activeElement) && document.activeElement.dataset.fuoco, scorri = scorso ? [scorso.scrollLeft, scorso.scrollTop] : [0, 0];
+  const scorri = scorso ? [scorso.scrollLeft, scorso.scrollTop] : [0, 0];
   const k = Math.max(Math.min((nodo.clientWidth - 30) / L, innerHeight * 0.55 / A, 5), 2.4), pc = (v, su) => v / su * 100 + '%';
   const cambia = campi => tvedCambia(() => { const v = tvedVoce(); for (const [chiave, valore] of Object.entries(campi)) if (valore === undefined) delete v[chiave]; else v[chiave] = valore; });
   // il cartiglio in SVG, com'è sulla carta, con i dati veri di questa tavola
@@ -84,6 +84,7 @@ function tvedDisegna() {
     if (valore === 'immagine') return void tavScegliImmagine().then(src => (src ? cambia({ campo: undefined, testo: undefined, immagine: src, etichetta: undefined }) : tvedDisegna()));
     cambia({ campo: TAV_CAMPI[valore] ? valore : undefined, testo: valore === 'testo' ? voce.testo || 'Testo' : undefined, immagine: undefined, etichetta: undefined });
   };
+  const riprendi = campoTieni(nodo, 'data-fuoco');
   nodo.replaceChildren(
     el('div.tved-riga', {}, riquadro('Nome', casella('nome', TVED.nome, v => { TVED.nome = v.trim(); })), el('div.tved-campo', {}, el('span.etichetta', { testo: 'Posto' }),
       segmenti('tved-posto', 'Posto del cartiglio', [['basso', 'Fascia'], ['destra', 'Colonna'], ['angolo', 'Angolo']], c.posto, v => tvedCambia(x => { const u = tavUtile(t); x.posto = v; x.largo = v === 'basso' ? null : v === 'destra' ? 60 : Math.min(TAV_LARGO, u.x2 - u.x1); x.alto = v === 'destra' ? null : x.alto || 40; }))),
@@ -101,9 +102,9 @@ function tvedDisegna() {
       pulsante('togli', 'Togli la casella', () => tvedCambia(x => { const colonna = x.colonne[i], riga = colonna.righe[j]; riga.celle.splice(n, 1); if (!riga.celle.length) colonna.righe.splice(j, 1); if (!colonna.righe.length) x.colonne.splice(i, 1); TVED.scelta = [0, 0, 0]; }), sole),
       pulsante('indietro', 'Annulla l\'ultimo passo', () => { TVED.c = JSON.parse(TVED.passi.pop()); if (!tvedVoce()) TVED.scelta = [0, 0, 0]; tvedDisegna(); }, !TVED.passi.length)),
     el('div.azioni', {}, el('a.btn', { href: '#', testo: 'Esci senza salvare' }), el('button.btn.principale', { type: 'button', 'data-azione': 'salva', testo: 'Salva', onclick: tvedSalva })));
-  const finestraNuova = nodo.querySelector('.tved-finestra'), dove = attivo && nodo.querySelector(`[data-fuoco="${attivo}"]`);
+  const finestraNuova = nodo.querySelector('.tved-finestra');
   [finestraNuova.scrollLeft, finestraNuova.scrollTop] = scorri;
-  if (dove) dove.focus({ preventScroll: true });
+  riprendi();
 }
 function tvedSalva() {
   const nome = TVED.nome.trim();

@@ -2,6 +2,30 @@
 // Qui sono registrati i due pannelli del nucleo: Lucidi e Proprietà. Ogni gesto del pannello Lucidi è il comando LUCIDO:
 // passa dal registro dei comandi come tutto il resto, quindi si annulla e si ritrova nella storia.
 
+// campoTieni(nodo, attributo): prima di rifare il contenuto di nodo mette da parte il campo in cui si sta scrivendo; la funzione che dà,
+// chiamata dopo, rimette fuoco, testo non ancora confermato e parte scelta. Lasciando il campo ripreso, la modifica si conferma come sempre.
+const CAMPI_SCRITTI = new WeakSet(), CAMPI_RIPRESI = new WeakSet();
+addEventListener('input', e => CAMPI_SCRITTI.add(e.target), true);
+addEventListener('change', e => { CAMPI_SCRITTI.delete(e.target); CAMPI_RIPRESI.delete(e.target); }, true);
+addEventListener('focusout', e => {
+  const c = e.target;
+  if (CAMPI_RIPRESI.delete(c) && c.isConnected && c.value !== c.defaultValue) c.dispatchEvent(new Event('change', { bubbles: true }));
+}, true);
+function campoTieni(nodo, attributo = 'id') {
+  const c = document.activeElement, chiave = c && nodo.contains(c) && c.getAttribute(attributo);
+  if (!chiave) return () => {};
+  const testo = c.matches('textarea, input:not([type]), input[type="text"], input[type="search"]'), sospeso = testo && CAMPI_SCRITTI.has(c);
+  const scelta = testo && [c.value, c.selectionStart, c.selectionEnd, c.selectionDirection];
+  for (const nome of ['blur', 'focusout', 'change']) c.addEventListener(nome, e => e.stopImmediatePropagation(), true);   // tolto dalla pagina, non conferma un testo a metà
+  return () => {
+    const nuovo = nodo.querySelector(`[${attributo}="${CSS.escape(chiave)}"]`);
+    if (!nuovo) return;
+    if (sospeso) { nuovo.value = scelta[0]; CAMPI_SCRITTI.add(nuovo); CAMPI_RIPRESI.add(nuovo); }
+    if (nuovo !== document.activeElement) nuovo.focus({ preventScroll: true });
+    if (scelta && nuovo.value === scelta[0]) nuovo.setSelectionRange(...scelta.slice(1));
+  };
+}
+
 // pannelliCostruisci('lucidi'): rifà da capo quel pannello (o tutti, senza argomento) e li mette ai loro posti.
 // La chiama l'area di lavoro alla partenza, e pannello() quando se ne aggiunge uno dopo.
 const NODI_PANNELLI = {};   // id -> il suo elemento: spostando un pannello l'elemento resta lo stesso, con ciò che c'è scritto dentro
@@ -22,10 +46,10 @@ function pannelliAggiorna(notiziaArrivata) {
   for (const p of Object.values(PANNELLI)) {
     const nodo = document.getElementById('pannello-' + p.id);
     if (!nodo || (notiziaArrivata && !p.ascolta.includes(notiziaArrivata))) continue;
-    const fuoco = document.activeElement && nodo.contains(document.activeElement) && document.activeElement.id;
+    const riprendi = campoTieni(nodo);
     nodo.querySelector('.pannello-azioni').replaceChildren(...[p.azioni ? p.azioni() : []].flat().filter(Boolean));
     nodo.querySelector('.pannello-corpo').replaceChildren(...[p.disegna()].flat().filter(Boolean));
-    if (fuoco && document.getElementById(fuoco)) document.getElementById(fuoco).focus();
+    riprendi();
   }
 }
 for (const nome of ['documento', 'selezione', 'aperto', 'proposta', 'stato', 'comando', 'vista', 'modo', 'indice', 'salvataggio']) alla(nome, () => pannelliAggiorna(nome));

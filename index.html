@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-5UczmSFA0XSoZrbSTqp0qpcL6pyye1SYpprYzwrMReg=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-TGNEeTPpot7KE+IiHgZAigfqjhvEoywzafRZ8AMnplM='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-6LdOYILTniY4BigAKQeJfXayFyBK33bv97VMX+mJsyg=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-TGNEeTPpot7KE+IiHgZAigfqjhvEoywzafRZ8AMnplM='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -11892,6 +11892,30 @@ function ctxSenzaPulsante() { const messi = new Set(dispStrumenti(dispAttuale(),
 // Qui sono registrati i due pannelli del nucleo: Lucidi e Proprietà. Ogni gesto del pannello Lucidi è il comando LUCIDO:
 // passa dal registro dei comandi come tutto il resto, quindi si annulla e si ritrova nella storia.
 
+// campoTieni(nodo, attributo): prima di rifare il contenuto di nodo mette da parte il campo in cui si sta scrivendo; la funzione che dà,
+// chiamata dopo, rimette fuoco, testo non ancora confermato e parte scelta. Lasciando il campo ripreso, la modifica si conferma come sempre.
+const CAMPI_SCRITTI = new WeakSet(), CAMPI_RIPRESI = new WeakSet();
+addEventListener('input', e => CAMPI_SCRITTI.add(e.target), true);
+addEventListener('change', e => { CAMPI_SCRITTI.delete(e.target); CAMPI_RIPRESI.delete(e.target); }, true);
+addEventListener('focusout', e => {
+  const c = e.target;
+  if (CAMPI_RIPRESI.delete(c) && c.isConnected && c.value !== c.defaultValue) c.dispatchEvent(new Event('change', { bubbles: true }));
+}, true);
+function campoTieni(nodo, attributo = 'id') {
+  const c = document.activeElement, chiave = c && nodo.contains(c) && c.getAttribute(attributo);
+  if (!chiave) return () => {};
+  const testo = c.matches('textarea, input:not([type]), input[type="text"], input[type="search"]'), sospeso = testo && CAMPI_SCRITTI.has(c);
+  const scelta = testo && [c.value, c.selectionStart, c.selectionEnd, c.selectionDirection];
+  for (const nome of ['blur', 'focusout', 'change']) c.addEventListener(nome, e => e.stopImmediatePropagation(), true);   // tolto dalla pagina, non conferma un testo a metà
+  return () => {
+    const nuovo = nodo.querySelector(`[${attributo}="${CSS.escape(chiave)}"]`);
+    if (!nuovo) return;
+    if (sospeso) { nuovo.value = scelta[0]; CAMPI_SCRITTI.add(nuovo); CAMPI_RIPRESI.add(nuovo); }
+    if (nuovo !== document.activeElement) nuovo.focus({ preventScroll: true });
+    if (scelta && nuovo.value === scelta[0]) nuovo.setSelectionRange(...scelta.slice(1));
+  };
+}
+
 // pannelliCostruisci('lucidi'): rifà da capo quel pannello (o tutti, senza argomento) e li mette ai loro posti.
 // La chiama l'area di lavoro alla partenza, e pannello() quando se ne aggiunge uno dopo.
 const NODI_PANNELLI = {};   // id -> il suo elemento: spostando un pannello l'elemento resta lo stesso, con ciò che c'è scritto dentro
@@ -11912,10 +11936,10 @@ function pannelliAggiorna(notiziaArrivata) {
   for (const p of Object.values(PANNELLI)) {
     const nodo = document.getElementById('pannello-' + p.id);
     if (!nodo || (notiziaArrivata && !p.ascolta.includes(notiziaArrivata))) continue;
-    const fuoco = document.activeElement && nodo.contains(document.activeElement) && document.activeElement.id;
+    const riprendi = campoTieni(nodo);
     nodo.querySelector('.pannello-azioni').replaceChildren(...[p.azioni ? p.azioni() : []].flat().filter(Boolean));
     nodo.querySelector('.pannello-corpo').replaceChildren(...[p.disegna()].flat().filter(Boolean));
-    if (fuoco && document.getElementById(fuoco)) document.getElementById(fuoco).focus();
+    riprendi();
   }
 }
 for (const nome of ['documento', 'selezione', 'aperto', 'proposta', 'stato', 'comando', 'vista', 'modo', 'indice', 'salvataggio']) alla(nome, () => pannelliAggiorna(nome));
@@ -15434,7 +15458,7 @@ function tvedDisegna() {
   const t = tvedTavola(), nodo = TVED.nodo;
   if (!t || !nodo || !nodo.isConnected) return;
   const c = TVED.c, posto = tavCartiglioPosto(c, t), L = posto.x2 - posto.x1, A = posto.y2 - posto.y1, rq = { x1: 0, y1: 0, x2: L, y2: A }, voce = tvedVoce(), scorso = nodo.querySelector('.tved-finestra');
-  const attivo = document.activeElement && nodo.contains(document.activeElement) && document.activeElement.dataset.fuoco, scorri = scorso ? [scorso.scrollLeft, scorso.scrollTop] : [0, 0];
+  const scorri = scorso ? [scorso.scrollLeft, scorso.scrollTop] : [0, 0];
   const k = Math.max(Math.min((nodo.clientWidth - 30) / L, innerHeight * 0.55 / A, 5), 2.4), pc = (v, su) => v / su * 100 + '%';
   const cambia = campi => tvedCambia(() => { const v = tvedVoce(); for (const [chiave, valore] of Object.entries(campi)) if (valore === undefined) delete v[chiave]; else v[chiave] = valore; });
   // il cartiglio in SVG, com'è sulla carta, con i dati veri di questa tavola
@@ -15482,6 +15506,7 @@ function tvedDisegna() {
     if (valore === 'immagine') return void tavScegliImmagine().then(src => (src ? cambia({ campo: undefined, testo: undefined, immagine: src, etichetta: undefined }) : tvedDisegna()));
     cambia({ campo: TAV_CAMPI[valore] ? valore : undefined, testo: valore === 'testo' ? voce.testo || 'Testo' : undefined, immagine: undefined, etichetta: undefined });
   };
+  const riprendi = campoTieni(nodo, 'data-fuoco');
   nodo.replaceChildren(
     el('div.tved-riga', {}, riquadro('Nome', casella('nome', TVED.nome, v => { TVED.nome = v.trim(); })), el('div.tved-campo', {}, el('span.etichetta', { testo: 'Posto' }),
       segmenti('tved-posto', 'Posto del cartiglio', [['basso', 'Fascia'], ['destra', 'Colonna'], ['angolo', 'Angolo']], c.posto, v => tvedCambia(x => { const u = tavUtile(t); x.posto = v; x.largo = v === 'basso' ? null : v === 'destra' ? 60 : Math.min(TAV_LARGO, u.x2 - u.x1); x.alto = v === 'destra' ? null : x.alto || 40; }))),
@@ -15499,9 +15524,9 @@ function tvedDisegna() {
       pulsante('togli', 'Togli la casella', () => tvedCambia(x => { const colonna = x.colonne[i], riga = colonna.righe[j]; riga.celle.splice(n, 1); if (!riga.celle.length) colonna.righe.splice(j, 1); if (!colonna.righe.length) x.colonne.splice(i, 1); TVED.scelta = [0, 0, 0]; }), sole),
       pulsante('indietro', 'Annulla l\'ultimo passo', () => { TVED.c = JSON.parse(TVED.passi.pop()); if (!tvedVoce()) TVED.scelta = [0, 0, 0]; tvedDisegna(); }, !TVED.passi.length)),
     el('div.azioni', {}, el('a.btn', { href: '#', testo: 'Esci senza salvare' }), el('button.btn.principale', { type: 'button', 'data-azione': 'salva', testo: 'Salva', onclick: tvedSalva })));
-  const finestraNuova = nodo.querySelector('.tved-finestra'), dove = attivo && nodo.querySelector(`[data-fuoco="${attivo}"]`);
+  const finestraNuova = nodo.querySelector('.tved-finestra');
   [finestraNuova.scrollLeft, finestraNuova.scrollTop] = scorri;
-  if (dove) dove.focus({ preventScroll: true });
+  riprendi();
 }
 function tvedSalva() {
   const nome = TVED.nome.trim();
@@ -15791,7 +15816,7 @@ function tavDatiFinestra(id) {
   const casella = (campo, valore, segnaposto) => { const def = TAV_CAMPI[campo], c = el('input.casella', { type: 'text', id: 'tav-dato-' + campo, value: valore, placeholder: segnaposto || '', autocomplete: 'off', 'aria-label': def.titolo,
     onchange: () => { if (c.value.trim() !== valore) faiComando('datitavola', { campo, valore: c.value, tavola: id }, 'pannello'); tavDopo(rifai); } }); return el('label.tav-dato', {}, el('span.etichetta', { testo: def.titolo }), c); };
   const rifai = () => {
-    const qui = document.activeElement && corpo.contains(document.activeElement) && document.activeElement.id, tav = t(), comuni = W.doc.datiTavole || {};
+    const tav = t(), comuni = W.doc.datiTavole || {}, nota = document.getElementById('tav-revisione'), scritta = nota ? nota.value : '', riprendi = campoTieni(corpo);
     corpo.replaceChildren(el('h3', { testo: 'In tutte le tavole' }), ...['committente', 'oggetto', 'indirizzo', 'redatto', 'verificato'].map(k => casella(k, comuni[k] || '')),
       el('div.tav-dato', {}, el('span.etichetta', { testo: 'Logo' }), el('div.tav-logo', {}, comuni.logo ? el('img', { src: comuni.logo, alt: 'Logo' }) : el('span', { testo: 'Nessuno' }),
         el('button.btn', { type: 'button', id: 'tav-logo-scegli', testo: comuni.logo ? 'Cambia' : 'Scegli', onclick: () => tavScegliImmagine().then(src => { if (src && faiComando('datitavola', { campo: 'logo', valore: src }, 'pannello').ok) rifai(); }) }),
@@ -15800,8 +15825,8 @@ function tavDatiFinestra(id) {
       el('h3', { testo: 'Revisioni' }), tav.revisioni.length ? el('ul.tav-revisioni', {}, tav.revisioni.map(r => el('li', {}, el('b', { testo: r.sigla }), el('span', { testo: r.data }), el('span.cresce', { testo: r.testo }),
         el('button.bi', { type: 'button', 'aria-label': 'Togli la revisione ' + r.sigla, onclick: () => { faiComando('revisione', { togli: true, sigla: r.sigla, tavola: id }, 'pannello'); rifai(); } }, icona('cestino'))))) : el('p.pannello-nota', { testo: 'Nessuna revisione' }),
       el('div.tav-logo', {}, el('input.casella', { type: 'text', id: 'tav-revisione', placeholder: 'Che cosa è cambiato', 'aria-label': 'Testo della revisione', autocomplete: 'off', onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); aggiungi(); } } }), el('button.btn', { type: 'button', id: 'tav-revisione-aggiungi', testo: 'Aggiungi', onclick: () => aggiungi() })));
-    const dove = qui && document.getElementById(qui);
-    if (dove) dove.focus();
+    document.getElementById('tav-revisione').value = scritta;   // si aggiunge con il suo pulsante: rifare gli altri campi non la cancella
+    riprendi();
   };
   const aggiungi = () => { const c = document.getElementById('tav-revisione'); if (!c.value.trim()) return void c.focus(); faiComando('revisione', { testo: c.value, tavola: id }, 'pannello'); c.value = ''; rifai(); document.getElementById('tav-revisione').focus(); };
   rifai();
