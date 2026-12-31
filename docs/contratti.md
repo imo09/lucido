@@ -417,7 +417,7 @@ p.rifiuta()           // il disegno non è mai cambiato
 p.stato               // 'aperta' | 'accettata' | 'rifiutata'        p.superata() -> il disegno è cambiato dopo l'apertura
 ```
 
-1. Una proposta alla volta per disegno: `W.registro.proposta`. Aprirne una seconda è un `erroreUtente` con codice `proposta`.
+1. Una proposta alla volta per disegno: `W.registro.proposta`. Aprirne una seconda è un `erroreUtente` con codice `proposta`. Chi rende i sottofondi li chiede a `sclicDaRendere(lavoro)` (`69-sottofondi-clic.js`): con una proposta in attesa sono quelli che lascia lei.
 2. Con una proposta in attesa i comandi che scrivono sono rifiutati (`vietato`); quelli di sola lettura no.
 3. Se il disegno è cambiato lo stesso (un'altra scheda), `accetta()` lancia `erroreUtente` con codice `superata` e non applica nulla: la proposta va preparata di nuovo.
 4. La proposta e la conversazione con l'assistente si salvano da sole e tornano dopo una ricarica (`31-attesa.js`, `68-attesa.js`), chiunque abbia aperto la proposta. Torna solo se il disegno è rimasto com'era: altrimenti si dice che va preparata di nuovo. I passi si rifanno dalle loro operazioni, che quindi devono essere soli dati.
@@ -631,6 +631,7 @@ Chi cambia qualcosa lo dice con `notizia('nome', dato)`; chi deve ridisegnarsi a
 | `eliminato` | un disegno è stato tolto dal magazzino (dato: il suo id) |
 | `sincronizza` | la sincronizzazione ha cambiato stato |
 | `laterale` | un pannello si è aperto o chiuso (dato: il suo id) |
+| `assistente` | la conversazione è andata avanti: chi la conserva la salva (`68-attesa.js`) |
 | `disposizione` | è cambiato il posto di barre, pannelli o pulsanti |
 
 Globali della pagina: `D` (preferenze), `W` (il disegno aperto: `{ doc, registro, selezione, vista, sessione, lettura, tavola, finestra, scelta }`), `INDICE`, `AREA` (le due tele). `W` cambia quando si apre un altro disegno: non se ne tiene una copia, si ascolta `aperto`.
