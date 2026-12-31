@@ -106,18 +106,18 @@ I blocchi di `piano.md` le riprendono, tranne la 23 (più schede), che per ora r
 12. **Polilinee con archi**: il tipo `polilinea` ha solo tratti dritti; quelle di un DXF entrano divise in tratti e archi.
 13. **Quote**: solo lineari e allineate, senza stili; niente quote in serie, angolari, di raggio.
 14. **Tratteggi**: niente isole, niente scelta con un clic dentro l'area, non seguono il contorno.
-15. **Agganci**: un interruttore solo, senza scelta dei singoli tipi dalla pagina; niente tangente, parallela, prolungamento.
+15. **Agganci**: fatto, con i tipi scelti uno per uno, tangente, prolungamento e parallela (`moduli/disposizione.md`).
 16. **Edilizia**: muri curvi, pilastri, porte scorrevoli e a due ante, portefinestre; attributi dei blocchi; lo specchio di un inserimento non è fra le proprietà modificabili e in DXF e DWG il blocco specchiato va verificato.
 17. **Sottofondi**: quelli di una proposta in attesa non si vedono sul disegno finché non la si accetta; archi e cerchi dei PDF diventano spezzate; un sottofondo non si sceglie con un clic sul disegno.
 18. **Tavole**: fatto, con cartigli e finestre (`moduli/tavole.md`).
 19. **Tablet e telefono**: misura, nuvole di revisione e note (versione 0.3). I comandi MISURA e AREA sono già ammessi al tocco, manca la barra che li avvia.
 20. **Proposta e conversazione in attesa**: vivono in memoria, si perdono ricaricando la pagina.
 21. **Disegni grandi**: non c'è un indice spaziale; ogni ridisegno passa tutti gli oggetti visibili. Da misurare con un disegno vero di qualche decina di migliaia di oggetti.
-22. **Passi di SNAP e griglia, passo polare, presa degli agganci**: sono fissi. Diventeranno preferenze.
+22. **Passi di SNAP e griglia, passo polare**: fatto, dal clic destro sulle icone in basso. Resta fissa la presa degli agganci.
 23. **Più schede**: lo stesso disegno aperto in due schede è protetto dal sovrascriversi in silenzio; non c'è un'unione delle modifiche.
 24. **Testi nel disegno**: l'ingombro di un testo è stimato dal numero di caratteri, non misurato sul carattere vero.
 25. **Scorciatoia dell'assistente**: nessun tasto apre il pannello.
 26. **Comandi di un CAD**: fatti quelli del blocco G (`moduli/maniglie.md`, con ciò che resta fuori).
-27. **Lettura su finestre strette**: sotto 1000 px di larghezza o 560 di altezza, o su un dispositivo solo a tocco, tavolozza e menu spariscono e lo dice solo la parola "Lettura" nella barra di stato. L'autore ha creduto che i pulsanti mancassero. Deciso: la parola diventa un pulsante che spiega perché e come riavere gli strumenti (piano, blocco B). Resta da decidere il lavoro completo su tablet con tastiera o penna.
+27. **Lettura su finestre strette**: sotto 1000 px di larghezza o 560 di altezza, o su un dispositivo solo a tocco, tavolozza e menu spariscono e lo dice solo la parola "Lettura" nella barra di stato. L'autore ha creduto che i pulsanti mancassero. Fatto: la parola è un pulsante che spiega perché e come riavere gli strumenti. Resta da decidere il lavoro completo su tablet con tastiera o penna.
 28. **Computi**: l'autore li vuole; come farli è da definire con lui (piano, blocco N). Superfici dei vani, conteggio dei blocchi, metri di muro, da esportare in foglio di calcolo.
 29. **Attributi dei blocchi e modello informativo**: l'autore vuole amalgamare disegno, computo, stima e modello informativo. Se qui o in più app si decide nel blocco P del piano; fino ad allora gli attributi sono sospesi.

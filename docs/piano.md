@@ -9,9 +9,9 @@ Le lettere sono nomi, non l'ordine. A ed E non dipendono da nessuno e si possono
 | Ordine | Blocco | Contenuto | Dipende da | Stato |
 |---|---|---|---|---|
 | 1 | A | marchio, icone, schermata di avvio | scelta fra le versioni della porta | varianti della 6a pronte: aspetta la scelta |
-| 2 | B | interfaccia modificabile, disposizione classica e a schede, spiegazione di "Lettura" | - | fatto, da unire |
+| 2 | B | interfaccia modificabile, disposizione classica e a schede, spiegazione di "Lettura" | - | fatto: `moduli/disposizione.md` |
 | 3 | G | maniglie e comandi mancanti | - | fatto: `moduli/maniglie.md` |
-| 4 | C | icone in basso, clic destro, passi e tipi di aggancio | B | fatto, da unire |
+| 4 | C | icone in basso, clic destro, passi e tipi di aggancio | B | fatto: `moduli/disposizione.md` |
 | 5 | D | spazio carta: foglio, finestre, cartigli, modelli, vista Tavolo, stampa | - | fatto: `moduli/tavole.md` |
 | 6 | E | importazione di un elenco di comandi, elenco degli oggetti di una proposta | - | fatto: `moduli/elenco.md` |
 | 7 | P | studio del modello dei dati: disegno, computo, stima e modello informativo insieme [proposto] | - | fatto: `modello-dati.md` |

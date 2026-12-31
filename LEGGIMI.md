@@ -15,7 +15,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 |---|---|
 | `docs/progetto.md` | perimetro, scelte, deroghe a fabbrica, tappe, punti aperti |
 | `docs/contratti.md` | il patto fra i pezzi: forma del documento, comandi, transazioni e proposte, registri dell'interfaccia, formati, intervalli dei file per ogni modulo |
-| `docs/moduli/*.md` | un file per modulo: che cosa fa, come è fatto, limiti e punti aperti (`disegno`, `selezione`, `formati`, `guida`, `assistente`, `libreria`, `riferimenti`, `maniglie`, `legende`, `elenco`, `tavole`, `sincronizza`) |
+| `docs/moduli/*.md` | un file per modulo: che cosa fa, come è fatto, limiti e punti aperti (`disegno`, `selezione`, `formati`, `guida`, `assistente`, `libreria`, `riferimenti`, `maniglie`, `legende`, `elenco`, `tavole`, `sincronizza`, `disposizione`) |
 | `docs/piano.md` | i blocchi di lavoro, in ordine, con le scelte già prese per ognuno |
 | `docs/importazione-comandi.md` | analisi e scelte per importare un elenco di comandi (blocco E) |
 | `docs/marchio/` | le bozze del marchio e le versioni di quella scelta |
@@ -127,7 +127,7 @@ Le prove a schermo usano Playwright e Chromium, che non fanno parte dell'app. Se
 Ogni modulo elenca i suoi nel proprio file in `docs/moduli/`. I principali:
 
 1. **Mai provato fuori dalle prove automatiche**: l'assistente non ha mai fatto una richiesta al servizio vero; nessun DXF o DWG scritto dall'app è stato aperto in AutoCAD; nessuna prova fisica su tablet e telefono.
-2. **Disegno**: polilinee solo a tratti dritti; raccordo solo fra due linee; quote solo lineari e allineate; tratteggi senza isole e non legati al contorno; un interruttore solo per tutti gli agganci.
+2. **Disegno**: polilinee solo a tratti dritti; raccordo solo fra due linee; quote solo lineari e allineate; tratteggi senza isole e non legati al contorno.
 3. **Selezione**: mentre si trascina un riquadro non c'è l'anteprima di ciò che verrà preso.
 4. **DXF e DWG**: un DWG si apre sempre in copia e si scrive solo nel formato 2000; alla prima apertura o scrittura di un DWG serve la rete, per caricare il convertitore (11,5 MB); le polilinee con archi entrano divise; muri, porte e finestre escono come il loro disegno; i sottofondi non si scrivono.
 5. **Tavole e stampa**: la stampa è quella del browser, con foglio, scala e colori scelti nell'app. I sottofondi si stampano, ma non entrano nella tavola esportata in SVG.

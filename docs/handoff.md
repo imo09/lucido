@@ -128,12 +128,12 @@ Più blocchi del piano svolti in parallelo e uniti uno alla volta. Il numero di 
 5. [fatto] H, Dropbox: `moduli/sincronizza.md`. Spento finché in `dropbox.json` manca la chiave dell'app; mai provato con il servizio vero.
 6. [fatto] F, libreria per scala, urbanistica e spazi esterni, libreria personale: `moduli/libreria.md`. I segni sono propri dell'app, raccolti in `src/37-libreria-segni.js` per poterli sostituire.
 7. [fatto] P, studio del modello dei dati: `modello-dati.md`; scelte dell'autore nel piano, sezione Q.
+8. [fatto] B e C, disposizione classica e a schede, personalizzazione, icone in basso, clic destro nel Modello e nello spazio carta: `moduli/disposizione.md`.
 
 ### In corso
 
-1. B e C, disposizione dell'interfaccia e clic destro: finiti sul loro ramo, da unire.
-2. L, geometria, quote ed edilizia; M, affidabilità e disegni grandi; I, revisione da tablet e telefono.
-3. [aspetta l'autore] A, marchio: varianti della 6a in `marchio/`. R, stratigrafie: aspetta un testo.
+1. L, geometria, quote ed edilizia; M, affidabilità e disegni grandi; I, revisione da tablet e telefono.
+2. [aspetta l'autore] A, marchio: varianti della 6a in `marchio/`. R, stratigrafie: aspetta un testo.
 
 ### Cambiato per tutti
 
