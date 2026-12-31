@@ -191,3 +191,39 @@ test('scheda della voce scelta: varianti, disegno a ogni scala, preferiti, recen
   assert.deepEqual(await p.evaluate(() => Object.keys(LIB_PERSONALI.blocchi)), ['POZZETTO']);
   await chiudi();
 });
+
+test('coordinate di una carta tecnica: tela, zoom e agganci come vicino all\'origine', async () => {
+  const { p, chiudi } = await pagina();
+  // lo stesso disegno due volte: vicino all'origine e a milioni di metri; la tela deve essere uguale, punto per punto
+  const O = [1514237.25, 4934812.5];
+  const disegna = async ([x, y], zoom) => {
+    const a = (dx, dy) => (x + dx) + ';' + (y + dy);
+    await riga(p, `MU ${a(1, 1)} ${a(6, 1)} ${a(6, 5)}`, '');
+    await esegui(p, 'porta', { punto: [x + 3, y + 1] });
+    await esegui(p, 'inserisci', { blocco: 'LAVABO', punto: [x + 2, y + 3], angolo: 30 });
+    await esegui(p, 'tracciato', { linea: 'siepe', punti: [[x + 1, y + 6], [x + 6, y + 6]] });
+    await p.evaluate(([x, y, zoom]) => { Object.assign(W.vista, { cx: x + 3.5, cy: y + 3.5, zoom }); notizia('vista'); }, [x, y, zoom]);
+    await tela(p);
+  };
+  const impronta = () => p.evaluate(() => { const c = document.getElementById('tela'); return Array.from(c.getContext('2d').getImageData(0, 0, c.width, c.height).data); });
+  await disegna([0, 0], 64);
+  const vicino = await impronta();
+  await p.evaluate(() => { while (W.registro.annulla()) ; });
+  await disegna(O, 64);
+  const lontano = await impronta();
+  assert.equal(vicino.length, lontano.length);
+  let diversi = 0, segnati = 0;
+  for (let i = 4; i < vicino.length; i += 4) if (Math.abs(vicino[i] - vicino[i - 4]) > 40) segnati++;
+  assert.ok(segnati > 2000, 'il disegno c\'è: ' + segnati);
+  for (let i = 0; i < vicino.length; i += 4) if (Math.abs(vicino[i] - lontano[i]) + Math.abs(vicino[i + 1] - lontano[i + 1]) + Math.abs(vicino[i + 2] - lontano[i + 2]) > 60) diversi++;
+  assert.ok(diversi < vicino.length / 4 * 0.0005, 'punti diversi: ' + diversi);
+  // da vicinissimo: un pixel vale mezzo millimetro e il punto sotto il mouse resta quello
+  await p.evaluate(([x, y]) => { Object.assign(W.vista, { cx: x + 6.15, cy: y + 5, zoom: 2000 }); notizia('vista'); }, O);
+  await tela(p);
+  await riga(p, 'L');
+  await clicDisegno(p, [O[0] + 6.153, O[1] + 5.002]);
+  await riga(p, '@1;0', '');
+  const linea = (await oggetti(p)).at(-1);
+  assert.deepEqual([linea.tipo, linea.da.map((v, i) => Math.round((v - O[i]) * 1e6) / 1e6)], ['linea', [6.15, 5]], 'aggancio al capo della faccia del muro');
+  await chiudi();
+});
