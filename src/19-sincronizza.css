@@ -1,0 +1,4 @@
+/* SINCRONIZZAZIONE: la sezione delle Impostazioni. Solo ruoli dei temi, nessun colore scritto qui. */
+.sinc-pila { display: grid; gap: 12px; }
+.sinc-righe { list-style: none; display: grid; gap: 6px; color: var(--testo-2); font-size: 14px; }
+.sinc-righe li { overflow-wrap: anywhere; }

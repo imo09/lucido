@@ -66,19 +66,30 @@ test('il risultato è quello dei sorgenti di adesso', () => {
   assert.ok(leggi('sw.js').includes(`-${attesa}'`), 'rifai la build: node build.mjs');
 });
 
-// Le sole eccezioni: l'indirizzo del servizio dell'assistente (facoltativo, con la chiave di chi usa l'app) e il legame alla sua Console.
-const AMMESSI = ['http://www.w3.org/', 'https://api.anthropic.com', "href: 'https://platform.claude.com'"];
+// Le sole eccezioni: l'indirizzo del servizio dell'assistente (facoltativo, con la chiave di chi usa l'app) e il legame alla sua Console;
+// i due indirizzi di Dropbox e la pagina in cui si dà il permesso (facoltativi, solo con la chiave dell'app in dropbox.json).
+const AMMESSI = ['http://www.w3.org/', 'https://api.anthropic.com', "href: 'https://platform.claude.com'", "'https://api.dropboxapi.com'", "'https://content.dropboxapi.com'", "'https://www.dropbox.com/oauth2/authorize'"];
+const DROPBOX = ['https://api.dropboxapi.com', 'https://content.dropboxapi.com'], CHIAVE_DROPBOX = JSON.parse(leggi('dropbox.json')).chiaveApp;
 test('niente dalla rete: nessun indirizzo esterno e regola CSP nella pagina', () => {
   const esterni = [...elenco('src'), 'index.html', 'sw.js', 'manifest.webmanifest'].flatMap(righe)
-    .filter(r => /https?:\/\/|\/\/[a-z0-9-]+\.[a-z]{2,}\//i.test(AMMESSI.reduce((riga, a) => riga.replaceAll(a, ''), r.riga))).map(r => r.dove);
+    .filter(r => /https?:\/\/|\/\/[a-z0-9-]+\.[a-z]{2,}\//i.test(AMMESSI.reduce((riga, a) => riga.replaceAll(a, ''), r.riga.replace(' ' + DROPBOX.join(' ') + ';', ';')))).map(r => r.dove);
   assert.deepEqual(esterni, []);
   const csp = leggi('index.html').match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
   assert.match(csp, /default-src 'none'/);
   // 'self' e 'wasm-unsafe-eval' in script-src e connect-src 'self' servono ai convertitori caricati a richiesta da lib/ (contratti, H7):
-  // WebAssembly sì, eval no. Fuori dalla propria cartella la rete ha una sola destinazione: il servizio dell'assistente.
-  assert.deepEqual((csp.match(/connect-src ([^;]+)/) || ['', ''])[1].split(' '), ["'self'", 'https://api.anthropic.com'], 'la sola destinazione esterna: il servizio dell\'assistente');
+  // WebAssembly sì, eval no. Fuori dalla propria cartella la rete ha una sola destinazione: il servizio dell'assistente. Con la chiave
+  // dell'app di Dropbox se ne aggiungono due, senza chiave no.
+  assert.deepEqual((csp.match(/connect-src ([^;]+)/) || ['', ''])[1].split(' '), ["'self'", 'https://api.anthropic.com', ...(CHIAVE_DROPBOX ? DROPBOX : [])], 'le sole destinazioni esterne: il servizio dell\'assistente e, con la chiave, Dropbox');
   assert.equal(/unsafe-inline|unsafe-eval|\*/.test(csp.replace("'wasm-unsafe-eval'", '')), false, 'la regola non ha aperture generiche');
   assert.equal((csp.match(/'sha256-/g) || []).length, 3, 'due script e uno stile, riconosciuti dalla loro impronta');
+});
+
+test('Dropbox: la chiave dell\'app sta solo in dropbox.json, è pubblica, e nessun segreto è scritto da nessuna parte', () => {
+  assert.match(CHIAVE_DROPBOX, /^[a-z0-9]{0,40}$/);
+  assert.deepEqual(Object.keys(JSON.parse(leggi('dropbox.json'))).sort(), ['chiaveApp', 'nota'], 'niente altro nel file');
+  assert.ok(leggi('index.html').includes(`let SINC_CHIAVE = '${CHIAVE_DROPBOX}';`), 'la build la porta in pagina');
+  assert.deepEqual([...elenco('src'), 'build.mjs', 'index.html'].flatMap(righe).filter(r => /client_secret|app_?secret|appSecret/i.test(r.riga)).map(r => r.dove), []);
+  if (CHIAVE_DROPBOX) assert.deepEqual([...SORGENTE, ...PROVE].flatMap(righe).filter(r => r.riga.includes(CHIAVE_DROPBOX)).map(r => r.dove), [], 'scritta in un punto solo');
 });
 
 test('i colori stanno solo nei temi: codice senza colori, barra di sistema e manifest uguali al fondo chiaro', () => {

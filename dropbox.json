@@ -1,0 +1,4 @@
+{
+  "chiaveApp": "",
+  "nota": "In chiaveApp va la App key dell'app di Dropbox: è pubblica. La App secret non serve e non va scritta qui né altrove. Istruzioni in docs/moduli/sincronizza.md."
+}

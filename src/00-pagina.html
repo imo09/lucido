@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src {{CSP_SCRIPT}} 'self' 'wasm-unsafe-eval'; style-src {{CSP_STILE}}; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src {{CSP_SCRIPT}} 'self' 'wasm-unsafe-eval'; style-src {{CSP_STILE}}; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com{{CSP_DROPBOX}}; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>{{NOME}}</title>
 <meta name="description" content="{{DESCRIZIONE}}">
 <meta name="theme-color" content="#E9EDEC">
