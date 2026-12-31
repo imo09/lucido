@@ -33,7 +33,8 @@ function tavValore(doc, t, campo) {
 }
 
 const TAV_CARTIGLI = {
-  riquadro: { titolo: 'Riquadro nell\'angolo', posto: 'angolo', largo: TAV_LARGO, alto: 55, colonne: [{ largo: 180, righe: [
+  riquadro: { titolo: 'Riquadro nell\'angolo', posto: 'angolo', largo: TAV_LARGO, alto: 70, colonne: [{ largo: 180, righe: [
+    { alto: 15, celle: [{ largo: 180, campo: 'revisioni' }] },
     { alto: 13, celle: [{ largo: 50, campo: 'logo' }, { largo: 130, campo: 'committente' }] },
     { alto: 13, celle: [{ largo: 100, campo: 'oggetto' }, { largo: 80, campo: 'indirizzo' }] },
     { alto: 17, celle: [{ largo: 145, campo: 'titolo', h: 3.5 }, { largo: 35, campo: 'numero', h: 5, all: 'centro' }] },
