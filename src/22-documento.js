@@ -218,6 +218,7 @@ function docControlla(d) {
     if (!b || !Array.isArray(b.oggetti)) throw new Error('blocco ' + nome + ' non valido');
     doc.blocchi[nome] = bloccoControlla({ ...b, nome, base: ePunto(b.base) ? b.base : [0, 0] });
   }
+  if (d.texture !== undefined) texDocControlla(doc);
   doc.tavole = (Array.isArray(d.tavole) ? d.tavole : []).filter(t => t && typeof t.id === 'string' && typeof t.nome === 'string').map(tavControlla);
   tavControllaDati(doc);
   doc.sottofondi = (Array.isArray(d.sottofondi) ? d.sottofondi : []).map(sottofondoControlla);
@@ -232,14 +233,14 @@ function docControlla(d) {
 // Che cosa è cambiato, e quando. Ogni operazione alza la revisione del documento (23-transazioni.js) e i contatori di ciò che tocca: chi tiene
 // dei conti in memoria rifà solo quelli che dipendono da ciò che è cambiato. Lo stato di un documento:
 //   rev         la revisione: sale a ogni operazione
-//   volte       { scala, blocchi, lucidi, muri, stili (di quota) }: quante volte è cambiata ognuna di queste cose
+//   volte       { scala, blocchi, lucidi, muri, stili (di quota), texture }: quante volte è cambiata ognuna di queste cose
 //   voci        id -> { o, n }: l'oggetto e il suo posto nell'ordine di disegno (n cresce, con salti). Si costruisce quando serve
 //   giornale    gli id toccati, in fila: da qui l'indice delle posizioni (22-indice.js) sa che cosa rifare. epoca: sale quando ricomincia
 const NESSUNO = [], STATI_DOC = new WeakMap(), CONTI = new WeakMap();
 function docStato(doc) {
   let s = STATI_DOC.get(doc);
   const elenco = doc.oggetti || NESSUNO;
-  if (!s) STATI_DOC.set(doc, s = { rev: 0, volte: { scala: 0, blocchi: 0, lucidi: 0, muri: 0, stili: 0 }, elenco, quanti: elenco.length, voci: null, giornale: [], epoca: 0, daBlocchi: null });
+  if (!s) STATI_DOC.set(doc, s = { rev: 0, volte: { scala: 0, blocchi: 0, lucidi: 0, muri: 0, stili: 0, texture: 0 }, elenco, quanti: elenco.length, voci: null, giornale: [], epoca: 0, daBlocchi: null });
   else if (s.elenco !== elenco || s.quanti !== elenco.length) docStatoNuovo(s, doc);   // l'elenco è cambiato senza passare da un'operazione
   return s;
 }
@@ -257,7 +258,7 @@ function docToccato(doc, op, o) {
   if (!op || s.elenco !== doc.oggetti) return docStatoNuovo(s, doc);
   s.rev++;
   if (op.su === 'lucidi' || op.su === 'blocchi') { s.volte[op.su]++; return; }
-  if (op.su === 'doc') { if ('scala' in op.campi) s.volte.scala++; if ('stiliQuota' in op.campi) s.volte.stili++; return; }
+  if (op.su === 'doc') { if ('scala' in op.campi) s.volte.scala++; if ('stiliQuota' in op.campi) s.volte.stili++; if ('texture' in op.campi) s.volte.texture++; return; }
   if (op.su !== 'oggetti') return;
   s.quanti = doc.oggetti.length;
   if (s.voci) { if (op.fa === 'aggiungi') docMetti(s, o, op.indice); else if (op.fa === 'togli') s.voci.delete(o.id); else s.voci.get(o.id).o = o; }
@@ -395,7 +396,7 @@ function oggettoProprieta(doc, o) {
   const tipo = TIPI[o.tipo], lucido = docLucido(doc, o.lucido), stile = oggettoStile(doc, o);
   const righe = [{ chiave: 'lucido', titolo: 'Lucido', tipo: 'lucido', valore: o.lucido, testo: lucido ? lucido.nome : '' }];
   for (const [chiave, campo] of Object.entries(tipo ? tipo.campi : {})) {
-    if (campo.nascosto) continue;
+    if (campo.nascosto || (campo.se && !campo.se(o))) continue;
     if (CAMPI_A_PARTE.includes(campo.tipo) && !(o[chiave] && Object.keys(o[chiave]).length)) continue;
     const valore = chiave === 'altezza' ? altezzaVera(o, doc) : campo.tipo === 'booleano' ? !!o[chiave] : o[chiave];   // con l'altezza sulla carta si legge quella che ne viene alla scala del disegno
     righe.push({ chiave, titolo: campo.titolo || chiave, tipo: campo.tipo, valore, testo: campoTesto(campo.tipo, valore, doc), valori: campo.valori });

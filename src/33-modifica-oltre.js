@@ -172,7 +172,7 @@ function modAllinea(da1, a1, da2 = null, a2 = null, scala = false) {
 
 // ---------- proprietà che passano da un oggetto all'altro ----------
 // Lucido, colore, tipo di linea e penna passano sempre; questi campi solo fra oggetti dello stesso tipo.
-const MOD_PASSANO = { testo: ['altezza', 'altezzaCarta'], paragrafo: ['altezza', 'altezzaCarta', 'interlinea'], quota: ['altezza', 'altezzaCarta', 'stile'], 'quota-angolare': ['altezza', 'altezzaCarta', 'stile'], 'quota-raggiale': ['altezza', 'altezzaCarta', 'stile'], direttrice: ['altezza', 'altezzaCarta', 'punta'], tratteggio: ['motivo', 'passo', 'angolo'], punto: ['segno'] };
+const MOD_PASSANO = { testo: ['altezza', 'altezzaCarta'], paragrafo: ['altezza', 'altezzaCarta', 'interlinea'], quota: ['altezza', 'altezzaCarta', 'stile'], 'quota-angolare': ['altezza', 'altezzaCarta', 'stile'], 'quota-raggiale': ['altezza', 'altezzaCarta', 'stile'], direttrice: ['altezza', 'altezzaCarta', 'punta'], tratteggio: ['motivo', 'passo', 'angolo', 'superficie', 'texture', 'fattore', 'carta', 'partenza', 'specchiata', 'passoCarta', 'fondo'], punto: ['segno'] };
 // modProprieta(da, a) -> i campi di "a" da cambiare perché somigli a "da". Uno stile che "da" prende dal lucido lo prende dal lucido anche "a".
 function modProprieta(da, a) {
   const campi = {};
@@ -190,7 +190,7 @@ function modPrendi(doc, ids, base) {
   const oggetti = ids.map(id => docOggetto(doc, id)).filter(o => o && TIPI[o.tipo]), blocchi = {}, lucidi = new Set();
   const guarda = o => { if (o.lucido !== undefined) lucidi.add(o.lucido); const b = o.tipo === 'inserimento' && doc.blocchi[o.blocco]; if (b && !blocchi[o.blocco]) { blocchi[o.blocco] = b; modDentro(b).forEach(guarda); } };
   oggetti.forEach(guarda);
-  return copia({ formato: MOD_FORMATO_APPUNTI, versione: VERSIONE_DOC, base, oggetti, blocchi, lucidi: doc.lucidi.filter(l => lucidi.has(l.id)) });
+  return copia({ formato: MOD_FORMATO_APPUNTI, versione: VERSIONE_DOC, base, oggetti, blocchi, lucidi: doc.lucidi.filter(l => lucidi.has(l.id)), ...texScelte(doc.texture, texUsate(oggetti, Object.values(blocchi))) });
 }
 // modAppuntiLeggi(testo) -> gli stessi dati, controllati; null se il testo non viene dagli appunti dell'app
 function modAppuntiLeggi(testo) {
@@ -201,6 +201,7 @@ function modAppuntiLeggi(testo) {
   try {
     if (!ePunto(d.base) || !Array.isArray(d.lucidi) || !d.lucidi.every(l => l && typeof l.nome === 'string' && l.nome)) throw new Error('forma non valida');
     const blocchi = Object.fromEntries(Object.entries(d.blocchi || {}).map(([nome, b]) => [nome, { ...b, nome, oggetti: b.oggetti.map(oggettoControlla) }]));
+    if (d.texture !== undefined) texDocControlla(d);
     return { ...d, blocchi, oggetti: d.oggetti.map(oggettoControlla).filter(o => TIPI[o.tipo]) };
   } catch (e) { throw erroreUtente('Gli appunti non si leggono: ' + e.message); }
 }
@@ -235,7 +236,8 @@ function modPosa(ctx, dati, punto) {
     nomi.set(nome, scelto);
     if (scelto !== nome) rinominati.push(scelto);
   }
-  const traduci = o => ({ ...o, ...(o.lucido === undefined ? {} : { lucido: qui.get(o.lucido) || doc.corrente }), ...(o.tipo === 'inserimento' && nomi.has(o.blocco) ? { blocco: nomi.get(o.blocco) } : {}) });
+  const vesti = texAccogli(ctx, dati.texture);
+  const traduci = o => ({ ...vesti(o), ...(o.lucido === undefined ? {} : { lucido: qui.get(o.lucido) || doc.corrente }), ...(o.tipo === 'inserimento' && nomi.has(o.blocco) ? { blocco: nomi.get(o.blocco) } : {}) });
   let nuoviBlocchi = 0;
   for (const [nome, b] of Object.entries(dati.blocchi)) {
     if (doc.blocchi[nomi.get(nome)]) continue;

@@ -87,7 +87,7 @@ function indCostruisci(doc, s) {
   lati.sort((a, b) => a - b);
   const lato = lati.length ? Math.max(lati[lati.length >> 1] * 2, lati[Math.floor(lati.length * 0.9)] / 3) : 1;
   const x = { s, epoca: s.epoca, rev: s.rev, letto: s.giornale.length, volte: { ...s.volte }, x0: origine.x1 < Infinity ? origine.x1 : 0, y0: origine.y1 < Infinity ? origine.y1 : 0, lato: lato > 1e-6 && lato < Infinity ? lato : 1,
-    caselle: new Map(), grandi: new Set(), di: new Map(), senza: new Map(), vuoti: {}, gruppi: { scala: new Set(), blocchi: new Set(), lucidi: new Set(), muri: new Set(), stili: new Set(), tutto: new Set() }, giro: 0, nati: doc.oggetti.length, intero: rqVuoto() };
+    caselle: new Map(), grandi: new Set(), di: new Map(), senza: new Map(), vuoti: {}, gruppi: { scala: new Set(), blocchi: new Set(), lucidi: new Set(), muri: new Set(), stili: new Set(), texture: new Set(), tutto: new Set() }, giro: 0, nati: doc.oggetti.length, intero: rqVuoto() };
   for (const o of doc.oggetti) indMetti(doc, x, o);
   IND_DI.set(doc, x);
   return x;

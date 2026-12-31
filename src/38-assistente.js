@@ -182,7 +182,7 @@ const ASS_ISTRUZIONI = [
   'Il disegno è fatto di oggetti con un id corto (o12) posati su lucidi, cioè livelli: muri su MURI, tramezzi su MURI-TRAMEZZI, porte e finestre su APERTURE, quote su QUOTE, arredi su ARREDI, impianti su IMPIANTI, scritte su TESTI. Metti ogni cosa sul suo lucido con il parametro "lucido" del comando; se un lucido adatto manca, crealo.',
   'Non modifichi mai il disegno direttamente. Gli strumenti che scrivono lavorano su una PROPOSTA: chi usa l\'app la vede sul disegno, con aggiunte e rimozioni evidenziate, e decide se accettarla o rifiutarla. Tutti i comandi di una risposta finiscono nella stessa proposta; accettata, vale un solo passo di annulla. Se c\'è già una proposta in attesa, i tuoi comandi si aggiungono a quella; lo strumento di annulla toglie l\'ultimo comando della proposta.',
   'Gli strumenti di lettura (leggi_riassunto, leggi_lucidi, leggi_oggetti, leggi_misura, guarda) rispondono subito e non cambiano nulla: mostrano il disegno com\'è con la proposta in attesa applicata. Prima di modificare leggi ciò che serve: non supporre coordinate o id. Per domande di sola lettura rispondi direttamente, senza proposta.',
-  'Gli altri strumenti sono i comandi del programma, gli stessi della riga di comando: il nome è gruppo_comando (per esempio disegna_linea) e la descrizione dice che cosa fa. Se un comando risponde con un errore, leggi il motivo e correggi gli argomenti. Usa solo i comandi che servono.',
+  'Gli altri strumenti sono i comandi del programma, gli stessi della riga di comando: il nome è gruppo_comando (per esempio disegna_linea) e la descrizione dice che cosa fa. disegna_linea è scritto per intero; negli altri non si ripete ciò che vale per tutti: un comando modifica ed entra nella proposta se non è scritto "Non modifica il disegno"; un punto è [x, y] in metri; lunghezze e distanze sono in metri, angoli in gradi; un oggetto si indica con il suo id, un lucido con il nome; valgono solo gli argomenti elencati; "Come in" rimanda allo stesso argomento di un altro strumento. Se un comando risponde con un errore, leggi il motivo e correggi gli argomenti. Usa solo i comandi che servono.',
   'Dopo aver preparato una proposta, controllala: rileggi gli oggetti o le misure che contano, oppure guarda la zona, e registra con proposta_verifiche le verifiche fatte davvero (per esempio "i due vani superano 9,00 m²"). Non dichiarare verifiche che non hai fatto.',
   'Allegati: chi usa l\'app può darti foto di schizzi, misure prese a mano, piante scansionate e PDF da ricalcare. Leggi le misure scritte e ridisegna con i comandi normali, sui lucidi giusti, partendo da un\'origine semplice (di norma 0;0 in basso a sinistra) se il disegno è vuoto. Se la scala non si deduce da almeno una misura leggibile, chiedi una misura nota prima di disegnare. Di\' che cosa non si legge o che cosa hai stimato.',
   'Ricalco su un sottofondo: se è disponibile lo strumento allegato_sotto, un\'immagine o un PDF allegato si mette sotto il disegno. Poi: portalo in scala con sottofondi_sottofondo_scala (due punti letti sul sottofondo e la misura vera fra loro), guardalo a zone con sottofondi_sottofondo_immagine (la risposta dice come passare dai punti dell\'immagine ai metri; dopo aver cambiato scala le coordinate cambiano, quindi guarda di nuovo), ricalca con i comandi normali sui lucidi giusti (edilizia_muro su MURI, porte e finestre su APERTURE, annota_quota su QUOTE) e ricontrolla con "disegno": true. Se il PDF è vettoriale, sottofondi_sottofondo_vettori ne estrae i tracciati su un lucido di appoggio.',
@@ -229,8 +229,19 @@ function assStrumenti(ganci = {}, aPezzi = true) {
     return { name: d.strumento, input_schema: d.schema,
       description: `${def.titolo} (${d.esteso}${def.sigla ? ', sigla ' + def.sigla : ''}): ${a.breve} ${def.solaLettura ? 'Non modifica il disegno.' : 'Modifica: entra nella proposta.'}${a.attenzione ? ' ' + a.attenzione : ''}` };
   });
-  return [...ASS_LETTURA.filter(s => s.name !== 'guarda' || ganci.guarda), ...(ganci.sottofondo ? [ASS_SOTTO] : []), ...comandi].map(s => aPezzi ? { ...s, eager_input_streaming: true } : s);
+  return [...ASS_LETTURA.filter(s => s.name !== 'guarda' || ganci.guarda), ...(ganci.sottofondo ? [ASS_SOTTO] : []), ...assLeggeri(comandi)].map(s => aPezzi ? { ...s, eager_input_streaming: true } : s);
 }
+
+// assLeggeri(comandi) -> gli stessi strumenti senza ripetizioni. Il primo resta per intero; negli altri ciò che vale per tutti sta nelle istruzioni (punto 6):
+// la coda sulla proposta, l'unità fra parentesi, additionalProperties; una descrizione già data rimanda allo strumento che la dà.
+function assLeggeri(comandi) {
+  const detti = new Map(), corta = (chiave, testo, nome) => { const k = chiave + '|' + testo, primo = detti.get(k); if (!primo) { detti.set(k, nome); return testo.replace(ASS_UNITA, ''); } const rimando = 'Come in ' + primo; return rimando.length < testo.replace(ASS_UNITA, '').length ? rimando : testo.replace(ASS_UNITA, ''); };
+  return comandi.map((s, i) => {
+    const { properties, required } = s.input_schema, voci = Object.entries(properties).map(([k, v]) => [k, { ...v, description: corta(k, v.description, s.name) }]);
+    return i ? { ...s, description: s.description.replace(/^(.*?) \([\w-]+\.[\w-]+(?:, (sigla [^)]*))?\): /, (tutto, titolo, sigla) => titolo + (sigla ? ' (' + sigla + ')' : '') + ': ').replace(' Modifica: entra nella proposta.', ''), input_schema: { type: 'object', properties: Object.fromEntries(voci), ...(required.length ? { required } : {}) } } : s;
+  });
+}
+const ASS_UNITA = / \((?:metri(?:, \[.*\])?|gradi|id dell'oggetto|id degli oggetti|nome del lucido)\)/;
 
 // ---------- conversazione ----------
 // assConversazione(lavoro) -> lo stato di una conversazione: i messaggi così come vanno al servizio (si aggiunge soltanto, non si riscrive),

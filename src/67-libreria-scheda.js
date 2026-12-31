@@ -39,7 +39,7 @@ const libQuadroDiProva = scala => [[0, 0], [20, 0], [20, 14], [0, 14]].map(p => 
 // una voce: { chiave, nome, titolo, sotto, categoria, famiglia, simbolo, prim(scala), avvia() }
 function libVoceBlocco(v) {
   const misure = v.simbolo ? 'simbolo' : v.misure ? misura(v.misure[0]) + ' x ' + misura(v.misure[1]) + ' m' : '';
-  return { ...v, chiave: v.nome, sotto: misure, prim: scala => { const b = libDi(W.doc, v.nome); return b ? TIPI.inserimento.primitive({ tipo: 'inserimento', blocco: v.nome, pos: b.base || [0, 0], angolo: 0, scala: 1 }, { ...W.doc, scala }) : []; }, avvia: () => libInserisci(v.nome) };
+  return { ...v, chiave: v.nome, sotto: misure, prim: scala => { const b = libDi(W.doc, v.nome); return b ? TIPI.inserimento.primitive({ tipo: 'inserimento', blocco: v.nome, pos: b.base || [0, 0], angolo: 0, scala: 1 }, { ...W.doc, scala, ...(b.texture ? { texture: b.texture } : {}) }) : []; }, avvia: () => libInserisci(v.nome) };
 }
 const libVociSegni = () => [
   ...Object.entries(LIB_LINEE).map(([id, l]) => ({ chiave: 'linea:' + id, nome: id, titolo: l.titolo, sotto: 'linea', categoria: l.categoria, famiglia: null,

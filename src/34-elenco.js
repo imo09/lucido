@@ -6,7 +6,7 @@
 // In fondo, i gesti su una proposta in attesa: togliere oggetti uno per uno e spostarla tutta.
 
 const ELC_GRUPPI_FUORI = ['file', 'vista', 'tavole', 'sottofondi'], ELC_MASSIMO = 2000;
-const elcAmmesso = def => !def.solaLettura && !def.senzaPasso && def.assistente !== false && !ELC_GRUPPI_FUORI.includes(def.gruppo);
+const elcAmmesso = def => !def.solaLettura && !def.senzaPasso && def.assistente !== false && def.elenco !== false && !ELC_GRUPPI_FUORI.includes(def.gruppo);
 const ELC_ESEMPIO = [
   { nome: 'perimetro', comando: 'muro', argomenti: { punti: [[0, 0], [6, 0], [6, 4], [0, 4]], chiudi: true, spessore: 0.3 } },
   { nome: 'ingresso', comando: 'porta', argomenti: { muro: '$perimetro.0', distanza: 1.5, larghezza: 0.9, lato: [2, 1] } },
@@ -22,9 +22,14 @@ const ELC_TIPI = { punto: ['punto', '[x, y]'], punti: ['punti', 'elenco di punti
 // un argomento uguale a quello di un comando precedente rimanda a quello
 function elcComandoTesto(def, detti = new Map()) {
   const spiega = (chiave, p) => { const k = chiave + '|' + p.descrizione, primo = detti.get(k); if (!primo) detti.set(k, def.nome); return primo && p.descrizione.length > primo.length + 10 ? 'come in ' + primo : p.descrizione; };
-  const riga = ([chiave, p]) => `- ${chiave} (${p.tipo === 'scelta' ? 'uno fra ' + p.valori.join(', ') : ELC_TIPI[p.tipo][0]}${p.predefinito !== undefined ? '; se manca ' + JSON.stringify(p.predefinito) : p.facoltativo ? '' : '; obbligatorio'}): ${spiega(chiave, p)}`;
-  return [`### ${def.nome}`, def.aiuto.breve + (def.aiuto.attenzione ? ' ' + def.aiuto.attenzione : ''), ...Object.entries(def.parametri).map(riga)].join('\n');
+  const scelte = (chiave, p) => { const k = chiave + '|' + p.valori, primo = detti.get(k); if (!primo) detti.set(k, def.nome); return primo && String(p.valori).length > primo.length + 10 ? 'valori come in ' + primo : 'uno fra ' + p.valori.join(', '); };
+  const riga = ([chiave, p]) => [`${chiave} (${p.tipo === 'scelta' ? scelte(chiave, p) : ELC_TIPI[p.tipo][0]}${p.predefinito !== undefined ? ' = ' + JSON.stringify(p.predefinito) : p.facoltativo ? '' : ' *'})`, spiega(chiave, p)];
+  // gli argomenti che rimandano allo stesso comando stanno in una riga sola
+  const righe = Object.entries(def.parametri).map(riga).reduce((fatte, [testo, cosa]) => { const u = cosa.startsWith('come in ') && fatte.find(x => x[1] === cosa); if (u) u[0] += ', ' + testo; else fatte.push([testo, cosa]); return fatte; }, []);
+  return [`### ${def.nome}`, def.aiuto.breve + (def.aiuto.attenzione ? ' ' + def.aiuto.attenzione : ''), ...righe.map(([testo, cosa]) => '- ' + testo + ': ' + cosa)].join('\n');
 }
+// la misura si scrive una volta sola, senza unità: "Doccia 0,80 x 0,80, 0,80 x 0,80 m" diventa "Doccia, 0,80 x 0,80"
+const elcBloccoTesto = testo => testo.replace(', simbolo di ', ', ').replace(/^(.*?)((?: \d+,\d\d(?: x \d+,\d\d)?)?), (\d+,\d\d x \d+,\d\d) m(?=$|\.)/, (tutto, titolo, detta, misure) => titolo + (detta.split(' x ').every(n => misure.includes(n.trim())) ? '' : detta) + ', ' + misure);
 function elcIstruzioni(doc) {
   return ['# Istruzioni per preparare un disegno',
     'Prepara un disegno tecnico in due dimensioni come elenco di comandi, da importare in un programma di disegno per l\'edilizia. Segui le specifiche che trovi dopo queste istruzioni. Se manca una misura necessaria, chiedila prima di scrivere l\'elenco.',
@@ -34,8 +39,9 @@ function elcIstruzioni(doc) {
     '## Misure', '1. Le lunghezze sono in metri, con il punto per i decimali.\n2. L\'asse X va a destra e l\'asse Y in alto. Gli angoli sono in gradi, in senso antiorario dall\'asse X.\n3. Parti da 0, 0: il disegno si sposta poi dove serve.',
     '## Lucidi', 'Un lucido è un foglio trasparente con un nome. Ci sono già: ' + doc.lucidi.map(l => l.nome).join(', ') + '. Per usarne un altro, crealo prima con il comando lucido, azione nuovo.',
     '## Esempio', '```json\n[\n' + ELC_ESEMPIO.map(v => '  ' + JSON.stringify(v)).join(',\n') + '\n]\n```',
-    '## Comandi', 'Accanto a ogni argomento c\'è il tipo. È obbligatorio solo dove è scritto.\n' + Object.values(ELC_TIPI).filter(([nome, cosa]) => nome !== cosa).map(([nome, cosa]) => `- ${nome}: ${cosa}`).join('\n'), ...comandiElenco().filter(elcAmmesso).map((detti => def => elcComandoTesto(def, detti))(new Map())),
-    '## Blocchi per il comando inserisci', LIB_CATEGORIE.map(([id, titolo]) => { const voci = libElenco(doc, { categoria: id }); return voci.length ? titolo + ': ' + voci.map(v => `${v.nome} (${v.descrizione || v.titolo})`).join('; ') + '.' : ''; }).filter(Boolean).join('\n\n')
+    '## Comandi', 'Accanto a ogni argomento c\'è il tipo. Con l\'asterisco è obbligatorio; dopo = c\'è il valore se manca.\n' + Object.values(ELC_TIPI).filter(([nome, cosa]) => nome !== cosa).map(([nome, cosa]) => `- ${nome}: ${cosa}`).join('\n'), ...comandiElenco().filter(elcAmmesso).map((detti => def => elcComandoTesto(def, detti))(new Map())),
+    '## Blocchi per il comando inserisci', 'Fra parentesi la descrizione, con larghezza x altezza in metri.', LIB_CATEGORIE.map(([id, titolo]) => { const voci = libElenco(doc, { categoria: id }); return voci.length ? titolo + ': ' + voci.map(v => `${v.nome} (${elcBloccoTesto(v.descrizione || v.titolo)})`).join('; ') + '.' : ''; }).filter(Boolean).join('\n\n'),
+    '## Texture per il comando texture', texVociPronte(doc).filter(v => v.genere !== 'superficie').map(v => v.nome).join(', ') + '; e le superfici del comando superficie.'
   ].join('\n\n') + '\n';
 }
 

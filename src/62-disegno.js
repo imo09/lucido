@@ -248,9 +248,9 @@ comando({
 // ---------- TRATTEGGIO ----------
 // disAnteprimaArea(doc, isole) -> l'anteprima del clic dentro un'area: il contorno che si riempirebbe. Oltre qualche migliaio di oggetti si
 // salta, perché seguirebbe il mouse a fatica.
-const disAnteprimaArea = (doc, isole, gia) => p => {
+const disAnteprimaArea = (doc, isole, gia, vesti = disBordi) => p => {
   if (doc.oggetti.length > 3000) return gia;
-  try { const a = disAreaNelPunto(doc, p, isole); return [...gia, ...disBordi(a)]; } catch (e) { return gia; }
+  try { const a = disAreaNelPunto(doc, p, isole); return [...gia, ...vesti(a)]; } catch (e) { return gia; }
 };
 // disPuntoInterno(doc, p) -> p, oppure un punto dentro la figura chiusa su cui sta p: un clic proprio sul contorno vale come un clic dentro
 function disPuntoInterno(doc, p) {
@@ -271,15 +271,16 @@ function disAree(doc, { dentro, oggetti, punti, isole = true }) {
   if (!aree.length) throw erroreUtente('Tratteggio: gli oggetti scelti non formano un contorno chiuso. Linee e archi devono toccarsi agli estremi');
   return { aree: aree.map(({ chi, chiIsole, ...area }) => ({ ...area, ...(chi ? { segue: disSegueArea(chi, chiIsole) } : {}) })), aperti };
 }
-// yield* disChiediAree(ctx, { altri, isole }) -> { dentro, isole }, oppure { opzione, isole } se si sceglie una delle opzioni in "altri"
-function* disChiediAree(ctx, { altri = [], isole = true } = {}) {
+// yield* disChiediAree(ctx, { altri, isole, vesti }) -> { dentro, isole }, oppure { opzione, isole } se si sceglie una delle opzioni in "altri".
+// vesti(area) -> gli oggetti dell'anteprima di un'area; se manca, i suoi bordi
+function* disChiediAree(ctx, { altri = [], isole = true, vesti = disBordi } = {}) {
   const dentro = [], scelte = [];
   for (;;) {
-    const r = yield chiedi.punto(dentro.length ? 'Un\'altra area, oppure Invio' : 'Un punto dentro l\'area da riempire', { facoltativo: dentro.length > 0, opzioni: [...(dentro.length ? [] : altri), isole ? 'Isole piene' : 'Isole vuote'], agganci: false, anteprima: disAnteprimaArea(ctx.doc, isole, scelte) });
+    const r = yield chiedi.punto(dentro.length ? 'Un\'altra area, oppure Invio' : 'Un punto dentro l\'area da riempire', { facoltativo: dentro.length > 0, opzioni: [...(dentro.length ? [] : altri), isole ? 'Isole piene' : 'Isole vuote'], agganci: false, anteprima: disAnteprimaArea(ctx.doc, isole, scelte, vesti) });
     if (r === null) return { dentro, isole };
     if (r.opzione && altri.includes(r.opzione)) return { opzione: r.opzione, isole };
     if (r.opzione) { isole = !isole; continue; }
-    try { const p = disPuntoInterno(ctx.doc, r); scelte.push(...disBordi(disAreaNelPunto(ctx.doc, p, isole))); dentro.push(p); } catch (e) { if (!e.utente) throw e; ctx.di(e.message.replace(/^Tratteggio: ./, x => x.slice(-1).toUpperCase())); }
+    try { const p = disPuntoInterno(ctx.doc, r); scelte.push(...vesti(disAreaNelPunto(ctx.doc, p, isole))); dentro.push(p); } catch (e) { if (!e.utente) throw e; ctx.di(e.message.replace(/^Tratteggio: ./, x => x.slice(-1).toUpperCase())); }
   }
 }
 const disBordi = a => [{ tipo: 'polilinea', punti: a.contorno, ...(a.archi ? { archi: a.archi } : {}), chiusa: true }, ...(a.isole || []).map(x => ({ tipo: 'polilinea', ...x, chiusa: true }))];

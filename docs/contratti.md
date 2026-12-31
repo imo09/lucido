@@ -167,6 +167,7 @@ tipoOggetto({
   campi: {                                   // tipo: punto | punti | lunghezza | verticale (una misura in altezza: Scala non la moltiplica; `zero: true` ammette 0) | angolo | numero | testo | booleano | scelta | rif | blocco | archi | isole | legami
     da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' },
     spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 },            // senza predefinito il campo è dovuto, salvo facoltativo: true
+    // se: o => vero o falso        facoltativo: in Proprietà il campo si mostra solo quando risponde vero (i dati non cambiano)
     filo: { tipo: 'scelta', titolo: 'Filo', valori: ['asse', 'sinistra', 'destra'], predefinito: 'asse' }
   },
   primitive: (o, doc) => [{ p: 'linea', chiusa: true, riempi: 'campitura', punti: edilContorno(o) }],
@@ -329,8 +330,9 @@ comando({
 1. **Tipi di parametro**: `punto punti distanza numero numeri angolo testo scelta booleano oggetti oggetto lucido`. Ognuno: `{ tipo, descrizione, facoltativo, predefinito, valori (scelta), min, invito }`. `argomentiControlla` li mette in ordine: un punto può arrivare come `[x, y]`, `{ x, y }` o `"4,40;2"`; un numero anche come testo all'italiana; un lucido per nome o per id (diventa id).
 2. **`esegui` è l'unico punto in cui il comando scrive**, con `ctx.t` (sezione E). Riceve argomenti già controllati. Per un errore che dipende da chi usa l'app lancia `erroreUtente('frase da mostrare', 'codice')`: il disegno torna com'era. Restituisce un oggetto di soli dati: `messaggio` (una riga per la storia dei comandi), `creati`, `cambiati`, `tolti` (elenchi di id), più ciò che serve a chi chiama.
 3. **`ctx`**: `{ doc, t, registro, lavoro, selezione, vista, comando, fonte, proposta, di(testo) }`. `ctx.doc` è il documento su cui si lavora: quello vero, oppure la copia di una proposta. Un comando non usa mai `W`: così funziona anche in proposta e nelle prove.
-4. Altri campi: `subito: true` (dalla riga parte senza chiedere nulla, con i predefiniti), `senzaPasso: true` (agisce sul registro stesso: `annulla`, `ripeti`; `ctx.t` non c'è, c'è `ctx.registro`), `assistente: false` (il comando non entra fra gli strumenti dati all'assistente; quelli del gruppo `file` ne restano fuori comunque).
-5. Un esito che porta un'immagine la mette nel campo `immagine` come indirizzo `data:image/...;base64,`: all'assistente torna come immagine, non come testo.
+4. Altri campi: `subito: true` (dalla riga parte senza chiedere nulla, con i predefiniti), `senzaPasso: true` (agisce sul registro stesso: `annulla`, `ripeti`; `ctx.t` non c'è, c'è `ctx.registro`), `assistente: false` (il comando non entra fra gli strumenti dati all'assistente; quelli del gruppo `file` ne restano fuori comunque), `elenco: false` (resta fuori dalle istruzioni di un elenco di comandi, H6: serve solo su un disegno che c'è già).
+5. L'elenco per l'assistente e le istruzioni di H6 non ripetono ciò che è uguale: una descrizione già data rimanda al primo comando che la dà ("Come in"), e ciò che vale per tutti (unità, proposta) sta una volta sola nelle istruzioni. Perciò due parametri uguali si descrivono con le stesse parole.
+6. Un esito che porta un'immagine la mette nel campo `immagine` come indirizzo `data:image/...;base64,`: all'assistente torna come immagine, non come testo.
 
 ### D2. Il comando guidato
 

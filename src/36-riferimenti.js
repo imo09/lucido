@@ -238,6 +238,7 @@ function rifUnisci(t, doc, s, modo = 'prefisso') {
   const radice = rifSenzaEstensione(s.nome).trim().toUpperCase().replace(/\s+/g, '-') || s.id.toUpperCase();
   const lucidi = new Map(), blocchi = new Map(), creati = [];
   let saltati = 0;
+  const vestiti = new Map(), vesti = (suo, o) => { if (o.tipo !== 'tratteggio' || !o.texture) return o; if (!vestiti.has(suo)) vestiti.set(suo, texAccogli({ doc, t }, texScelte(suo.texture, texUsate(suo.oggetti, Object.values(suo.blocchi || {}))).texture)); return vestiti.get(suo)(o); };
   const lucidoPer = (l, via) => {
     const nome = modo === 'uniti' ? l.nome : [radice, ...via.slice(1).map(n => rifSenzaEstensione(n).toUpperCase().replace(/\s+/g, '-')), l.nome].join('-');
     if (!lucidi.has(nome)) { const presente = docLucido(doc, nome); lucidi.set(nome, presente ? presente.id : t.lucido.aggiungi({ nome, colore: l.colore, tipoLinea: l.tipoLinea, penna: l.penna })); }
@@ -252,7 +253,7 @@ function rifUnisci(t, doc, s, modo = 'prefisso') {
     let nuovo = radice + '$' + nome;
     for (let n = 2; doc.blocchi[nuovo]; n++) nuovo = radice + '$' + nome + '-' + n;
     blocchi.set(chiave, nuovo);
-    const dentro = oggetti => oggetti.map(o => o.tipo === 'inserimento' ? { ...o, blocco: bloccoPer(suo, o.blocco) || o.blocco } : o).map(({ id, lucido, ...resto }) => resto);
+    const dentro = oggetti => oggetti.map(o => o.tipo === 'inserimento' ? { ...o, blocco: bloccoPer(suo, o.blocco) || o.blocco } : vesti(suo, o)).map(({ id, lucido, ...resto }) => resto);
     t.blocco.aggiungi({ ...b, nome: nuovo, titolo: b.titolo || nome, descrizione: b.descrizione || 'Blocco del riferimento ' + rifSenzaEstensione(s.nome), categoria: b.categoria || 'disegno', oggetti: dentro(b.oggetti),
       ...(b.dettagli ? { dettagli: Object.fromEntries(Object.entries(b.dettagli).map(([k, v]) => [k, dentro(v)])) } : {}) });
     return nuovo;
@@ -260,7 +261,7 @@ function rifUnisci(t, doc, s, modo = 'prefisso') {
   // un oggetto che ne indica un altro (la porta il suo muro) segue la traduzione degli id; se l'altro non è entrato resta senza
   const nuovi = new Map(), legati = [], chiave = (via, id) => via.join('\n') + '\n\n' + id;
   for (const { o, doc: suo, lucido, via } of voci) {
-    const { id, ...dati } = o, rif = Object.entries(TIPI[o.tipo] ? TIPI[o.tipo].campi : {}).filter(([k, c]) => c.tipo === 'rif' && o[k]).map(([k]) => k);
+    const { id, ...dati } = vesti(suo, o), rif = Object.entries(TIPI[o.tipo] ? TIPI[o.tipo].campi : {}).filter(([k, c]) => c.tipo === 'rif' && o[k]).map(([k]) => k);
     for (const k of rif) dati[k] = null;
     if (!TIPI[o.tipo]) { saltati++; continue; }
     if (o.tipo === 'inserimento') { const nome = bloccoPer(suo, o.blocco); if (!nome) { saltati++; continue; } dati.blocco = nome; }

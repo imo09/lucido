@@ -214,7 +214,7 @@ function legSenzaLegende(doc, prima) {
     Object.assign(solo, doc, { oggetti: suoi });
     for (const cosa of ['lucidi', 'blocchi']) if (volte[cosa] !== prima.volte[cosa]) docToccato(solo, { su: cosa });
     for (const k in solo) if (!(k in doc)) delete solo[k];
-    for (const [cosa, campo] of [['scala', 'scala'], ['stili', 'stiliQuota']]) if (volte[cosa] !== prima.volte[cosa]) docToccato(solo, { su: 'doc', campi: { [campo]: doc[campo] } });
+    for (const [cosa, campo] of [['scala', 'scala'], ['stili', 'stiliQuota'], ['texture', 'texture']]) if (volte[cosa] !== prima.volte[cosa]) docToccato(solo, { su: 'doc', campi: { [campo]: doc[campo] } });
     let passi = 0;
     for (let i = 0; i < Math.max(suoi.length, voluti.length) && passi < 2000; i++) {
       const ora = voluti[i], era = suoi[i];

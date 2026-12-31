@@ -149,7 +149,7 @@ function dxfMuovi(o, m) {
         if (!disArchi(punti, a)) return { punti: punti.map(p) };
         return uniforme ? { punti: punti.map(p), archi: specchio ? a.map(b => (b ? -b : 0)) : a } : { punti: disSpezzata(disGiro(punti, a, true), DXF_PASSO_ARCO).slice(0, -1).map(p) };
       }, fuori = giro(o.contorno, archi);
-      return [{ ...resto, contorno: fuori.punti, ...(fuori.archi ? { archi: fuori.archi } : {}), ...(isole ? { isole: isole.map(x => giro(x.punti, x.archi)) } : {}), passo: o.passo * k, angolo: ang(o.angolo) }];
+      return [{ ...resto, contorno: fuori.punti, ...(fuori.archi ? { archi: fuori.archi } : {}), ...(isole ? { isole: isole.map(x => giro(x.punti, x.archi)) } : {}), passo: o.passo * k, angolo: ang(o.angolo), ...(o.partenza ? { partenza: p(o.partenza) } : {}), ...(o.texture ? { fattore: (o.fattore || 1) * k, ...(specchio ? { specchiata: !o.specchiata } : {}) } : {}) }];
     }
     case 'quota': return [{ ...o, da: p(o.da), a: p(o.a), linea: p(o.linea), ...(o.testoIn ? { testoIn: p(o.testoIn) } : {}), altezza: o.altezza * k, modo: uniforme && !specchio && Math.abs(m[1]) < 1e-9 && m[0] > 0 ? o.modo : 'allineata' }];
     case 'quota-angolare': return [{ ...o, vertice: p(o.vertice), da: p(o.da), a: p(o.a), linea: p(o.linea), ...(o.testoIn ? { testoIn: p(o.testoIn) } : {}), altezza: o.altezza * k }];
@@ -179,7 +179,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
   const variabile = (nome, codice, senza) => s.testata[nome] ? (codice >= 10 && codice < 60 || codice === 70 || codice === 40 ? dxfN(s.testata[nome], codice, senza) : dxfS(s.testata[nome], codice, senza)) : senza;
   const sigla = variabile('$ACADVER', 1, ''), dichiarata = variabile('$INSUNITS', 70, 0);
   const [k, nomeUnita] = DXF_UNITA_SCELTE[opzioni.unita] || DXF_UNITA[dichiarata] || [1, ''];
-  const cx = { k, lucidi: new Map(), elenco: [], prossimo: 1, nonLetti: {}, conti: {}, xref: new Set(), tipiLinea: new Set(), sorgenti: new Map(), quoteLibere: new Set(), pronti: new Map(), inCorso: new Set(), usati: new Set(),
+  const cx = { k, texture: texLettore(), lucidi: new Map(), elenco: [], prossimo: 1, nonLetti: {}, conti: {}, xref: new Set(), tipiLinea: new Set(), sorgenti: new Map(), quoteLibere: new Set(), pronti: new Map(), inCorso: new Set(), usati: new Set(),
     dimtxt: variabile('$DIMTXT', 40, 0) * (variabile('$DIMSCALE', 40, 1) || 1) * k };
   const conta1 = (dove, chiave, n = 1) => { dove[chiave] = (dove[chiave] || 0) + n; };
 
@@ -284,9 +284,14 @@ function dxfLeggi(contenuto, opzioni = {}) {
     const incrociato = !pieno && (angoli.length >= 2 && angoli.some(a => Math.abs(aNorma(a - angoli[0]) % 180 - 90) < 1) || dxfN(v, 77, 0) === 1 || /^(ANSI37|NET|CROSS|SQUARE|ANGLE)/.test(nome));
     const nostro = Object.keys(LIB_MOTIVI).find(m => nome === 'LUCIDO_' + m.toUpperCase());
     const dx = dxfN(v, 45, 0), dy = dxfN(v, 46, 0), passo = Math.hypot(dx, dy) * k || 0.1;
+    const rette = pieno || nostro || !TIPI.tratteggio ? [] : texRetteFile(v.c, k).filter(r => Math.hypot(...r.salto) > 1e-12);
+    // un motivo che non è di sole linee parallele entra come texture, con le sue rette (37-texture-file.js)
+    if (rette.length && (/^LUCIDO_T[VC]_/.test(nome) || !texSemplice(rette))) { let campi = null; try { campi = cx.texture.leggi({ nome, scala: dxfN(v, 41, 1), angolo: dxfN(v, 52, 0), rette }); } catch (e) { conta1(cx.conti, 'motiviSemplici'); } if (campi) return tutti.map(([e, ...isole]) => ({ tipo: 'tratteggio', ...base, contorno: e.punti, ...(e.archi ? { archi: e.archi } : {}), ...(isole.length ? { isole } : {}), ...campi })); }
     if (!TIPI.tratteggio) { conta1(cx.conti, 'tratteggiSemplici'); return tutti.map(([e]) => ({ tipo: 'polilinea', ...base, ...e, chiusa: true })); }
-    if (nostro) return tutti.map(([e, ...isole]) => ({ tipo: 'tratteggio', ...base, contorno: e.punti, ...(e.archi ? { archi: e.archi } : {}), ...(isole.length ? { isole } : {}), motivo: nostro, passo: dxfN(v, 41, 0.1) * k, angolo: aNorma(dxfN(v, 52, 0)) }));
-    return tutti.map(([e, ...isole]) => ({ tipo: 'tratteggio', ...base, contorno: e.punti, ...(e.archi ? { archi: e.archi } : {}), ...(isole.length ? { isole } : {}), motivo: pieno ? 'pieno' : incrociato ? 'incrociato' : 'linee', passo, angolo: pieno ? 0 : aNorma(angoli.length ? angoli[0] : dxfN(v, 52, 45)) }));
+    // da dove partono le rette: si tiene solo se il disegno ne esce spostato
+    const parte = attesa => { const q = dxfTutti(v, 43).length ? [dxfN(v, 43, 0) * k - attesa[0], dxfN(v, 44, 0) * k - attesa[1]] : [0, 0], a = disRad(angoli[0] || 0), fase = (q[1] * Math.cos(a) - q[0] * Math.sin(a)) / passo, spostata = nostro || incrociato ? Math.hypot(...q) > 1e-6 * passo : Math.abs(fase - Math.round(fase)) > 1e-4; return spostata ? { partenza: q } : {}; };
+    if (nostro) return tutti.map(([e, ...isole]) => ({ tipo: 'tratteggio', ...base, contorno: e.punti, ...(e.archi ? { archi: e.archi } : {}), ...(isole.length ? { isole } : {}), motivo: nostro, passo: dxfN(v, 41, 0.1) * k, angolo: aNorma(dxfN(v, 52, 0)), ...parte(libMotivoRette(nostro, dxfN(v, 41, 0.1) * k, aNorma(dxfN(v, 52, 0)))[0].base) }));
+    return tutti.map(([e, ...isole]) => ({ tipo: 'tratteggio', ...base, contorno: e.punti, ...(e.archi ? { archi: e.archi } : {}), ...(isole.length ? { isole } : {}), motivo: pieno ? 'pieno' : incrociato ? 'incrociato' : 'linee', passo, angolo: pieno ? 0 : aNorma(angoli.length ? angoli[0] : dxfN(v, 52, 45)), ...(pieno ? {} : parte([0, 0])) }));
   };
 
   // blocco(nome) -> { nome, base, oggetti } già convertito, o null. I blocchi si convertono la prima volta che servono.
@@ -418,7 +423,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
   for (const [, b] of cx.pronti) if (b && (!/^\*/.test(b.nome) || cx.usati.has(b.nome))) tieni(b.nome);
 
   // ---------- il rapporto: che cosa è entrato, che cosa no ----------
-  const doc = { oggetti, lucidi: cx.elenco, blocchi, corrente: lucido(variabile('$CLAYER', 8, '0')).id, prossimo: cx.prossimo };
+  const doc = { oggetti, lucidi: cx.elenco, blocchi, ...(Object.keys(cx.texture.texture).length ? { texture: cx.texture.texture } : {}), corrente: lucido(variabile('$CLAYER', 8, '0')).id, prossimo: cx.prossimo };
   if (TIPI.quota) for (const [i, campi] of disOrdinaFile({ ...doc }, grezzi.map((o, i) => (cx.quoteLibere.has(o) ? i : -1)).filter(i => i >= 0))) oggetti[i] = { ...oggetti[i], ...campi };
   if (!cx.lucidi.get(String(variabile('$CLAYER', 8, '0')).toLowerCase()).visibile) doc.corrente = (cx.elenco.find(l => l.visibile && !l.bloccato) || cx.elenco[0]).id;
   const avvisi = [], origine = opzioni.origine || 'DXF', nomiBlocchi = Object.keys(blocchi).length;
@@ -436,6 +441,8 @@ function dxfLeggi(contenuto, opzioni = {}) {
   if (c.blocchiAperti) avvisi.push(conta(c.blocchiAperti, 'blocco con scale diverse sui due assi: letto come oggetti sciolti', 'blocchi con scale diverse sui due assi: letti come oggetti sciolti') + '.');
   if (c.quoteAperte) avvisi.push(conta(c.quoteAperte, 'quota letta come disegno (linee e testo): non si aggiorna da sola.', 'quote lette come disegno (linee e testo): non si aggiornano da sole.'));
   if (c.tratteggiSemplici) avvisi.push(conta(c.tratteggiSemplici, 'tratteggio letto come solo contorno', 'tratteggi letti come solo contorno') + '.');
+  if (doc.texture) avvisi.push(conta(Object.keys(doc.texture).length, 'motivo di tratteggio letto come texture', 'motivi di tratteggio letti come texture') + ': ' + Object.keys(doc.texture).slice(0, 8).join(', ') + '.');
+  if (c.motiviSemplici) avvisi.push(conta(c.motiviSemplici, 'motivo di tratteggio non riconosciuto, letto come linee', 'motivi di tratteggio non riconosciuti, letti come linee') + '.');
   if (c.carta) avvisi.push(conta(c.carta, 'oggetto dello spazio carta non letto', 'oggetti dello spazio carta non letti') + ': si legge solo il modello.');
   if (c.invisibili) avvisi.push(conta(c.invisibili, 'oggetto invisibile lasciato fuori', 'oggetti invisibili lasciati fuori') + '.');
   if (c.xref) avvisi.push(conta(c.xref, 'riferimento esterno (xref) non caricato', 'riferimenti esterni (xref) non caricati') + ': ' + [...cx.xref].join(', ') + '. Vanno collegati di nuovo come sottofondi.');
@@ -504,7 +511,7 @@ function dxfScrivi(doc, opzioni = {}) {
   const r = [], w = (codice, valore) => { r.push(String(codice).padStart(3, ' '), typeof valore === 'number' ? (reale(codice) ? dxfNumero(valore) : String(Math.round(valore))) : String(valore)); };
   let maniglia = 0x30;
   const nuova = () => (maniglia++).toString(16).toUpperCase();
-  const nonScritti = {}, lucidoNome = new Map(doc.lucidi.map(l => [l.id, dxfNome(l.nome)]));
+  const note = {}, nota = k => { note[k] = (note[k] || 0) + 1; }, nonScritti = {}, lucidoNome = new Map(doc.lucidi.map(l => [l.id, dxfNome(l.nome)]));
   const H = { vport: '8', ltype: '5', layer: '2', style: '3', view: '6', ucs: '7', appid: '9', dimstyle: 'A', record: '1', radice: 'C', gruppi: 'D' };
   const standard = nuova(), stileQuote = nuova(), modello = nuova(), carta = nuova();
 
@@ -558,9 +565,9 @@ function dxfScrivi(doc, opzioni = {}) {
     w(100, 'AcDbText'); w(73, 0);
   };
   const campitura = (t, o, proprietario) => {
-    const rette = LIB_MOTIVI[t.motivo] ? libMotivoRette(t.motivo, t.passo, t.angolo) : null;   // i motivi della libreria: il nome dice quale, il disegno sta nel file
+    const proprio = t.texture ? texMotivoFile(t, doc) : null, rette = proprio ? proprio.rette : LIB_MOTIVI[t.motivo] ? libMotivoRette(t.motivo, t.passo, t.angolo).map(r => (t.partenza ? { ...r, base: pSomma(r.base, t.partenza) } : r)) : null;   // i motivi della libreria: il nome dice quale, il disegno sta nel file
     const pieno = t.motivo === 'pieno', angoli = pieno ? [] : t.motivo === 'incrociato' ? [t.angolo, t.angolo + 90] : [t.angolo];
-    w(0, 'HATCH'); stile(o, proprietario, 'AcDbHatch'); xyz([0, 0]); w(210, 0); w(220, 0); w(230, 1); w(2, pieno ? 'SOLID' : rette ? 'LUCIDO_' + t.motivo.toUpperCase() : '_USER'); w(70, pieno ? 1 : 0); w(71, 0);
+    w(0, 'HATCH'); stile(o, proprietario, 'AcDbHatch'); xyz([0, 0]); w(210, 0); w(220, 0); w(230, 1); w(2, pieno ? 'SOLID' : proprio ? proprio.nome : rette ? 'LUCIDO_' + t.motivo.toUpperCase() : '_USER'); w(70, pieno ? 1 : 0); w(71, 0);
     const giri = [{ punti: t.contorno, archi: t.archi }, ...(t.isole || [])];
     w(91, giri.length);
     giri.forEach(({ punti, archi }, n) => {   // 3: il contorno di fuori; 18: un'isola. 42 è la curva del lato che parte da quel punto
@@ -570,9 +577,17 @@ function dxfScrivi(doc, opzioni = {}) {
       w(97, 0);
     });
     w(75, 0); w(76, pieno ? 1 : rette ? 2 : 0);
-    if (rette) { w(52, aNorma(t.angolo)); w(41, t.passo); w(77, 0); w(78, rette.length); for (const f of rette) { w(53, f.angolo); w(43, f.base[0]); w(44, f.base[1]); w(45, f.salto[0]); w(46, f.salto[1]); w(79, f.tratti.length); f.tratti.forEach((x, i) => w(49, i % 2 ? -x : x)); } }
-    else if (!pieno) { w(52, aNorma(t.angolo)); w(41, 1); w(77, 0); w(78, angoli.length); for (const a of angoli) { const rad = a * Math.PI / 180; w(53, aNorma(a)); w(43, 0); w(44, 0); w(45, -Math.sin(rad) * t.passo); w(46, Math.cos(rad) * t.passo); w(79, 0); } }
+    if (rette) { w(52, aNorma(t.angolo)); w(41, proprio ? proprio.scala : t.passo); w(77, 0); w(78, rette.length); for (const f of rette) { w(53, f.angolo); w(43, f.base[0]); w(44, f.base[1]); w(45, f.salto[0]); w(46, f.salto[1]); w(79, f.tratti.length); f.tratti.forEach((x, i) => w(49, i % 2 ? -x : x)); } }
+    else if (!pieno) { w(52, aNorma(t.angolo)); w(41, 1); w(77, 0); w(78, angoli.length); for (const a of angoli) { const rad = a * Math.PI / 180; w(53, aNorma(a)); w(43, t.partenza ? t.partenza[0] : 0); w(44, t.partenza ? t.partenza[1] : 0); w(45, -Math.sin(rad) * t.passo); w(46, Math.cos(rad) * t.passo); w(79, 0); } }
     w(98, 0);
+  };
+  // retino(tratteggio): il fondo, poi il motivo. Una texture con curve non sta nel motivo di un HATCH: si scrive come linee e archi, e l'avviso lo dice.
+  const retino = (t, o, proprietario) => {
+    if (INCHIOSTRI.includes(t.fondo)) campitura({ ...t, texture: undefined, motivo: 'pieno' }, { ...o, colore: t.fondo }, proprietario); else if (t.fondo) nota('fondi');
+    if (!t.texture || !texDi(doc, t.texture) || texMotivoFile(t, doc)) return campitura(t.texture && !texDi(doc, t.texture) ? { ...t, texture: undefined } : t, o, proprietario);
+    const pezzi = TIPI.tratteggio.primitive({ ...t, fondo: undefined }, doc).filter(x => x.riempi !== 'campitura');
+    if (!pezzi.length) return nota('fitte');
+    nota('sciolte'); pezzi.forEach(x => primitiva(x, o, proprietario));
   };
   // oggetto(o, proprietario): scrive un oggetto del documento. In un blocco gli inserimenti e le quote valgono allo stesso modo.
   const oggetto = (o, proprietario) => {
@@ -585,7 +600,7 @@ function dxfScrivi(doc, opzioni = {}) {
       case 'inserimento':
         if (!nomiBlocco.has(o.blocco)) { nonScritti['inserimento senza blocco'] = (nonScritti['inserimento senza blocco'] || 0) + 1; return; }
         w(0, 'INSERT'); stile(o, proprietario, 'AcDbBlockReference'); w(2, nomiBlocco.get(o.blocco)); xyz(o.pos); w(41, o.specchio ? -o.scala : o.scala); w(42, o.scala); w(43, o.scala); w(50, aNorma(o.angolo || 0)); return;
-      case 'tratteggio': if (Array.isArray(o.contorno) && o.contorno.length >= (disArchi(o.contorno, o.archi) ? 2 : 3)) { const visto = libTratteggioPerScala(o, doc.scala); if (visto) campitura(visto, o, proprietario); else nonScritti['superficie che a questa scala non si disegna'] = (nonScritti['superficie che a questa scala non si disegna'] || 0) + 1; } else nonScritti.tratteggio = (nonScritti.tratteggio || 0) + 1; return;
+      case 'tratteggio': if (Array.isArray(o.contorno) && o.contorno.length >= (disArchi(o.contorno, o.archi) ? 2 : 3)) { const visto = libTratteggioPerScala(o, doc.scala); if (visto) retino(visto, o, proprietario); else nonScritti['superficie che a questa scala non si disegna'] = (nonScritti['superficie che a questa scala non si disegna'] || 0) + 1; } else nonScritti.tratteggio = (nonScritti.tratteggio || 0) + 1; return;
       case 'quota': {
         if (!ePunto(o.da) || !ePunto(o.a) || !ePunto(o.linea)) { nonScritti.quota = (nonScritti.quota || 0) + 1; return; }
         const d = dxfQuotaDisegno({ testo: '', modo: 'allineata', ...o, altezza: altezzaVera(o, doc) || 0.2 }), nome = '*D' + (++quote), record = nuova();
@@ -706,6 +721,9 @@ function dxfScrivi(doc, opzioni = {}) {
 
   const persi = Object.entries(nonScritti), avvisi = [];
   if (persi.length) avvisi.push(conta(persi.reduce((n, x) => n + x[1], 0), 'oggetto non scritto', 'oggetti non scritti') + ': ' + persi.map(([tipo, n]) => n + ' ' + tipo).join(', ') + '.');
+  if (note.sciolte) avvisi.push(conta(note.sciolte, 'texture con curve scritta', 'texture con curve scritte') + ' come linee e archi sciolti: il motivo di un tratteggio tiene solo tratti dritti.');
+  if (note.fitte) avvisi.push(conta(note.fitte, 'texture con curve non scritta', 'texture con curve non scritte') + ': a questa scala è troppo fitta.');
+  if (note.fondi) avvisi.push(conta(note.fondi, 'fondo tenue non scritto', 'fondi tenui non scritti') + ': il file tiene solo i fondi pieni.');
   if (doc.sottofondi && doc.sottofondi.length) avvisi.push(conta(doc.sottofondi.length, 'sottofondo non scritto', 'sottofondi non scritti') + ': immagini, PDF e disegni collegati restano fuori dal file.');
   return { testo: r.join('\r\n') + '\r\n', avvisi };
 }

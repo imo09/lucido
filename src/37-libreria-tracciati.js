@@ -115,8 +115,8 @@ tipoOggetto({
 // libTratteggioPerScala(tratteggio, 500) -> il tratteggio con motivo, passo e angolo di quella scala; null se lì non si disegna
 function libTratteggioPerScala(o, scala) {
   const fase = o.superficie ? libFase(LIB_SUPERFICI, o.superficie, scala) : undefined;
-  if (fase === undefined) return o;
-  return fase && { ...o, motivo: fase.motivo, passo: fase.passo ? fase.passo * (fase.carta ? scala / 1000 : 1) : o.passo, angolo: o.angolo + (fase.angolo || 0) };
+  if (fase === undefined) return o.passoCarta > 0 ? { ...o, passo: o.passoCarta * scala / 1000 } : o;
+  return fase && { ...o, motivo: fase.motivo, passo: fase.passo ? fase.passo * (fase.carta ? scala / 1000 : 1) * (o.fattore || 1) : o.passo, angolo: o.angolo + (fase.angolo || 0) };
 }
 // libMotivoRette(motivo, passo, angolo) -> le famiglie di rette in misure vere: [{ angolo, base, salto, tratti }], come le vuole un DXF
 const libMotivoRette = (motivo, passo, angolo) => LIB_MOTIVI[motivo].famiglie.map(([a, x, y, dx, dy, tratti]) => ({ angolo: aNorma(a + angolo), base: matPunto(matRuota(angolo), [x * passo, y * passo]), salto: matPunto(matRuota(angolo), [dx * passo, dy * passo]), tratti: tratti.map(t => t * passo) }));
@@ -124,15 +124,20 @@ const libMotivoRette = (motivo, passo, angolo) => LIB_MOTIVI[motivo].famiglie.ma
 // così due campiture vicine combaciano. Oltre 6000 passi quadrati il passo si allarga, per non bloccare il disegno.
 function libMotivoTratti(contorno, motivo, passo, angolo, { archi = null, isole = [] } = {}) {
   if (contorno.length < (disArchi(contorno, archi) ? 2 : 3) || !(passo > 0)) return [];
-  const rq = primIngombro({ p: 'linea', punti: contorno, archi, chiusa: true }), celle = (rq.x2 - rq.x1) * (rq.y2 - rq.y1) / (passo * passo), vero = passo * Math.max(1, Math.ceil(Math.sqrt(celle / 6000))), fuori = [];
-  for (const { angolo: a, base, salto, tratti } of libMotivoRette(motivo, vero, angolo)) {
+  const rq = primIngombro({ p: 'linea', punti: contorno, archi, chiusa: true }), celle = (rq.x2 - rq.x1) * (rq.y2 - rq.y1) / (passo * passo), vero = passo * Math.max(1, Math.ceil(Math.sqrt(celle / 6000)));
+  return libRetteTratti(libMotivoRette(motivo, vero, angolo), { contorno, archi, isole }, vero * 1e-3);
+}
+// libRetteTratti(famiglie, { contorno, archi, isole }, minimo) -> [[a, b], ...]: le famiglie di rette tagliate esatte sul contorno; i pezzi più corti di minimo cadono
+function libRetteTratti(rette, { contorno, archi = null, isole = [] }, minimo) {
+  const fuori = [];
+  for (const { angolo: a, base, salto, tratti } of rette) {
     const rad = a * Math.PI / 180, u = [Math.cos(rad), Math.sin(rad)], n = [-u[1], u[0]], lungo = p => p[0] * u[0] + p[1] * u[1], fuoriAsse = p => p[0] * n[0] + p[1] * n[1];
     const giri = [{ punti: contorno, archi }, ...isole].map(x => disGiro(x.punti.map(p => [lungo(p), fuoriAsse(p)]), x.archi, true)), pezzi = giri.flatMap(disMonotoni), r = giri.reduce((q, g) => rqUnisci(q, primIngombro({ p: 'linea', punti: g.punti, archi: [...g.archi, 0], chiusa: false })), rqVuoto()), alto = fuoriAsse(salto), sposta = lungo(salto), v0 = fuoriAsse(base), u0 = lungo(base), periodo = tratti.reduce((s, t) => s + t, 0);
     if (Math.abs(alto) < 1e-12) continue;
     const [k1, k2] = [(r.y1 - v0) / alto, (r.y2 - v0) / alto].sort((x, y) => x - y);
     for (let k = Math.ceil(k1 + 1e-9); k < k2 - 1e-9; k++) {
       const y = v0 + k * alto, incroci = disTagliaRiga(pezzi, y).sort((x, z) => x - z);
-      const metti = (x1, x2) => { if (x2 - x1 > vero * 1e-3) fuori.push([[u[0] * x1 + n[0] * y, u[1] * x1 + n[1] * y], [u[0] * x2 + n[0] * y, u[1] * x2 + n[1] * y]]); };
+      const metti = (x1, x2) => { if (x2 - x1 > minimo) fuori.push([[u[0] * x1 + n[0] * y, u[1] * x1 + n[1] * y], [u[0] * x2 + n[0] * y, u[1] * x2 + n[1] * y]]); };
       for (let j = 0; j + 1 < incroci.length; j += 2) {
         const [x1, x2] = [incroci[j], incroci[j + 1]];
         if (!periodo) { metti(x1, x2); continue; }
