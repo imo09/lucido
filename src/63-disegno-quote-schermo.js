@@ -10,8 +10,8 @@ Object.assign(ICONE, {
   stilequota: 'M4 3v8M20 3v8M4 7h16M8.5 21l3.5-8 3.5 8M9.8 18.2h4.4'
 });
 
-voceMenu({ menu: 'Inserisci', id: 'quote', titolo: 'Altre quote', raccoglie: true, ordine: 82 });
-['quotaangolo', 'quotaraggio', 'quotadiametro', 'quoteserie', 'quotebase', 'legaquote', 'stilequota'].forEach((nome, i) => voceMenu({ menu: 'Inserisci', comando: nome, dentro: 'quote', ordine: 10 + i * 10 }));
+voceMenu({ menu: 'Inserisci', id: 'quote', titolo: 'Quote', raccoglie: true, ordine: 80 });
+['quota', 'quotaangolo', 'quotaraggio', 'quotadiametro', 'quoteserie', 'quotebase', 'legaquote', 'stilequota'].forEach((nome, i) => voceMenu({ menu: 'Inserisci', comando: nome, dentro: 'quote', ordine: 10 + i * 10 }));
 
 // ---------- clic destro su una quota ----------
 const disSoloQuote = ids => ids.length > 0 && ids.every(id => disEQuota(docOggetto(W.doc, id)));

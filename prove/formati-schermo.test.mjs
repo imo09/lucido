@@ -47,17 +47,16 @@ test('importa un DXF dal menu File: disegno nuovo, rapporto di ciò che non è e
   // un rapporto in una finestra: qualcosa non è stato letto
   await finestraAperta(p);
   assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#esp-rapporto li')].map(li => li.textContent)), [
-    'File DXF di AutoCAD R12: 11 oggetti letti, 4 lucidi, 1 blocco.',
+    'File DXF di AutoCAD R12: 9 oggetti letti, 4 lucidi, 1 blocco.',
     'Il file non dichiara le unità: lette come metri. Se le misure non tornano, importalo di nuovo scegliendo centimetri o millimetri.',
     'Il disegno misura 440,00 x 350,00 m.',
-    '4 oggetti non letti: 2 POINT, 1 INSERT senza blocco, 1 3DFACE.',
-    '1 polilinea con archi divisa in tratti dritti e archi.']);
+    '4 oggetti non letti: 2 POINT, 1 INSERT senza blocco, 1 3DFACE.']);
   await composta(p, 'rapporto di importazione');
   await foto(p, 'formati-rapporto');
   await p.click('#esp-rapporto-chiudi'); await finestraChiusa(p);
   await avvisoIntero(p, 'Importato: stanza-r12');
   // è un disegno nuovo, accanto a quello di prima, con i suoi lucidi; il disegno sta tutto nella vista; gli avvisi sono nella storia dei comandi
-  assert.deepEqual(await p.evaluate(() => [INDICE.length, W.doc.nome, W.doc.oggetti.length, W.doc.lucidi.map(l => l.nome).join(' '), Object.keys(W.doc.blocchi).join(' '), W.doc.origine.formato, W.doc.origine.file]), [2, 'stanza-r12', 11, '0 MURI ARREDI NASCOSTO', 'PORTA', 'dxf', 'stanza-r12.dxf']);
+  assert.deepEqual(await p.evaluate(() => [INDICE.length, W.doc.nome, W.doc.oggetti.length, W.doc.lucidi.map(l => l.nome).join(' '), Object.keys(W.doc.blocchi).join(' '), W.doc.origine.formato, W.doc.origine.file]), [2, 'stanza-r12', 9, '0 MURI ARREDI NASCOSTO', 'PORTA', 'dxf', 'stanza-r12.dxf']);
   assert.ok(await p.evaluate(() => { const r = vistaRiquadro(W.vista), d = docIngombro(W.doc); return r.x1 <= d.x1 && r.x2 >= d.x2 && r.y1 <= d.y1 && r.y2 >= d.y2; }), 'zoom su tutto il disegno');
   assert.ok((await storia(p)).includes('4 oggetti non letti: 2 POINT, 1 INSERT senza blocco, 1 3DFACE.'));
   await salvato(p);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-hmU5AyZcxfPwh1zXqcGYeoFVZYSftKSmTi7pNM/4IKU=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-TGNEeTPpot7KE+IiHgZAigfqjhvEoywzafRZ8AMnplM='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-VahKi/sx1YlYdoheAp9mVZb/LIsPB0l+LW9Ba2UhcSc=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-TGNEeTPpot7KE+IiHgZAigfqjhvEoywzafRZ8AMnplM='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -14716,7 +14716,7 @@ Object.assign(ICONE, {
 // Voci dei menu: titolo e sigla vengono dal registro dei comandi.
 [['linea', 10], ['polilinea', 20], ['cerchio', 25], ['arco', 30], ['rettangolo', 40], ['tratteggio', 50]].forEach(([nome, ordine]) => voceMenu({ menu: 'Inserisci', comando: nome, ordine }));
 voceMenu({ menu: 'Inserisci', id: 'sep-annota', separatore: true, ordine: 60 });
-[['testo', 70], ['quota', 80]].forEach(([nome, ordine]) => voceMenu({ menu: 'Inserisci', comando: nome, ordine }));
+voceMenu({ menu: 'Inserisci', comando: 'testo', ordine: 70 });
 voceMenu({ menu: 'Modifica', id: 'sep-trasforma', separatore: true, ordine: 100 });
 ['sposta', 'copia', 'ruota', 'specchia', 'scala'].forEach((nome, i) => voceMenu({ menu: 'Modifica', comando: nome, ordine: 110 + i * 10 }));
 voceMenu({ menu: 'Modifica', id: 'sep-forma', separatore: true, ordine: 200 });
@@ -14738,8 +14738,8 @@ Object.assign(ICONE, {
   stilequota: 'M4 3v8M20 3v8M4 7h16M8.5 21l3.5-8 3.5 8M9.8 18.2h4.4'
 });
 
-voceMenu({ menu: 'Inserisci', id: 'quote', titolo: 'Altre quote', raccoglie: true, ordine: 82 });
-['quotaangolo', 'quotaraggio', 'quotadiametro', 'quoteserie', 'quotebase', 'legaquote', 'stilequota'].forEach((nome, i) => voceMenu({ menu: 'Inserisci', comando: nome, dentro: 'quote', ordine: 10 + i * 10 }));
+voceMenu({ menu: 'Inserisci', id: 'quote', titolo: 'Quote', raccoglie: true, ordine: 80 });
+['quota', 'quotaangolo', 'quotaraggio', 'quotadiametro', 'quoteserie', 'quotebase', 'legaquote', 'stilequota'].forEach((nome, i) => voceMenu({ menu: 'Inserisci', comando: nome, dentro: 'quote', ordine: 10 + i * 10 }));
 
 // ---------- clic destro su una quota ----------
 const disSoloQuote = ids => ids.length > 0 && ids.every(id => disEQuota(docOggetto(W.doc, id)));

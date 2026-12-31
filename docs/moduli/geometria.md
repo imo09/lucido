@@ -27,7 +27,7 @@ Polilinee con archi, tratteggi con isole che seguono il contorno, quote di ogni 
 | legaquote | DLE | Lega o Sciogli; serve per i disegni di prima e per quelli letti da DXF e DWG |
 | stilequota | DST | Imposta, Corrente, Applica, Elimina |
 
-Le quote nuove stanno in Inserisci, Altre quote, e nel pulsante Altri del gruppo Annota. Con il clic destro su una quota: Continua in serie, Continua dalla linea di base, Segui ciò che misura o Non seguire più, Stile di quota.
+Tutte le quote stanno in Inserisci, Quote; quelle nuove anche nel pulsante Altri del gruppo Annota. Con il clic destro su una quota: Continua in serie, Continua dalla linea di base, Segui ciò che misura o Non seguire più, Stile di quota.
 
 ## Come seguono
 

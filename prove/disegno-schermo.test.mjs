@@ -35,8 +35,9 @@ test('strumenti del modulo: tavolozza, menu, interruttori attivi; un rettangolo 
   const titoli = await p.evaluate(() => ['aggancio', 'polare'].map(id => [document.getElementById('stato-' + id).title, document.getElementById('stato-' + id).getAttribute('aria-pressed')]));
   assert.deepEqual(titoli, [['Aggancia il punto a estremi, punti medi, centri, quadranti, punti di inserimento, intersezioni, perpendicolari, tangenti, punti vicini e punti dei sottofondi (F3)', 'true'], ['Guida il punto lungo le direzioni a multipli di 45 gradi (F10)', 'false']]);
   // i menu portano ai comandi
-  for (const [menu, comando] of [['Inserisci', 'quota'], ['Modifica', 'raccorda'], ['Strumenti', 'misura']]) {
+  for (const [menu, comando, raccolta] of [['Inserisci', 'quota', 'Quote'], ['Modifica', 'raccorda'], ['Strumenti', 'misura']]) {
     await p.click(`#menu button:has-text("${menu}")`);
+    if (raccolta) await p.locator('.menu > button', { hasText: raccolta }).click();   // le quote stanno insieme in un sottomenu
     assert.ok(await p.isVisible(`[role="menuitem"][data-comando="${comando}"]`), menu + ' > ' + comando);
     await p.keyboard.press('Escape');
   }
@@ -265,7 +266,7 @@ test('quote con il mouse: angolo e raggio, in serie, clic destro per continuare,
   await p.keyboard.press('Escape'); await clicDisegno(p, [3.4, -1]); await clicDisegno(p, [3.4, -1], { button: 'right' });
   await voce('Stile di quota').click(); await voce('Esecutivo').click();
   assert.equal(await p.evaluate(() => disQuotaTesto(W.doc.oggetti.at(-1), W.doc)), '250');
-  // il menu Inserisci raccoglie le altre quote
-  await p.keyboard.press('Escape'); await p.getByRole('button', { name: 'Inserisci', exact: true }).first().click(); await voce('Altre quote').click(); assert.ok(await voce('Quote da una linea di base').isVisible());
+  // il menu Inserisci raccoglie le quote
+  await p.keyboard.press('Escape'); await p.getByRole('button', { name: 'Inserisci', exact: true }).first().click(); await voce('Quote').click(); assert.ok(await voce('Quote da una linea di base').isVisible());
   await chiudi();
 });
