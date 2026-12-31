@@ -260,7 +260,7 @@ function rifUnisci(t, doc, s, modo = 'prefisso') {
     const { id, ...dati } = o;
     if (!TIPI[o.tipo]) { saltati++; continue; }
     if (o.tipo === 'inserimento') { const nome = bloccoPer(suo, o.blocco); if (!nome) { saltati++; continue; } dati.blocco = nome; }
-    creati.push(t.aggiungi({ ...dati, lucido: lucidoPer(lucido, via) }));
+    creati.push(t.aggiungi({ ...senzaLegami({ ...dati, tipo: o.tipo }), lucido: lucidoPer(lucido, via) }));
   }
   t.sottofondo.togli(s.id);
   return { creati, lucidi: [...lucidi.keys()], blocchi: [...blocchi.values()], saltati, avvisi };

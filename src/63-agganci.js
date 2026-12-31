@@ -10,7 +10,7 @@ let aggSegno = null;    // l'ultimo punto preso: { tipo, titolo, p } e, per la g
 aggiustaPunto((p, { da, vista, lavoro }) => {
   aggSegno = null;
   const attiva = lavoro.sessione.attiva();
-  if (!attiva || !['punto', 'distanza', 'angolo'].includes(attiva.richiesta.tipo) || !statoAcceso('aggancio')) return p;
+  if (!attiva || !['punto', 'distanza', 'angolo'].includes(attiva.richiesta.tipo) || attiva.richiesta.agganci === false || !statoAcceso('aggancio')) return p;
   const trovato = aggTrova(lavoro.doc, p, AGG_PRESA / vista.zoom, { da });
   if (!trovato) return p;
   aggSegno = trovato;

@@ -109,7 +109,7 @@ legFonte({ nome: 'aree', titolo: 'Aree', ordine: 20,
   raccogli: (doc, oggetti) => legRaggruppa(oggetti.filter(o => o.tipo === 'tratteggio'), o => datiVoce(doc, o).chiave).map(([chiave, aree]) => {
     const o = aree[0], stile = oggettoStile(doc, o), motivo = { linee: 'a linee', incrociato: 'incrociato', pieno: 'pieno' }[o.motivo];
     return { chiave, nome: datiVoce(doc, o).titolo, dettagli: [motivo, o.motivo === 'pieno' ? '' : 'passo ' + misura(o.passo) + ' m', stile.colore],
-      conteggio: aree.length, superficie: legSomma(aree, x => disArea(x.contorno)), stile, campione: legCampioneArea(o.motivo, o.passo, o.angolo), posto: legPosto(doc, o.lucido) };
+      conteggio: aree.length, superficie: legSomma(aree, disAreaNetta), stile, campione: legCampioneArea(o.motivo, o.passo, o.angolo), posto: legPosto(doc, o.lucido) };
   }).sort(legPerPosto) });
 
 legFonte({ nome: 'vani', titolo: 'Vani', ordine: 30,

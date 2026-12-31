@@ -121,7 +121,7 @@ function transazione(doc, nome) {
       aggiungi(dati) {
         if (typeof dati.nome !== 'string' || !dati.nome.trim()) throw erroreUtente('Il blocco deve avere un nome');
         if (doc.blocchi[dati.nome]) throw erroreUtente('Esiste già un blocco ' + dati.nome);
-        t.op({ su: 'blocchi', fa: 'aggiungi', voce: { base: [0, 0], ...dati, oggetti: (dati.oggetti || []).map(valido) } });
+        t.op({ su: 'blocchi', fa: 'aggiungi', voce: { base: [0, 0], ...dati, oggetti: (dati.oggetti || []).map(o => valido(senzaLegami(o))) } });   // dentro un blocco nessuno segue oggetti del disegno
         return dati.nome;
       },
       togli(nome) {
@@ -181,6 +181,9 @@ function transazione(doc, nome) {
 }
 
 // ---------- registro ----------
+// DOPO_PASSO: funzioni (doc, passo) -> { cambiato, avvisi } chiamate ogni volta che un passo si chiude, dopo gli ascoltatori. Servono agli
+// oggetti che ne seguono altri: aggiungono le loro operazioni in coda allo stesso passo. Gli avvisi arrivano a chi ascolta con l'evento 'vivo'.
+const DOPO_PASSO = [];
 // registroNuovo(doc) -> il registro di un disegno aperto.
 //   r.esegui('Linea', t => { t.aggiungi(...) })    un passo; se la funzione lancia un errore il disegno torna com'era. Restituisce il passo, o null se non è cambiato nulla
 //   r.apri('Linea') -> t ... r.chiudi(t)           lo stesso, per un comando guidato che scrive un po' alla volta; r.abbandona(t) lo disfa
@@ -208,6 +211,9 @@ function registroNuovo(doc, { limite = 200 } = {}) {
       r.fatti.push(passo); r.rifare = [];
       if (r.fatti.length > limite) r.fatti.shift();
       r.avvisa({ tipo: 'passo', passo });
+      const dopo = DOPO_PASSO.map(fn => fn(doc, passo)), avvisi = dopo.flatMap(x => x.avvisi);
+      if (avvisi.length) passo.avvisi = avvisi;
+      if (avvisi.length || dopo.some(x => x.cambiato)) r.avvisa({ tipo: 'vivo', avvisi });
       return passo;
     },
     abbandona(t) { if (r.aperta === t) r.aperta = null; const cera = t.ops.length > 0; t.disfa(); if (cera) r.avvisa({ tipo: 'vivo' }); },

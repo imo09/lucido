@@ -204,7 +204,7 @@ function modEsplodi(doc, o) {
     const base = blocco.base || [0, 0], m = matComponi(matTrasla(-base[0], -base[1]), matScala(o.scala), o.specchio ? [-1, 0, 0, 1, 0, 0] : matIdentita(), matRuota(o.angolo), matTrasla(o.pos[0], o.pos[1]));   // la stessa matrice con cui si disegna
     return blocco.oggetti.map(dentro => {
       const { id, ...messo } = oggettoTrasformato(doc, dentro, m), suo = dentro.lucido !== undefined && docLucido(doc, dentro.lucido);
-      return { ...stile, ...messo, lucido: suo ? suo.id : o.lucido };
+      return { ...stile, ...senzaLegami(messo), lucido: suo ? suo.id : o.lucido };
     });
   }
   // colore, penna e tipo di linea che una primitiva porta con sé restano al pezzo (contratti, C4)

@@ -93,71 +93,43 @@ tipoOggetto({
 
 // ---------- tratteggio ----------
 // disTratteggioLinee(contorno, passo, angolo) -> [[a, b], ...]: i tratti paralleli che riempiono il contorno, a distanza "passo" e inclinati di "angolo".
-// Le linee passano per l'origine del disegno, così due tratteggi vicini con lo stesso passo combaciano. Dove il contorno si incrocia
-// vale la regola del pari e dispari. Oltre "massimo" linee il passo si allarga: un tratteggio fittissimo su un'area grande non blocca il disegno.
-function disTratteggioLinee(contorno, passo, angolo, massimo = 1200) {
-  if (contorno.length < 3 || !(passo > 0)) return [];
-  const m = matRuota(-angolo), torna = matRuota(angolo), punti = contorno.map(p => matPunto(m, p)), r = rqDaPunti(punti);
+// Le linee passano per l'origine del disegno, così due tratteggi vicini con lo stesso passo combaciano. Dove il contorno si incrocia, e per
+// le isole, vale la regola del pari e dispari; i lati curvi si tagliano esatti. Oltre "massimo" linee il passo si allarga: un tratteggio
+// fittissimo su un'area grande non blocca il disegno.
+function disTratteggioLinee(contorno, passo, angolo, massimo = 1200, { archi = null, isole = [] } = {}) {
+  if (contorno.length < 2 || !(passo > 0)) return [];
+  const m = matRuota(-angolo), torna = matRuota(angolo), giri = [{ punti: contorno, archi }, ...isole].map(x => disGiro(x.punti.map(p => matPunto(m, p)), x.archi, true));
+  const r = giri.reduce((q, g) => rqUnisci(q, primIngombro({ p: 'linea', punti: g.punti, archi: [...g.archi, 0], chiusa: false })), rqVuoto()), pezzi = giri.flatMap(disMonotoni);
   const salto = passo * Math.max(1, Math.ceil((r.y2 - r.y1) / passo / massimo)), linee = [];
   for (let k = Math.ceil((r.y1 + 1e-9) / salto); k * salto < r.y2 - 1e-9; k++) {
-    const y = k * salto, incroci = [];
-    for (let i = 0; i < punti.length; i++) {
-      const a = punti[i], b = punti[(i + 1) % punti.length];
-      if ((a[1] > y) !== (b[1] > y)) incroci.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]));
-    }
-    incroci.sort((a, b) => a - b);
+    const y = k * salto, incroci = disTagliaRiga(pezzi, y).sort((a, b) => a - b);
     for (let j = 0; j + 1 < incroci.length; j += 2) if (incroci[j + 1] - incroci[j] > 1e-9) linee.push([matPunto(torna, [incroci[j], y]), matPunto(torna, [incroci[j + 1], y])]);
   }
   return linee;
 }
-// disTratteggioPrimitive(tratteggio) -> pieno: il contorno riempito; linee e incrociato: i tratti (per l'incrociato anche a 90 gradi dai primi).
-// Se il contorno è così piccolo che non ci sta nemmeno un tratto si disegna il contorno, perché l'oggetto si veda e si possa scegliere.
+// disTratteggioPrimitive(tratteggio) -> pieno: il contorno riempito, con le isole vuote; linee e incrociato: i tratti (per l'incrociato anche a
+// 90 gradi dai primi). Se il contorno è così piccolo che non ci sta nemmeno un tratto si disegna il contorno, perché l'oggetto si veda e si possa scegliere.
 function disTratteggioPrimitive(o) {
-  if (o.motivo === 'pieno') return [{ p: 'linea', punti: o.contorno, chiusa: true, riempi: 'pieno' }];
-  const linee = [...disTratteggioLinee(o.contorno, o.passo, o.angolo), ...(o.motivo === 'incrociato' ? disTratteggioLinee(o.contorno, o.passo, o.angolo + 90) : [])];
-  return linee.length ? linee.map(punti => ({ p: 'linea', punti })) : [{ p: 'linea', punti: o.contorno, chiusa: true }];
+  const altro = { ...(disArchi(o.contorno, o.archi) ? { archi: o.archi } : {}), ...(o.isole && o.isole.length ? { isole: o.isole } : {}) };
+  if (o.motivo === 'pieno') return [{ p: 'linea', punti: o.contorno, ...altro, chiusa: true, riempi: 'pieno' }];
+  const linee = [...disTratteggioLinee(o.contorno, o.passo, o.angolo, undefined, altro), ...(o.motivo === 'incrociato' ? disTratteggioLinee(o.contorno, o.passo, o.angolo + 90, undefined, altro) : [])];
+  return linee.length ? linee.map(punti => ({ p: 'linea', punti })) : [{ p: 'linea', punti: o.contorno, ...altro, chiusa: true }];
 }
 
 tipoOggetto({
   nome: 'tratteggio', titolo: 'Tratteggio',
-  campi: { contorno: { tipo: 'punti', titolo: 'Contorno' }, motivo: { tipo: 'scelta', titolo: 'Motivo', valori: ['linee', 'incrociato', 'pieno'], predefinito: 'linee' },
-    passo: { tipo: 'lunghezza', titolo: 'Passo', predefinito: 0.1 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 45 } },
+  campi: { contorno: { tipo: 'punti', titolo: 'Contorno' }, archi: { tipo: 'archi', titolo: 'Archi', facoltativo: true }, isole: { tipo: 'isole', titolo: 'Isole', facoltativo: true },
+    motivo: { tipo: 'scelta', titolo: 'Motivo', valori: ['linee', 'incrociato', 'pieno'], predefinito: 'linee' },
+    passo: { tipo: 'lunghezza', titolo: 'Passo', predefinito: 0.1 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 45 },
+    seme: { tipo: 'punto', titolo: 'Punto interno', facoltativo: true, nascosto: true }, segue: { tipo: 'legami', titolo: 'Segue', facoltativo: true } },
   primitive: o => disTratteggioPrimitive(o),
-  misure: o => [{ titolo: 'Area', valore: disArea(o.contorno), unita: 'm²' }, { titolo: 'Perimetro', valore: disPerimetro(o.contorno), unita: 'm' }],
-  agganci: o => o.contorno.map(p => ({ tipo: 'estremo', p }))
+  misure: o => [{ titolo: 'Area', valore: disAreaNetta(o), unita: 'm²' }, { titolo: 'Perimetro', valore: disLungoContorno(o.contorno, o.archi), unita: 'm' }],
+  agganci: o => [o.contorno, ...(o.isole || []).map(x => x.punti)].flat().map(p => ({ tipo: 'estremo', p }))
 });
 
-// disContorni(doc, ['o3', 'o4']) -> { contorni: [[punti], ...], aperti: 1, scartati: ['o9'] }
-// I contorni chiusi che si ricavano dagli oggetti scelti: una polilinea chiusa o un cerchio ne danno uno da soli; linee, archi e
-// polilinee aperte si mettono in fila, estremo con estremo, finché il giro si chiude. aperti = quante file non si chiudono;
-// scartati = gli oggetti che non possono fare da contorno (testi, quote, altri tratteggi).
+// disContorni(doc, ['o3', 'o4']) -> { contorni: [[punti], ...], aperti: 1, scartati: ['o9'] }: le figure chiuse di disGiriChiusi
+// (32-disegno-contorni.js) come semplici file di punti, con le curve approssimate
 function disContorni(doc, ids, tolleranza = 1e-4) {
-  const contorni = [], pezzi = [], scartati = [];
-  for (const id of ids) {
-    const o = docOggetto(doc, id), prim = o && o.tipo !== 'tratteggio' && o.tipo !== 'quota' ? oggettoPrimitive(doc, o).filter(x => x.p !== 'testo') : [];
-    if (!prim.length) { scartati.push(id); continue; }
-    for (const x of prim) {
-      if (x.p === 'cerchio') contorni.push(arcoSpezzata(x.c, x.r, 0, 360, 5).slice(0, -1));
-      else if (x.p === 'linea' && x.chiusa && x.punti.length > 2) contorni.push(x.punti.map(p => [p[0], p[1]]));
-      else if (x.p === 'arco') pezzi.push(arcoSpezzata(x.c, x.r, x.da, x.a, 5));
-      else if (x.punti.length > 1) pezzi.push(x.punti.map(p => [p[0], p[1]]));
-    }
-  }
-  let aperti = 0;
-  while (pezzi.length) {
-    const fila = pezzi.shift();
-    for (let trovato = true; trovato && !pUguali(fila[0], fila[fila.length - 1], tolleranza);) {
-      trovato = false;
-      const fine = fila[fila.length - 1];
-      for (let i = 0; i < pezzi.length && !trovato; i++) {
-        const s = pezzi[i];
-        if (pUguali(s[0], fine, tolleranza)) fila.push(...s.slice(1));
-        else if (pUguali(s[s.length - 1], fine, tolleranza)) fila.push(...s.slice(0, -1).reverse());
-        else continue;
-        pezzi.splice(i, 1); trovato = true;
-      }
-    }
-    if (fila.length > 3 && pUguali(fila[0], fila[fila.length - 1], tolleranza)) contorni.push(fila.slice(0, -1)); else aperti++;
-  }
-  return { contorni, aperti, scartati };
+  const { giri, aperti, scartati } = disGiriChiusi(doc, ids, tolleranza);
+  return { contorni: giri.map(g => disSpezzata(g, 5).slice(0, -1)), aperti, scartati };
 }

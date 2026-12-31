@@ -143,7 +143,13 @@ function dxfMuovi(o, m) {
       const { archi, ...dritta } = o, punti = disSpezzata(disGiro(o.punti, archi, o.chiusa), DXF_PASSO_ARCO);   // con due scale diverse un arco non è più un arco
       return [{ ...dritta, punti: (o.chiusa ? punti.slice(0, -1) : punti).map(p) }];
     }
-    case 'tratteggio': return [{ ...o, contorno: o.contorno.map(p), passo: o.passo * k, angolo: ang(o.angolo) }];
+    case 'tratteggio': {
+      const { archi, isole, ...resto } = o, giro = (punti, a) => {
+        if (!disArchi(punti, a)) return { punti: punti.map(p) };
+        return uniforme ? { punti: punti.map(p), archi: specchio ? a.map(b => (b ? -b : 0)) : a } : { punti: disSpezzata(disGiro(punti, a, true), DXF_PASSO_ARCO).slice(0, -1).map(p) };
+      }, fuori = giro(o.contorno, archi);
+      return [{ ...resto, contorno: fuori.punti, ...(fuori.archi ? { archi: fuori.archi } : {}), ...(isole ? { isole: isole.map(x => giro(x.punti, x.archi)) } : {}), passo: o.passo * k, angolo: ang(o.angolo) }];
+    }
     case 'quota': return [{ ...o, da: p(o.da), a: p(o.a), linea: p(o.linea), altezza: o.altezza * k, modo: uniforme && !specchio && Math.abs(m[1]) < 1e-9 && m[0] > 0 ? o.modo : 'allineata' }];
     case 'cerchio': return uniforme ? [{ ...o, centro: p(o.centro), raggio: o.raggio * sx }] : [{ tipo: 'polilinea', lucido: o.lucido, ...dxfSuo(o), chiusa: true, punti: arcoSpezzata(o.centro, o.raggio, 0, 360, DXF_PASSO_ARCO).slice(0, -1).map(p) }];
     case 'arco': {
@@ -225,7 +231,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
     const alto = h + (righe.length - 1) * passo, prima = riga === 1 ? -h : riga === 2 ? alto / 2 - h : alto - h;   // dove sta la base della prima riga rispetto al punto
     return righe.map((testo, i) => testo ? { tipo: 'testo', ...base, pos: pPolare(punto, prima - i * passo, angolo + 90), testo, altezza: h, angolo, all: ['sx', 'centro', 'dx'][(attacco - 1) % 3] } : null).filter(Boolean);
   };
-  // contorni di un tratteggio: ognuno una fila di punti
+  // contorni di un tratteggio: ognuno un giro chiuso (21-geometria-archi.js), con gli archi esatti; ellissi e spline approssimate
   const contorni = v => {
     const c = v.c, elenco = [];
     let i = c.findIndex(x => x[0] === 91);
@@ -235,48 +241,46 @@ function dxfLeggi(contenuto, opzioni = {}) {
     for (let n = 0; n < quanti && i < c.length; n++) {
       while (i < c.length && c[i][0] !== 92) i++;
       if (i >= c.length) break;
-      const bandiere = parseInt(c[i][1], 10), punti = [];
+      const bandiere = parseInt(c[i][1], 10), punti = [], archi = [];   // archi[j]: il lato che parte da punti[j]
+      const metti = (p, b = 0) => { if (punti.length && !archi[punti.length - 1] && pUguali(p, punti[punti.length - 1], 1e-9)) archi[punti.length - 1] = b; else { punti.push(p); archi.push(b); } };
+      const fila = altri => altri.forEach(p => metti(p));
       i++;
       if (bandiere & 2) {
-        let chiuso = true, vertici = [];
         for (; i < c.length && c[i][0] !== 97 && c[i][0] !== 92 && c[i][0] !== 75; i++) {
-          if (c[i][0] === 73) chiuso = num(i) !== 0; else if (c[i][0] === 10) vertici.push({ p: [num(i) * k, 0], b: 0 }); else if (c[i][0] === 20 && vertici.length) vertici[vertici.length - 1].p[1] = num(i) * k; else if (c[i][0] === 42 && vertici.length) vertici[vertici.length - 1].b = num(i);
+          if (c[i][0] === 10) { punti.push([num(i) * k, 0]); archi.push(0); } else if (c[i][0] === 20 && punti.length) punti[punti.length - 1][1] = num(i) * k; else if (c[i][0] === 42 && punti.length) archi[archi.length - 1] = num(i);
         }
-        const giro = chiuso ? [...vertici, vertici[0]] : vertici;
-        for (let j = 0; j + 1 < giro.length; j++) { punti.push(giro[j].p); if (giro[j].b) punti.push(...dxfArcoBulge(giro[j].p, giro[j + 1].p, giro[j].b).slice(1, -1)); }
-        if (!chiuso && giro.length) punti.push(giro[giro.length - 1].p);
       } else {
         const lati = c[i] && c[i][0] === 93 ? parseInt(c[i][1], 10) : 0;
         i++;
         for (let l = 0; l < lati && i < c.length; l++) {
           while (i < c.length && c[i][0] !== 72) i++;
+          if (i >= c.length) break;
           const genere = parseInt(c[i][1], 10), d = {};
           for (i++; i < c.length && c[i][0] !== 72 && c[i][0] !== 97 && c[i][0] !== 92; i++) (d[c[i][0]] || (d[c[i][0]] = [])).push(num(i));
-          const g = (codice, j = 0) => (d[codice] || [])[j] || 0;
-          if (genere === 1) punti.push([g(10) * k, g(20) * k], [g(11) * k, g(21) * k]);
-          else if (genere === 2) { const centro = [g(10) * k, g(20) * k], antiorario = g(73) !== 0 || !d[73], arco = arcoSpezzata(centro, g(40) * k, antiorario ? g(50) : -g(51), antiorario ? g(51) : -g(50), DXF_PASSO_ARCO); punti.push(...(antiorario ? arco : arco.reverse())); }
-          else if (genere === 3) { const ell = dxfEllisse([g(10) * k, g(20) * k], [g(11) * k, g(21) * k], g(40), g(50) * Math.PI / 180, g(51) * Math.PI / 180); punti.push(...(g(73) !== 0 || !d[73] ? ell : ell.reverse())); }
-          else if (genere === 4 && d[10]) punti.push(...d[10].map((x, j) => [x * k, g(20, j) * k]));
+          const g = (codice, j = 0) => (d[codice] || [])[j] || 0, antiorario = g(73) !== 0 || !d[73];
+          if (genere === 1) fila([[g(10) * k, g(20) * k], [g(11) * k, g(21) * k]]);
+          else if (genere === 2) {   // in senso orario gli angoli sono contati al contrario; un giro intero si divide in quattro
+            const centro = [g(10) * k, g(20) * k], r = g(40) * k, verso = antiorario ? 1 : -1, ampia = arcoAmpiezza(g(50), g(51)), parti = ampia > 270 ? 4 : 1;
+            for (let q = 0; q < parti; q++) metti(pPolare(centro, r, verso * (g(50) + ampia * q / parti)), disPiega(verso * ampia / parti));
+            metti(pPolare(centro, r, verso * (g(50) + ampia)));
+          } else if (genere === 3) { const ell = dxfEllisse([g(10) * k, g(20) * k], [g(11) * k, g(21) * k], g(40), g(50) * Math.PI / 180, g(51) * Math.PI / 180); fila(antiorario ? ell : ell.reverse()); }
+          else if (genere === 4 && d[10]) fila(d[10].map((x, j) => [x * k, g(20, j) * k]));
         }
       }
-      const puliti = punti.filter((p, j) => j === 0 || !pUguali(p, punti[j - 1], 1e-9));
-      if (puliti.length > 2 && pUguali(puliti[0], puliti[puliti.length - 1], 1e-9)) puliti.pop();
-      if (puliti.length >= 3) elenco.push({ punti: puliti, esterno: !!(bandiere & 1) || !!(bandiere & 16) });
+      while (punti.length > 1 && !archi[punti.length - 1] && pUguali(punti[0], punti[punti.length - 1], 1e-9)) { punti.pop(); archi.pop(); }
+      const giro = disGiroPulito(disGiro(punti, archi, true));
+      if (giro.archi.length > 2 || (giro.archi.length === 2 && giro.archi.some(b => b))) elenco.push(giro);
     }
     return elenco;
   };
-  const area = punti => Math.abs(punti.reduce((somma, p, i) => { const q = punti[(i + 1) % punti.length]; return somma + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
   const tratteggio = (v, base) => {
-    const tutti = contorni(v);
+    const tutti = disNidi(contorni(v)).map(x => [x.giro, ...x.isole].map(g => { const { punti, archi } = disDaGiro(g, true); return { punti, ...(archi ? { archi } : {}) }; }));   // il contorno e poi le isole
     if (!tutti.length) return null;
-    // i contorni che stanno dentro un altro sono isole: il tipo tratteggio ha un contorno solo, quindi restano fuori e si dice
-    const esterni = tutti.filter((a, i) => !tutti.some((b, j) => j !== i && area(b.punti) > area(a.punti) && poligonoContiene(b.punti, a.punti[0])));
-    if (esterni.length < tutti.length) conta1(cx.conti, 'isole', tutti.length - esterni.length);
     const pieno = dxfN(v, 70, 0) === 1 || dxfS(v, 2).toUpperCase() === 'SOLID', angoli = dxfTutti(v, 53), nome = dxfS(v, 2).toUpperCase();
     const incrociato = !pieno && (angoli.length >= 2 && angoli.some(a => Math.abs(aNorma(a - angoli[0]) % 180 - 90) < 1) || dxfN(v, 77, 0) === 1 || /^(ANSI37|NET|CROSS|SQUARE|ANGLE)/.test(nome));
     const dx = dxfN(v, 45, 0), dy = dxfN(v, 46, 0), passo = Math.hypot(dx, dy) * k || 0.1;
-    if (!TIPI.tratteggio) { conta1(cx.conti, 'tratteggiSemplici'); return esterni.map(e => ({ tipo: 'polilinea', ...base, punti: e.punti, chiusa: true })); }
-    return esterni.map(e => ({ tipo: 'tratteggio', ...base, contorno: e.punti, motivo: pieno ? 'pieno' : incrociato ? 'incrociato' : 'linee', passo, angolo: pieno ? 0 : aNorma(angoli.length ? angoli[0] : dxfN(v, 52, 45)) }));
+    if (!TIPI.tratteggio) { conta1(cx.conti, 'tratteggiSemplici'); return tutti.map(([e]) => ({ tipo: 'polilinea', ...base, ...e, chiusa: true })); }
+    return tutti.map(([e, ...isole]) => ({ tipo: 'tratteggio', ...base, contorno: e.punti, ...(e.archi ? { archi: e.archi } : {}), ...(isole.length ? { isole } : {}), motivo: pieno ? 'pieno' : incrociato ? 'incrociato' : 'linee', passo, angolo: pieno ? 0 : aNorma(angoli.length ? angoli[0] : dxfN(v, 52, 45)) }));
   };
 
   // blocco(nome) -> { nome, base, oggetti } già convertito, o null. I blocchi si convertono la prima volta che servono.
@@ -406,7 +410,6 @@ function dxfLeggi(contenuto, opzioni = {}) {
   if (c.blocchiAperti) avvisi.push(conta(c.blocchiAperti, 'blocco specchiato o con scale diverse sui due assi: letto come oggetti sciolti', 'blocchi specchiati o con scale diverse sui due assi: letti come oggetti sciolti') + '.');
   if (c.quoteAperte) avvisi.push(conta(c.quoteAperte, 'quota letta come disegno (linee e testo): non si aggiorna da sola.', 'quote lette come disegno (linee e testo): non si aggiornano da sole.'));
   if (c.tratteggiSemplici) avvisi.push(conta(c.tratteggiSemplici, 'tratteggio letto come solo contorno', 'tratteggi letti come solo contorno') + '.');
-  if (c.isole) avvisi.push(conta(c.isole, 'isola dentro un tratteggio non letta', 'isole dentro i tratteggi non lette') + ': il tratteggio copre anche il vuoto.');
   if (c.carta) avvisi.push(conta(c.carta, 'oggetto dello spazio carta non letto', 'oggetti dello spazio carta non letti') + ': si legge solo il modello.');
   if (c.invisibili) avvisi.push(conta(c.invisibili, 'oggetto invisibile lasciato fuori', 'oggetti invisibili lasciati fuori') + '.');
   if (c.xref) avvisi.push(conta(c.xref, 'riferimento esterno (xref) non caricato', 'riferimenti esterni (xref) non caricati') + ': ' + [...cx.xref].join(', ') + '. Vanno collegati di nuovo come sottofondi.');
@@ -419,14 +422,6 @@ function dxfIngombro(oggetti) {
   const punti = [];
   for (const o of oggetti) for (const v of Object.values(o)) { if (ePunto(v)) punti.push(v); else if (Array.isArray(v) && v.length && ePunto(v[0])) for (const p of v) punti.push(p); }
   return punti.length ? rqDaPunti(punti) : null;
-}
-// dxfArcoBulge(a, b, bulge) -> i punti dell'arco che va da a fino a b (il "bulge" è la tangente di un quarto dell'angolo)
-function dxfArcoBulge(a, b, bulge) {
-  const corda = pDist(a, b);
-  if (!bulge || corda < 1e-12) return [a, b];
-  const centro = pSomma(pMedio(a, b), pPer([-(b[1] - a[1]), b[0] - a[0]], (1 - bulge * bulge) / (4 * bulge))), raggio = pDist(centro, a);
-  const punti = bulge > 0 ? arcoSpezzata(centro, raggio, pAngolo(centro, a), pAngolo(centro, b), DXF_PASSO_ARCO) : arcoSpezzata(centro, raggio, pAngolo(centro, b), pAngolo(centro, a), DXF_PASSO_ARCO).reverse();
-  return [a, ...punti.slice(1, -1), b];
 }
 // dxfEllisse(centro, semiasse maggiore, rapporto, da, a) -> i punti (parametri in radianti)
 function dxfEllisse(centro, maggiore, rapporto, da, a) {
@@ -515,7 +510,7 @@ function dxfScrivi(doc, opzioni = {}) {
       if (senzaTratto) { /* solo il pieno, più sotto */ }
       else if (prim.punti.length === 2 && !prim.chiusa && !primCurva(prim)) { w(0, 'LINE'); stile(o, proprietario, 'AcDbLine'); xyz(prim.punti[0]); xyz(prim.punti[1], 11); }
       else spezzataFile(prim.punti, prim.archi, prim.chiusa, o, proprietario);
-      if (prim.riempi === 'pieno' && prim.punti.length > 2) campitura({ contorno: prim.punti, motivo: 'pieno', passo: 0.1, angolo: 0 }, o, proprietario);
+      if (prim.riempi === 'pieno' && prim.punti.length >= (primCurva(prim) ? 2 : 3)) campitura({ contorno: prim.punti, archi: prim.archi, isole: prim.isole, motivo: 'pieno', passo: 0.1, angolo: 0 }, o, proprietario);
     } else if (prim.p === 'cerchio') { w(0, 'CIRCLE'); stile(o, proprietario, 'AcDbCircle'); xyz(prim.c); w(40, prim.r); }
     else if (prim.p === 'arco') { w(0, 'ARC'); stile(o, proprietario, 'AcDbCircle'); xyz(prim.c); w(40, prim.r); w(100, 'AcDbArc'); w(50, aNorma(prim.da)); w(51, aNorma(prim.a)); }
     else if (prim.p === 'testo') scritta({ pos: prim.pos, testo: prim.testo, altezza: prim.h, angolo: prim.angolo || 0, all: prim.all || 'sx' }, o, proprietario);
@@ -530,7 +525,14 @@ function dxfScrivi(doc, opzioni = {}) {
   const campitura = (t, o, proprietario) => {
     const pieno = t.motivo === 'pieno', angoli = pieno ? [] : t.motivo === 'incrociato' ? [t.angolo, t.angolo + 90] : [t.angolo];
     w(0, 'HATCH'); stile(o, proprietario, 'AcDbHatch'); xyz([0, 0]); w(210, 0); w(220, 0); w(230, 1); w(2, pieno ? 'SOLID' : '_USER'); w(70, pieno ? 1 : 0); w(71, 0);
-    w(91, 1); w(92, 3); w(72, 0); w(73, 1); w(93, t.contorno.length); for (const p of t.contorno) { w(10, p[0]); w(20, p[1]); } w(97, 0);
+    const giri = [{ punti: t.contorno, archi: t.archi }, ...(t.isole || [])];
+    w(91, giri.length);
+    giri.forEach(({ punti, archi }, n) => {   // 3: il contorno di fuori; 18: un'isola. 42 è la curva del lato che parte da quel punto
+      const curvi = disArchi(punti, archi);
+      w(92, n ? 18 : 3); w(72, curvi ? 1 : 0); w(73, 1); w(93, punti.length);
+      punti.forEach((p, i) => { w(10, p[0]); w(20, p[1]); if (curvi) w(42, curvi[i]); });
+      w(97, 0);
+    });
     w(75, 0); w(76, pieno ? 1 : 0);
     if (!pieno) { w(52, aNorma(t.angolo)); w(41, 1); w(77, 0); w(78, angoli.length); for (const a of angoli) { const rad = a * Math.PI / 180; w(53, aNorma(a)); w(43, 0); w(44, 0); w(45, -Math.sin(rad) * t.passo); w(46, Math.cos(rad) * t.passo); w(79, 0); } }
     w(98, 0);
@@ -546,7 +548,7 @@ function dxfScrivi(doc, opzioni = {}) {
       case 'inserimento':
         if (!nomiBlocco.has(o.blocco)) { nonScritti['inserimento senza blocco'] = (nonScritti['inserimento senza blocco'] || 0) + 1; return; }
         w(0, 'INSERT'); stile(o, proprietario, 'AcDbBlockReference'); w(2, nomiBlocco.get(o.blocco)); xyz(o.pos); w(41, o.scala); w(42, o.scala); w(43, o.scala); w(50, aNorma(o.angolo || 0)); return;
-      case 'tratteggio': if (Array.isArray(o.contorno) && o.contorno.length > 2) campitura(o, o, proprietario); else nonScritti.tratteggio = (nonScritti.tratteggio || 0) + 1; return;
+      case 'tratteggio': if (Array.isArray(o.contorno) && o.contorno.length >= (disArchi(o.contorno, o.archi) ? 2 : 3)) campitura(o, o, proprietario); else nonScritti.tratteggio = (nonScritti.tratteggio || 0) + 1; return;
       case 'quota': {
         if (!ePunto(o.da) || !ePunto(o.a) || !ePunto(o.linea)) { nonScritti.quota = (nonScritti.quota || 0) + 1; return; }
         const d = dxfQuotaDisegno({ testo: '', modo: 'allineata', ...o, altezza: altezzaVera(o, doc) || 0.2 }), nome = '*D' + (++quote), record = nuova();

@@ -119,7 +119,6 @@ test('dettagli-2010.dxf con i tipi quota e tratteggio: millimetri in metri, test
     '2 curve (ellissi o spline) lette come polilinee approssimate.',
     '1 blocco specchiato o con scale diverse sui due assi: letto come oggetti sciolti.',
     '1 quota letta come disegno (linee e testo): non si aggiorna da sola.',
-    '1 isola dentro un tratteggio non letta: il tratteggio copre anche il vuoto.',
     '1 oggetto dello spazio carta non letto: si legge solo il modello.',
     '1 riferimento esterno (xref) non caricato: RILIEVO. Vanno collegati di nuovo come sottofondi.',
     'Tipi di linea non riconosciuti, letti come continua: BATTING.']);
@@ -138,10 +137,10 @@ test('dettagli-2010.dxf con i tipi quota e tratteggio: millimetri in metri, test
     { tipo: 'quota', lucido: 'l3', da: [0, 0], a: [4.4, 0], linea: [4.4, -0.6], modo: 'orizzontale', altezza: 0.18, testo: '' },
     { tipo: 'quota', lucido: 'l3', da: [0, 0], a: [0, 3], linea: [-0.6, 3], modo: 'verticale', altezza: 0.18, testo: '3000,00 netti' }]);
   assert.ok(o.some(x => x.tipo === 'testo' && x.testo === 'R 500' && x.lucido === 'l3'), 'il testo della quota di raggio, sul lucido della quota');
-  // tratteggi: pieno, e a linee a 45 gradi con passo 0,10 (l'isola resta fuori)
+  // tratteggi: pieno, e a linee a 45 gradi con passo 0,10 con la sua isola
   assert.deepEqual(o.filter(x => x.tipo === 'tratteggio').map(senzaId), [
     { tipo: 'tratteggio', lucido: 'l2', contorno: [[0, 0], [0.3, 0], [0.3, 3], [0, 3]], motivo: 'pieno', passo: 0.1, angolo: 0 },
-    { tipo: 'tratteggio', lucido: 'l2', contorno: [[5, 0], [6, 0], [6, 1], [5, 1]], motivo: 'linee', passo: 0.1, angolo: 45 }]);
+    { tipo: 'tratteggio', lucido: 'l2', contorno: [[5, 0], [6, 0], [6, 1], [5, 1]], isole: [{ punti: [[5.3, 0.3], [5.7, 0.3], [5.5, 0.7]] }], motivo: 'linee', passo: 0.1, angolo: 45 }]);
   // ellisse e spline: polilinee che passano dove devono
   const ellisse = o.find(x => x.tipo === 'polilinea' && x.chiusa && x.punti.length > 40), spline = o.find(x => x.tipo === 'polilinea' && !x.chiusa && x.punti.length > 20);
   assert.ok(ellisse.punti.every(p => Math.abs(((p[0] - 2) / 0.8) ** 2 + ((p[1] - 1.5) / 0.4) ** 2 - 1) < 1e-4), 'i punti stanno sull\'ellisse');

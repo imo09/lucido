@@ -233,7 +233,7 @@ test('TRATTEGGIO: contorno scelto per oggetti o dato per punti, motivi, giro non
   b.esegui('linea', { punti: [[30, 0], [31, 0]] }); const linea = ultimo(b).id;
   const esito = b.esegui('tratteggio', { oggetti: [cerchio, linea], motivo: 'incrociato', lucido: 'ARREDI' });
   assert.match(esito.messaggio, /^1 tratteggio, 3,1[34] m²\. 1 giro non chiuso lasciato fuori$/);
-  uguale([ultimo(b).motivo, ultimo(b).passo, ultimo(b).angolo, ultimo(b).lucido, ultimo(b).contorno.length], ['incrociato', 0.1, 45, 'l6', 72]);
+  uguale([ultimo(b).motivo, ultimo(b).passo, ultimo(b).angolo, ultimo(b).lucido, ultimo(b).contorno.length, ultimo(b).archi.length], ['incrociato', 0.1, 45, 'l6', 4, 4]);
   assert.match(b.esegui('tratteggio', { oggetti: [linea] }).errore, /non formano un contorno chiuso/);
   assert.equal(b.esegui('tratteggio', {}).codice, 'argomento');
   assert.equal(b.esegui('tratteggio', { punti: [[0, 0], [1, 0], [2, 0]] }).ok, false, 'tre punti in fila non chiudono un\'area');

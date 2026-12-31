@@ -60,3 +60,11 @@ addEventListener('paste', e => {
 });
 if (typeof scorcGesto === 'function') for (const [tasti, titolo, comando] of [['Ctrl+C', 'Copia gli oggetti scelti negli appunti', 'copia-appunti'], ['Ctrl+X', 'Porta gli oggetti scelti negli appunti e li toglie dal disegno', 'taglia-appunti'], ['Ctrl+V', 'Incolla gli oggetti copiati, anche da un altro disegno; un\'immagine va fra i sottofondi', 'incolla']])
   scorcGesto({ tasti, titolo, gruppo: 'tastiera', guida: 'comando-' + comando });
+
+// Gli oggetti che ne seguono altri (32-disegno-segue.js) si rifanno da soli: se qualcosa non riesce, lo si legge nella riga di comando.
+const MOD_AVVISATI = new WeakSet();
+alla('aperto', () => {
+  if (MOD_AVVISATI.has(W.registro)) return;
+  MOD_AVVISATI.add(W.registro);
+  W.registro.ascolta(e => { for (const testo of e.avvisi || []) W.sessione.scrivi('nota', testo); });
+});

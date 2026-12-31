@@ -27,9 +27,12 @@ function modApplica(ctx, oggetti, m, copia = false) {
 // gruppo (la porta il suo muro) segue la copia di quello. Se l'altro non è nel gruppo il legame resta com'era, oppure diventa "altrimenti".
 function modAggiungiTutti(ctx, oggetti, altrimenti) {
   const nuovi = new Map(), rif = o => Object.keys(TIPI[o.tipo] ? TIPI[o.tipo].campi : {}).filter(k => TIPI[o.tipo].campi[k].tipo === 'rif' && o[k]);
-  const metti = o => { const { id, ...dati } = o; for (const k of rif(o)) dati[k] = nuovi.has(o[k]) ? nuovi.get(o[k]) : altrimenti === undefined ? o[k] : altrimenti; nuovi.set(id, ctx.t.aggiungi(dati)); };
+  const legami = o => Object.keys(TIPI[o.tipo] ? TIPI[o.tipo].campi : {}).filter(k => TIPI[o.tipo].campi[k].tipo === 'legami' && o[k]), segue = [];
+  const metti = o => { const { id, ...dati } = o; for (const k of rif(o)) dati[k] = nuovi.has(o[k]) ? nuovi.get(o[k]) : altrimenti === undefined ? o[k] : altrimenti; const suoi = legami(o); nuovi.set(id, ctx.t.aggiungi(senzaLegami(dati))); if (suoi.length) segue.push([o, suoi]); };
   for (const o of oggetti) if (!rif(o).length) metti(o);
   for (const o of oggetti) if (rif(o).length) metti(o);
+  // chi segue altri oggetti segue le loro copie, se sono state copiate anche loro; altrimenti la copia non segue nessuno
+  for (const [o, suoi] of segue) for (const k of suoi) if (Object.values(o[k]).flat().every(id => nuovi.has(id))) ctx.t.cambia(nuovi.get(o.id), { [k]: Object.fromEntries(Object.entries(o[k]).map(([nome, ids]) => [nome, ids.map(id => nuovi.get(id))])) });
   return oggetti.map(o => nuovi.get(o.id));
 }
 // modFantasmi(ctx, ids, matrice) -> gli oggetti come sarebbero dopo la trasformazione, per l'anteprima (al massimo 80: oltre, il mouse rallenterebbe)

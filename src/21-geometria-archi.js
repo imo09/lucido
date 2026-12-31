@@ -158,6 +158,33 @@ const disContiene = (g, p) => disTagliaRiga(disMonotoni(g), p[1]).filter(x => x 
 // disDentroPrim(primitiva piena, p) -> dentro il contorno e fuori dalle isole
 const disDentroPrim = (prim, p) => disContiene(disGiro(prim.punti, prim.archi, true), p) !== (prim.isole || []).some(x => disContiene(disGiro(x.punti, x.archi, true), p));
 
+// ---------- un giro dentro l'altro ----------
+const DIS_NODO = 1e-4;   // un decimo di millimetro: due estremi più vicini di così si toccano
+// disInterno(giro) -> un punto dentro la figura, il più comodo: a metà del tratto più largo fra alcune righe orizzontali
+function disInterno(g) {
+  const r = primIngombro({ p: 'linea', punti: g.punti, archi: [...g.archi, 0], chiusa: false }), pezzi = disMonotoni(g);
+  let scelto = null, largo = 0;
+  for (const f of [0.5, 0.31, 0.71, 0.13, 0.89, 0.03, 0.97]) {
+    const y = r.y1 + (r.y2 - r.y1) * f, x = disTagliaRiga(pezzi, y).sort((a, b) => a - b);
+    for (let i = 0; i + 1 < x.length; i += 2) if (x[i + 1] - x[i] > largo * 1.2) { largo = x[i + 1] - x[i]; scelto = [(x[i] + x[i + 1]) / 2, y]; }
+  }
+  return scelto;
+}
+// disSta(dentro, fuori) -> true se il primo giro sta tutto nel secondo, che può toccare ma non attraversare
+function disSta(a, b) {
+  if (!(Math.abs(disAreaGiro(a)) < Math.abs(disAreaGiro(b)) - 1e-9)) return false;
+  const prova = a.archi.flatMap((_, i) => [a.punti[i], disPuntoLato(a, i, 0.5)]).filter(p => disPosto(b, p).d > DIS_NODO), dentro = disInterno(a);
+  return prova.every(p => disContiene(b, p)) && !!dentro && disContiene(b, dentro);
+}
+// disNidi(giri chiusi) -> [{ giro, isole: [giro] }]: i giri a profondità pari fanno da contorno, quelli che stanno subito dentro sono le loro isole
+function disNidi(giri) {
+  const buoni = giri.filter(g => Math.abs(disAreaGiro(g)) > 1e-9), sopra = buoni.map(a => buoni.filter(b => b !== a && disSta(a, b)));
+  return buoni.map((giro, i) => (sopra[i].length % 2 ? null : { giro, isole: buoni.filter((x, j) => sopra[j].length === sopra[i].length + 1 && sopra[j].includes(giro)) })).filter(Boolean);
+}
+// l'area netta di un tratteggio: il contorno meno le isole
+const disAreaNetta = o => Math.max(0, disAreaContorno(o.contorno, o.archi) - (o.isole || []).reduce((somma, x) => somma + disAreaContorno(x.punti, x.archi), 0));
+const disGiroDi = o => disGiro(o.contorno, o.archi, true);
+
 // ---------- fare un arco ----------
 // disPiegaTre(a, m, b) -> il numero del lato che va da a fino a b passando per m; 0 se i tre punti sono in fila
 function disPiegaTre(a, m, b) {

@@ -117,7 +117,7 @@ Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli 
 | `testo` | `pos`, `testo`, `altezza` (0,20 m: altezza delle maiuscole nel disegno), `altezzaCarta` (facoltativa, vedi sotto), `angolo` (0), `all` (`sx`, `centro`, `dx`) | nucleo |
 | `inserimento` | `blocco` (nome), `pos`, `angolo` (0), `scala` (1), `specchio` (facoltativo, fuori dai campi dichiarati: `true` ribalta il blocco da destra a sinistra prima della rotazione) | nucleo; il modulo 6 lo registra di nuovo, con gli stessi campi, per lo specchio e per il livello di dettaglio dei blocchi della libreria |
 | `quota` | `da`, `a` (i due punti misurati), `linea` (punto per cui passa la linea di quota), `modo` (`allineata`, `orizzontale`, `verticale`), `altezza` (del testo), `altezzaCarta` (facoltativa), `testo` (`''` = la misura calcolata) | modulo 1 |
-| `tratteggio` | `contorno` (punti, chiuso), `motivo` (`linee`, `incrociato`, `pieno`), `passo`, `angolo` | modulo 1 |
+| `tratteggio` | `contorno` (punti, chiuso), `archi` (facoltativo), `isole` (facoltativo: `[{ punti, archi }]`, le zone vuote), `motivo` (`linee`, `incrociato`, `pieno`), `passo`, `angolo`, `segue` (facoltativo, vedi sotto), `seme` (facoltativo: il punto del clic dentro l'area) | modulo 1 |
 | `muro` | `da`, `a`, `spessore`, `filo` (`asse`, `sinistra`, `destra`) | modulo 6 |
 | `porta` | `pos` (cardine), `larghezza`, `angolo` (direzione del muro), `mano` (`sx`, `dx`), `verso` (1 o -1: da che parte apre), `muro` (id o `null`) | modulo 6 |
 | `finestra` | `pos`, `larghezza`, `angolo`, `spessore`, `muro` (id o `null`) | modulo 6 |
@@ -135,6 +135,8 @@ Un oggetto di un tipo non registrato resta nel documento, non si disegna e non s
 
 **Lati curvi** (polilinee e contorni): `archi`, un numero per ogni punto, quello del lato che va da quel punto al successivo (l'ultimo chiude la figura; se è aperta vale 0). 0 è un lato dritto; altrimenti è la tangente di un quarto dell'angolo dell'arco, positiva in senso antiorario, cioè il "bulge" del DXF: 1 mezzo giro, 0,4142 un quarto di giro, oltre 1 più di mezzo giro. Non cambia se la figura si sposta, si ruota o si scala; uno specchio ne inverte il segno. Se il campo manca i lati sono tutti dritti: i disegni di prima restano identici e `VERSIONE_DOC` non sale. Se non ha un numero per punto (l'ha cambiato chi non lo conosce) non vale, e i lati si vedono dritti. Non si legge mai da soli: `disGiro(o.punti, o.archi, o.chiusa)` dà il giro da percorrere, e con quello si lavora (C4).
 
+**Chi segue** (tratteggi e quote): `segue`, un dizionario `{ nome del legame: [id] }`, dice da quali oggetti ne dipende un altro. A ogni passo che si chiude (`DOPO_PASSO`, E2) chi segue un oggetto toccato si rifà nello stesso passo, quindi un solo Annulla riporta tutto. Se manca, l'oggetto sta per conto suo, come tutti quelli dei disegni di prima. Gli id valgono solo nel disegno in cui sono nati: chi copia un oggetto altrove (blocchi, appunti, riferimenti) toglie i legami con `senzaLegami(o)`; `modAggiungiTutti` li porta sulle copie quando si copia tutto insieme. Un tipo che segue registra `SEGUE.nome = (cx, oggetto) => { campi, avviso }` (`32-disegno-segue.js`): la funzione deve dare lo stesso risultato se chiamata due volte.
+
 **Altezza sulla carta** (testi e quote): `altezzaCarta`, in millimetri. Se c'è vale lei, e l'altezza nel disegno si ricava dalla scala di chi guarda: `altezzaVera(o, doc)` = `altezzaCarta` x `doc.scala` / 1000. Nel Modello la scala è quella del disegno, in una finestra di una tavola quella della finestra. Se manca vale `altezza`, in metri: i disegni già fatti restano identici. Un tipo nuovo che scrive un testo dichiara `altezzaCarta: CAMPO_CARTA` e usa `altezzaVera(o, doc)` nelle sue primitive. I comandi TESTO e QUOTA creano altezze sulla carta, salvo quando si dà un'altezza in metri.
 
 ### C3. Registrare un tipo
@@ -142,7 +144,7 @@ Un oggetto di un tipo non registrato resta nel documento, non si disegna e non s
 ```js
 tipoOggetto({
   nome: 'muro', titolo: 'Muro',
-  campi: {                                   // tipo: punto | punti | lunghezza | angolo | numero | testo | booleano | scelta | rif | blocco | archi | isole
+  campi: {                                   // tipo: punto | punti | lunghezza | angolo | numero | testo | booleano | scelta | rif | blocco | archi | isole | legami
     da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' },
     spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 },            // senza predefinito il campo è dovuto, salvo facoltativo: true
     filo: { tipo: 'scelta', titolo: 'Filo', valori: ['asse', 'sinistra', 'destra'], predefinito: 'asse' }
@@ -179,6 +181,7 @@ Le primitive sono i quattro pezzi in cui si scompone ogni oggetto (`21-geometria
 | segmenti, cerchi, archi | `segVicino segDistanza segIncrocio segToccaRq cerchioSegmento cerchioCerchio angoloNellArco arcoAmpiezza arcoSpezzata poligonoContiene` |
 | matrici `[a,b,c,d,e,f]` | `matIdentita matTrasla matRuota matScala matSpecchia matComponi matPunto matRibalta matFattore matAngolo` |
 | una primitiva | `primIngombro primDistanza primDentro primTocca primIncroci primSpezzata` |
+| figure chiuse prese dal disegno (`32-disegno-contorni.js`, prefisso `dis`) | `disGiriChiusi disContorni disRegioni disAreaNelPunto`; `disNidi` (21) mette i giri uno dentro l'altro, `disAreaNetta(tratteggio)` toglie le isole |
 | spezzate con lati curvi (`21-geometria-archi.js`, prefisso `dis`) | un giro è `{ punti, archi }`: `disGiro` lo fa, `disDaGiro` torna ai campi, `disLati` e `primLati` danno i lati uno per uno come linee e archi, `disPosto disPostoA disPostoPunto disTratto disInverti disCuci disGiroPulito` lo percorrono, `disLungo disAreaGiro disAreaContorno disContiene disSpezzata` lo misurano, `disPiega disPiegaTre disPiegaTangente` fanno un arco. `primCurva(prim)` dice se una linea ha lati curvi o isole: `primSpezzata` in quel caso è solo un'approssimazione |
 | un oggetto | `oggettoPrimitive oggettoIngombro oggettoDistanza oggettoDentro oggettoTocca oggettoStile oggettoTrasformato oggettoProprieta oggettoDescrivi oggettoControlla` |
 | il documento | `docOggetto docLucido docIngombro docRevisione docRiassunto oggettiNelPunto oggettiNelRiquadro lucidoUsabile` |
@@ -314,7 +317,7 @@ comando({
 
 | Richiesta | Risposta |
 |---|---|
-| `chiedi.punto(messaggio, opz)` | `[x, y]` |
+| `chiedi.punto(messaggio, opz)` | `[x, y]`. Con `agganci: false` il clic resta dov'è, anche vicino a un oggetto |
 | `chiedi.distanza` `chiedi.numero` `chiedi.angolo` | un numero. Con `da`, distanza e angolo si danno anche con un clic |
 | `chiedi.testo` | la riga intera |
 | `chiedi.opzione(messaggio, ['Sì', 'No'], opz)` | la parola scelta |
@@ -387,6 +390,8 @@ t.op({ su, fa, ... })                           // l'operazione nuda: solo per c
 ### E2. Il registro
 
 `W.registro` (`registroNuovo(doc)`): `esegui(nome, fn, { fonte })`, `apri(nome)` e `chiudi(t)` e `abbandona(t)`, `annulla()`, `ripeti()`, `fatti`, `rifare` (passi `{ n, nome, fonte, quando, ops, inverse }`), `aperta`, `proposta`, `ascolta(fn)`. Tiene gli ultimi 200 passi. Annulla e ripeti sono anche comandi (`annulla`, `ripeti`): dalla pagina si chiamano quelli.
+
+`DOPO_PASSO` (`23-transazioni.js`): elenco di funzioni `(doc, passo) => ({ cambiato, avvisi })` chiamate dopo gli ascoltatori ogni volta che un passo si chiude, anche in una proposta e nella prova di un elenco. Possono aggiungere operazioni in coda al passo (con la loro inversa in testa a `passo.inverse`); gli avvisi arrivano con l'evento `vivo` e finiscono nella riga di comando.
 
 ### E3. Proposte
 

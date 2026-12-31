@@ -169,6 +169,20 @@ for (const tema of ['dark', 'light']) test(`quota e tratteggio a schermo, tema $
   await tela(p);
   assert.equal(await tinta(p, [3, 2], ['ink-azzurro', 'tavolo']), 'ink-azzurro', 'un tratto a quota 2,00');
   assert.equal(await tinta(p, [3, 2.25], ['ink-azzurro', 'tavolo']), 'tavolo', 'fra due tratti');
+  // un clic dentro, a pochi pixel dallo spigolo e con AGGANCIO acceso: il punto resta dov'è e l'area è quella giusta
+  await esegui(p, 'annulla');
+  await p.click('#strumento-tratteggio');
+  const [vx, vy] = await vicinoA(p, [1, 1], [6, -6]);
+  assert.equal(await aggancio(p), null, 'il punto interno non si aggancia');
+  await p.mouse.click(vx, vy);
+  assert.equal((await stato(p)).invito, 'TRATTEGGIO  Un\'altra area, oppure Invio [Isole piene]:');
+  await riga(p, '', 'Linee', '0,5', '0');
+  assert.deepEqual(await ultimo(p).then(o => [o.tipo, o.contorno.length, o.segue]), ['tratteggio', 4, { contorno: [rett] }]);
+  // il rettangolo si allarga: il tratteggio lo segue nello stesso passo
+  await esegui(p, 'stira', { angolo1: [4, 0], angolo2: [5.5, 6], da: [0, 0], a: [0.5, 0], oggetti: [rett] });
+  const largo = (await oggetti(p)).find(o => o.tipo === 'tratteggio');
+  assert.equal(Math.max(...largo.contorno.map(q => q[0])), 5.5);
+  await esegui(p, 'annulla');
   await riga(p, 'T 1,2;4,3 0,25 0 Soggiorno', 'A 6;1 7;2 6;3');
   await p.mouse.move(40, 400); await tela(p);
   if (IMMAGINI) await p.screenshot({ path: path.join(IMMAGINI, `disegno-${tema === 'dark' ? 'scuro' : 'chiaro'}.png`) });

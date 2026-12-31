@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-b0aX2xJku9Bh4E9QJNwwud8sKX4ZyYsx2swErZQmSc4=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-2UEn/PgFU/5fYscsvOeRQHw6xX3WXOj9HWvCHZ81f6s='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-MD7MNfu7zP3blQzEoewsD/BicFWjXk/KacxKtmerozg=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-2UEn/PgFU/5fYscsvOeRQHw6xX3WXOj9HWvCHZ81f6s='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -1081,6 +1081,33 @@ const disContiene = (g, p) => disTagliaRiga(disMonotoni(g), p[1]).filter(x => x 
 // disDentroPrim(primitiva piena, p) -> dentro il contorno e fuori dalle isole
 const disDentroPrim = (prim, p) => disContiene(disGiro(prim.punti, prim.archi, true), p) !== (prim.isole || []).some(x => disContiene(disGiro(x.punti, x.archi, true), p));
 
+// ---------- un giro dentro l'altro ----------
+const DIS_NODO = 1e-4;   // un decimo di millimetro: due estremi più vicini di così si toccano
+// disInterno(giro) -> un punto dentro la figura, il più comodo: a metà del tratto più largo fra alcune righe orizzontali
+function disInterno(g) {
+  const r = primIngombro({ p: 'linea', punti: g.punti, archi: [...g.archi, 0], chiusa: false }), pezzi = disMonotoni(g);
+  let scelto = null, largo = 0;
+  for (const f of [0.5, 0.31, 0.71, 0.13, 0.89, 0.03, 0.97]) {
+    const y = r.y1 + (r.y2 - r.y1) * f, x = disTagliaRiga(pezzi, y).sort((a, b) => a - b);
+    for (let i = 0; i + 1 < x.length; i += 2) if (x[i + 1] - x[i] > largo * 1.2) { largo = x[i + 1] - x[i]; scelto = [(x[i] + x[i + 1]) / 2, y]; }
+  }
+  return scelto;
+}
+// disSta(dentro, fuori) -> true se il primo giro sta tutto nel secondo, che può toccare ma non attraversare
+function disSta(a, b) {
+  if (!(Math.abs(disAreaGiro(a)) < Math.abs(disAreaGiro(b)) - 1e-9)) return false;
+  const prova = a.archi.flatMap((_, i) => [a.punti[i], disPuntoLato(a, i, 0.5)]).filter(p => disPosto(b, p).d > DIS_NODO), dentro = disInterno(a);
+  return prova.every(p => disContiene(b, p)) && !!dentro && disContiene(b, dentro);
+}
+// disNidi(giri chiusi) -> [{ giro, isole: [giro] }]: i giri a profondità pari fanno da contorno, quelli che stanno subito dentro sono le loro isole
+function disNidi(giri) {
+  const buoni = giri.filter(g => Math.abs(disAreaGiro(g)) > 1e-9), sopra = buoni.map(a => buoni.filter(b => b !== a && disSta(a, b)));
+  return buoni.map((giro, i) => (sopra[i].length % 2 ? null : { giro, isole: buoni.filter((x, j) => sopra[j].length === sopra[i].length + 1 && sopra[j].includes(giro)) })).filter(Boolean);
+}
+// l'area netta di un tratteggio: il contorno meno le isole
+const disAreaNetta = o => Math.max(0, disAreaContorno(o.contorno, o.archi) - (o.isole || []).reduce((somma, x) => somma + disAreaContorno(x.punti, x.archi), 0));
+const disGiroDi = o => disGiro(o.contorno, o.archi, true);
+
 // ---------- fare un arco ----------
 // disPiegaTre(a, m, b) -> il numero del lato che va da a fino a b passando per m; 0 se i tre punti sono in fila
 function disPiegaTre(a, m, b) {
@@ -1345,7 +1372,7 @@ const copia = valore => JSON.parse(JSON.stringify(valore));   // il documento è
 // proprio file: resa a schermo, ingombro, selezione, proprietà, sposta e ruota funzionano da subito, perché lavorano su campi e primitive.
 //   campi         { chiave: { tipo, titolo, predefinito, valori } }   tipo: punto | punti | lunghezza | angolo | numero | testo |
 //                 booleano | scelta (con valori) | rif (id di un altro oggetto) | blocco (nome di un blocco) | archi (un numero per ogni punto) |
-//                 isole ([{ punti, archi }]). Senza predefinito il campo è dovuto,
+//                 isole ([{ punti, archi }]) | legami ({ nome: [id di altri oggetti] }: chi segue, C2). Senza predefinito il campo è dovuto,
 //                 salvo facoltativo: true (può mancare o valere null).
 //   primitive     (oggetto, doc) -> elenco di primitive (21-geometria.js)
 //   misure        (oggetto, doc) -> [{ titolo, valore, unita: 'm' | 'm²' | '°' }]   valori calcolati, per Proprietà e assistente
@@ -1362,6 +1389,7 @@ const CONTROLLI_CAMPO = {
   punto: ePunto,
   punti: v => Array.isArray(v) && v.length > 0 && v.every(ePunto),
   archi: v => Array.isArray(v) && v.every(Number.isFinite),
+  legami: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(x => Array.isArray(x) && x.every(id => typeof id === 'string')),
   isole: v => Array.isArray(v) && v.every(x => x && Array.isArray(x.punti) && x.punti.length > 1 && x.punti.every(ePunto) && (x.archi === undefined || (Array.isArray(x.archi) && x.archi.every(Number.isFinite)))),
   lunghezza: v => Number.isFinite(v) && v > 0,
   angolo: Number.isFinite,
@@ -1592,7 +1620,12 @@ function oggettoTrasformato(doc, o, m) {
   return matRibalta(m) && tipo.dopoSpecchio ? { ...nuovo, ...tipo.dopoSpecchio(nuovo) } : nuovo;
 }
 
-const CAMPI_A_PARTE = ['archi', 'isole'];   // si vedono in Proprietà solo se ci sono, e da lì non si scrivono
+// senzaLegami(oggetto) -> lo stesso senza i campi di tipo legami: serve quando finisce in un posto dove gli id indicano altro
+function senzaLegami(o) {
+  const campi = TIPI[o.tipo] ? TIPI[o.tipo].campi : {}, via = Object.keys(campi).filter(k => campi[k].tipo === 'legami' && o[k] !== undefined);
+  return via.length ? Object.fromEntries(Object.entries(o).filter(([k]) => !via.includes(k))) : o;
+}
+const CAMPI_A_PARTE = ['archi', 'isole', 'legami'];   // si vedono in Proprietà solo se ci sono, e da lì non si scrivono
 
 // campoTesto('lunghezza', 4.4) -> "4,40 m": un valore come si scrive a schermo
 function campoTesto(tipo, v, doc) {
@@ -1601,6 +1634,7 @@ function campoTesto(tipo, v, doc) {
   if (tipo === 'punti') return conta(v.length, 'punto', 'punti');
   if (tipo === 'archi') return conta(v.filter(b => b).length, 'lato curvo', 'lati curvi');
   if (tipo === 'isole') return conta(v.length, 'isola', 'isole');
+  if (tipo === 'legami') return conta(new Set(Object.values(v).flat()).size, 'oggetto', 'oggetti');
   if (tipo === 'lunghezza' || tipo === 'm') return misura(v) + ' m';
   if (tipo === 'm²') return misura(v) + ' m²';
   if (tipo === 'angolo' || tipo === '°') return gradi(v);
@@ -1615,6 +1649,7 @@ function oggettoProprieta(doc, o) {
   const tipo = TIPI[o.tipo], lucido = docLucido(doc, o.lucido), stile = oggettoStile(doc, o);
   const righe = [{ chiave: 'lucido', titolo: 'Lucido', tipo: 'lucido', valore: o.lucido, testo: lucido ? lucido.nome : '' }];
   for (const [chiave, campo] of Object.entries(tipo ? tipo.campi : {})) {
+    if (campo.nascosto) continue;
     if (CAMPI_A_PARTE.includes(campo.tipo) && !(o[chiave] && Object.keys(o[chiave]).length)) continue;
     const valore = chiave === 'altezza' ? altezzaVera(o, doc) : o[chiave];   // con l'altezza sulla carta si legge quella che ne viene alla scala del disegno
     righe.push({ chiave, titolo: campo.titolo || chiave, tipo: campo.tipo, valore, testo: campoTesto(campo.tipo, valore, doc), valori: campo.valori });
@@ -1795,7 +1830,7 @@ function transazione(doc, nome) {
       aggiungi(dati) {
         if (typeof dati.nome !== 'string' || !dati.nome.trim()) throw erroreUtente('Il blocco deve avere un nome');
         if (doc.blocchi[dati.nome]) throw erroreUtente('Esiste già un blocco ' + dati.nome);
-        t.op({ su: 'blocchi', fa: 'aggiungi', voce: { base: [0, 0], ...dati, oggetti: (dati.oggetti || []).map(valido) } });
+        t.op({ su: 'blocchi', fa: 'aggiungi', voce: { base: [0, 0], ...dati, oggetti: (dati.oggetti || []).map(o => valido(senzaLegami(o))) } });   // dentro un blocco nessuno segue oggetti del disegno
         return dati.nome;
       },
       togli(nome) {
@@ -1855,6 +1890,9 @@ function transazione(doc, nome) {
 }
 
 // ---------- registro ----------
+// DOPO_PASSO: funzioni (doc, passo) -> { cambiato, avvisi } chiamate ogni volta che un passo si chiude, dopo gli ascoltatori. Servono agli
+// oggetti che ne seguono altri: aggiungono le loro operazioni in coda allo stesso passo. Gli avvisi arrivano a chi ascolta con l'evento 'vivo'.
+const DOPO_PASSO = [];
 // registroNuovo(doc) -> il registro di un disegno aperto.
 //   r.esegui('Linea', t => { t.aggiungi(...) })    un passo; se la funzione lancia un errore il disegno torna com'era. Restituisce il passo, o null se non è cambiato nulla
 //   r.apri('Linea') -> t ... r.chiudi(t)           lo stesso, per un comando guidato che scrive un po' alla volta; r.abbandona(t) lo disfa
@@ -1882,6 +1920,9 @@ function registroNuovo(doc, { limite = 200 } = {}) {
       r.fatti.push(passo); r.rifare = [];
       if (r.fatti.length > limite) r.fatti.shift();
       r.avvisa({ tipo: 'passo', passo });
+      const dopo = DOPO_PASSO.map(fn => fn(doc, passo)), avvisi = dopo.flatMap(x => x.avvisi);
+      if (avvisi.length) passo.avvisi = avvisi;
+      if (avvisi.length || dopo.some(x => x.cambiato)) r.avvisa({ tipo: 'vivo', avvisi });
       return passo;
     },
     abbandona(t) { if (r.aperta === t) r.aperta = null; const cera = t.ops.length > 0; t.disfa(); if (cera) r.avvisa({ tipo: 'vivo' }); },
@@ -2205,6 +2246,7 @@ function comandoEsegui(lavoro, nome, argomenti = {}, { fonte = 'codice', propost
 //   da            il punto di partenza: serve alle coordinate relative, all'elastico a schermo, a ORTO e alle distanze date con un clic
 //   opzioni       parole che si possono scrivere o toccare al posto del valore: la risposta è { opzione: 'Chiudi' }
 //   predefinito   il valore di Invio a vuoto;   facoltativo: true   Invio a vuoto risponde null
+//   agganci       false: il punto non si porta sugli oggetti vicini (un clic dentro un'area)
 //   anteprima     p => [oggetti]  ciò che si disegnerebbe con il cursore in p: si vede mentre il mouse si muove, non entra nel disegno
 // Risposte: punto [x,y]; distanza, numero e angolo un numero; testo un testo; opzione la parola scelta;
 //           selezione un elenco di id; oggetto { id, punto } (punto è null se l'id è stato scritto).
@@ -2840,6 +2882,310 @@ async function allegatiDi(idDisegno) {
   try { return (await deposito().tutti('allegati')).filter(a => a.disegno === idDisegno).map(({ dati, ...resto }) => resto); } catch (e) { return []; }
 }
 
+// ---- 32-disegno-contorni.js ----
+// CONTORNI: le figure chiuse che si ricavano dagli oggetti, per i tratteggi. Motore, senza pagina: si prova con node (prove/disegno-tratteggi.test.mjs).
+//   disGiriChiusi     dagli oggetti scelti: figure chiuse, oppure linee e archi messi in fila
+//   disRegioni        i giri messi uno dentro l'altro: chi sta fuori fa da contorno, chi sta dentro è un'isola
+//   disAreaNelPunto   da un clic: il contorno più stretto intorno a un punto, anche se le linee si incrociano invece di toccarsi
+//   disAreaDaOggetti  l'area che certi oggetti chiudono adesso, la più simile a quella di prima: serve ai tratteggi che seguono il contorno
+// Un giro è { punti, archi, chi } come in 21-geometria-archi.js, con il primo punto ripetuto in fondo; chi sono gli id degli oggetti da cui viene.
+// Un'area è { contorno, archi, isole, chi, chiIsole }, nella forma dei campi del tratteggio.
+
+const DIS_PASSI = 20000;          // oltre, il contorno è un disegno troppo fitto per essere un'area da riempire
+const DIS_NON_CONTORNO = ['testo', 'paragrafo', 'direttrice', 'quota', 'tratteggio', 'legenda', 'nuvola', 'punto', 'retta'];   // ciò che spiega il disegno non lo delimita
+const disApertura = o => ['muro', 'porta', 'finestra'].includes(o.tipo);
+
+// disGiriDi(doc, oggetto) -> i giri con cui si disegna, aperti e chiusi
+function disGiriDi(doc, o) {
+  if (!o || DIS_NON_CONTORNO.includes(o.tipo)) return [];
+  const chi = [o.id];
+  return oggettoPrimitive(doc, o).filter(x => x.p !== 'testo' && !x.tenue && x.tipoLinea !== 'nessuna').map(x => {
+    if (x.p === 'cerchio') { const p = [0, 90, 180, 270, 0].map(a => pPolare(x.c, x.r, a)); return { punti: [...p.slice(0, 4), p[0]], archi: [1, 1, 1, 1].map(() => DIS_QUARTO), chi }; }
+    if (x.p === 'arco') return { punti: [pPolare(x.c, x.r, x.da), pPolare(x.c, x.r, x.a)], archi: [disPiega(arcoAmpiezza(x.da, x.a))], chi };
+    return { ...disGiroPulito(disGiro(x.punti, x.archi, x.chiusa)), chi };
+  }).filter(g => g.archi.length);
+}
+const disChiuso = (g, tolleranza = DIS_NODO) => pUguali(g.punti[0], g.punti[g.punti.length - 1], tolleranza) && (g.archi.length > 2 || (g.archi.length === 2 && g.archi.some(b => b)));
+
+// disGiriChiusi(doc, ids, tolleranza) -> { giri, aperti, scartati }: una figura chiusa ne dà uno da sola; linee, archi e polilinee aperte
+// si mettono in fila, estremo con estremo, finché il giro si chiude. aperti = quante file non si chiudono; scartati = chi non può fare da contorno.
+function disGiriChiusi(doc, ids, tolleranza = DIS_NODO) {
+  const giri = [], pezzi = [], scartati = [];
+  let aperti = 0;
+  for (const id of ids) {
+    const suoi = disGiriDi(doc, docOggetto(doc, id));
+    if (!suoi.length) scartati.push(id);
+    for (const g of suoi) (disChiuso(g, 1e-9) ? giri : pezzi).push(g);
+  }
+  while (pezzi.length) {
+    let fila = pezzi.shift();
+    for (let trovato = true; trovato && !disChiuso(fila, tolleranza);) {
+      trovato = false;
+      const fine = fila.punti[fila.punti.length - 1];
+      for (let i = 0; i < pezzi.length && !trovato; i++) {
+        const s = pezzi[i], contro = pUguali(s.punti[0], fine, tolleranza) ? s : pUguali(s.punti[s.punti.length - 1], fine, tolleranza) ? disInverti(s) : null;
+        if (!contro) continue;
+        fila = { ...disCuci(fila, contro), chi: [...fila.chi, ...s.chi] };
+        pezzi.splice(i, 1); trovato = true;
+      }
+    }
+    if (disChiuso(fila, tolleranza)) giri.push({ ...fila, punti: [...fila.punti.slice(0, -1), fila.punti[0]] }); else aperti++;
+  }
+  return { giri, aperti, scartati };
+}
+
+const disCampiArea = g => { const { punti, archi } = disDaGiro(g, true); return { punti, ...(archi ? { archi } : {}) }; };
+const disFaiArea = (g, isole) => { const { punti, archi } = disCampiArea(g); return { contorno: punti, ...(archi ? { archi } : {}), ...(isole.length ? { isole: isole.map(disCampiArea) } : {}), chi: [...new Set(g.chi)], chiIsole: [...new Set(isole.flatMap(x => x.chi))] }; };
+// disRegioni(giri, conIsole) -> [area]: i giri a profondità pari fanno da contorno, quelli che stanno subito dentro sono le loro isole
+const disRegioni = (giri, conIsole = true) => (conIsole ? disNidi(giri).map(x => disFaiArea(x.giro, x.isole)) : giri.filter(g => Math.abs(disAreaGiro(g)) > 1e-9).map(g => disFaiArea(g, [])));
+
+// ---------- la rete: linee che si incrociano ----------
+// disRete(giri, origine) -> { lati, vicini(riquadro) }: ogni lato per conto suo, con le coordinate prese dall'origine data (un punto vicino:
+// con le coordinate di una mappa i conti fatti da lontano perderebbero i decimali), e una griglia per trovare in fretta chi sta vicino.
+function disRete(giri, origine) {
+  const lati = [];
+  for (const g of giri) for (let i = 0; i < g.archi.length; i++) {
+    const suo = { punti: [pMeno(g.punti[i], origine), pMeno(g.punti[i + 1], origine)], archi: [g.archi[i]] }, lungo = disLungoLato(suo, 0);
+    if (lungo > DIS_NODO) { const prim = disLato(suo, 0); lati.push({ n: lati.length, chi: g.chi, g: suo, prim, lungo, rq: primIngombro(prim) }); }
+  }
+  const tutto = lati.reduce((r, l) => rqUnisci(r, l.rq), rqVuoto()), quante = Math.max(1, Math.min(150, Math.ceil(Math.sqrt(lati.length)))), celle = new Map();
+  const passo = [Math.max(1e-6, (tutto.x2 - tutto.x1) / quante), Math.max(1e-6, (tutto.y2 - tutto.y1) / quante)];
+  const caselle = (r, fai) => {
+    const da = [Math.floor((r.x1 - tutto.x1) / passo[0]), Math.floor((r.y1 - tutto.y1) / passo[1])].map(n => Math.max(0, n)), a = [Math.floor((r.x2 - tutto.x1) / passo[0]), Math.floor((r.y2 - tutto.y1) / passo[1])].map(n => Math.min(quante, n));
+    for (let i = da[0]; i <= a[0]; i++) for (let j = da[1]; j <= a[1]; j++) fai(i * 1000 + j);
+  };
+  for (const l of lati) caselle(l.rq, c => { if (!celle.has(c)) celle.set(c, []); celle.get(c).push(l); });
+  const vicini = r => { const visti = new Set(); caselle(r, c => { for (const l of celle.get(c) || []) if (rqSiToccano(l.rq, r)) visti.add(l); }); return [...visti].sort((a, b) => a.n - b.n); };
+  return { lati, vicini, tutto };
+}
+// disTagli(rete, lato) -> le frazioni del lato, da 0 a 1, dove un altro lato lo incrocia o lo tocca
+function disTagli(rete, l) {
+  if (l.tagli) return l.tagli;
+  const entro = DIS_NODO / l.lungo, f = [0, 1];
+  for (const t of rete.vicini(rqAllarga(l.rq, DIS_NODO))) if (t !== l) {
+    for (const p of primIncroci(l.prim, t.prim)) f.push(disFrazione(l.g, 0, p));
+    for (const p of t.g.punti) { const q = disFrazione(l.g, 0, p); if (pDist(disPuntoLato(l.g, 0, q), p) <= DIS_NODO) f.push(q); }
+  }
+  const puliti = f.sort((a, b) => a - b).filter((x, i, tutti) => x === 0 ? i === 0 : x === 1 ? tutti.indexOf(1) === i : x > entro && x < 1 - entro).filter((x, i, tutti) => i === 0 || x - tutti[i - 1] > entro);
+  return l.tagli = puliti;
+}
+// Un mezzo lato è { l, k, verso }: il tratto del lato l fra i tagli k e k+1, percorso in avanti (1) o all'indietro (-1).
+const disCapi = (rete, m) => { const t = disTagli(rete, m.l); return m.verso > 0 ? [t[m.k], t[m.k + 1]] : [t[m.k + 1], t[m.k]]; };
+const disNomeMezzo = m => m.l.n + ':' + m.k + ':' + m.verso;
+const disVersoIn = (m, f) => aNorma(disDirezione(m.l.g, 0) + f * disGradi(4 * Math.atan(m.l.g.archi[0])) + (m.verso > 0 ? 0 : 180));
+const disCurvaDi = m => (m.l.prim.p === 'arco' ? (m.l.prim.orario ? -1 : 1) * m.verso / m.l.prim.r : 0);   // positiva se gira a sinistra
+// disDopo(rete, mezzo) -> il mezzo lato che segue tenendo la figura a sinistra: girando in senso orario da dove si viene, il primo che si incontra
+function disDopo(rete, m) {
+  const f = disCapi(rete, m)[1], p = disPuntoLato(m.l.g, 0, f), dietro = aNorma(disVersoIn(m, f) + 180), indietro = -disCurvaDi(m), scelte = [];
+  for (const t of rete.vicini({ x1: p[0] - DIS_NODO, y1: p[1] - DIS_NODO, x2: p[0] + DIS_NODO, y2: p[1] + DIS_NODO })) {
+    const q = disFrazione(t.g, 0, p), tagli = disTagli(rete, t);
+    if (pDist(disPuntoLato(t.g, 0, q), p) > DIS_NODO * 1.5) continue;
+    const k = tagli.reduce((meglio, x, i) => (Math.abs(x - q) < Math.abs(tagli[meglio] - q) ? i : meglio), 0);
+    if (Math.abs(tagli[k] - q) * t.lungo > DIS_NODO * 3) continue;
+    for (const o of [{ l: t, k, verso: 1 }, { l: t, k: k - 1, verso: -1 }]) {
+      if (o.k < 0 || o.k > tagli.length - 2) continue;
+      const curva = disCurvaDi(o);
+      let giro = aNorma(dietro - disVersoIn(o, tagli[k]));
+      // stessa direzione da cui si viene: è il ritorno, salvo un'altra curva che sta subito in senso orario
+      if (giro < 0.01 || giro > 359.99) giro = curva < indietro - 1e-9 ? 0 : curva > indietro + 1e-9 ? 359.995 : 360;
+      scelte.push({ ...o, giro, curva });
+    }
+  }
+  scelte.sort((a, b) => (Math.abs(a.giro - b.giro) > 0.01 ? a.giro - b.giro : b.curva - a.curva || a.l.n - b.l.n));
+  const { l, k, verso } = scelte[0] || { ...m, verso: -m.verso };
+  return { l, k, verso };
+}
+// disTraccia(rete, mezzo, visti) -> { giro, area }: la figura che sta a sinistra di quel mezzo lato. area positiva: è chiusa intorno; negativa:
+// è il bordo di fuori di un gruppo di linee. I rami che non chiudono nulla, percorsi avanti e indietro, si tolgono.
+function disTraccia(rete, primo, visti) {
+  const pezzi = [], qui = new Set();
+  for (let m = primo; !qui.has(disNomeMezzo(m)); m = disDopo(rete, m)) {
+    if (pezzi.length > DIS_PASSI) throw erroreUtente('Tratteggio: qui le linee sono troppo fitte per trovare un contorno. Scegli gli oggetti');
+    qui.add(disNomeMezzo(m)); visti.add(disNomeMezzo(m));
+    const [f1, f2] = disCapi(rete, m);
+    pezzi.push({ ...m, f1, f2, da: disPuntoLato(m.l.g, 0, f1), a: disPuntoLato(m.l.g, 0, f2), mezzo: disPuntoLato(m.l.g, 0, (f1 + f2) / 2) });
+  }
+  const ritorno = (x, y) => pUguali(x.da, y.a, DIS_NODO * 2) && pUguali(x.a, y.da, DIS_NODO * 2) && pUguali(x.mezzo, y.mezzo, DIS_NODO * 2), fila = [];
+  for (const x of pezzi) if (fila.length && ritorno(fila[fila.length - 1], x)) fila.pop(); else fila.push(x);
+  while (fila.length > 1 && ritorno(fila[0], fila[fila.length - 1])) { fila.shift(); fila.pop(); }
+  // tratti dello stesso lato uno di seguito all'altro: uno solo
+  const segue = (x, y) => x.l === y.l && x.verso === y.verso && y.k === x.k + x.verso, uniti = [];
+  for (const x of fila) { const u = uniti[uniti.length - 1]; if (u && segue(u, x)) Object.assign(u, { k: x.k, f2: x.f2, a: x.a }); else uniti.push({ ...x, inizio: x.k }); }
+  if (uniti.length > 1 && segue(uniti[uniti.length - 1], { ...uniti[0], k: uniti[0].inizio })) { const u = uniti.pop(); Object.assign(uniti[0], { f1: u.f1, da: u.da }); }
+  if (uniti.length < 2) return { giro: null, area: 0 };
+  const intero = f => f === 0 || f === 1, punti = uniti.map((x, i) => { const prima = uniti[(i - 1 + uniti.length) % uniti.length]; return !intero(x.f1) && intero(prima.f2) ? prima.a : x.da; });
+  const archi = uniti.map(x => { const b = x.l.g.archi[0]; return b ? Math.tan(Math.abs(x.f2 - x.f1) * Math.atan(b)) * x.verso : 0; });
+  // i punti in mezzo a un lato dritto non servono
+  for (let i = punti.length - 1; i >= 0 && punti.length > 3; i--) {
+    const h = (i - 1 + punti.length) % punti.length, j = (i + 1) % punti.length;
+    if (!archi[i] && !archi[h] && segDistanza(punti[i], punti[h], punti[j]) < 1e-7 && disScalare(pMeno(punti[i], punti[h]), pMeno(punti[j], punti[i])) > 0) { punti.splice(i, 1); archi.splice(i, 1); }
+  }
+  const giro = { punti: [...punti, punti[0]], archi, chi: [...new Set(uniti.flatMap(x => x.l.chi))] };
+  return { giro, area: disAreaGiro(giro) };
+}
+// disIntorno(rete, p) -> il giro chiuso più stretto intorno al punto, o null. Si guarda verso destra: la prima linea che si incontra è del
+// contorno, oppure di qualcosa che sta in mezzo (un'isola), e allora si guarda oltre.
+function disIntorno(rete, p) {
+  const colpi = [], visti = new Set();
+  if (rete.vicini({ x1: p[0], y1: p[1], x2: p[0], y2: p[1] }).some(l => primDistanza(l.prim, p) < DIS_NODO / 10)) throw erroreUtente('Tratteggio: il punto sta su una linea. Fai clic dentro l\'area da riempire');
+  for (const l of rete.vicini({ x1: p[0], y1: p[1], x2: Math.max(p[0], rete.tutto.x2), y2: p[1] })) for (const x of disTagliaRiga(disMonotoni(l.g), p[1])) {
+    if (x <= p[0]) continue;
+    const f = disFrazione(l.g, 0, [x, p[1]]), su = aNorma(disVersoIn({ l, verso: 1 }, f)), verso = su > 0 && su < 180 ? 1 : -1, tagli = disTagli(rete, l), entro = DIS_NODO / l.lungo;
+    let k = verso > 0 ? tagli.findLastIndex(t => t <= f + entro) : tagli.findIndex(t => t >= f - entro) - 1;
+    k = Math.max(0, Math.min(tagli.length - 2, k));
+    const verticale = Math.tan(disRad(90 - (verso > 0 ? su : aNorma(su + 180))));   // quanto va a destra salendo: decide fra due linee nello stesso punto
+    colpi.push({ l, k, verso, x, verticale });
+  }
+  colpi.sort((a, b) => (Math.abs(a.x - b.x) > DIS_NODO ? a.x - b.x : a.verticale - b.verticale));
+  for (const m of colpi) {
+    if (visti.has(disNomeMezzo(m))) continue;
+    const { giro, area } = disTraccia(rete, m, visti);
+    if (giro && area > 1e-9 && disContiene(giro, p)) return giro;
+  }
+  return null;
+}
+// disIsoleIn(rete, giro, visti) -> i bordi di fuori dei gruppi di linee chiuse che stanno dentro il giro senza toccarlo
+function disIsoleIn(rete, giro) {
+  const r = primIngombro({ p: 'linea', punti: giro.punti, archi: [...giro.archi, 0], chiusa: false }), trovate = [], visti = new Set(), dentro = p => disPosto(giro, p).d > DIS_NODO && disContiene(giro, p);
+  for (const l of rete.vicini(r)) {
+    if (!rqContiene(rqAllarga(r, DIS_NODO), l.rq)) continue;
+    for (let k = 0; k + 1 < disTagli(rete, l).length; k++) for (const verso of [1, -1]) {
+      const m = { l, k, verso };
+      if (visti.has(disNomeMezzo(m)) || !dentro(disPuntoLato(l.g, 0, (l.tagli[k] + l.tagli[k + 1]) / 2))) continue;
+      const { giro: suo, area } = disTraccia(rete, m, visti);
+      if (suo && area < -1e-9) trovate.push({ ...disInverti(suo), chi: suo.chi });
+    }
+  }
+  return trovate.filter(a => !trovate.some(b => b !== a && disSta(a, b)));
+}
+
+// ---------- dagli oggetti alla rete ----------
+// disLinee(doc, oggetti, punto) -> i giri da mettere nella rete. Dove i muri chiudono un vano conta il suo contorno netto, non le linee dei
+// singoli muri: le aperture non lo interrompono e gli incroci fra muri non lasciano ritagli.
+function disLinee(doc, oggetti, punto = null) {
+  const muri = oggetti.filter(o => o.tipo === 'muro');
+  if (muri.length > 2) {
+    const vani = edilVani({ ...doc, oggetti: oggetti.filter(disApertura) }).filter(v => !punto || poligonoContiene(v.contorno, punto));
+    if (vani.length) return [...vani.map(v => ({ ...disGiro(v.contorno, null, true), chi: v.muri })), ...oggetti.filter(o => !disApertura(o)).flatMap(o => disGiriDi(doc, o))];
+  }
+  return oggetti.flatMap(o => disGiriDi(doc, o));
+}
+const disRiporta = (g, origine) => ({ ...g, punti: g.punti.map(p => pSomma(p, origine)) });
+// disAreaNelPunto(doc, [2, 1], conIsole) -> l'area intorno al punto, fatta da tutto ciò che si vede; errore per chi usa l'app se non si chiude
+function disAreaNelPunto(doc, punto, conIsole = true) {
+  const rete = disRete(disLinee(doc, doc.oggetti.filter(o => TIPI[o.tipo] && !DIS_NON_CONTORNO.includes(o.tipo) && lucidoUsabile(doc, o, true)), punto), punto), giro = rete.lati.length ? disIntorno(rete, [0, 0]) : null;
+  if (!giro) throw erroreUtente('Tratteggio: intorno a quel punto non c\'è un contorno chiuso. Controlla che le linee si tocchino, oppure scegli gli oggetti');
+  return disFaiArea(disRiporta(giro, punto), conIsole ? disIsoleIn(rete, giro).map(g => disRiporta(g, punto)) : []);
+}
+// disAreaDaOggetti(doc, vecchia, contorno, isole) -> l'area che quegli oggetti chiudono adesso, o null. vecchia è il tratteggio com'era: fra più
+// aree possibili si prende quella fatta dagli stessi oggetti e, a pari merito, quella che contiene il suo punto o che gli sta più vicina. Se gli
+// oggetti non sono gli stessi deve contenere il punto e averne in comune almeno metà: altrimenti sarebbe un'altra area, e il risultato è null.
+function disAreaDaOggetti(doc, vecchia, contorno, isole) {
+  const oggetti = [...new Set([...contorno, ...isole])].map(id => docOggetto(doc, id)).filter(o => o && TIPI[o.tipo] && !DIS_NON_CONTORNO.includes(o.tipo)), prima = new Set(contorno);
+  if (!oggetti.length) return null;
+  const centro = g => rqCentro(primIngombro({ p: 'linea', punti: g.punti, archi: [...g.archi, 0], chiusa: false })), giroVecchio = disGiroDi(vecchia), qui = vecchia.seme || disInterno(giroVecchio), la = centro(giroVecchio);
+  const voto = a => { const g = disGiro(a.contorno, a.archi, true), comuni = a.chi.filter(id => prima.has(id)).length; const uguali = comuni / new Set([...a.chi, ...prima]).size, dentro = !!qui && disContiene(g, qui); return { a, buona: uguali === 1 || (dentro && comuni * 2 >= prima.size), simile: uguali + (dentro ? 0.1 : 0), lontana: pDist(centro(g), la) }; };
+  const scegli = aree => aree.filter(a => a.chi.some(id => prima.has(id))).map(voto).filter(v => v.buona).sort((x, y) => y.simile - x.simile || x.lontana - y.lontana)[0];
+  if (!vecchia.seme && !oggetti.some(o => o.tipo === 'muro')) { const r = scegli(disRegioni(disGiriChiusi(doc, oggetti.map(o => o.id)).giri, isole.length > 0)); if (r) return r.a; }
+  const origine = la, rete = disRete(disLinee(doc, oggetti), origine), visti = new Set(), facce = [];
+  for (const l of rete.lati) for (let k = 0; k + 1 < disTagli(rete, l).length; k++) for (const verso of [1, -1]) {
+    if (visti.has(disNomeMezzo({ l, k, verso }))) continue;
+    const { giro, area } = disTraccia(rete, { l, k, verso }, visti);
+    if (giro && area > 1e-9) facce.push(giro);
+  }
+  const r = scegli(facce.map(g => ({ ...disFaiArea(disRiporta(g, origine), []), giro: g })));
+  if (!r) return null;
+  const { giro, ...area } = r.a;
+  return isole.length ? disFaiArea(disRiporta(giro, origine), disIsoleIn(rete, giro).map(g => disRiporta(g, origine))) : area;
+}
+
+// ---- 32-disegno-segue.js ----
+// SEGUE: gli oggetti che ne seguono altri. Motore, senza pagina: si prova con node (prove/disegno-tratteggi.test.mjs, prove/disegno-quote.test.mjs).
+// Un oggetto porta i suoi legami nel campo facoltativo "segue" (docs/contratti.md, C2): { nome del legame: [id degli oggetti seguiti] }.
+// Quando un passo si chiude, il registro chiama disDopoPasso (DOPO_PASSO, 23-transazioni.js): chi segue un oggetto cambiato si rifà nello
+// stesso passo, così un solo Annulla riporta tutto com'era. Rifarlo due volte dà lo stesso risultato: accettare una proposta non sposta nulla.
+//   SEGUE.tratteggio = (cx, oggetto) -> { campi, avviso } oppure null se non c'è nulla da cambiare
+//     cx = { doc, prima(id), toccati, creati, tolti }: prima(id) è l'oggetto com'era prima del passo (undefined se è nato adesso)
+
+const SEGUE = {};
+const disLegati = o => (o.segue ? Object.values(o.segue).flat() : []);
+// disUguali(a, b) -> true se due contorni sono lo stesso, anche se cominciano da un altro punto o girano al contrario
+function disUguali(a, b, tolleranza = 1e-7) {
+  const n = a.punti.length;
+  if (n !== b.punti.length) return false;
+  const na = disArchi(a.punti, a.archi) || a.punti.map(() => 0), prova = (punti, archi) => punti.some((_, k) => a.punti.every((p, i) => pUguali(p, punti[(i + k) % n], tolleranza) && Math.abs(na[i] - archi[(i + k) % n]) < 1e-6));
+  const nb = disArchi(b.punti, b.archi) || b.punti.map(() => 0);
+  return prova(b.punti, nb) || prova([...b.punti].reverse(), b.punti.map((_, i) => -nb[(2 * n - 2 - i) % n]));
+}
+const disStessaArea = (a, b) => disUguali({ punti: a.contorno, archi: a.archi }, { punti: b.contorno, archi: b.archi }) && (a.isole || []).length === (b.isole || []).length && (a.isole || []).every(x => (b.isole || []).some(y => disUguali(x, y)));
+const disSegueArea = (contorno, isole) => ({ contorno, ...(isole.length ? { isole } : {}) });
+
+// Il tratteggio rilegge il contorno dagli oggetti che lo fanno. Se non si chiude più resta com'era; se è stato cambiato da solo, il legame finisce.
+SEGUE.tratteggio = (cx, o) => {
+  const sciolto = { segue: undefined, seme: undefined }, { contorno = [], isole = [] } = o.segue, vecchio = cx.prima(o.id), c1 = contorno.filter(id => docOggetto(cx.doc, id)), i1 = isole.filter(id => docOggetto(cx.doc, id));
+  const mosso = vecchio && !disStessaArea(vecchio, o), sorgenti = [...contorno, ...isole].some(id => cx.toccati.has(id)), persi = c1.length < contorno.length;
+  if (!sorgenti && !mosso) return null;
+  const base = mosso && vecchio.segue ? vecchio : o;
+  const cerca = ids => { try { return disAreaDaOggetti(cx.doc, base, ids, i1); } catch (e) { if (!e.utente) throw e; return null; } };
+  let area = cerca(c1);
+  if (mosso && !sorgenti) return area && disStessaArea(area, o) ? null : { campi: sciolto };   // l'hanno spostato o ritoccato da solo
+  if ((persi || !area) && cx.creati.length) {   // un raccordo, un pezzo unito o esploso: gli oggetti nati nello stesso passo possono chiudere il giro
+    area = cerca([...c1, ...cx.creati]) || area;
+  }
+  if (persi && area) {   // al posto dell'oggetto sparito ce n'è un altro: vale se chiude la stessa zona
+    const qui = o.seme || disInterno(disGiroDi(base));
+    if (!qui || !disContiene(disGiroDi(area), qui)) area = null;
+  }
+  if (!area) return persi ? { campi: sciolto, avviso: 'Un tratteggio ha perso un pezzo del suo contorno: resta com\'è e non lo segue più' } : { avviso: 'Il contorno di un tratteggio non si chiude più: il tratteggio resta com\'era finché non si richiude' };
+  const segue = disSegueArea(area.chi, [...new Set([...i1, ...area.chiIsole])]), giro = disGiroDi(area), campi = {};
+  if (!disStessaArea(area, o)) Object.assign(campi, { contorno: area.contorno, archi: area.archi, isole: area.isole });
+  if (JSON.stringify(segue) !== JSON.stringify(o.segue)) campi.segue = segue;
+  if (o.seme && !(disContiene(giro, o.seme) && !(area.isole || []).some(x => disContiene(disGiro(x.punti, x.archi, true), o.seme)))) campi.seme = disInterno(giro) || undefined;
+  return Object.keys(campi).length ? { campi } : null;
+};
+
+// disDopoPasso(doc, passo) -> { cambiato, avvisi }: rifà chi segue qualcosa che il passo ha toccato, aggiungendo le operazioni al passo.
+// Guarda solo le operazioni non ancora viste (passo.seguite): si può chiamare di nuovo se al passo se ne aggiungono altre.
+function disDopoPasso(doc, passo) {
+  const avvisi = [];
+  let cambiato = false;
+  for (let giri = 0; giri < 4 && (passo.seguite || 0) < passo.ops.length; giri++) {   // chi si rifà può essere seguito da altri: qualche giro basta
+    const n = passo.ops.length, toccati = new Set(), creati = new Set(), tolti = new Set(), campi = new Map();
+    for (let i = 0; i < n; i++) {
+      const op = passo.ops[i], inversa = passo.inverse[n - 1 - i], nuova = i >= (passo.seguite || 0);
+      if (op.su === 'blocchi') { if (nuova && op.fa === 'cambia') for (const o of doc.oggetti) if (o.tipo === 'inserimento' && o.blocco === op.id) toccati.add(o.id); continue; }
+      if (op.su !== 'oggetti') continue;
+      const id = op.fa === 'aggiungi' ? op.voce.id : op.id;
+      if (nuova) toccati.add(id);
+      if (op.fa === 'aggiungi') { if (!campi.has(id)) campi.set(id, null); if (!tolti.delete(id)) creati.add(id); }
+      else if (op.fa === 'togli') { if (campi.get(id) !== null) campi.set(id, { ...inversa.voce, ...(campi.get(id) || {}) }); creati.delete(id); tolti.add(id); }
+      else if (!campi.has(id)) campi.set(id, inversa.campi); else if (campi.get(id) && !campi.get(id).tipo) campi.set(id, { ...inversa.campi, ...campi.get(id) });
+    }
+    passo.seguite = n;
+    const prima = id => {   // com'era: l'oggetto di adesso con i campi che aveva, oppure quello tolto
+      const ora = docOggetto(doc, id), suoi = campi.get(id);
+      if (suoi === undefined) return ora;   // il passo non l'ha toccato
+      if (suoi === null) return undefined;
+      const era = { ...ora, ...suoi };
+      for (const [k, v] of Object.entries(era)) if (v === undefined) delete era[k];
+      return era;
+    };
+    const cx = { doc, toccati, creati: [...creati], tolti, prima };
+    for (const o of doc.oggetti.filter(x => x.segue && SEGUE[x.tipo] && !creati.has(x.id) && (toccati.has(x.id) || disLegati(x).some(id => toccati.has(id))))) {
+      const esito = SEGUE[o.tipo](cx, o);
+      if (!esito) continue;
+      const l = docLucido(doc, o.lucido);
+      if (esito.campi && l && l.bloccato && !toccati.has(o.id)) { avvisi.push('Un oggetto su un lucido bloccato non ha seguito quello a cui è legato'); continue; }
+      if (esito.avviso) avvisi.push(esito.avviso);
+      if (!esito.campi) continue;
+      const op = { su: 'oggetti', fa: 'cambia', id: o.id, campi: esito.campi };
+      passo.inverse.unshift(opApplica(doc, op)); passo.ops.push(op); cambiato = true;
+    }
+  }
+  return { cambiato, avvisi: [...new Set(avvisi)] };
+}
+DOPO_PASSO.push(disDopoPasso);
+
 // ---- 32-disegno-tipi.js ----
 // TIPI DI OGGETTO AGGIUNTI AL DISEGNO: paragrafo, direttrice, ellisse, punto, retta di costruzione. Motore, senza pagina: si prova con node
 // (prove/maniglie-comandi.test.mjs). La forma dei dati è in docs/contratti.md, sezione C2; i comandi che li creano in 62-disegno-tipi.js.
@@ -3038,73 +3384,45 @@ tipoOggetto({
 
 // ---------- tratteggio ----------
 // disTratteggioLinee(contorno, passo, angolo) -> [[a, b], ...]: i tratti paralleli che riempiono il contorno, a distanza "passo" e inclinati di "angolo".
-// Le linee passano per l'origine del disegno, così due tratteggi vicini con lo stesso passo combaciano. Dove il contorno si incrocia
-// vale la regola del pari e dispari. Oltre "massimo" linee il passo si allarga: un tratteggio fittissimo su un'area grande non blocca il disegno.
-function disTratteggioLinee(contorno, passo, angolo, massimo = 1200) {
-  if (contorno.length < 3 || !(passo > 0)) return [];
-  const m = matRuota(-angolo), torna = matRuota(angolo), punti = contorno.map(p => matPunto(m, p)), r = rqDaPunti(punti);
+// Le linee passano per l'origine del disegno, così due tratteggi vicini con lo stesso passo combaciano. Dove il contorno si incrocia, e per
+// le isole, vale la regola del pari e dispari; i lati curvi si tagliano esatti. Oltre "massimo" linee il passo si allarga: un tratteggio
+// fittissimo su un'area grande non blocca il disegno.
+function disTratteggioLinee(contorno, passo, angolo, massimo = 1200, { archi = null, isole = [] } = {}) {
+  if (contorno.length < 2 || !(passo > 0)) return [];
+  const m = matRuota(-angolo), torna = matRuota(angolo), giri = [{ punti: contorno, archi }, ...isole].map(x => disGiro(x.punti.map(p => matPunto(m, p)), x.archi, true));
+  const r = giri.reduce((q, g) => rqUnisci(q, primIngombro({ p: 'linea', punti: g.punti, archi: [...g.archi, 0], chiusa: false })), rqVuoto()), pezzi = giri.flatMap(disMonotoni);
   const salto = passo * Math.max(1, Math.ceil((r.y2 - r.y1) / passo / massimo)), linee = [];
   for (let k = Math.ceil((r.y1 + 1e-9) / salto); k * salto < r.y2 - 1e-9; k++) {
-    const y = k * salto, incroci = [];
-    for (let i = 0; i < punti.length; i++) {
-      const a = punti[i], b = punti[(i + 1) % punti.length];
-      if ((a[1] > y) !== (b[1] > y)) incroci.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]));
-    }
-    incroci.sort((a, b) => a - b);
+    const y = k * salto, incroci = disTagliaRiga(pezzi, y).sort((a, b) => a - b);
     for (let j = 0; j + 1 < incroci.length; j += 2) if (incroci[j + 1] - incroci[j] > 1e-9) linee.push([matPunto(torna, [incroci[j], y]), matPunto(torna, [incroci[j + 1], y])]);
   }
   return linee;
 }
-// disTratteggioPrimitive(tratteggio) -> pieno: il contorno riempito; linee e incrociato: i tratti (per l'incrociato anche a 90 gradi dai primi).
-// Se il contorno è così piccolo che non ci sta nemmeno un tratto si disegna il contorno, perché l'oggetto si veda e si possa scegliere.
+// disTratteggioPrimitive(tratteggio) -> pieno: il contorno riempito, con le isole vuote; linee e incrociato: i tratti (per l'incrociato anche a
+// 90 gradi dai primi). Se il contorno è così piccolo che non ci sta nemmeno un tratto si disegna il contorno, perché l'oggetto si veda e si possa scegliere.
 function disTratteggioPrimitive(o) {
-  if (o.motivo === 'pieno') return [{ p: 'linea', punti: o.contorno, chiusa: true, riempi: 'pieno' }];
-  const linee = [...disTratteggioLinee(o.contorno, o.passo, o.angolo), ...(o.motivo === 'incrociato' ? disTratteggioLinee(o.contorno, o.passo, o.angolo + 90) : [])];
-  return linee.length ? linee.map(punti => ({ p: 'linea', punti })) : [{ p: 'linea', punti: o.contorno, chiusa: true }];
+  const altro = { ...(disArchi(o.contorno, o.archi) ? { archi: o.archi } : {}), ...(o.isole && o.isole.length ? { isole: o.isole } : {}) };
+  if (o.motivo === 'pieno') return [{ p: 'linea', punti: o.contorno, ...altro, chiusa: true, riempi: 'pieno' }];
+  const linee = [...disTratteggioLinee(o.contorno, o.passo, o.angolo, undefined, altro), ...(o.motivo === 'incrociato' ? disTratteggioLinee(o.contorno, o.passo, o.angolo + 90, undefined, altro) : [])];
+  return linee.length ? linee.map(punti => ({ p: 'linea', punti })) : [{ p: 'linea', punti: o.contorno, ...altro, chiusa: true }];
 }
 
 tipoOggetto({
   nome: 'tratteggio', titolo: 'Tratteggio',
-  campi: { contorno: { tipo: 'punti', titolo: 'Contorno' }, motivo: { tipo: 'scelta', titolo: 'Motivo', valori: ['linee', 'incrociato', 'pieno'], predefinito: 'linee' },
-    passo: { tipo: 'lunghezza', titolo: 'Passo', predefinito: 0.1 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 45 } },
+  campi: { contorno: { tipo: 'punti', titolo: 'Contorno' }, archi: { tipo: 'archi', titolo: 'Archi', facoltativo: true }, isole: { tipo: 'isole', titolo: 'Isole', facoltativo: true },
+    motivo: { tipo: 'scelta', titolo: 'Motivo', valori: ['linee', 'incrociato', 'pieno'], predefinito: 'linee' },
+    passo: { tipo: 'lunghezza', titolo: 'Passo', predefinito: 0.1 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 45 },
+    seme: { tipo: 'punto', titolo: 'Punto interno', facoltativo: true, nascosto: true }, segue: { tipo: 'legami', titolo: 'Segue', facoltativo: true } },
   primitive: o => disTratteggioPrimitive(o),
-  misure: o => [{ titolo: 'Area', valore: disArea(o.contorno), unita: 'm²' }, { titolo: 'Perimetro', valore: disPerimetro(o.contorno), unita: 'm' }],
-  agganci: o => o.contorno.map(p => ({ tipo: 'estremo', p }))
+  misure: o => [{ titolo: 'Area', valore: disAreaNetta(o), unita: 'm²' }, { titolo: 'Perimetro', valore: disLungoContorno(o.contorno, o.archi), unita: 'm' }],
+  agganci: o => [o.contorno, ...(o.isole || []).map(x => x.punti)].flat().map(p => ({ tipo: 'estremo', p }))
 });
 
-// disContorni(doc, ['o3', 'o4']) -> { contorni: [[punti], ...], aperti: 1, scartati: ['o9'] }
-// I contorni chiusi che si ricavano dagli oggetti scelti: una polilinea chiusa o un cerchio ne danno uno da soli; linee, archi e
-// polilinee aperte si mettono in fila, estremo con estremo, finché il giro si chiude. aperti = quante file non si chiudono;
-// scartati = gli oggetti che non possono fare da contorno (testi, quote, altri tratteggi).
+// disContorni(doc, ['o3', 'o4']) -> { contorni: [[punti], ...], aperti: 1, scartati: ['o9'] }: le figure chiuse di disGiriChiusi
+// (32-disegno-contorni.js) come semplici file di punti, con le curve approssimate
 function disContorni(doc, ids, tolleranza = 1e-4) {
-  const contorni = [], pezzi = [], scartati = [];
-  for (const id of ids) {
-    const o = docOggetto(doc, id), prim = o && o.tipo !== 'tratteggio' && o.tipo !== 'quota' ? oggettoPrimitive(doc, o).filter(x => x.p !== 'testo') : [];
-    if (!prim.length) { scartati.push(id); continue; }
-    for (const x of prim) {
-      if (x.p === 'cerchio') contorni.push(arcoSpezzata(x.c, x.r, 0, 360, 5).slice(0, -1));
-      else if (x.p === 'linea' && x.chiusa && x.punti.length > 2) contorni.push(x.punti.map(p => [p[0], p[1]]));
-      else if (x.p === 'arco') pezzi.push(arcoSpezzata(x.c, x.r, x.da, x.a, 5));
-      else if (x.punti.length > 1) pezzi.push(x.punti.map(p => [p[0], p[1]]));
-    }
-  }
-  let aperti = 0;
-  while (pezzi.length) {
-    const fila = pezzi.shift();
-    for (let trovato = true; trovato && !pUguali(fila[0], fila[fila.length - 1], tolleranza);) {
-      trovato = false;
-      const fine = fila[fila.length - 1];
-      for (let i = 0; i < pezzi.length && !trovato; i++) {
-        const s = pezzi[i];
-        if (pUguali(s[0], fine, tolleranza)) fila.push(...s.slice(1));
-        else if (pUguali(s[s.length - 1], fine, tolleranza)) fila.push(...s.slice(0, -1).reverse());
-        else continue;
-        pezzi.splice(i, 1); trovato = true;
-      }
-    }
-    if (fila.length > 3 && pUguali(fila[0], fila[fila.length - 1], tolleranza)) contorni.push(fila.slice(0, -1)); else aperti++;
-  }
-  return { contorni, aperti, scartati };
+  const { giri, aperti, scartati } = disGiriChiusi(doc, ids, tolleranza);
+  return { contorni: giri.map(g => disSpezzata(g, 5).slice(0, -1)), aperti, scartati };
 }
 
 // ---- 33-agganci.js ----
@@ -3968,7 +4286,7 @@ function modEsplodi(doc, o) {
     const base = blocco.base || [0, 0], m = matComponi(matTrasla(-base[0], -base[1]), matScala(o.scala), o.specchio ? [-1, 0, 0, 1, 0, 0] : matIdentita(), matRuota(o.angolo), matTrasla(o.pos[0], o.pos[1]));   // la stessa matrice con cui si disegna
     return blocco.oggetti.map(dentro => {
       const { id, ...messo } = oggettoTrasformato(doc, dentro, m), suo = dentro.lucido !== undefined && docLucido(doc, dentro.lucido);
-      return { ...stile, ...messo, lucido: suo ? suo.id : o.lucido };
+      return { ...stile, ...senzaLegami(messo), lucido: suo ? suo.id : o.lucido };
     });
   }
   // colore, penna e tipo di linea che una primitiva porta con sé restano al pezzo (contratti, C4)
@@ -4702,7 +5020,13 @@ function dxfMuovi(o, m) {
       const { archi, ...dritta } = o, punti = disSpezzata(disGiro(o.punti, archi, o.chiusa), DXF_PASSO_ARCO);   // con due scale diverse un arco non è più un arco
       return [{ ...dritta, punti: (o.chiusa ? punti.slice(0, -1) : punti).map(p) }];
     }
-    case 'tratteggio': return [{ ...o, contorno: o.contorno.map(p), passo: o.passo * k, angolo: ang(o.angolo) }];
+    case 'tratteggio': {
+      const { archi, isole, ...resto } = o, giro = (punti, a) => {
+        if (!disArchi(punti, a)) return { punti: punti.map(p) };
+        return uniforme ? { punti: punti.map(p), archi: specchio ? a.map(b => (b ? -b : 0)) : a } : { punti: disSpezzata(disGiro(punti, a, true), DXF_PASSO_ARCO).slice(0, -1).map(p) };
+      }, fuori = giro(o.contorno, archi);
+      return [{ ...resto, contorno: fuori.punti, ...(fuori.archi ? { archi: fuori.archi } : {}), ...(isole ? { isole: isole.map(x => giro(x.punti, x.archi)) } : {}), passo: o.passo * k, angolo: ang(o.angolo) }];
+    }
     case 'quota': return [{ ...o, da: p(o.da), a: p(o.a), linea: p(o.linea), altezza: o.altezza * k, modo: uniforme && !specchio && Math.abs(m[1]) < 1e-9 && m[0] > 0 ? o.modo : 'allineata' }];
     case 'cerchio': return uniforme ? [{ ...o, centro: p(o.centro), raggio: o.raggio * sx }] : [{ tipo: 'polilinea', lucido: o.lucido, ...dxfSuo(o), chiusa: true, punti: arcoSpezzata(o.centro, o.raggio, 0, 360, DXF_PASSO_ARCO).slice(0, -1).map(p) }];
     case 'arco': {
@@ -4784,7 +5108,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
     const alto = h + (righe.length - 1) * passo, prima = riga === 1 ? -h : riga === 2 ? alto / 2 - h : alto - h;   // dove sta la base della prima riga rispetto al punto
     return righe.map((testo, i) => testo ? { tipo: 'testo', ...base, pos: pPolare(punto, prima - i * passo, angolo + 90), testo, altezza: h, angolo, all: ['sx', 'centro', 'dx'][(attacco - 1) % 3] } : null).filter(Boolean);
   };
-  // contorni di un tratteggio: ognuno una fila di punti
+  // contorni di un tratteggio: ognuno un giro chiuso (21-geometria-archi.js), con gli archi esatti; ellissi e spline approssimate
   const contorni = v => {
     const c = v.c, elenco = [];
     let i = c.findIndex(x => x[0] === 91);
@@ -4794,48 +5118,46 @@ function dxfLeggi(contenuto, opzioni = {}) {
     for (let n = 0; n < quanti && i < c.length; n++) {
       while (i < c.length && c[i][0] !== 92) i++;
       if (i >= c.length) break;
-      const bandiere = parseInt(c[i][1], 10), punti = [];
+      const bandiere = parseInt(c[i][1], 10), punti = [], archi = [];   // archi[j]: il lato che parte da punti[j]
+      const metti = (p, b = 0) => { if (punti.length && !archi[punti.length - 1] && pUguali(p, punti[punti.length - 1], 1e-9)) archi[punti.length - 1] = b; else { punti.push(p); archi.push(b); } };
+      const fila = altri => altri.forEach(p => metti(p));
       i++;
       if (bandiere & 2) {
-        let chiuso = true, vertici = [];
         for (; i < c.length && c[i][0] !== 97 && c[i][0] !== 92 && c[i][0] !== 75; i++) {
-          if (c[i][0] === 73) chiuso = num(i) !== 0; else if (c[i][0] === 10) vertici.push({ p: [num(i) * k, 0], b: 0 }); else if (c[i][0] === 20 && vertici.length) vertici[vertici.length - 1].p[1] = num(i) * k; else if (c[i][0] === 42 && vertici.length) vertici[vertici.length - 1].b = num(i);
+          if (c[i][0] === 10) { punti.push([num(i) * k, 0]); archi.push(0); } else if (c[i][0] === 20 && punti.length) punti[punti.length - 1][1] = num(i) * k; else if (c[i][0] === 42 && punti.length) archi[archi.length - 1] = num(i);
         }
-        const giro = chiuso ? [...vertici, vertici[0]] : vertici;
-        for (let j = 0; j + 1 < giro.length; j++) { punti.push(giro[j].p); if (giro[j].b) punti.push(...dxfArcoBulge(giro[j].p, giro[j + 1].p, giro[j].b).slice(1, -1)); }
-        if (!chiuso && giro.length) punti.push(giro[giro.length - 1].p);
       } else {
         const lati = c[i] && c[i][0] === 93 ? parseInt(c[i][1], 10) : 0;
         i++;
         for (let l = 0; l < lati && i < c.length; l++) {
           while (i < c.length && c[i][0] !== 72) i++;
+          if (i >= c.length) break;
           const genere = parseInt(c[i][1], 10), d = {};
           for (i++; i < c.length && c[i][0] !== 72 && c[i][0] !== 97 && c[i][0] !== 92; i++) (d[c[i][0]] || (d[c[i][0]] = [])).push(num(i));
-          const g = (codice, j = 0) => (d[codice] || [])[j] || 0;
-          if (genere === 1) punti.push([g(10) * k, g(20) * k], [g(11) * k, g(21) * k]);
-          else if (genere === 2) { const centro = [g(10) * k, g(20) * k], antiorario = g(73) !== 0 || !d[73], arco = arcoSpezzata(centro, g(40) * k, antiorario ? g(50) : -g(51), antiorario ? g(51) : -g(50), DXF_PASSO_ARCO); punti.push(...(antiorario ? arco : arco.reverse())); }
-          else if (genere === 3) { const ell = dxfEllisse([g(10) * k, g(20) * k], [g(11) * k, g(21) * k], g(40), g(50) * Math.PI / 180, g(51) * Math.PI / 180); punti.push(...(g(73) !== 0 || !d[73] ? ell : ell.reverse())); }
-          else if (genere === 4 && d[10]) punti.push(...d[10].map((x, j) => [x * k, g(20, j) * k]));
+          const g = (codice, j = 0) => (d[codice] || [])[j] || 0, antiorario = g(73) !== 0 || !d[73];
+          if (genere === 1) fila([[g(10) * k, g(20) * k], [g(11) * k, g(21) * k]]);
+          else if (genere === 2) {   // in senso orario gli angoli sono contati al contrario; un giro intero si divide in quattro
+            const centro = [g(10) * k, g(20) * k], r = g(40) * k, verso = antiorario ? 1 : -1, ampia = arcoAmpiezza(g(50), g(51)), parti = ampia > 270 ? 4 : 1;
+            for (let q = 0; q < parti; q++) metti(pPolare(centro, r, verso * (g(50) + ampia * q / parti)), disPiega(verso * ampia / parti));
+            metti(pPolare(centro, r, verso * (g(50) + ampia)));
+          } else if (genere === 3) { const ell = dxfEllisse([g(10) * k, g(20) * k], [g(11) * k, g(21) * k], g(40), g(50) * Math.PI / 180, g(51) * Math.PI / 180); fila(antiorario ? ell : ell.reverse()); }
+          else if (genere === 4 && d[10]) fila(d[10].map((x, j) => [x * k, g(20, j) * k]));
         }
       }
-      const puliti = punti.filter((p, j) => j === 0 || !pUguali(p, punti[j - 1], 1e-9));
-      if (puliti.length > 2 && pUguali(puliti[0], puliti[puliti.length - 1], 1e-9)) puliti.pop();
-      if (puliti.length >= 3) elenco.push({ punti: puliti, esterno: !!(bandiere & 1) || !!(bandiere & 16) });
+      while (punti.length > 1 && !archi[punti.length - 1] && pUguali(punti[0], punti[punti.length - 1], 1e-9)) { punti.pop(); archi.pop(); }
+      const giro = disGiroPulito(disGiro(punti, archi, true));
+      if (giro.archi.length > 2 || (giro.archi.length === 2 && giro.archi.some(b => b))) elenco.push(giro);
     }
     return elenco;
   };
-  const area = punti => Math.abs(punti.reduce((somma, p, i) => { const q = punti[(i + 1) % punti.length]; return somma + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
   const tratteggio = (v, base) => {
-    const tutti = contorni(v);
+    const tutti = disNidi(contorni(v)).map(x => [x.giro, ...x.isole].map(g => { const { punti, archi } = disDaGiro(g, true); return { punti, ...(archi ? { archi } : {}) }; }));   // il contorno e poi le isole
     if (!tutti.length) return null;
-    // i contorni che stanno dentro un altro sono isole: il tipo tratteggio ha un contorno solo, quindi restano fuori e si dice
-    const esterni = tutti.filter((a, i) => !tutti.some((b, j) => j !== i && area(b.punti) > area(a.punti) && poligonoContiene(b.punti, a.punti[0])));
-    if (esterni.length < tutti.length) conta1(cx.conti, 'isole', tutti.length - esterni.length);
     const pieno = dxfN(v, 70, 0) === 1 || dxfS(v, 2).toUpperCase() === 'SOLID', angoli = dxfTutti(v, 53), nome = dxfS(v, 2).toUpperCase();
     const incrociato = !pieno && (angoli.length >= 2 && angoli.some(a => Math.abs(aNorma(a - angoli[0]) % 180 - 90) < 1) || dxfN(v, 77, 0) === 1 || /^(ANSI37|NET|CROSS|SQUARE|ANGLE)/.test(nome));
     const dx = dxfN(v, 45, 0), dy = dxfN(v, 46, 0), passo = Math.hypot(dx, dy) * k || 0.1;
-    if (!TIPI.tratteggio) { conta1(cx.conti, 'tratteggiSemplici'); return esterni.map(e => ({ tipo: 'polilinea', ...base, punti: e.punti, chiusa: true })); }
-    return esterni.map(e => ({ tipo: 'tratteggio', ...base, contorno: e.punti, motivo: pieno ? 'pieno' : incrociato ? 'incrociato' : 'linee', passo, angolo: pieno ? 0 : aNorma(angoli.length ? angoli[0] : dxfN(v, 52, 45)) }));
+    if (!TIPI.tratteggio) { conta1(cx.conti, 'tratteggiSemplici'); return tutti.map(([e]) => ({ tipo: 'polilinea', ...base, ...e, chiusa: true })); }
+    return tutti.map(([e, ...isole]) => ({ tipo: 'tratteggio', ...base, contorno: e.punti, ...(e.archi ? { archi: e.archi } : {}), ...(isole.length ? { isole } : {}), motivo: pieno ? 'pieno' : incrociato ? 'incrociato' : 'linee', passo, angolo: pieno ? 0 : aNorma(angoli.length ? angoli[0] : dxfN(v, 52, 45)) }));
   };
 
   // blocco(nome) -> { nome, base, oggetti } già convertito, o null. I blocchi si convertono la prima volta che servono.
@@ -4965,7 +5287,6 @@ function dxfLeggi(contenuto, opzioni = {}) {
   if (c.blocchiAperti) avvisi.push(conta(c.blocchiAperti, 'blocco specchiato o con scale diverse sui due assi: letto come oggetti sciolti', 'blocchi specchiati o con scale diverse sui due assi: letti come oggetti sciolti') + '.');
   if (c.quoteAperte) avvisi.push(conta(c.quoteAperte, 'quota letta come disegno (linee e testo): non si aggiorna da sola.', 'quote lette come disegno (linee e testo): non si aggiornano da sole.'));
   if (c.tratteggiSemplici) avvisi.push(conta(c.tratteggiSemplici, 'tratteggio letto come solo contorno', 'tratteggi letti come solo contorno') + '.');
-  if (c.isole) avvisi.push(conta(c.isole, 'isola dentro un tratteggio non letta', 'isole dentro i tratteggi non lette') + ': il tratteggio copre anche il vuoto.');
   if (c.carta) avvisi.push(conta(c.carta, 'oggetto dello spazio carta non letto', 'oggetti dello spazio carta non letti') + ': si legge solo il modello.');
   if (c.invisibili) avvisi.push(conta(c.invisibili, 'oggetto invisibile lasciato fuori', 'oggetti invisibili lasciati fuori') + '.');
   if (c.xref) avvisi.push(conta(c.xref, 'riferimento esterno (xref) non caricato', 'riferimenti esterni (xref) non caricati') + ': ' + [...cx.xref].join(', ') + '. Vanno collegati di nuovo come sottofondi.');
@@ -4978,14 +5299,6 @@ function dxfIngombro(oggetti) {
   const punti = [];
   for (const o of oggetti) for (const v of Object.values(o)) { if (ePunto(v)) punti.push(v); else if (Array.isArray(v) && v.length && ePunto(v[0])) for (const p of v) punti.push(p); }
   return punti.length ? rqDaPunti(punti) : null;
-}
-// dxfArcoBulge(a, b, bulge) -> i punti dell'arco che va da a fino a b (il "bulge" è la tangente di un quarto dell'angolo)
-function dxfArcoBulge(a, b, bulge) {
-  const corda = pDist(a, b);
-  if (!bulge || corda < 1e-12) return [a, b];
-  const centro = pSomma(pMedio(a, b), pPer([-(b[1] - a[1]), b[0] - a[0]], (1 - bulge * bulge) / (4 * bulge))), raggio = pDist(centro, a);
-  const punti = bulge > 0 ? arcoSpezzata(centro, raggio, pAngolo(centro, a), pAngolo(centro, b), DXF_PASSO_ARCO) : arcoSpezzata(centro, raggio, pAngolo(centro, b), pAngolo(centro, a), DXF_PASSO_ARCO).reverse();
-  return [a, ...punti.slice(1, -1), b];
 }
 // dxfEllisse(centro, semiasse maggiore, rapporto, da, a) -> i punti (parametri in radianti)
 function dxfEllisse(centro, maggiore, rapporto, da, a) {
@@ -5074,7 +5387,7 @@ function dxfScrivi(doc, opzioni = {}) {
       if (senzaTratto) { /* solo il pieno, più sotto */ }
       else if (prim.punti.length === 2 && !prim.chiusa && !primCurva(prim)) { w(0, 'LINE'); stile(o, proprietario, 'AcDbLine'); xyz(prim.punti[0]); xyz(prim.punti[1], 11); }
       else spezzataFile(prim.punti, prim.archi, prim.chiusa, o, proprietario);
-      if (prim.riempi === 'pieno' && prim.punti.length > 2) campitura({ contorno: prim.punti, motivo: 'pieno', passo: 0.1, angolo: 0 }, o, proprietario);
+      if (prim.riempi === 'pieno' && prim.punti.length >= (primCurva(prim) ? 2 : 3)) campitura({ contorno: prim.punti, archi: prim.archi, isole: prim.isole, motivo: 'pieno', passo: 0.1, angolo: 0 }, o, proprietario);
     } else if (prim.p === 'cerchio') { w(0, 'CIRCLE'); stile(o, proprietario, 'AcDbCircle'); xyz(prim.c); w(40, prim.r); }
     else if (prim.p === 'arco') { w(0, 'ARC'); stile(o, proprietario, 'AcDbCircle'); xyz(prim.c); w(40, prim.r); w(100, 'AcDbArc'); w(50, aNorma(prim.da)); w(51, aNorma(prim.a)); }
     else if (prim.p === 'testo') scritta({ pos: prim.pos, testo: prim.testo, altezza: prim.h, angolo: prim.angolo || 0, all: prim.all || 'sx' }, o, proprietario);
@@ -5089,7 +5402,14 @@ function dxfScrivi(doc, opzioni = {}) {
   const campitura = (t, o, proprietario) => {
     const pieno = t.motivo === 'pieno', angoli = pieno ? [] : t.motivo === 'incrociato' ? [t.angolo, t.angolo + 90] : [t.angolo];
     w(0, 'HATCH'); stile(o, proprietario, 'AcDbHatch'); xyz([0, 0]); w(210, 0); w(220, 0); w(230, 1); w(2, pieno ? 'SOLID' : '_USER'); w(70, pieno ? 1 : 0); w(71, 0);
-    w(91, 1); w(92, 3); w(72, 0); w(73, 1); w(93, t.contorno.length); for (const p of t.contorno) { w(10, p[0]); w(20, p[1]); } w(97, 0);
+    const giri = [{ punti: t.contorno, archi: t.archi }, ...(t.isole || [])];
+    w(91, giri.length);
+    giri.forEach(({ punti, archi }, n) => {   // 3: il contorno di fuori; 18: un'isola. 42 è la curva del lato che parte da quel punto
+      const curvi = disArchi(punti, archi);
+      w(92, n ? 18 : 3); w(72, curvi ? 1 : 0); w(73, 1); w(93, punti.length);
+      punti.forEach((p, i) => { w(10, p[0]); w(20, p[1]); if (curvi) w(42, curvi[i]); });
+      w(97, 0);
+    });
     w(75, 0); w(76, pieno ? 1 : 0);
     if (!pieno) { w(52, aNorma(t.angolo)); w(41, 1); w(77, 0); w(78, angoli.length); for (const a of angoli) { const rad = a * Math.PI / 180; w(53, aNorma(a)); w(43, 0); w(44, 0); w(45, -Math.sin(rad) * t.passo); w(46, Math.cos(rad) * t.passo); w(79, 0); } }
     w(98, 0);
@@ -5105,7 +5425,7 @@ function dxfScrivi(doc, opzioni = {}) {
       case 'inserimento':
         if (!nomiBlocco.has(o.blocco)) { nonScritti['inserimento senza blocco'] = (nonScritti['inserimento senza blocco'] || 0) + 1; return; }
         w(0, 'INSERT'); stile(o, proprietario, 'AcDbBlockReference'); w(2, nomiBlocco.get(o.blocco)); xyz(o.pos); w(41, o.scala); w(42, o.scala); w(43, o.scala); w(50, aNorma(o.angolo || 0)); return;
-      case 'tratteggio': if (Array.isArray(o.contorno) && o.contorno.length > 2) campitura(o, o, proprietario); else nonScritti.tratteggio = (nonScritti.tratteggio || 0) + 1; return;
+      case 'tratteggio': if (Array.isArray(o.contorno) && o.contorno.length >= (disArchi(o.contorno, o.archi) ? 2 : 3)) campitura(o, o, proprietario); else nonScritti.tratteggio = (nonScritti.tratteggio || 0) + 1; return;
       case 'quota': {
         if (!ePunto(o.da) || !ePunto(o.a) || !ePunto(o.linea)) { nonScritti.quota = (nonScritti.quota || 0) + 1; return; }
         const d = dxfQuotaDisegno({ testo: '', modo: 'allineata', ...o, altezza: altezzaVera(o, doc) || 0.2 }), nome = '*D' + (++quote), record = nuova();
@@ -6056,7 +6376,7 @@ function rifUnisci(t, doc, s, modo = 'prefisso') {
     const { id, ...dati } = o;
     if (!TIPI[o.tipo]) { saltati++; continue; }
     if (o.tipo === 'inserimento') { const nome = bloccoPer(suo, o.blocco); if (!nome) { saltati++; continue; } dati.blocco = nome; }
-    creati.push(t.aggiungi({ ...dati, lucido: lucidoPer(lucido, via) }));
+    creati.push(t.aggiungi({ ...senzaLegami({ ...dati, tipo: o.tipo }), lucido: lucidoPer(lucido, via) }));
   }
   t.sottofondo.togli(s.id);
   return { creati, lucidi: [...lucidi.keys()], blocchi: [...blocchi.values()], saltati, avvisi };
@@ -6764,7 +7084,7 @@ legFonte({ nome: 'aree', titolo: 'Aree', ordine: 20,
   raccogli: (doc, oggetti) => legRaggruppa(oggetti.filter(o => o.tipo === 'tratteggio'), o => datiVoce(doc, o).chiave).map(([chiave, aree]) => {
     const o = aree[0], stile = oggettoStile(doc, o), motivo = { linee: 'a linee', incrociato: 'incrociato', pieno: 'pieno' }[o.motivo];
     return { chiave, nome: datiVoce(doc, o).titolo, dettagli: [motivo, o.motivo === 'pieno' ? '' : 'passo ' + misura(o.passo) + ' m', stile.colore],
-      conteggio: aree.length, superficie: legSomma(aree, x => disArea(x.contorno)), stile, campione: legCampioneArea(o.motivo, o.passo, o.angolo), posto: legPosto(doc, o.lucido) };
+      conteggio: aree.length, superficie: legSomma(aree, disAreaNetta), stile, campione: legCampioneArea(o.motivo, o.passo, o.angolo), posto: legPosto(doc, o.lucido) };
   }).sort(legPerPosto) });
 
 legFonte({ nome: 'vani', titolo: 'Vani', ordine: 30,
@@ -11023,46 +11343,71 @@ comando({
 });
 
 // ---------- TRATTEGGIO ----------
+// disAnteprimaArea(doc, isole) -> l'anteprima del clic dentro un'area: il contorno che si riempirebbe. Oltre qualche migliaio di oggetti si
+// salta, perché seguirebbe il mouse a fatica.
+const disAnteprimaArea = (doc, isole, gia) => p => {
+  if (doc.oggetti.length > 3000) return gia;
+  try { const a = disAreaNelPunto(doc, p, isole); return [...gia, ...disBordi(a)]; } catch (e) { return gia; }
+};
+// disPuntoInterno(doc, p) -> p, oppure un punto dentro la figura chiusa su cui sta p: un clic proprio sul contorno vale come un clic dentro
+function disPuntoInterno(doc, p) {
+  const { giri } = disGiriChiusi(doc, oggettiNelPunto(doc, p, 1e-3, { ancheBloccati: true })), su = giri.find(g => disPosto(g, p).d < 1e-3);
+  return su ? disInterno(su) : p;
+}
+const disBordi = a => [{ tipo: 'polilinea', punti: a.contorno, ...(a.archi ? { archi: a.archi } : {}), chiusa: true }, ...(a.isole || []).map(x => ({ tipo: 'polilinea', ...x, chiusa: true }))];
 comando({
   nome: 'tratteggio', sigla: 'H', alias: ['HATCH'], titolo: 'Tratteggio', gruppo: 'disegna', icona: 'tratteggio', ordine: 60,
   parametri: {
-    oggetti: { tipo: 'oggetti', facoltativo: true, descrizione: 'Gli oggetti che fanno da contorno: una polilinea chiusa, un cerchio, oppure linee e archi che si toccano agli estremi fino a chiudere il giro' },
-    punti: { tipo: 'punti', min: 3, facoltativo: true, descrizione: 'In alternativa agli oggetti: i vertici del contorno' },
+    dentro: { tipo: 'punti', min: 1, facoltativo: true, descrizione: 'Uno o più punti, ognuno dentro un\'area da riempire: il contorno è la figura chiusa più stretta intorno al punto, anche se le linee si incrociano soltanto' },
+    oggetti: { tipo: 'oggetti', facoltativo: true, descrizione: 'In alternativa: gli oggetti che fanno da contorno, cioè una polilinea chiusa, un cerchio, oppure linee e archi che si toccano agli estremi fino a chiudere il giro' },
+    punti: { tipo: 'punti', min: 3, facoltativo: true, descrizione: 'In alternativa: i vertici del contorno' },
     motivo: { tipo: 'scelta', valori: ['linee', 'incrociato', 'pieno'], predefinito: 'linee', descrizione: 'linee: tratti paralleli; incrociato: due serie a 90 gradi; pieno: campitura piena' },
     passo: { tipo: 'distanza', predefinito: 0.1, descrizione: 'La distanza fra i tratti' },
     angolo: { tipo: 'angolo', predefinito: 45, descrizione: 'L\'inclinazione dei tratti' },
+    isole: { tipo: 'booleano', predefinito: true, descrizione: 'true lascia vuote le figure chiuse che stanno dentro l\'area; false riempie tutto' },
     lucido: DIS_LUCIDO
   },
   aiuto: {
-    breve: 'Riempie un contorno chiuso con tratti inclinati, incrociati o con una campitura piena.',
-    passi: ['Seleziona gli oggetti che fanno da contorno e premi Invio.', 'Scegli il motivo: Linee, Incrociato o Pieno.', 'Scrivi il passo fra i tratti e l\'angolo, oppure Invio per i valori proposti.'],
-    opzioni: 'Punti: invece di scegliere gli oggetti si indicano i vertici del contorno, uno dopo l\'altro.',
-    esempio: 'H tutto Invio L 0,10 45',
-    attenzione: 'Il contorno deve chiudersi: linee e archi devono toccarsi agli estremi. Il tratteggio non segue il contorno se poi lo si cambia: va rifatto. Ogni contorno chiuso dà un tratteggio.'
+    breve: 'Riempie un\'area chiusa con tratti inclinati, incrociati o con una campitura piena, e la segue quando il suo contorno cambia.',
+    passi: ['Fai clic dentro l\'area da riempire; continua con altre aree, oppure Invio.', 'Scegli il motivo: Linee, Incrociato o Pieno.', 'Scrivi il passo fra i tratti e l\'angolo, oppure Invio per i valori proposti.'],
+    opzioni: 'Oggetti: invece del clic si selezionano gli oggetti del contorno. Punti: si indicano i vertici, uno dopo l\'altro. Isole: riempie o lascia vuote le figure chiuse che stanno dentro.',
+    esempio: 'H 2;1 Invio L 0,10 45',
+    attenzione: 'Il contorno deve chiudersi. In un vano il contorno è quello netto dei muri, porte comprese. Il tratteggio segue gli oggetti del contorno e delle isole quando si spostano o si cambiano; se il giro non si chiude più resta com\'era e lo si legge nella riga di comando. Spostato o ritoccato da solo, non segue più. Quello fatto con Punti non segue nulla.'
   },
-  esegui(ctx, { oggetti, punti, motivo, passo, angolo, lucido }) {
-    if (!oggetti && !punti) throw erroreUtente('Tratteggio: servono gli oggetti del contorno oppure i suoi punti', 'argomento');
-    const trovati = punti ? { contorni: [modSenzaDoppi(punti)], aperti: 0, scartati: [] } : disContorni(ctx.doc, oggetti);
-    const contorni = trovati.contorni.filter(c => c.length >= 3 && disArea(c) > 1e-9);
-    if (!contorni.length) throw erroreUtente('Tratteggio: gli oggetti scelti non formano un contorno chiuso. Linee e archi devono toccarsi agli estremi');
-    const creati = contorni.map(contorno => ctx.t.aggiungi({ tipo: 'tratteggio', contorno, motivo, passo, angolo, ...disSu(lucido) }));
-    return { creati, area: contorni.reduce((somma, c) => somma + disArea(c), 0),
-      messaggio: conta(creati.length, 'tratteggio', 'tratteggi') + ', ' + misura(contorni.reduce((somma, c) => somma + disArea(c), 0)) + ' m²' + (trovati.aperti ? '. ' + conta(trovati.aperti, 'giro non chiuso lasciato', 'giri non chiusi lasciati') + ' fuori' : '') };
+  esegui(ctx, { dentro, oggetti, punti, motivo, passo, angolo, isole, lucido }) {
+    if ([dentro, oggetti, punti].filter(Boolean).length !== 1) throw erroreUtente('Tratteggio: servono i punti dentro le aree, oppure gli oggetti del contorno, oppure i suoi punti', 'argomento');
+    let aree, aperti = 0;
+    if (dentro) {
+      aree = [];
+      for (const p of dentro) if (!aree.some(a => disContiene(disGiroDi(a), p) && !(a.isole || []).some(x => disContiene(disGiro(x.punti, x.archi, true), p)))) aree.push({ ...disAreaNelPunto(ctx.doc, p, isole), seme: p });
+    } else if (punti) aree = [{ contorno: modSenzaDoppi(punti) }];
+    else { const trovati = disGiriChiusi(ctx.doc, oggetti); aperti = trovati.aperti; aree = disRegioni(trovati.giri, isole); }
+    aree = aree.filter(a => a.contorno.length >= (a.archi ? 2 : 3) && disAreaNetta(a) > 1e-9);
+    if (!aree.length) throw erroreUtente('Tratteggio: gli oggetti scelti non formano un contorno chiuso. Linee e archi devono toccarsi agli estremi');
+    const creati = aree.map(({ chi, chiIsole, ...area }) => ctx.t.aggiungi({ tipo: 'tratteggio', ...area, ...(chi ? { segue: disSegueArea(chi, chiIsole) } : {}), motivo, passo, angolo, ...disSu(lucido) }));
+    const area = aree.reduce((somma, a) => somma + disAreaNetta(a), 0), vuote = aree.reduce((n, a) => n + (a.isole || []).length, 0);
+    return { creati, area, messaggio: conta(creati.length, 'tratteggio', 'tratteggi') + ', ' + misura(area) + ' m²' + (vuote ? ', ' + conta(vuote, 'isola vuota', 'isole vuote') : '') + (aperti ? '. ' + conta(aperti, 'giro non chiuso lasciato', 'giri non chiusi lasciati') + ' fuori' : '') };
   },
   *guida(ctx) {
-    let scelti = ctx.selezione.quanti() ? ctx.selezione.elenco() : yield chiedi.selezione('Seleziona il contorno', { opzioni: ['Punti'] });
-    let punti = null;
-    if (scelti.opzione) {
-      punti = [yield chiedi.punto('Primo punto del contorno')];
-      for (;;) {
-        const r = yield chiedi.punto('Punto successivo del contorno', { da: punti[punti.length - 1], facoltativo: punti.length >= 3, anteprima: p => [{ tipo: 'polilinea', chiusa: true, punti: [...punti, p] }] });
-        if (r === null) break;
-        punti.push(r);
-      }
-      scelti = undefined;
+    let come = ctx.selezione.quanti() ? { oggetti: ctx.selezione.elenco() } : null, isole = true;
+    const dentro = [], scelte = [];
+    while (!come) {
+      const r = yield chiedi.punto(dentro.length ? 'Un\'altra area, oppure Invio' : 'Un punto dentro l\'area da riempire', { facoltativo: dentro.length > 0, opzioni: [...(dentro.length ? [] : ['Oggetti', 'Punti']), isole ? 'Isole piene' : 'Isole vuote'], agganci: false, anteprima: disAnteprimaArea(ctx.doc, isole, scelte) });
+      if (r === null) come = { dentro };
+      else if (r.opzione === 'Oggetti') come = { oggetti: yield chiedi.selezione('Seleziona il contorno') };
+      else if (r.opzione === 'Punti') {
+        const punti = [yield chiedi.punto('Primo punto del contorno')];
+        for (;;) {
+          const p = yield chiedi.punto('Punto successivo del contorno', { da: punti[punti.length - 1], facoltativo: punti.length >= 3, anteprima: q => [{ tipo: 'polilinea', chiusa: true, punti: [...punti, q] }] });
+          if (p === null) break;
+          punti.push(p);
+        }
+        come = { punti };
+      } else if (r.opzione) isole = !isole;
+      else { try { const p = disPuntoInterno(ctx.doc, r); scelte.push(...disBordi(disAreaNelPunto(ctx.doc, p, isole))); dentro.push(p); } catch (e) { if (!e.utente) throw e; ctx.di(e.message.replace(/^Tratteggio: ./, x => x.slice(-1).toUpperCase())); } }
     }
     const motivo = (yield chiedi.opzione('Motivo', ['Linee', 'Incrociato', 'Pieno'], { predefinito: DIS_ULTIMI.motivo[0].toUpperCase() + DIS_ULTIMI.motivo.slice(1) })).toLowerCase();
-    const argomenti = { ...(punti ? { punti } : { oggetti: scelti }), motivo };
+    const argomenti = { ...come, motivo, ...(isole ? {} : { isole }) };
     if (motivo !== 'pieno') {
       argomenti.passo = yield chiedi.distanza('Passo fra i tratti', { predefinito: DIS_ULTIMI.passo });
       argomenti.angolo = yield chiedi.angolo('Angolo dei tratti', { predefinito: DIS_ULTIMI.angolo });
@@ -11084,7 +11429,7 @@ let aggSegno = null;    // l'ultimo punto preso: { tipo, titolo, p } e, per la g
 aggiustaPunto((p, { da, vista, lavoro }) => {
   aggSegno = null;
   const attiva = lavoro.sessione.attiva();
-  if (!attiva || !['punto', 'distanza', 'angolo'].includes(attiva.richiesta.tipo) || !statoAcceso('aggancio')) return p;
+  if (!attiva || !['punto', 'distanza', 'angolo'].includes(attiva.richiesta.tipo) || attiva.richiesta.agganci === false || !statoAcceso('aggancio')) return p;
   const trovato = aggTrova(lavoro.doc, p, AGG_PRESA / vista.zoom, { da });
   if (!trovato) return p;
   aggSegno = trovato;
@@ -11915,6 +12260,14 @@ addEventListener('paste', e => {
 if (typeof scorcGesto === 'function') for (const [tasti, titolo, comando] of [['Ctrl+C', 'Copia gli oggetti scelti negli appunti', 'copia-appunti'], ['Ctrl+X', 'Porta gli oggetti scelti negli appunti e li toglie dal disegno', 'taglia-appunti'], ['Ctrl+V', 'Incolla gli oggetti copiati, anche da un altro disegno; un\'immagine va fra i sottofondi', 'incolla']])
   scorcGesto({ tasti, titolo, gruppo: 'tastiera', guida: 'comando-' + comando });
 
+// Gli oggetti che ne seguono altri (32-disegno-segue.js) si rifanno da soli: se qualcosa non riesce, lo si legge nella riga di comando.
+const MOD_AVVISATI = new WeakSet();
+alla('aperto', () => {
+  if (MOD_AVVISATI.has(W.registro)) return;
+  MOD_AVVISATI.add(W.registro);
+  W.registro.ascolta(e => { for (const testo of e.avvisi || []) W.sessione.scrivi('nota', testo); });
+});
+
 // ---- 63-modifica.js ----
 // COMANDI DI MODIFICA: sposta, copia, ruota, specchia, scala, offset, taglia, estendi, raccorda, esplodi. Non toccano la pagina: si provano con node.
 // La geometria sta in 33-modifica.js; sposta, ruota, scala e specchia usano oggettoTrasformato, quindi valgono per ogni tipo registrato.
@@ -11945,9 +12298,12 @@ function modApplica(ctx, oggetti, m, copia = false) {
 // gruppo (la porta il suo muro) segue la copia di quello. Se l'altro non è nel gruppo il legame resta com'era, oppure diventa "altrimenti".
 function modAggiungiTutti(ctx, oggetti, altrimenti) {
   const nuovi = new Map(), rif = o => Object.keys(TIPI[o.tipo] ? TIPI[o.tipo].campi : {}).filter(k => TIPI[o.tipo].campi[k].tipo === 'rif' && o[k]);
-  const metti = o => { const { id, ...dati } = o; for (const k of rif(o)) dati[k] = nuovi.has(o[k]) ? nuovi.get(o[k]) : altrimenti === undefined ? o[k] : altrimenti; nuovi.set(id, ctx.t.aggiungi(dati)); };
+  const legami = o => Object.keys(TIPI[o.tipo] ? TIPI[o.tipo].campi : {}).filter(k => TIPI[o.tipo].campi[k].tipo === 'legami' && o[k]), segue = [];
+  const metti = o => { const { id, ...dati } = o; for (const k of rif(o)) dati[k] = nuovi.has(o[k]) ? nuovi.get(o[k]) : altrimenti === undefined ? o[k] : altrimenti; const suoi = legami(o); nuovi.set(id, ctx.t.aggiungi(senzaLegami(dati))); if (suoi.length) segue.push([o, suoi]); };
   for (const o of oggetti) if (!rif(o).length) metti(o);
   for (const o of oggetti) if (rif(o).length) metti(o);
+  // chi segue altri oggetti segue le loro copie, se sono state copiate anche loro; altrimenti la copia non segue nessuno
+  for (const [o, suoi] of segue) for (const k of suoi) if (Object.values(o[k]).flat().every(id => nuovi.has(id))) ctx.t.cambia(nuovi.get(o.id), { [k]: Object.fromEntries(Object.entries(o[k]).map(([nome, ids]) => [nome, ids.map(id => nuovi.get(id))])) });
   return oggetti.map(o => nuovi.get(o.id));
 }
 // modFantasmi(ctx, ids, matrice) -> gli oggetti come sarebbero dopo la trasformazione, per l'anteprima (al massimo 80: oltre, il mouse rallenterebbe)
