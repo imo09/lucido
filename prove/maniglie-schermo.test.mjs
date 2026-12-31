@@ -105,6 +105,6 @@ for (const tema of ['dark', 'light']) test(`muro con la porta, blocco che ruota,
   await riga(p, '90');
   assert.deepEqual([(await di(p, 'inserimento')).angolo, (await di(p, 'inserimento')).pos], [90, letto.pos]);
   // la Guida ha la voce, nel capitolo Selezione
-  assert.equal(await p.evaluate(() => gdCapitoloDi('maniglie')), 'selezione');
+  assert.equal(await p.evaluate(() => gdCapitoloDi('selezione-maniglie')), 'selezione');
   await chiudi();
 });

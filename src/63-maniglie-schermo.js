@@ -84,14 +84,13 @@ sovrapposizione((c, { schermo, colore: tono, vista }) => {
 // ---------- icone dei comandi del modulo ----------
 Object.assign(ICONE, {
   maniglia: 'M8.5 15.5l7-7M3.5 15.5h5v5h-5zM15.5 3.5h5v5h-5z',
-  vertice: 'M4 20L10.5 8.5M13.5 8.5L20 20M9.5 3.5h5v5h-5z',
+  vertice: 'M4 20L10.5 8.5M13.5 8.5L20 20M9.5 3.5h5v5h-5z'
 });
 
 // ---------- menu, guida ----------
 voceMenu({ menu: 'Modifica', comando: 'vertice', ordine: 262 });
-if (typeof gdVoce === 'function') gdVoce('maniglie', 'selezione', 120);
 if (typeof scorcGesto === 'function') {
-  scorcGesto({ tasti: 'Trascina un quadratino', titolo: 'Sposta quel punto dell\'oggetto scelto', gruppo: 'mouse', guida: 'maniglie' });
-  scorcGesto({ tasti: 'Ctrl e trascina un punto medio', titolo: 'Aggiunge un vertice alla polilinea', gruppo: 'mouse', guida: 'maniglie' });
-  scorcGesto({ tasti: 'Ctrl e clic su un vertice', titolo: 'Toglie il vertice', gruppo: 'mouse', guida: 'maniglie' });
+  scorcGesto({ tasti: 'Trascina un quadratino', titolo: 'Sposta quel punto dell\'oggetto scelto', gruppo: 'mouse', guida: 'selezione-maniglie' });
+  scorcGesto({ tasti: 'Ctrl e trascina un punto medio', titolo: 'Aggiunge un vertice alla polilinea', gruppo: 'mouse', guida: 'selezione-maniglie' });
+  scorcGesto({ tasti: 'Ctrl e clic su un vertice', titolo: 'Toglie il vertice', gruppo: 'mouse', guida: 'selezione-maniglie' });
 }

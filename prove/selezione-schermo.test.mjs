@@ -153,7 +153,7 @@ test('filtro nel pannello Proprietà: conteggio per tipo e per lucido, Tieni e T
   await avvisoIntero(p, 'Nessun oggetto corrisponde al filtro: scritta "cucina"');
   assert.equal((await stato(p)).selezione.length, 6);
   // i due pulsanti in testata: simili e filtro guidato
-  await clicDisegno(p, [2, 0]);
+  await clicDisegno(p, [1, 0]);   // non sul punto medio: lì la linea scelta ha una maniglia
   await p.click('#prop-simili');
   assert.deepEqual([(await stato(p)).selezione, (await stato(p)).storia.at(-1)], [o.linee, 'Simili: 4 oggetti selezionati (4 linee)']);
   await p.click('#prop-filtro');

@@ -1,7 +1,7 @@
 // AIUTO delle maniglie. I testi dei comandi stanno nelle loro registrazioni e la Guida li legge dal registro.
 Object.assign(AIUTO, {
-  maniglie: {
-    titolo: 'Maniglie: i quadratini degli oggetti scelti',
+  'selezione-maniglie': {
+    titolo: 'Maniglie degli oggetti scelti',
     breve: 'Un oggetto selezionato mostra dei quadratini. Si trascinano per allungarlo, spostarlo o cambiarne la forma, senza cercare un comando.',
     serve: 'Correggere al volo: allungare un muro fino a un altro, spostare un vertice, allargare un cerchio, girare un blocco.',
     come: 'Si trascina un quadratino e si lascia dove serve; oppure un clic lo prende e un secondo clic lo posa. Finché è preso valgono agganci, ORTO, POLARE e le misure scritte: 1,50 sposta di un metro e mezzo verso il cursore, @1;0 di un metro a destra. Esc lascia tutto com\'era.',

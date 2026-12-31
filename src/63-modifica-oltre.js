@@ -165,7 +165,7 @@ comando({
   aiuto: {
     breve: 'Dà ad altri oggetti il lucido, il colore, il tipo di linea e la penna di un oggetto.',
     passi: ['Fai clic sull\'oggetto da cui prendere le proprietà.', 'Seleziona gli oggetti a cui darle e premi Invio.'],
-    esempio: 'MA, clic sull\'oggetto modello, clic sugli altri, Invio',
+    esempio: 'MA e clic sull\'oggetto modello, clic sugli altri, Invio',
     attenzione: 'Fra oggetti dello stesso tipo passano anche altezza dei testi e delle quote, motivo, passo e angolo dei tratteggi, punta delle direttrici. Misure e posizioni non cambiano mai: nemmeno lo spessore dei muri.'
   },
   esegui(ctx, { da, oggetti }) {
@@ -192,7 +192,7 @@ comando({
   aiuto: {
     breve: 'Toglie il tratto di un oggetto fra due punti, oppure lo divide in due in un punto.',
     passi: ['Fai clic sull\'oggetto.', 'Indica il primo punto della rottura.', 'Indica il secondo punto: il tratto in mezzo sparisce. Invio a vuoto divide l\'oggetto nel primo punto.'],
-    esempio: 'BR, clic su una linea, 1;0 2;0',
+    esempio: 'BR e clic su una linea, 1;0 2;0',
     attenzione: 'Un punto fuori dall\'oggetto vale per il posto più vicino. In un cerchio sparisce il tratto dal primo al secondo punto in senso antiorario. Una polilinea chiusa spezzata in un punto solo si apre lì. Per togliere un tratto fra due incroci è più rapido Taglia.'
   },
   esegui(ctx, { oggetto, da, a }) {
@@ -219,7 +219,7 @@ comando({
     breve: 'Divide un oggetto in parti uguali, o ogni tanti metri, mettendo dei punti a cui agganciarsi.',
     passi: ['Fai clic sull\'oggetto.', 'Scrivi in quante parti dividerlo.'],
     opzioni: 'Passo: invece del numero di parti, una distanza da ripetere dall\'inizio. Pezzi: spezza l\'oggetto invece di mettere i punti.',
-    esempio: 'DIV, clic su una linea, 4',
+    esempio: 'DIV e clic su una linea, 4',
     attenzione: 'I punti nascono sul lucido corrente e l\'oggetto resta com\'è. Con il passo l\'ultima parte è ciò che avanza, e il comando dice quanto. Un\'ellisse si divide solo con i punti.'
   },
   esegui(ctx, { oggetto, parti, passo, modo }) {

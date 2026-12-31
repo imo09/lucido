@@ -64,7 +64,7 @@ comando({
   aiuto: {
     breve: 'Aggiunge o toglie un vertice a una polilinea, al contorno di un tratteggio o a una direttrice.',
     passi: ['Fai clic sull\'oggetto.', 'Scegli se aggiungere o togliere: Invio per aggiungere.', 'Indica dove va il vertice nuovo, o quale togliere. Continua con altri, oppure Invio per finire.'],
-    esempio: 'VE, clic su una polilinea, Invio, 2;0,50 Invio',
+    esempio: 'VE e clic su una polilinea, Invio, 2;0,50 Invio',
     attenzione: 'Il vertice nuovo nasce sul lato più vicino al punto indicato. Una spezzata aperta tiene almeno due vertici, una chiusa tre. Si può fare anche dai quadratini: vedi Maniglia.'
   },
   esegui(ctx, { oggetto, azione, punto }) {

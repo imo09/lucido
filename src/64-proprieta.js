@@ -77,7 +77,7 @@ function filtroPannello(conto) {
         FILTRO_COSE.map(([v, titolo]) => el('option', { value: v, testo: titolo, selected: v === stato.cosa }))),
       eColore ? el('select.filtro-valore', { id: 'filtro-valore', 'aria-label': 'Colore', onchange: e => { stato.valore = e.target.value; } }, colori.map(c => el('option', { value: c, testo: c, selected: c === valore() })))
         : el('input.filtro-valore', { id: 'filtro-valore', type: 'text', value: stato.valore, autocomplete: 'off', spellcheck: 'false', placeholder: stato.cosa === 'testo' ? 'parole' : '0,10', 'aria-label': stato.cosa === 'testo' ? 'Parole contenute' : 'Misura in metri',
-          oninput: e => { stato.valore = e.target.value; }, onkeydown: e => { if (e.key === 'Enter' && !(lungo && e.shiftKey)) { e.preventDefault(); perProprieta('tieni'); } } }),
+          oninput: e => { stato.valore = e.target.value; }, onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); perProprieta('tieni'); } } }),
       el('button.bo', { type: 'button', id: 'filtro-tieni', testo: 'Tieni', 'aria-label': 'Tieni solo gli oggetti con questa proprietà', title: 'Tieni solo gli oggetti con questa proprietà', onclick: () => perProprieta('tieni') }),
       el('button.bo', { type: 'button', id: 'filtro-escludi', testo: 'Togli', 'aria-label': 'Togli gli oggetti con questa proprietà', title: 'Togli gli oggetti con questa proprietà', onclick: () => perProprieta('escludi') })));
 }

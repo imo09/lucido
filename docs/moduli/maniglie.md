@@ -9,7 +9,7 @@ Note del modulo: che cosa fa, dove sta, che cosa non fa. Il patto fra i pezzi re
 | `src/32-disegno-tipi.js` | i tipi `paragrafo`, `direttrice`, `ellisse`, `punto`, `retta` |
 | `src/33-maniglie.js` | dove stanno le maniglie di ogni tipo e che cosa cambiano; vertici |
 | `src/33-modifica-oltre.js` | geometria di serie, stira, unisci, spezza, dividi, cima, allinea; forma degli appunti |
-| `src/42-aiuto-maniglie.js` | voce di aiuto `maniglie` |
+| `src/42-aiuto-maniglie.js` | voce di aiuto `selezione-maniglie` |
 | `src/62-disegno-tipi.js` | comandi che creano i tipi nuovi, e il poligono |
 | `src/63-maniglie.js`, `src/63-maniglie-schermo.js` | comandi MANIGLIA e VERTICE; gesto con il mouse, segni sopra la tela, icone |
 | `src/63-modifica-oltre.js`, `src/63-modifica-appunti.js` | gli altri comandi; appunti |
