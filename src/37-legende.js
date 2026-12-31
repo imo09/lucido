@@ -5,19 +5,14 @@
 // ---------- misure e testi ----------
 // legMm(doc, 2.5) -> metri nel disegno di una misura in millimetri di carta. Unico punto in cui la legenda guarda la scala.
 const legMm = (doc, mm) => mm * doc.scala / 1000;
-// larghezze dei caratteri del carattere dei disegni, dallo spazio alla tilde, in centesimi del corpo: servono ad andare a capo dove serve
-const LEG_LARGHEZZE = [26, 25, 42, 63, 61, 77, 60, 25, 38, 38, 52, 62, 25, 45, 25, 37, 64, 42, 60, 60, 62, 60, 61, 56, 62, 61, 25, 25, 62, 62, 62, 58, 103, 63, 66, 64, 66, 56, 54, 66, 66, 24, 59, 61, 55, 86, 66, 67,
-  60, 67, 63, 61, 59, 67, 62, 87, 64, 61, 58, 33, 37, 33, 62, 62, 28, 57, 64, 60, 64, 59, 44, 64, 61, 24, 25, 54, 24, 86, 61, 62, 64, 64, 38, 53, 46, 61, 54, 80, 59, 61, 52, 43, 24, 43, 62];
-// legLargo('Muri', 2.5) -> quanto è largo il testo, nella stessa unità dell'altezza (che è quella delle maiuscole: 0,72 del corpo)
-const legLargo = (testo, alto) => [...String(testo).normalize('NFD').replace(/[\u0300-\u036f]/g, '')].reduce((s, c) => s + (LEG_LARGHEZZE[c.charCodeAt(0) - 32] || 62), 0) / 100 * alto / 0.72;
 // legRighe(testo, alto, largo) -> le righe in cui si divide per stare nella larghezza; una parola troppo lunga si spezza
 function legRighe(testo, alto, largo) {
   const righe = [];
   let riga = '';
   for (let parola of String(testo).split(/\s+/).filter(Boolean)) {
-    if (riga && legLargo(riga + ' ' + parola, alto) <= largo) { riga += ' ' + parola; continue; }
+    if (riga && carLargo(riga + ' ' + parola, alto) <= largo) { riga += ' ' + parola; continue; }
     if (riga) righe.push(riga);
-    while (parola.length > 1 && legLargo(parola, alto) > largo) { let n = parola.length - 1; while (n > 1 && legLargo(parola.slice(0, n), alto) > largo) n--; righe.push(parola.slice(0, n)); parola = parola.slice(n); }
+    while (parola.length > 1 && carLargo(parola, alto) > largo) { let n = parola.length - 1; while (n > 1 && carLargo(parola.slice(0, n), alto) > largo) n--; righe.push(parola.slice(0, n)); parola = parola.slice(n); }
     riga = parola;
   }
   if (riga) righe.push(riga);
@@ -194,29 +189,61 @@ function legContiene(doc, nome, livello = 0) {
 }
 // legDaContare(doc, oggetti) -> quelli che una legenda può contare: niente legende, niente lucidi nascosti, niente tipi sconosciuti, niente
 // di ciò che alla scala di doc non si disegna (un comodino a 1:1000)
+const LEG_CONTATI = new WeakMap();   // elenco già passato di qui -> il documento per cui vale
 function legDaContare(doc, oggetti) {
+  if (LEG_CONTATI.get(oggetti) === doc) return oggetti;
   const visibili = new Set(doc.lucidi.filter(l => l.visibile).map(l => l.id)), blocchi = new Map();
   const conLegenda = nome => { if (!blocchi.has(nome)) blocchi.set(nome, legContiene(doc, nome)); return blocchi.get(nome); };
-  return oggetti.filter(o => o.tipo !== 'legenda' && TIPI[o.tipo] && !TIPI[o.tipo].senzaLegenda && visibili.has(o.lucido) && !(o.tipo === 'inserimento' && conLegenda(o.blocco)) && oggettoPrimitive(doc, o).length > 0);
+  // un tipo che non dipende da nulla si disegna a ogni scala: non serve chiederlo
+  const sempre = {}, siVede = o => (sempre[o.tipo] ??= Array.isArray(TIPI[o.tipo].dipende) && !TIPI[o.tipo].dipende.length) || oggettoPrimitive(doc, o).length > 0;
+  const contati = oggetti.filter(o => o.tipo !== 'legenda' && TIPI[o.tipo] && !TIPI[o.tipo].senzaLegenda && visibili.has(o.lucido) && !(o.tipo === 'inserimento' && conLegenda(o.blocco)) && siVede(o));
+  LEG_CONTATI.set(contati, doc);
+  return contati;
 }
 // legGuarda(doc, legenda) -> { doc, oggetti, manca }: il disegno come lo legge la legenda e gli oggetti fra cui sceglie. Di solito è il disegno
 // che la mostra. Se legge una finestra di tavola (da.tavola, da.finestra) sono gli oggetti che la finestra mostra, alla sua scala, ovunque si trovi
 // la legenda; senza da.finestra valgono tutte le finestre della tavola, alla scala della prima. manca: la tavola o la finestra non c'è più.
 // Le legende si tolgono prima di chiedere che cosa si vede: per saperlo si dovrebbero disegnare, e una leggerebbe se stessa senza fine.
-const LEG_FINESTRE = new WeakMap();   // disegno -> { rev, viste }: si rifà quando il disegno cambia
+const LEG_FINESTRE = new WeakMap();   // disegno -> { rev, viste, senza, uniti }: le viste si rifanno quando il disegno cambia
+// legSenzaLegende(doc, prima) -> il disegno senza le sue legende. "prima" è quello di una revisione fa: riceve solo le differenze, e così tiene
+// ingombri e indice di ciò che non è cambiato.
+function legSenzaLegende(doc, prima) {
+  const conLegenda = {}, voluti = doc.oggetti.filter(o => o.tipo !== 'legenda' && !(o.tipo === 'inserimento' && (conLegenda[o.blocco] ??= legContiene(doc, o.blocco)))), volte = { ...docStato(doc).volte };
+  if (prima) {
+    const { solo } = prima, suoi = solo.oggetti, resta = new Set(voluti.map(o => o.id));
+    Object.assign(solo, doc, { oggetti: suoi });
+    for (const cosa of ['lucidi', 'blocchi']) if (volte[cosa] !== prima.volte[cosa]) docToccato(solo, { su: cosa });
+    if (volte.scala !== prima.volte.scala) docToccato(solo, { su: 'doc', campi: { scala: doc.scala } });
+    let passi = 0;
+    for (let i = 0; i < Math.max(suoi.length, voluti.length) && passi < 2000; i++) {
+      const ora = voluti[i], era = suoi[i];
+      if (ora === era) continue;
+      passi++;
+      if (era && !resta.has(era.id)) { suoi.splice(i, 1); docToccato(solo, { su: 'oggetti', fa: 'togli' }, era); i--; }
+      else if (ora && era && ora.id === era.id) { suoi[i] = ora; docToccato(solo, { su: 'oggetti', fa: 'cambia' }, ora); }
+      else if (ora && !docOggetto(solo, ora.id)) { suoi.splice(i, 0, ora); docToccato(solo, { su: 'oggetti', fa: 'aggiungi', indice: i }, ora); }
+      else break;   // gli stessi oggetti in un altro ordine: si ricomincia
+    }
+    if (suoi.length === voluti.length && suoi.every((o, i) => o === voluti[i])) return { solo, volte };
+  }
+  return { solo: { ...doc, oggetti: voluti }, volte };
+}
 function legGuarda(doc, legenda) {
   const { tavola, finestra } = legenda.da || {};
   if (!tavola) return { doc, oggetti: doc.oggetti };
   const base = doc.modello || doc, rev = docRevisione(base), chi = tavola + '/' + (finestra || '');
   let fatte = LEG_FINESTRE.get(base);
-  if (!fatte || fatte.rev !== rev) LEG_FINESTRE.set(base, fatte = { rev, viste: new Map(), solo: null });
+  if (!fatte || fatte.rev !== rev) LEG_FINESTRE.set(base, fatte = { rev, viste: new Map(), senza: fatte && fatte.senza, pronto: false, uniti: fatte ? fatte.uniti : new Map() });
   if (fatte.viste.has(chi)) return fatte.viste.get(chi);
   const t = base.tavole.find(t => t.id === tavola), finestre = t ? t.finestre.filter(f => !finestra || f.id === finestra) : [];
   let vista = { doc: base, oggetti: [], manca: true };
   if (finestre.length) {
-    const solo = fatte.solo = fatte.solo || { ...base, oggetti: base.oggetti.filter(o => o.tipo !== 'legenda' && !(o.tipo === 'inserimento' && legContiene(base, o.blocco))) };
+    if (!fatte.pronto) { fatte.senza = legSenzaLegende(base, fatte.senza); fatte.pronto = true; }
+    const { solo } = fatte.senza;
     const copie = finestre.map(f => ({ ...f })), visti = new Set(copie.flatMap(f => tavOggettiVisibili(solo, t, f))), suo = tavDocFinestra(solo, copie[0]);
-    vista = { doc: copie.length > 1 ? { ...suo, lucidi: base.lucidi } : suo, oggetti: solo.oggetti.filter(o => visti.has(o)), manca: false };
+    const era = fatte.uniti.get(chi);   // la scala di una finestra cambia senza che cambi quella del disegno: allora si riparte da capo
+    if (copie.length > 1) fatte.uniti.set(chi, docVisto(suo, { lucidi: base.lucidi }, era && era.scala === suo.scala ? era : {}));
+    vista = { doc: copie.length > 1 ? fatte.uniti.get(chi) : suo, oggetti: solo.oggetti.filter(o => visti.has(o)), manca: false };
   }
   fatte.viste.set(chi, vista);
   return vista;
@@ -224,7 +251,11 @@ function legGuarda(doc, legenda) {
 // legOggetti(doc, legenda) -> gli oggetti che la legenda conta: tutto il disegno o una finestra, e di questi i lucidi e la zona scelti in "da"
 function legOggetti(doc, legenda) {
   const da = legenda.da || {}, lucidi = Array.isArray(da.lucidi) && da.lucidi.length ? new Set(da.lucidi) : null, zona = Array.isArray(da.zona) && da.zona.length === 2 && da.zona.every(ePunto) ? rqDaPunti(da.zona) : null, visto = legGuarda(doc, legenda);
-  return legDaContare(visto.doc, visto.oggetti).filter(o => (!lucidi || lucidi.has(o.lucido)) && (!zona || oggettoTocca(visto.doc, o, zona)));
+  const tutti = legDaContare(visto.doc, visto.oggetti);
+  if (!lucidi && !zona) return tutti;
+  const scelti = tutti.filter(o => (!lucidi || lucidi.has(o.lucido)) && (!zona || oggettoTocca(visto.doc, o, zona)));
+  LEG_CONTATI.set(scelti, visto.doc);
+  return scelti;
 }
 const LEG_FONTI_DI_PARTENZA = ['muri', 'aree', 'tracciati', 'simboli'];
 const legFontiDi = legenda => Array.isArray(legenda.fonti) ? legenda.fonti.filter(nome => LEG_FONTI[nome]) : LEG_FONTI_DI_PARTENZA;
@@ -283,7 +314,7 @@ function legDisegno(doc, o) {
   const gruppi = legGruppi(doc, o), visto = legGuarda(doc, o), colonne = Math.max(1, Math.min(12, Math.round(o.colonne))), largo = o.larghezza, bordo = o.cornice ? h * 1.2 : 0, conTitoli = gruppi.length > 1 || gruppi.some(g => (o.titoli || {})[g.fonte]);
   // le colonne dei valori sono larghe quanto il valore più lungo; la descrizione ha ciò che resta, mai meno di un quarto della colonna
   const larghi = [];
-  for (const v of gruppi.flatMap(g => g.voci)) legValori(o, v).forEach((t, i) => { larghi[i] = Math.max(larghi[i] || 0, legLargo(t, h)); });
+  for (const v of gruppi.flatMap(g => g.voci)) legValori(o, v).forEach((t, i) => { larghi[i] = Math.max(larghi[i] || 0, carLargo(t, h)); });
   const xTesto = casella.l + stacca, valori = legSomma(larghi, l => l ? l + stacca : 0), perTesto = Math.max(largo / 4, largo - xTesto - valori);
   // pezzi che non si dividono: una voce, oppure il titolo di un gruppo con la sua prima voce
   const pezzi = gruppi.flatMap(g => g.voci.map((v, i) => {

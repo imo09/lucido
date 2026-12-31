@@ -35,7 +35,7 @@ function espTela(doc, { zona = 'estensioni', largo = 1600, alto = null, vista = 
   const aiuti = { vista: v, schermo: p => vistaSchermo(v, p), colore, lavoro: W, cursore: null };
   for (const s of doc.sottofondi || []) { const l = docLucido(doc, s.lucido), resa = RESE_SOTTOFONDO[s.genere]; if (s.visibile && l && l.visibile && resa) { c.save(); try { resa.disegna(c, s, aiuti); } catch (e) { /* un sottofondo che non si disegna non ferma l'immagine */ } finally { c.restore(); } } }
   const nascosto = new Set(doc.lucidi.filter(l => !l.visibile).map(l => l.id));
-  for (const o of doc.oggetti) if (!nascosto.has(o.lucido) && rqSiToccano(oggettoIngombro(doc, o), visibile)) tracciaOggetto(c, doc, o, v, null);
+  for (const o of indVicini(doc, visibile)) if (!nascosto.has(o.lucido) && rqSiToccano(oggettoIngombro(doc, o), visibile)) tracciaOggetto(c, doc, o, v, null);
   return { tela, vista: v, zona: visibile, largo: L, alto: A, pixelPerMetro: v.zoom };
 }
 function espImmagine(doc, opzioni = {}) {

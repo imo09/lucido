@@ -116,11 +116,11 @@ function aggParallela(presi, da, p, tolleranza) {
 function aggTrova(doc, p, tolleranza, { da = null, modi = null, presi = [] } = {}) {
   const ammesso = tipo => !modi || modi[tipo] !== false, zona = rqAllarga(rqDaPunti([p]), tolleranza);
   const notevoli = [], presso = [];
-  for (const o of doc.oggetti) {
+  for (const o of indVicini(doc, zona)) {
     const tipo = TIPI[o.tipo];
     if (!tipo || tipo.senzaAgganci || !lucidoUsabile(doc, o, true)) continue;
     const tocca = rqSiToccano(oggettoIngombro(doc, o), zona);
-    if (!tocca && o.tipo !== 'arco') continue;   // il centro di un arco può stare fuori dal suo ingombro
+    if (!tocca && !indCentro(o)) continue;   // il centro di un arco o di un muro curvo può stare fuori dal suo ingombro
     const suoi = [...(tipo.agganci ? tipo.agganci(o, doc) : []), ...(tocca && !AGG_SEMPLICI.includes(o.tipo) ? aggDaPrimitive(oggettoPrimitive(doc, o)) : [])];
     for (const a of suoi) { const d = pDist(a.p, p); if (d <= tolleranza && ammesso(a.tipo)) notevoli.push({ tipo: a.tipo, p: a.p, d, id: o.id }); }
     if (tocca && !['testo', 'quota', 'tratteggio'].includes(o.tipo)) for (const x of oggettoPrimitive(doc, o)) if (x.p !== 'testo' && primDistanza(x, p) <= tolleranza) presso.push({ id: o.id, x });

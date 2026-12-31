@@ -40,7 +40,7 @@ const riqOggettoTocca = (doc, o, r) => rqSiToccano(oggettoIngombro(doc, o), r) &
 function riqPesca(doc, da, a, { modo = null, ancheBloccati = false } = {}) {
   const scelto = modo === 'finestra' || modo === 'interseca' ? modo : riqModo(da, a), riquadro = rqDaPunti([da, a]);
   const prova = scelto === 'interseca' ? riqOggettoTocca : riqOggettoDentro;
-  return { modo: scelto, riquadro, ids: doc.oggetti.filter(o => lucidoUsabile(doc, o, ancheBloccati) && prova(doc, o, riquadro)).map(o => o.id) };
+  return { modo: scelto, riquadro, ids: indVicini(doc, riquadro).filter(o => lucidoUsabile(doc, o, ancheBloccati) && prova(doc, o, riquadro)).map(o => o.id) };
 }
 // riqApplica(selezione, ids, { maiusc, inComando }): come un riquadro cambia la selezione.
 //   senza Maiusc, fuori da un comando    i pescati sostituiscono la selezione

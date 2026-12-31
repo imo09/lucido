@@ -131,10 +131,11 @@ Più blocchi del piano svolti in parallelo e uniti uno alla volta. Il numero di 
 8. [fatto] B e C, disposizione classica e a schede, personalizzazione, icone in basso, clic destro nel Modello e nello spazio carta: `moduli/disposizione.md`.
 9. [fatto] L, parte edilizia: muri curvi, pilastri, porte e portefinestre: `moduli/libreria.md`, sezioni E e F. La libreria personale entra nella copia di sicurezza e nella sincronizzazione.
 10. [fatto] I, revisione da tablet e telefono: `moduli/revisione.md`. Mai provata su un dispositivo vero: l'elenco delle cose da guardare è nella sezione G.
+11. [fatto] M, affidabilità e disegni grandi: indice spaziale, copia con allegati, ripresa di proposta e conversazione, PDF al primo uso: `moduli/affidabilita.md`.
 
 ### In corso
 
-1. L, geometria e quote; M, affidabilità e disegni grandi.
+1. L, geometria e quote.
 2. [aspetta l'autore] A, marchio: varianti della 6a in `marchio/`. R, stratigrafie: aspetta un testo.
 
 ### Cambiato per tutti

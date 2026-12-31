@@ -105,7 +105,7 @@ function elcArgomenti(doc, def, argomenti, punto, creati) {
 // elcProva(doc, voci, [x, y]) -> { ops, oggetti, quanti, errori, note }. Il disegno non cambia: si lavora su una copia.
 //   ops      le operazioni dei comandi riusciti      oggetti   ciò che nascerebbe      quanti   i comandi riusciti
 function elcProva(doc, voci, punto = [0, 0]) {
-  const prova = copia(doc), registro = registroNuovo(prova), errori = [], note = [], creati = new Map(), giaQui = new Set(doc.lucidi.map(l => l.id));
+  const prova = docCopia(doc), registro = registroNuovo(prova), errori = [], note = [], creati = new Map(), giaQui = new Set(doc.lucidi.map(l => l.id));
   edilSegui(registro);
   // un lavoro a parte, senza la selezione e la riga di comando di chi usa l'app
   const lavoro = { doc: prova, registro, lettura: false, tavola: null, selezione: selezioneNuova(), vista: vistaNuova(), sessione: { attiva: () => null, termina() {}, scrivi() {} } };

@@ -71,12 +71,17 @@ function tavScale(t) { const s = [...new Set(t.finestre.map(f => f.scala))]; ret
 const tavNumero = n => (Number.isInteger(n) ? String(n) : misura(n));
 
 // ---------- che cosa mostra una finestra ----------
+const TAV_INGOMBRI = new WeakMap();   // doc -> { rev, r }: l'ingombro di ciò che si vede, che si chiede più volte a ogni disegno
 // tavCentro(doc, finestra) -> il punto del modello al centro della finestra. Senza un centro scritto vale il centro del disegno.
 function tavCentro(doc, f) {
   if (f.centro) return f.centro;
-  const visibili = new Set(doc.lucidi.filter(l => l.visibile).map(l => l.id));
-  let r = rqVuoto();
-  for (const o of doc.oggetti) if (visibili.has(o.lucido)) { const rq = oggettoIngombro(doc, o); if (!rqEVuoto(rq)) r = rqUnisci(r, rq); }
+  const rev = docRevisione(doc), gia = TAV_INGOMBRI.get(doc);
+  let r = gia && gia.rev === rev ? gia.r : rqVuoto();
+  if (!gia || gia.rev !== rev) {
+    const visibili = new Set(doc.lucidi.filter(l => l.visibile).map(l => l.id));
+    for (const o of doc.oggetti) if (visibili.has(o.lucido)) { const rq = oggettoIngombro(doc, o); if (!rqEVuoto(rq)) r = rqUnisci(r, rq); }
+    TAV_INGOMBRI.set(doc, { rev, r });
+  }
   return rqEVuoto(r) ? [f.largo * f.scala / 2000, f.alto * f.scala / 2000] : rqCentro(r);
 }
 // tavZona(doc, finestra) -> la parte di modello nella finestra, prima della rotazione: un riquadro intorno al centro
@@ -87,11 +92,16 @@ function tavMatrice(doc, f) { const c = tavCentro(doc, f); return matComponi(mat
 function tavModello(doc, f, p) { const c = tavCentro(doc, f), q = matPunto(matRuota(-f.angolo), [p[0] - f.x - f.largo / 2, p[1] - f.y - f.alto / 2]); return [c[0] + q[0] * f.scala / 1000, c[1] + q[1] * f.scala / 1000]; }
 
 const TAV_VISTI = new WeakMap();   // finestra -> { doc, rev, visto, oggetti }: si rifà quando il disegno cambia
+const TAV_DISEGNI = new WeakMap();  // doc -> (scala e lucidi spenti -> { rev, visto }): due finestre uguali guardano lo stesso, e a ogni passo si rifà solo ciò che è cambiato
 function tavVisto(doc, f) {
   const rev = docRevisione(doc), gia = TAV_VISTI.get(f);
   if (gia && gia.doc === doc && gia.rev === rev) return gia;
-  const spenti = new Set(f.spenti);
-  const visto = { ...doc, modello: doc, scala: f.scala, lucidi: doc.lucidi.map(l => (spenti.has(l.id) ? { ...l, visibile: false } : l)) }, voce = { doc, rev, visto, oggetti: null };
+  if (!TAV_DISEGNI.has(doc)) TAV_DISEGNI.set(doc, new Map());
+  const spenti = new Set(f.spenti), pronti = TAV_DISEGNI.get(doc), chiave = f.scala + '|' + [...spenti].sort().join('|'), suo = pronti.get(chiave) || { rev: -1, visto: {} };
+  if (suo.rev !== rev) { docVisto(doc, { modello: doc, scala: f.scala, lucidi: doc.lucidi.map(l => (spenti.has(l.id) ? { ...l, visibile: false } : l)) }, suo.visto); suo.rev = rev; }
+  pronti.delete(chiave); pronti.set(chiave, suo);
+  if (pronti.size > 12) pronti.delete(pronti.keys().next().value);   // l'ultimo usato sta in fondo
+  const voce = { doc, rev, visto: suo.visto, oggetti: null };
   TAV_VISTI.set(f, voce);
   return voce;
 }
@@ -114,7 +124,7 @@ function tavOggettiVisibili(doc, tavola, finestra) {
   const visto = voce.visto, nascosti = new Set(f.nascosti), zona = tavZona(doc, f), giro = f.angolo ? matRuota(f.angolo, rqCentro(zona)) : null;
   const intorno = giro ? rqDaPunti(rqAngoli(zona).map(p => matPunto(matRuota(-f.angolo, rqCentro(zona)), p))) : zona;
   const accesi = new Set(visto.lucidi.filter(l => l.visibile).map(l => l.id));
-  return voce.oggetti = doc.oggetti.filter(o => {
+  return voce.oggetti = indVicini(visto, intorno).filter(o => {
     if (nascosti.has(o.id) || !accesi.has(o.lucido)) return false;
     const rq = oggettoIngombro(visto, o);
     if (rqEVuoto(rq) || !rqSiToccano(rq, intorno)) return false;

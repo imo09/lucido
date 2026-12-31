@@ -8,7 +8,13 @@
 // I test geometrici che trovano gli oggetti stanno in 22-documento.js: oggettiNelPunto e oggettiNelRiquadro.
 function selezioneNuova() {
   const ids = new Set(), ascoltatori = [];
-  const cambia = fai => { const prima = [...ids].join(' '); fai(); if ([...ids].join(' ') !== prima) for (const fn of [...ascoltatori]) fn(); };
+  const cambia = fai => {
+    const prima = [...ids];
+    fai();
+    let i = 0;
+    if (ids.size === prima.length) for (const id of ids) { if (id !== prima[i]) break; i++; }
+    if (i < prima.length || ids.size !== prima.length) for (const fn of [...ascoltatori]) fn();
+  };
   return {
     elenco: () => [...ids],
     quanti: () => ids.size,

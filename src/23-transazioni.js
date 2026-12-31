@@ -20,7 +20,7 @@ function erroreUtente(messaggio, codice = 'no') { return Object.assign(new Error
 function opApplica(doc, op) {
   const metti = (vecchia, campi) => { const nuova = { ...vecchia }; for (const [k, v] of Object.entries(campi)) if (v === undefined) delete nuova[k]; else nuova[k] = v; return nuova; };
   const prima = (vecchia, campi) => Object.fromEntries(Object.keys(campi).map(k => [k, vecchia[k]]));
-  let inversa;
+  let inversa, toccato;
   if (op.su === 'doc') {
     inversa = { su: 'doc', fa: 'cambia', campi: prima(doc, op.campi) };
     for (const [k, v] of Object.entries(op.campi)) if (v === undefined) delete doc[k]; else doc[k] = v;
@@ -33,17 +33,17 @@ function opApplica(doc, op) {
   } else {
     const elenco = doc[op.su];
     if (!Array.isArray(elenco)) throw new Error('operazione su ' + op.su);
-    const id = op.fa === 'aggiungi' ? op.voce.id : op.id, posto = elenco.findIndex(v => v.id === id);
+    const id = op.fa === 'aggiungi' ? op.voce.id : op.id, posto = op.su === 'oggetti' ? docPosto(doc, id) : elenco.findIndex(v => v.id === id);
     if ((op.fa === 'aggiungi') === (posto >= 0)) throw new Error(op.su + ': ' + id + (posto >= 0 ? ' già presente' : ' assente'));
     if (op.fa === 'aggiungi') {
-      elenco.splice(op.indice === undefined ? elenco.length : op.indice, 0, op.voce);
+      elenco.splice(op.indice === undefined ? elenco.length : op.indice, 0, toccato = op.voce);
       const numero = Number((/(\d+)$/.exec(id) || [0, 0])[1]);
       if (numero >= doc.prossimo) doc.prossimo = numero + 1;   // un id non si ripete mai
       inversa = { su: op.su, fa: 'togli', id };
-    } else if (op.fa === 'togli') { inversa = { su: op.su, fa: 'aggiungi', voce: elenco[posto], indice: posto }; elenco.splice(posto, 1); }
-    else { inversa = { su: op.su, fa: 'cambia', id, campi: prima(elenco[posto], op.campi) }; elenco[posto] = metti(elenco[posto], op.campi); }
+    } else if (op.fa === 'togli') { inversa = { su: op.su, fa: 'aggiungi', voce: toccato = elenco[posto], indice: posto }; elenco.splice(posto, 1); }
+    else { inversa = { su: op.su, fa: 'cambia', id, campi: prima(elenco[posto], op.campi) }; elenco[posto] = toccato = metti(elenco[posto], op.campi); }
   }
-  docToccato(doc);
+  docToccato(doc, op, toccato);
   return inversa;
 }
 
@@ -198,9 +198,11 @@ function transazione(doc, nome) {
 function registroNuovo(doc, { limite = 200 } = {}) {
   const ascoltatori = [];
   const r = {
-    doc, fatti: [], rifare: [], aperta: null, proposta: null, contatore: 0,
+    doc, fatti: [], rifare: [], aperta: null, proposta: null, contatore: 0, zitto: 0, arretrato: false,
     ascolta(fn) { ascoltatori.push(fn); return () => ascoltatori.splice(ascoltatori.indexOf(fn), 1); },
-    avvisa(evento) { for (const fn of [...ascoltatori]) fn(evento); },
+    avvisa(evento) { if (evento.tipo === 'vivo' && r.zitto) { r.arretrato = true; return; } for (const fn of [...ascoltatori]) fn(evento); },
+    // insieme(fn): le operazioni fatte da fn danno una notizia 'vivo' sola, alla fine
+    insieme(fn) { r.zitto++; try { return fn(); } finally { r.zitto--; if (!r.zitto && r.arretrato) { r.arretrato = false; r.avvisa({ tipo: 'vivo' }); } } },
     apri(nome, { fonte = 'codice' } = {}) {
       if (r.aperta) throw new Error('c\'è già una transazione aperta: ' + r.aperta.nome);
       const t = transazione(doc, nome), op = t.op;
@@ -221,7 +223,9 @@ function registroNuovo(doc, { limite = 200 } = {}) {
     abbandona(t) { if (r.aperta === t) r.aperta = null; const cera = t.ops.length > 0; t.disfa(); if (cera) r.avvisa({ tipo: 'vivo' }); },
     esegui(nome, fn, opzioni) {
       const t = r.apri(nome, opzioni);
-      try { fn(t); } catch (e) { r.abbandona(t); throw e; }
+      r.zitto++;   // mille operazioni di un comando sono una notizia sola: quella del passo
+      try { fn(t); } catch (e) { r.zitto--; r.arretrato = false; r.abbandona(t); throw e; }
+      r.zitto--; r.arretrato = false;
       return r.chiudi(t);
     },
     annulla() {
@@ -255,11 +259,11 @@ function registroNuovo(doc, { limite = 200 } = {}) {
 //   p.accetta() -> passo       tutto entra nel disegno vero come UN solo passo di annulla, con il titolo della proposta
 //   p.rifiuta()                la copia si butta, il disegno non è mai cambiato
 //   p.stato                    'aperta' | 'accettata' | 'rifiutata'
-// Una proposta alla volta per disegno: registro.proposta è quella aperta, o null. Vive in memoria: ricaricando la pagina si perde.
+// Una proposta alla volta per disegno: registro.proposta è quella aperta, o null. Dopo una ricarica la rimette a posto 68-attesa.js.
 function propostaApri(r, { titolo = 'Proposta', fonte = 'assistente' } = {}) {
   if (r.proposta) throw erroreUtente('C\'è già una proposta in attesa: va accettata o rifiutata', 'proposta');
   if (r.aperta) throw new Error('transazione aperta');
-  const doc = copia(r.doc), base = docRevisione(r.doc);
+  const doc = docCopia(r.doc), base = docRevisione(r.doc);
   const p = {
     titolo, fonte, doc, registro: registroNuovo(doc), stato: 'aperta', creata: Date.now(),
     operazioni: () => p.registro.fatti.reduce((n, passo) => n + passo.ops.length, 0),

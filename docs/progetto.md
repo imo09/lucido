@@ -59,7 +59,7 @@ Regole e buone prassi da cui l'app si scosta, con il motivo. Tutto il resto dell
 | B27 | l'app non sarà un solo file: i convertitori di formato stanno accanto, in `lib/` | vedi la riga seguente |
 | B28, "nessuna libreria" | i convertitori di formato (LibreDWG in WebAssembly per il DWG, un lettore di PDF per i sottofondi) sono librerie di terzi, caricate solo quando servono | scrivere a mano un lettore di DWG o di PDF non è ragionevole. Sono le uniche eccezioni: stanno nella repo con licenza e provenienza, non arrivano dalla rete, non entrano nella pagina. Chi le aggiunge allarga la regola di sicurezza della pagina del minimo necessario (contratti, H7) |
 | rete | l'assistente chiama un servizio esterno (l'indirizzo è in `docs/moduli/assistente.md`) con la chiave di chi usa l'app: è l'unico indirizzo esterno ammesso dalla regola di sicurezza della pagina | è facoltativo e spento in partenza; l'app resta completa senza rete |
-| B28, file di `lib/` | il lettore di PDF sta nell'elenco del service worker (2,9 MB all'installazione); LibreDWG no (11,5 MB): entra nella memoria dell'app dopo il primo uso, e al primo DWG serve la rete | il peso di LibreDWG non deve gravare su chi non apre mai un DWG |
+| B28, file di `lib/` | né LibreDWG (11,5 MB) né il lettore di PDF (2,9 MB) stanno nell'installazione: entrano nella memoria dell'app al primo uso, che chiede la rete | il peso non deve gravare su chi non apre quei file; dopo il primo uso funzionano anche senza rete |
 | patto sui dati del guscio | `D` tiene solo le preferenze; i disegni stanno in IndexedDB e viaggiano nella copia di sicurezza in un campo a parte (`disegni`) | i disegni sono troppo grandi per localStorage. Le sei funzioni del patto restano, per le preferenze |
 | prove della dotazione | `prove/schermo.test.mjs` e `prove/motore.test.mjs` sono quelle del guscio adattate, non intatte | la schermata principale non è una colonna e l'archivio è doppio. Ogni differenza è nei commenti delle prove |
 
@@ -93,8 +93,8 @@ Raccolti dai moduli dopo l'unione. I dettagli di ognuno sono nel file del modulo
 4. **Modello predefinito dell'assistente**: scelto dall'autore: Sonnet 5.6, con Opus 5.6, Haiku 5.5 e Fable 5.2 a scelta nelle Impostazioni. Restano da confermare i prezzi usati per la stima della spesa.
 5. **Marchio**: quello di adesso è provvisorio. Scelta la 6a, Quarto, con una L come base; sei varianti in `docs/marchio/`, da scegliere (piano, blocco A).
 6. **Indirizzo proprio**: fatto. La repo è `lucido` e il sottodominio è `lucido.nautargo.com` (file `CNAME`), da GitHub Pages, ramo main, cartella radice. L'archivio del browser vale per indirizzo: i disegni fatti su `test2.nautargo.com` vanno scaricati da lì e riaperti qui.
-7. **Allegati e copia di sicurezza**: la copia non li porta; il rimedio di oggi è "Scarica con allegati", un disegno alla volta. Deciso: la copia li include a scelta (piano, blocco M).
-8. **Peso delle librerie**: 11,5 MB di LibreDWG nella repo, caricati al primo DWG; 2,9 MB del lettore di PDF all'installazione. Deciso: anche il lettore di PDF entra al primo uso (piano, blocco M).
+7. **Allegati e copia di sicurezza**: fatto, la copia li include a scelta e dice il peso (`moduli/affidabilita.md`).
+8. **Peso delle librerie**: fatto, LibreDWG e lettore di PDF si caricano al primo uso.
 9. **Correzioni a LibreDWG**: le quattro correzioni in `strumenti/libredwg/correzioni.patch` andrebbero proposte al progetto.
 10. **Controllo del computer**: far guidare l'app a un agente che usa mouse e tastiera è fuori dall'assistente di oggi. L'app resta guidabile (controlli veri, stato a schermo, tutto da tastiera).
 
@@ -108,15 +108,15 @@ I blocchi di `piano.md` le riprendono, tranne la 23 (più schede), che per ora r
 14. **Tratteggi**: niente isole, niente scelta con un clic dentro l'area, non seguono il contorno.
 15. **Agganci**: fatto, con i tipi scelti uno per uno, tangente, prolungamento e parallela (`moduli/disposizione.md`).
 16. **Edilizia**: fatti muri curvi, pilastri, porte a più ante, scorrevoli e a scomparsa, portefinestre, specchio dei blocchi (`moduli/libreria.md`, con i limiti). Mancano gli attributi dei blocchi, sospesi.
-17. **Sottofondi**: quelli di una proposta in attesa non si vedono sul disegno finché non la si accetta; archi e cerchi dei PDF diventano spezzate; un sottofondo non si sceglie con un clic sul disegno.
+17. **Sottofondi**: archi e cerchi dei PDF diventano spezzate; con un clic non si scelgono sul foglio di una tavola né al tocco.
 18. **Tavole**: fatto, con cartigli e finestre (`moduli/tavole.md`).
 19. **Tablet e telefono**: fatti barra al tocco, misura, area, nuvole e note (`moduli/revisione.md`). Da provare a mano: sezione G di quel file.
-20. **Proposta e conversazione in attesa**: vivono in memoria, si perdono ricaricando la pagina.
-21. **Disegni grandi**: non c'è un indice spaziale; ogni ridisegno passa tutti gli oggetti visibili. Da misurare con un disegno vero di qualche decina di migliaia di oggetti.
+20. **Proposta e conversazione in attesa**: fatto, restano dopo una ricarica.
+21. **Disegni grandi**: fatto l'indice spaziale, tempi in `moduli/affidabilita.md`. Misurato con disegni di prova: manca un disegno vero.
 22. **Passi di SNAP e griglia, passo polare**: fatto, dal clic destro sulle icone in basso. Resta fissa la presa degli agganci.
 23. **Più schede**: lo stesso disegno aperto in due schede è protetto dal sovrascriversi in silenzio; non c'è un'unione delle modifiche.
-24. **Testi nel disegno**: l'ingombro di un testo è stimato dal numero di caratteri, non misurato sul carattere vero.
-25. **Scorciatoia dell'assistente**: nessun tasto apre il pannello.
+24. **Testi nel disegno**: fatto, l'ingombro è misurato sul carattere vero; non conta gli avvicinamenti fra lettere.
+25. **Scorciatoia dell'assistente**: fatto, F4.
 26. **Comandi di un CAD**: fatti quelli del blocco G (`moduli/maniglie.md`, con ciò che resta fuori).
 27. **Lettura su finestre strette**: sotto 1000 px di larghezza o 560 di altezza, o su un dispositivo solo a tocco, tavolozza e menu spariscono e lo dice solo la parola "Lettura" nella barra di stato. L'autore ha creduto che i pulsanti mancassero. Fatto: la parola è un pulsante che spiega perché e come riavere gli strumenti. Resta da decidere il lavoro completo su tablet con tastiera o penna.
 28. **Computi**: l'autore li vuole; come farli è da definire con lui (piano, blocco N). Superfici dei vani, conteggio dei blocchi, metri di muro, da esportare in foglio di calcolo.

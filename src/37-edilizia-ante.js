@@ -101,7 +101,7 @@ tipoOggetto({
   nome: 'pilastro', titolo: 'Pilastro',
   campi: { pos: { tipo: 'punto', titolo: 'Centro' }, forma: { tipo: 'scelta', titolo: 'Forma', valori: ['rettangolare', 'circolare'], predefinito: 'rettangolare' }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', predefinito: 0.3 },
     profondita: { tipo: 'lunghezza', titolo: 'Profondità', predefinito: 0.3 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 } },
-  primitive: (o, doc) => edilPilastroPrimitive(o, doc),
+  dipende: ['scala'], tocca: 'muri', primitive: (o, doc) => edilPilastroPrimitive(o, doc),   // tocca: copre i bordi dei muri
   misure: o => [{ titolo: 'Area', valore: o.forma === 'circolare' ? Math.PI * o.larghezza * o.larghezza / 4 : o.larghezza * o.profondita, unita: 'm²' }],
   agganci: o => [{ tipo: 'centro', p: o.pos }, ...(o.forma === 'circolare' ? [0, 90, 180, 270].map(a => ({ tipo: 'quadrante', p: pPolare(o.pos, o.larghezza / 2, a) })) : edilPilastroPunti(o).flatMap((p, i, tutti) => [{ tipo: 'estremo', p }, { tipo: 'medio', p: pMedio(p, tutti[(i + 1) % 4]) }]))]
 });

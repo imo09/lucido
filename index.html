@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-gsJ9UUQrMZUW5Mvp96nLF74aSUAqKa52KliTdNiGkGM=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-ZhchjIgCS6MQBWe46O8C2tN1JGZRfyOSlxEOuRTy4K4='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-uN5EP589wrL5T/4XOLxkdYoBYRcNrvmq21Ii7fmu0Sw=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-ZhchjIgCS6MQBWe46O8C2tN1JGZRfyOSlxEOuRTy4K4='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -1307,13 +1307,12 @@ const matAngolo = (m, gradi) => pAngolo(matPunto(m, [0, 0]), matPunto(m, pPolare
 // Può portare anche colore e penna suoi (contratti, C4): servono a un oggetto che ne mostra più d'uno, come una legenda.
 // primStile(prim, { colore, tipoLinea, penna }) -> lo stile che vale: quello della primitiva, altrimenti quello dell'oggetto
 const primStile = (prim, stile) => ({ colore: prim.colore || stile.colore, tipoLinea: prim.tipoLinea || stile.tipoLinea, penna: prim.penna || stile.penna });
-const LARGHEZZA_CARATTERE = 0.6;   // larghezza media di un carattere rispetto all'altezza: basta per ingombro e selezione dei testi
 
-// testoAngoli(primitiva) -> i quattro angoli del riquadro, ruotato, che contiene il testo
+// testoAngoli(primitiva) -> i quattro angoli del riquadro, ruotato, che contiene il testo; le misure del carattere sono in 22-caratteri.js
 function testoAngoli(t) {
-  const largo = Math.max(1, String(t.testo).length) * t.h * LARGHEZZA_CARATTERE, x0 = t.all === 'centro' ? -largo / 2 : t.all === 'dx' ? -largo : 0;
+  const largo = Math.max(carLargo(t.testo, t.h), t.h * 0.3), [sopra, sotto] = carAlto(t.testo, t.h), x0 = t.all === 'centro' ? -largo / 2 : t.all === 'dx' ? -largo : 0;
   const m = matComponi(matRuota(t.angolo || 0), matTrasla(t.pos[0], t.pos[1]));
-  return [[x0, -t.h * 0.2], [x0 + largo, -t.h * 0.2], [x0 + largo, t.h], [x0, t.h]].map(p => matPunto(m, p));
+  return [[x0, -sotto], [x0 + largo, -sotto], [x0 + largo, sopra], [x0, sopra]].map(p => matPunto(m, p));
 }
 // primSpezzata(primitiva) -> i punti di una spezzata che la segue (per archi e cerchi è un'approssimazione)
 function primSpezzata(prim) {
@@ -1384,6 +1383,36 @@ function primIncroci(A, B) {
   return unici;
 }
 
+// ---- 22-caratteri.js ----
+// MISURE DEL CARATTERE dei disegni (Space Grotesk, normale). Nucleo, senza pagina: ingombri, scelta con un clic, legende ed esportazioni usano gli
+// stessi numeri dappertutto, anche nelle prove senza browser. La tabella viene dal file del carattere: node strumenti/caratteri.mjs la rifà,
+// e una prova controlla che sia quella giusta.
+
+// larghezze in millesimi del corpo: prima dallo spazio alla tilde, poi gli altri segni che il carattere ha, ognuno seguito dalla sua larghezza
+const CAR_LARGHI = [257, 253, 425, 628, 613, 772, 604, 251, 379, 377, 520, 620, 251, 455, 253, 370, 641, 418, 603, 604, 625, 599, 612, 564, 623, 612, 253, 253, 620, 620, 620, 580, 1026, 630, 661, 642, 663, 563, 540, 660, 656, 244, 594, 610, 546, 865, 664, 669, 601, 669, 631, 613, 588, 666, 619, 875, 638, 610, 577, 335, 370, 335, 620, 620, 280, 575, 644, 598, 644, 592, 442, 642, 613, 245, 247, 538, 245, 860, 613, 618, 644, 644, 377, 527, 460, 612, 539, 801, 593, 612, 521, 432, 240, 432, 620];
+const CAR_ALTRI = new Map('¡253 ¢599 £628 ¤620 ¥620 ¦240 §498 ¨415 ©704 ª420 «683 ¬620 ®531 ¯417 °381 ±620 ²366 ³376 ´280 µ621 ¶577 \u00b7187 ¸323 ¹251 º437 »683 ¼815 ½823 ¾895 ¿580 Æ831 Ð663 ×620 Ø669 Þ601 ß628 æ925 ð615 ÷620 ø618 þ642 ı245 Œ838 œ1022 ʻ251 ʼ251 ˆ453 ˚306 ˜427 \u2013607 \u2014911 ‘251 ’251 ‚251 “425 ”425 „425 •360 …679 ′202 ″365 ‹462 ›462 ⁄651 €683 ™566 ↑620 ↓620 −620 ∕386'.split(' ').map(x => [x[0], Number(x.slice(1))]));
+const CAR_MAIUSCOLE = 0.72;   // l'altezza di un testo è quella delle maiuscole: 0,72 del corpo (traccia, 56-area.js)
+
+// carLargo('Muri', 2.5) -> quanto è largo il testo, nella stessa unità dell'altezza. Un accento non allarga la sua lettera. Un segno che il carattere
+// non ha lo mette il sistema: si conta come una cifra, o come un quadrato se è di una scrittura orientale. Gli avvicinamenti fra coppie di lettere
+// (AV, To) non si contano: il testo vero può essere un po' più stretto, mai più largo di un soffio.
+function carLargo(testo, alto) {
+  let somma = 0;
+  for (const c of String(testo)) {
+    let k = c.codePointAt(0);
+    if (k > 191 && k < 7936 && !CAR_ALTRI.has(c)) k = c.normalize('NFD').codePointAt(0);
+    if (k >= 768 && k < 880) continue;   // un accento scritto a parte
+    somma += k > 31 && k < 127 ? CAR_LARGHI[k - 32] : k === 160 ? CAR_LARGHI[0] : CAR_ALTRI.get(c) || (k >= 0x2e80 ? 1000 : 620);
+  }
+  return somma / 1000 * alto / CAR_MAIUSCOLE;
+}
+// carAlto('Più', 2.5) -> [sopra, sotto]: quanto sale dalla linea di base e quanto scende. Di solito le maiuscole e un margine; di più con una lettera
+// che scende (g, p), con una parentesi, con una maiuscola accentata
+function carAlto(testo, alto) {
+  const t = String(testo);
+  return [/[\u00c0-\u00c5\u00c8-\u00cf\u00d1-\u00d6\u00d9-\u00dd]/.test(t) ? alto * 1.33 : /[$()[\]{|}\\/]/.test(t) ? alto * 1.13 : alto * 1.03, /[$()[\]{|}]/.test(t) ? alto * 0.35 : /[gjpqyQ@\\/\u00a7\u00b5\u00b8\u00c7\u00e7\u00fd-\u00ff]/.test(t) ? alto * 0.31 : alto * 0.2];
+}
+
 // ---- 22-documento.js ----
 // DOCUMENTO: la forma di un disegno, i tipi di oggetto e le domande che gli si possono fare. Nucleo, senza pagina.
 // La forma è scritta per esteso in docs/contratti.md, sezione C. Qui si legge soltanto: il documento si cambia solo
@@ -1417,6 +1446,9 @@ const copia = valore => JSON.parse(JSON.stringify(valore));   // il documento è
 //   misure        (oggetto, doc) -> [{ titolo, valore, unita: 'm' | 'm²' | '°' }]   valori calcolati, per Proprietà e assistente
 //   agganci       (oggetto, doc) -> [{ tipo: 'estremo' | 'medio' | 'centro' | 'quadrante' | 'inserimento', p }]
 //   dopoSpecchio  (oggetto) -> campi da correggere dopo uno specchio (per l'arco: gli estremi si scambiano)
+//   dipende       da che cosa dipendono le primitive, oltre che dall'oggetto: un elenco (o una funzione (oggetto, doc) che lo dà) di
+//                 'scala' | 'blocchi' | 'lucidi' | 'muri'. [] = da nient'altro. Se manca: da tutto il disegno, e si rifanno a ogni passo
+//   tocca         'muri' se un cambiamento di un oggetto di questo tipo si vede anche in altri oggetti (chi ha 'muri' fra le dipendenze)
 const TIPI = {};
 function tipoOggetto(def) {
   if (!def.nome || !def.campi || typeof def.primitive !== 'function') throw new Error('tipoOggetto: servono nome, campi e primitive');
@@ -1458,7 +1490,7 @@ function oggettoControlla(o) {
 tipoOggetto({
   nome: 'linea', titolo: 'Linea',
   campi: { da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' } },
-  primitive: o => [{ p: 'linea', punti: [o.da, o.a] }],
+  dipende: [], primitive: o => [{ p: 'linea', punti: [o.da, o.a] }],
   misure: o => [{ titolo: 'Lunghezza', valore: pDist(o.da, o.a), unita: 'm' }, { titolo: 'Angolo', valore: pAngolo(o.da, o.a), unita: '°' }],
   agganci: o => [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'medio', p: pMedio(o.da, o.a) }]
 });
@@ -1466,7 +1498,7 @@ tipoOggetto({
 tipoOggetto({
   nome: 'polilinea', titolo: 'Polilinea',
   campi: { punti: { tipo: 'punti', titolo: 'Punti' }, chiusa: { tipo: 'booleano', titolo: 'Chiusa', predefinito: false } },
-  primitive: o => [{ p: 'linea', punti: o.punti, chiusa: o.chiusa }],
+  dipende: [], primitive: o => [{ p: 'linea', punti: o.punti, chiusa: o.chiusa }],
   misure: o => {
     const giro = o.chiusa ? [...o.punti, o.punti[0]] : o.punti;
     let lunga = 0, area = 0;
@@ -1482,7 +1514,7 @@ tipoOggetto({
 tipoOggetto({
   nome: 'cerchio', titolo: 'Cerchio',
   campi: { centro: { tipo: 'punto', titolo: 'Centro' }, raggio: { tipo: 'lunghezza', titolo: 'Raggio' } },
-  primitive: o => [{ p: 'cerchio', c: o.centro, r: o.raggio }],
+  dipende: [], primitive: o => [{ p: 'cerchio', c: o.centro, r: o.raggio }],
   misure: o => [{ titolo: 'Diametro', valore: o.raggio * 2, unita: 'm' }, { titolo: 'Circonferenza', valore: 2 * Math.PI * o.raggio, unita: 'm' }, { titolo: 'Area', valore: Math.PI * o.raggio ** 2, unita: 'm²' }],
   agganci: o => [{ tipo: 'centro', p: o.centro }, ...[0, 90, 180, 270].map(a => ({ tipo: 'quadrante', p: pPolare(o.centro, o.raggio, a) }))]
 });
@@ -1490,7 +1522,7 @@ tipoOggetto({
 tipoOggetto({
   nome: 'arco', titolo: 'Arco',
   campi: { centro: { tipo: 'punto', titolo: 'Centro' }, raggio: { tipo: 'lunghezza', titolo: 'Raggio' }, da: { tipo: 'angolo', titolo: 'Angolo iniziale' }, a: { tipo: 'angolo', titolo: 'Angolo finale' } },
-  primitive: o => [{ p: 'arco', c: o.centro, r: o.raggio, da: o.da, a: o.a }],
+  dipende: [], primitive: o => [{ p: 'arco', c: o.centro, r: o.raggio, da: o.da, a: o.a }],
   misure: o => [{ titolo: 'Lunghezza', valore: o.raggio * arcoAmpiezza(o.da, o.a) * Math.PI / 180, unita: 'm' }, { titolo: 'Ampiezza', valore: arcoAmpiezza(o.da, o.a), unita: '°' }],
   agganci: o => [{ tipo: 'centro', p: o.centro }, { tipo: 'estremo', p: pPolare(o.centro, o.raggio, o.da) }, { tipo: 'estremo', p: pPolare(o.centro, o.raggio, o.a) },
     { tipo: 'medio', p: pPolare(o.centro, o.raggio, o.da + arcoAmpiezza(o.da, o.a) / 2) }],
@@ -1510,7 +1542,7 @@ tipoOggetto({
   nome: 'testo', titolo: 'Testo',
   campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 }, altezzaCarta: CAMPO_CARTA, riga: { tipo: 'numero', titolo: 'Righe sotto il punto', facoltativo: true },
     angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 }, all: { tipo: 'scelta', titolo: 'Allineamento', valori: ['sx', 'centro', 'dx'], predefinito: 'sx' } },
-  primitive: (o, doc) => [{ p: 'testo', pos: testoPosto(o, doc), testo: o.testo, h: altezzaVera(o, doc), angolo: o.angolo, all: o.all }],
+  dipende: ['scala'], primitive: (o, doc) => [{ p: 'testo', pos: testoPosto(o, doc), testo: o.testo, h: altezzaVera(o, doc), angolo: o.angolo, all: o.all }],
   agganci: o => [{ tipo: 'inserimento', p: o.pos }],
   dopoSpecchio: o => ({ angolo: aNorma(o.angolo + 180), all: { sx: 'dx', dx: 'sx', centro: 'centro' }[o.all] })   // il testo resta leggibile
 });
@@ -1519,6 +1551,7 @@ tipoOggetto({
 tipoOggetto({
   nome: 'inserimento', titolo: 'Blocco',
   campi: { blocco: { tipo: 'blocco', titolo: 'Blocco' }, pos: { tipo: 'punto', titolo: 'Posizione' }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 }, scala: { tipo: 'lunghezza', titolo: 'Scala', predefinito: 1 } },
+  dipende: (o, doc) => docDipendeBlocco(doc, o.blocco),
   primitive: (o, doc, livello = 0) => {
     const blocco = doc.blocchi[o.blocco];
     if (!blocco || livello > 8) return [];
@@ -1605,16 +1638,84 @@ function docControlla(d) {
   return doc;
 }
 
-// Ogni operazione alza la revisione del documento (23-transazioni.js): chi tiene dei conti in memoria li rifà quando cambia.
-const REVISIONI = new WeakMap(), INDICI = new WeakMap(), CONTI = new WeakMap();
-const docRevisione = doc => REVISIONI.get(doc) || 0;
-function docToccato(doc) { REVISIONI.set(doc, docRevisione(doc) + 1); INDICI.delete(doc); }
+// Che cosa è cambiato, e quando. Ogni operazione alza la revisione del documento (23-transazioni.js) e i contatori di ciò che tocca: chi tiene
+// dei conti in memoria rifà solo quelli che dipendono da ciò che è cambiato. Lo stato di un documento:
+//   rev         la revisione: sale a ogni operazione
+//   volte       { scala, blocchi, lucidi, muri }: quante volte è cambiata ognuna di queste cose
+//   voci        id -> { o, n }: l'oggetto e il suo posto nell'ordine di disegno (n cresce, con salti). Si costruisce quando serve
+//   giornale    gli id toccati, in fila: da qui l'indice delle posizioni (22-indice.js) sa che cosa rifare. epoca: sale quando ricomincia
+const NESSUNO = [], STATI_DOC = new WeakMap(), CONTI = new WeakMap();
+function docStato(doc) {
+  let s = STATI_DOC.get(doc);
+  const elenco = doc.oggetti || NESSUNO;
+  if (!s) STATI_DOC.set(doc, s = { rev: 0, volte: { scala: 0, blocchi: 0, lucidi: 0, muri: 0 }, elenco, quanti: elenco.length, voci: null, giornale: [], epoca: 0, daBlocchi: null });
+  else if (s.elenco !== elenco || s.quanti !== elenco.length) docStatoNuovo(s, doc);   // l'elenco è cambiato senza passare da un'operazione
+  return s;
+}
+function docStatoNuovo(s, doc) {
+  s.rev++; s.epoca++; s.voci = null; s.giornale = []; s.elenco = doc.oggetti || NESSUNO; s.quanti = s.elenco.length;
+  for (const k in s.volte) s.volte[k]++;
+}
+const docRevisione = doc => docStato(doc).rev;
+// docVolte(doc, 'muri') -> un numero che cambia solo quando cambia quella cosa
+const docVolte = (doc, cosa) => docStato(doc).volte[cosa];
+// docToccato(doc, operazione, oggetto): la chiama opApplica, dopo; oggetto è quello nuovo, o quello tolto. Senza operazione vale come "è cambiato tutto".
+function docToccato(doc, op, o) {
+  const s = STATI_DOC.get(doc);
+  if (!s) return void (docStato(doc).rev = 1);
+  if (!op || s.elenco !== doc.oggetti) return docStatoNuovo(s, doc);
+  s.rev++;
+  if (op.su === 'lucidi' || op.su === 'blocchi') { s.volte[op.su]++; return; }
+  if (op.su === 'doc') { if ('scala' in op.campi) s.volte.scala++; return; }
+  if (op.su !== 'oggetti') return;
+  s.quanti = doc.oggetti.length;
+  if (s.voci) { if (op.fa === 'aggiungi') docMetti(s, o, op.indice); else if (op.fa === 'togli') s.voci.delete(o.id); else s.voci.get(o.id).o = o; }
+  if (TIPI[o.tipo] && TIPI[o.tipo].tocca) s.volte[TIPI[o.tipo].tocca]++;
+  s.giornale.push(o.id);
+  if (s.giornale.length > Math.max(2000, s.quanti / 2)) { s.giornale = []; s.epoca++; }
+}
+function docVoci(s) { if (!s.voci) s.voci = new Map(s.elenco.map((o, i) => [o.id, { o, n: i }])); return s.voci; }
+// un oggetto messo fra altri due prende un numero a metà fra i loro; quando non c'è più spazio si rinumera tutto
+function docMetti(s, o, indice) {
+  const i = indice === undefined ? s.quanti - 1 : Math.min(indice, s.quanti - 1), vicino = j => { const v = s.elenco[j] && s.voci.get(s.elenco[j].id); return v ? v.n : null; };
+  const sotto = vicino(i - 1), sopra = i + 1 < s.quanti ? vicino(i + 1) : null, n = sotto === null ? (sopra === null ? 0 : sopra - 1) : sopra === null ? sotto + 1 : (sotto + sopra) / 2;
+  s.voci.set(o.id, { o, n });
+  if (n === sotto || n === sopra) s.elenco.forEach((x, k) => { s.voci.get(x.id).n = k; });
+}
+// docPosto(doc, 'o12') -> il suo posto in doc.oggetti, o -1
+function docPosto(doc, id) {
+  const s = docStato(doc), voce = docVoci(s).get(id);
+  if (!voce) return -1;
+  let giu = 0, su = s.quanti - 1;
+  while (giu <= su) { const m = (giu + su) >> 1, qui = s.voci.get(s.elenco[m].id); if (qui === voce) return m; if (!qui || qui.n === voce.n) break; if (qui.n < voce.n) giu = m + 1; else su = m - 1; }
+  return s.elenco.findIndex(o => o.id === id);
+}
 
 // docOggetto(doc, 'o12') -> l'oggetto, o undefined
-function docOggetto(doc, id) {
-  let indice = INDICI.get(doc);
-  if (!indice) INDICI.set(doc, indice = new Map(doc.oggetti.map(o => [o.id, o])));
-  return indice.get(id);
+function docOggetto(doc, id) { const voce = docVoci(docStato(doc)).get(id); return voce && voce.o; }
+// docCopia(doc) -> un documento a parte con gli stessi oggetti: basta perché una voce non si modifica mai sul posto (opApplica)
+const docCopia = doc => Object.fromEntries(Object.entries(doc).map(([k, v]) => [k, Array.isArray(v) ? v.slice() : v && typeof v === 'object' ? { ...v } : v]));
+// docVisto(doc, campi, visto) -> lo stesso disegno guardato in un altro modo ({ scala, lucidi }), da sola lettura: segue le revisioni del primo.
+// Con "visto" si aggiorna quello già dato, che così tiene i suoi conti.
+function docVisto(doc, campi, visto = {}) { STATI_DOC.set(visto, docStato(doc)); return Object.assign(visto, doc, campi); }
+// docDipendeBlocco(doc, 'PORTA-80') -> da che cosa dipende il disegno di un inserimento: i blocchi, la scala (il dettaglio) e ciò da cui dipendono gli oggetti
+// che il blocco contiene. null (tutto il disegno) se uno di loro dipende da tutto, come una legenda.
+function docDipendeBlocco(doc, nome, livello = 0) {
+  const s = docStato(doc);
+  if (!s.daBlocchi || s.daBlocchi.volte !== s.volte.blocchi) s.daBlocchi = { volte: s.volte.blocchi, per: new Map() };
+  const per = s.daBlocchi.per;
+  if (per.has(nome)) return per.get(nome);
+  const suoi = new Set(['scala', 'blocchi']), b = doc.blocchi && doc.blocchi[nome];
+  let tutto = livello > 8;
+  if (b && !tutto) for (const o of [...b.oggetti, ...Object.values(b.dettagli || {}).flat()]) {
+    const tipo = o && TIPI[o.tipo];
+    if (!tipo) continue;
+    const d = o.tipo === 'inserimento' ? docDipendeBlocco(doc, o.blocco, livello + 1) : typeof tipo.dipende === 'function' ? tipo.dipende(o, doc) : tipo.dipende;
+    if (d) for (const x of d) suoi.add(x); else tutto = true;
+  }
+  const esito = tutto ? null : [...suoi];
+  if (livello === 0 || esito) per.set(nome, esito);
+  return esito;
 }
 // docLucido(doc, 'l2') oppure docLucido(doc, 'MURI') -> il lucido, per id o per nome (senza badare a maiuscole e minuscole)
 function docLucido(doc, idONome) {
@@ -1625,19 +1726,24 @@ const docIdNuovo = (doc, prefisso = 'o') => prefisso + (doc.prossimo++);
 
 // ---------- domande a un oggetto ----------
 
-// oggettoPrimitive(doc, oggetto) -> le sue primitive. Si calcolano una volta per revisione del documento. Il conto è di ogni documento:
-// lo stesso oggetto visto da una finestra a un'altra scala (35-tavole.js) ha il suo, e non disfa quello del Modello.
-function oggettoPrimitive(doc, o) {
+// oggettoConto(doc, oggetto) -> { chiave, prim, rq }: primitive e ingombro. Si calcolano una volta e si rifanno solo quando cambia ciò da cui dipendono
+// (campo "dipende" del tipo). Il conto è di ogni documento: lo stesso oggetto visto da una finestra a un'altra scala (35-tavole.js) ha il suo.
+function oggettoConto(doc, o) {
   let conti = CONTI.get(doc);
   if (!conti) CONTI.set(doc, conti = new WeakMap());
-  const rev = docRevisione(doc), fatto = conti.get(o);
-  if (fatto && fatto.rev === rev) return fatto.prim;
-  const tipo = TIPI[o.tipo], prim = tipo ? tipo.primitive(o, doc) : [];
-  conti.set(o, { rev, prim, rq: prim.reduce((r, x) => rqUnisci(r, primIngombro(x)), rqVuoto()) });
-  return prim;
+  const s = docStato(doc), tipo = TIPI[o.tipo], dipende = tipo && (typeof tipo.dipende === 'function' ? tipo.dipende(o, doc) : tipo.dipende);
+  let chiave = 0;
+  // un elenco di dipendenze può cambiare solo con i blocchi: il loro peso tiene distinte due somme fatte su elenchi diversi
+  if (!dipende) chiave = -1 - s.rev; else for (const cosa of dipende) chiave += cosa === 'blocchi' ? s.volte.blocchi * 67108864 : s.volte[cosa];
+  const fatto = conti.get(o);
+  if (fatto && fatto.chiave === chiave) return fatto;
+  const prim = tipo ? tipo.primitive(o, doc) : [], conto = { chiave, prim, rq: prim.reduce((r, x) => rqUnisci(r, primIngombro(x)), rqVuoto()) };
+  conti.set(o, conto);
+  return conto;
 }
-// oggettoIngombro(doc, oggetto) -> il riquadro che lo contiene (vuoto se il tipo non si sa disegnare)
-function oggettoIngombro(doc, o) { oggettoPrimitive(doc, o); return CONTI.get(doc).get(o).rq; }
+// oggettoPrimitive(doc, oggetto) -> le sue primitive.   oggettoIngombro(doc, oggetto) -> il riquadro che lo contiene (vuoto se il tipo non si sa disegnare)
+const oggettoPrimitive = (doc, o) => oggettoConto(doc, o).prim;
+const oggettoIngombro = (doc, o) => oggettoConto(doc, o).rq;
 // oggettoDistanza(doc, oggetto, punto) -> quanto dista il punto dal segno dell'oggetto
 const oggettoDistanza = (doc, o, p) => oggettoPrimitive(doc, o).reduce((d, prim) => Math.min(d, primDistanza(prim, p)), Infinity);
 // oggettoDentro: tutto nel riquadro (selezione a finestra).   oggettoTocca: almeno un punto nel riquadro (selezione a interseca).
@@ -1721,8 +1827,9 @@ function docIngombro(doc, { soloVisibili = true } = {}) {
 // Saltano gli oggetti dei lucidi nascosti e, salvo ancheBloccati, di quelli bloccati.
 function oggettiNelPunto(doc, p, tolleranza, { ancheBloccati = false } = {}) {
   const vicino = rqAllarga(rqDaPunti([p]), tolleranza), trovati = [];
-  for (let i = doc.oggetti.length - 1; i >= 0; i--) {
-    const o = doc.oggetti[i];
+  const candidati = indVicini(doc, vicino);
+  for (let i = candidati.length - 1; i >= 0; i--) {
+    const o = candidati[i];
     if (!lucidoUsabile(doc, o, ancheBloccati) || !rqSiToccano(oggettoIngombro(doc, o), vicino)) continue;
     const d = oggettoDistanza(doc, o, p);
     if (d <= tolleranza) trovati.push([d, o.id]);
@@ -1735,11 +1842,142 @@ function oggettiNelPunto(doc, p, tolleranza, { ancheBloccati = false } = {}) {
 //   interseca   tutti gli oggetti toccati dal riquadro (trascinando da destra a sinistra)
 function oggettiNelRiquadro(doc, rq, modo = 'finestra', { ancheBloccati = false } = {}) {
   const prova = modo === 'interseca' ? oggettoTocca : oggettoDentro;
-  return doc.oggetti.filter(o => lucidoUsabile(doc, o, ancheBloccati) && prova(doc, o, rq)).map(o => o.id);
+  return indVicini(doc, rq).filter(o => lucidoUsabile(doc, o, ancheBloccati) && prova(doc, o, rq)).map(o => o.id);
 }
 
 // docRiassunto(doc) -> "12 oggetti, 9 lucidi"
 const docRiassunto = doc => conta(doc.oggetti.length, 'oggetto', 'oggetti') + ', ' + conta(doc.lucidi.length, 'lucido', 'lucidi');
+
+// ---- 22-indice.js ----
+// INDICE DELLE POSIZIONI: quali oggetti possono toccare un riquadro, senza guardarli tutti. Nucleo, senza pagina (prove/affidabilita.test.mjs).
+//   indVicini(doc, riquadro) -> gli oggetti il cui ingombro può toccare il riquadro, nell'ordine del disegno
+// Può darne qualcuno di troppo, mai uno di meno: chi chiama fa la sua prova esatta, come se avesse tutto il disegno. Di un arco e di un muro curvo conta anche il
+// centro, che può stare fuori dall'ingombro e serve agli agganci. Un disegno piccolo torna intero: guardarlo tutto costa meno.
+//
+// Il disegno è diviso in caselle quadrate; ogni oggetto sta in quelle che il suo ingombro copre, i più grandi in un elenco a parte. L'indice non
+// si rifà a ogni passo: legge dal giornale del documento (22-documento.js) gli id toccati e rimette a posto solo quelli, più gli oggetti
+// che dipendono da ciò che è cambiato (la scala, i blocchi, i muri vicini): lo dice il campo "dipende" del loro tipo. Si riparte da capo quando il
+// giornale ricomincia o quando il disegno è diventato molto diverso da quello su cui si erano misurate le caselle.
+
+const IND_SOGLIA = 400;     // sotto questo numero di oggetti non serve
+const IND_CASELLE = 64;     // un oggetto che ne coprirebbe di più sta fra i grandi
+const IND_FUORI = 33554432; // oltre questo numero di caselle dall'origine un oggetto sta fra i grandi: la chiave di una casella resta un intero esatto
+const IND_DI = new WeakMap(), IND_OCCUPATI = new WeakSet();   // occupati: i disegni di cui l'indice si sta rifacendo proprio adesso
+
+function indVicini(doc, rq) {
+  if (doc.oggetti.length < IND_SOGLIA || IND_OCCUPATI.has(doc)) return doc.oggetti;
+  if (!(rq.x1 <= rq.x2 && rq.y1 <= rq.y2)) return [];
+  if (indPrimaVolta(doc)) return doc.oggetti;
+  const x = indPronto(doc);
+  if (rqContiene(rq, x.intero)) return doc.oggetti;   // tutto in vista: non c'è nulla da lasciare fuori
+  const voci = docVoci(docStato(doc)), trovate = [], giro = ++x.giro;
+  const r = rqAllarga(rq, EPS * 2), c = indCaselle(x, r), prova = e => { if (e.giro !== giro) { e.giro = giro; if (rqSiToccano(e.rq, r)) trovate.push(voci.get(e.id)); } };
+  if (!((c[2] - c[0] + 1) * (c[3] - c[1] + 1) <= x.di.size)) x.di.forEach(prova);   // una zona più larga dell'indice: si guardano tutti gli ingombri
+  else {
+    x.grandi.forEach(prova);
+    for (let i = c[0]; i <= c[2]; i++) for (let j = c[1]; j <= c[3]; j++) { const casella = x.caselle.get(indChiave(i, j)); if (casella) for (const e of casella) prova(e); }
+  }
+  if (trovate.length > doc.oggetti.length / 4) return doc.oggetti.filter(o => { const e = x.di.get(o.id); return e && e.giro === giro && rqSiToccano(e.rq, r); });   // quasi tutto: si segue l'elenco, che è già in ordine
+  return trovate.sort((a, b) => a.n - b.n).map(v => v.o);
+}
+
+// La prima domanda dopo che il disegno si è aperto, o è ricominciato da capo, è quasi sempre "disegnalo tutto": lì l'indice costa e non serve.
+// Si costruisce alla seconda, oppure appena la pagina è libera (indPrepara, che la resa chiama dopo aver disegnato).
+const IND_CHIESTI = new WeakMap();   // disegno -> l'epoca in cui è arrivata la prima domanda
+function indPrimaVolta(doc) {
+  const s = docStato(doc), x = IND_DI.get(doc);
+  if ((x && x.s === s && x.epoca === s.epoca) || IND_CHIESTI.get(doc) === s.epoca) return false;
+  IND_CHIESTI.set(doc, s.epoca);
+  return true;
+}
+// indPrepara(doc): costruisce l'indice, se serve e se il disegno è già stato chiesto una volta
+function indPrepara(doc) { if (doc.oggetti.length >= IND_SOGLIA && !IND_OCCUPATI.has(doc) && !indPrimaVolta(doc)) indPronto(doc); }
+
+const indChiave = (i, j) => (i + IND_FUORI) * 67108864 + j + IND_FUORI;
+const indCaselle = (x, r) => [(r.x1 - x.x0) / x.lato, (r.y1 - x.y0) / x.lato, (r.x2 - x.x0) / x.lato, (r.y2 - x.y0) / x.lato].map(Math.floor);
+// indCentro(oggetto) -> il centro di un arco o di un muro curvo: ci si aggancia anche se sta fuori dall'ingombro; null per gli altri
+function indCentro(o) { if (o.tipo === 'arco') return o.centro; const a = o.tipo === 'muro' && o.arco ? edilArco(o) : null; return a && a.c; }
+// l'ingombro con cui un oggetto entra nell'indice, o null se non si vede
+function indIngombro(doc, o) {
+  const rq = oggettoIngombro(doc, o);
+  if (!(rq.x1 <= rq.x2 && rq.y1 <= rq.y2)) return null;
+  const centro = indCentro(o);
+  return centro ? rqUnisci(rq, rqDaPunti([centro])) : rq;
+}
+function indTogli(x, e) {
+  x.di.delete(e.id);
+  for (const g of e.gruppi) x.gruppi[g].delete(e.id);
+  if (!e.dove) return void x.grandi.delete(e);
+  for (const casella of e.dove) { const i = casella.indexOf(e), ultima = casella.pop(); if (ultima !== e) casella[i] = ultima; }
+}
+function indMetti(doc, x, o) {
+  const tipo = TIPI[o.tipo], dipende = tipo && (typeof tipo.dipende === 'function' ? tipo.dipende(o, doc) : tipo.dipende), gruppi = dipende || ['tutto'], rq = indIngombro(doc, o);
+  if (!rq) { for (const g of gruppi) x.vuoti[g] = true; x.senza.set(o.id, o); return; }
+  const e = { id: o.id, o, rq, gruppi, giro: 0, dove: null }, c = indCaselle(x, rq);
+  x.di.set(o.id, e);
+  x.intero = rqUnisci(x.intero, rq);   // cresce soltanto: può essere più largo del vero, mai più stretto
+  for (const g of gruppi) x.gruppi[g].add(o.id);
+  if (!((c[2] - c[0] + 1) * (c[3] - c[1] + 1) <= IND_CASELLE) || Math.max(...c.map(Math.abs)) >= IND_FUORI) return void x.grandi.add(e);
+  e.dove = [];
+  for (let i = c[0]; i <= c[2]; i++) for (let j = c[1]; j <= c[3]; j++) {
+    const k = indChiave(i, j);
+    let casella = x.caselle.get(k);
+    if (!casella) x.caselle.set(k, casella = []);
+    casella.push(e); e.dove.push(casella);
+  }
+}
+function indCostruisci(doc, s) {
+  // le caselle sono grandi il doppio dell'oggetto di mezzo, e abbastanza perché nove oggetti su dieci ne coprano poche
+  const lati = [], salto = Math.max(1, Math.floor(doc.oggetti.length / 2000)), origine = rqVuoto();
+  for (let i = 0; i < doc.oggetti.length; i += salto) { const rq = indIngombro(doc, doc.oggetti[i]); if (rq) { lati.push(Math.max(rq.x2 - rq.x1, rq.y2 - rq.y1)); origine.x1 = Math.min(origine.x1, rq.x1); origine.y1 = Math.min(origine.y1, rq.y1); } }
+  lati.sort((a, b) => a - b);
+  const lato = lati.length ? Math.max(lati[lati.length >> 1] * 2, lati[Math.floor(lati.length * 0.9)] / 3) : 1;
+  const x = { s, epoca: s.epoca, rev: s.rev, letto: s.giornale.length, volte: { ...s.volte }, x0: origine.x1 < Infinity ? origine.x1 : 0, y0: origine.y1 < Infinity ? origine.y1 : 0, lato: lato > 1e-6 && lato < Infinity ? lato : 1,
+    caselle: new Map(), grandi: new Set(), di: new Map(), senza: new Map(), vuoti: {}, gruppi: { scala: new Set(), blocchi: new Set(), lucidi: new Set(), muri: new Set(), tutto: new Set() }, giro: 0, nati: doc.oggetti.length, intero: rqVuoto() };
+  for (const o of doc.oggetti) indMetti(doc, x, o);
+  IND_DI.set(doc, x);
+  return x;
+}
+// indPronto(doc) -> l'indice, portato a com'è il disegno adesso
+function indPronto(doc) { IND_OCCUPATI.add(doc); try { return indAllinea(doc); } catch (e) { IND_DI.delete(doc); throw e; } finally { IND_OCCUPATI.delete(doc); } }
+function indAllinea(doc) {
+  const s = docStato(doc), x = IND_DI.get(doc);
+  if (!x || x.s !== s || x.epoca !== s.epoca || doc.oggetti.length > x.nati * 4) return indCostruisci(doc, s);
+  if (x.rev === s.rev) return x;
+  const daRifare = new Set(s.giornale.slice(x.letto));
+  for (const g in x.gruppi) {
+    const ora = g === 'tutto' ? s.rev : s.volte[g];
+    if (ora === (g === 'tutto' ? x.rev : x.volte[g])) continue;
+    for (const id of x.gruppi[g]) daRifare.add(id);
+    if (x.vuoti[g]) for (const id of x.senza.keys()) daRifare.add(id);   // ciò che non si vedeva potrebbe vedersi adesso
+    if (g !== 'tutto') x.volte[g] = ora;
+  }
+  x.rev = s.rev; x.letto = s.giornale.length;
+  for (const id of daRifare) {
+    const o = docOggetto(doc, id), e = x.di.get(id);
+    if (e && e.o === o) { const rq = indIngombro(doc, o); if (rq && rq.x1 === e.rq.x1 && rq.y1 === e.rq.y1 && rq.x2 === e.rq.x2 && rq.y2 === e.rq.y2 && !(typeof TIPI[o.tipo].dipende === 'function')) continue; }
+    if (e) indTogli(x, e); else x.senza.delete(id);
+    if (o) indMetti(doc, x, o);
+  }
+  return x;
+}
+
+// indPresso(elenco, voce => riquadro) -> (riquadro => [voci il cui riquadro lo tocca, nell'ordine dell'elenco]). La stessa idea per un elenco che non cambia:
+// serve a chi confronta ogni voce con tutte le altre (i muri, 37-edilizia.js).
+function indPresso(elenco, rqDi) {
+  const voci = elenco.map((v, i) => ({ v, i, rq: rqDi(v), giro: 0 })), lati = voci.map(e => Math.max(e.rq.x2 - e.rq.x1, e.rq.y2 - e.rq.y1)).sort((a, b) => a - b);
+  if (voci.length < 60) return rq => voci.filter(e => rqSiToccano(e.rq, rq)).map(e => e.v);
+  const x = { x0: Math.min(...voci.slice(0, 1000).map(e => e.rq.x1)), y0: Math.min(...voci.slice(0, 1000).map(e => e.rq.y1)), lato: lati[lati.length >> 1] || 1 }, caselle = new Map(), grandi = [];
+  const chiavi = rq => { const c = indCaselle(x, rqAllarga(rq, EPS * 2)); if (!((c[2] - c[0] + 1) * (c[3] - c[1] + 1) <= IND_CASELLE * 4) || Math.max(...c.map(Math.abs)) >= IND_FUORI) return null; const k = []; for (let i = c[0]; i <= c[2]; i++) for (let j = c[1]; j <= c[3]; j++) k.push(indChiave(i, j)); return k; };
+  for (const e of voci) { const k = chiavi(e.rq); if (!k) grandi.push(e); else for (const c of k) { if (!caselle.has(c)) caselle.set(c, []); caselle.get(c).push(e); } }
+  let giro = 0;
+  return rq => {
+    const k = chiavi(rq), trovate = [];
+    giro++;
+    for (const gruppo of k ? [grandi, ...k.map(c => caselle.get(c) || NESSUNO)] : [voci]) for (const e of gruppo) if (e.giro !== giro) { e.giro = giro; if (rqSiToccano(e.rq, rq)) trovate.push(e); }
+    return trovate.sort((a, b) => a.i - b.i).map(e => e.v);
+  };
+}
 
 // ---- 23-transazioni.js ----
 // TRANSAZIONI: l'unico modo di cambiare un disegno. Nucleo, senza pagina.
@@ -1764,7 +2002,7 @@ function erroreUtente(messaggio, codice = 'no') { return Object.assign(new Error
 function opApplica(doc, op) {
   const metti = (vecchia, campi) => { const nuova = { ...vecchia }; for (const [k, v] of Object.entries(campi)) if (v === undefined) delete nuova[k]; else nuova[k] = v; return nuova; };
   const prima = (vecchia, campi) => Object.fromEntries(Object.keys(campi).map(k => [k, vecchia[k]]));
-  let inversa;
+  let inversa, toccato;
   if (op.su === 'doc') {
     inversa = { su: 'doc', fa: 'cambia', campi: prima(doc, op.campi) };
     for (const [k, v] of Object.entries(op.campi)) if (v === undefined) delete doc[k]; else doc[k] = v;
@@ -1777,17 +2015,17 @@ function opApplica(doc, op) {
   } else {
     const elenco = doc[op.su];
     if (!Array.isArray(elenco)) throw new Error('operazione su ' + op.su);
-    const id = op.fa === 'aggiungi' ? op.voce.id : op.id, posto = elenco.findIndex(v => v.id === id);
+    const id = op.fa === 'aggiungi' ? op.voce.id : op.id, posto = op.su === 'oggetti' ? docPosto(doc, id) : elenco.findIndex(v => v.id === id);
     if ((op.fa === 'aggiungi') === (posto >= 0)) throw new Error(op.su + ': ' + id + (posto >= 0 ? ' già presente' : ' assente'));
     if (op.fa === 'aggiungi') {
-      elenco.splice(op.indice === undefined ? elenco.length : op.indice, 0, op.voce);
+      elenco.splice(op.indice === undefined ? elenco.length : op.indice, 0, toccato = op.voce);
       const numero = Number((/(\d+)$/.exec(id) || [0, 0])[1]);
       if (numero >= doc.prossimo) doc.prossimo = numero + 1;   // un id non si ripete mai
       inversa = { su: op.su, fa: 'togli', id };
-    } else if (op.fa === 'togli') { inversa = { su: op.su, fa: 'aggiungi', voce: elenco[posto], indice: posto }; elenco.splice(posto, 1); }
-    else { inversa = { su: op.su, fa: 'cambia', id, campi: prima(elenco[posto], op.campi) }; elenco[posto] = metti(elenco[posto], op.campi); }
+    } else if (op.fa === 'togli') { inversa = { su: op.su, fa: 'aggiungi', voce: toccato = elenco[posto], indice: posto }; elenco.splice(posto, 1); }
+    else { inversa = { su: op.su, fa: 'cambia', id, campi: prima(elenco[posto], op.campi) }; elenco[posto] = toccato = metti(elenco[posto], op.campi); }
   }
-  docToccato(doc);
+  docToccato(doc, op, toccato);
   return inversa;
 }
 
@@ -1942,9 +2180,11 @@ function transazione(doc, nome) {
 function registroNuovo(doc, { limite = 200 } = {}) {
   const ascoltatori = [];
   const r = {
-    doc, fatti: [], rifare: [], aperta: null, proposta: null, contatore: 0,
+    doc, fatti: [], rifare: [], aperta: null, proposta: null, contatore: 0, zitto: 0, arretrato: false,
     ascolta(fn) { ascoltatori.push(fn); return () => ascoltatori.splice(ascoltatori.indexOf(fn), 1); },
-    avvisa(evento) { for (const fn of [...ascoltatori]) fn(evento); },
+    avvisa(evento) { if (evento.tipo === 'vivo' && r.zitto) { r.arretrato = true; return; } for (const fn of [...ascoltatori]) fn(evento); },
+    // insieme(fn): le operazioni fatte da fn danno una notizia 'vivo' sola, alla fine
+    insieme(fn) { r.zitto++; try { return fn(); } finally { r.zitto--; if (!r.zitto && r.arretrato) { r.arretrato = false; r.avvisa({ tipo: 'vivo' }); } } },
     apri(nome, { fonte = 'codice' } = {}) {
       if (r.aperta) throw new Error('c\'è già una transazione aperta: ' + r.aperta.nome);
       const t = transazione(doc, nome), op = t.op;
@@ -1965,7 +2205,9 @@ function registroNuovo(doc, { limite = 200 } = {}) {
     abbandona(t) { if (r.aperta === t) r.aperta = null; const cera = t.ops.length > 0; t.disfa(); if (cera) r.avvisa({ tipo: 'vivo' }); },
     esegui(nome, fn, opzioni) {
       const t = r.apri(nome, opzioni);
-      try { fn(t); } catch (e) { r.abbandona(t); throw e; }
+      r.zitto++;   // mille operazioni di un comando sono una notizia sola: quella del passo
+      try { fn(t); } catch (e) { r.zitto--; r.arretrato = false; r.abbandona(t); throw e; }
+      r.zitto--; r.arretrato = false;
       return r.chiudi(t);
     },
     annulla() {
@@ -1999,11 +2241,11 @@ function registroNuovo(doc, { limite = 200 } = {}) {
 //   p.accetta() -> passo       tutto entra nel disegno vero come UN solo passo di annulla, con il titolo della proposta
 //   p.rifiuta()                la copia si butta, il disegno non è mai cambiato
 //   p.stato                    'aperta' | 'accettata' | 'rifiutata'
-// Una proposta alla volta per disegno: registro.proposta è quella aperta, o null. Vive in memoria: ricaricando la pagina si perde.
+// Una proposta alla volta per disegno: registro.proposta è quella aperta, o null. Dopo una ricarica la rimette a posto 68-attesa.js.
 function propostaApri(r, { titolo = 'Proposta', fonte = 'assistente' } = {}) {
   if (r.proposta) throw erroreUtente('C\'è già una proposta in attesa: va accettata o rifiutata', 'proposta');
   if (r.aperta) throw new Error('transazione aperta');
-  const doc = copia(r.doc), base = docRevisione(r.doc);
+  const doc = docCopia(r.doc), base = docRevisione(r.doc);
   const p = {
     titolo, fonte, doc, registro: registroNuovo(doc), stato: 'aperta', creata: Date.now(),
     operazioni: () => p.registro.fatti.reduce((n, passo) => n + passo.ops.length, 0),
@@ -2051,7 +2293,13 @@ function propostaApri(r, { titolo = 'Proposta', fonte = 'assistente' } = {}) {
 // I test geometrici che trovano gli oggetti stanno in 22-documento.js: oggettiNelPunto e oggettiNelRiquadro.
 function selezioneNuova() {
   const ids = new Set(), ascoltatori = [];
-  const cambia = fai => { const prima = [...ids].join(' '); fai(); if ([...ids].join(' ') !== prima) for (const fn of [...ascoltatori]) fn(); };
+  const cambia = fai => {
+    const prima = [...ids];
+    fai();
+    let i = 0;
+    if (ids.size === prima.length) for (const id of ids) { if (id !== prima[i]) break; i++; }
+    if (i < prima.length || ids.size !== prima.length) for (const fn of [...ascoltatori]) fn();
+  };
   return {
     elenco: () => [...ids],
     quanti: () => ids.size,
@@ -2378,7 +2626,7 @@ function sessioneNuova(lavoro) {
         esegui(argomenti, { zitto = false } = {}) {
           const segno = f.t ? f.t.ops.length : 0;
           try {
-            const esito = def.esegui(f.ctx, argomentiControlla(def, argomenti, lavoro.doc)) || {};
+            const esito = lavoro.registro.insieme(() => def.esegui(f.ctx, argomentiControlla(def, argomenti, lavoro.doc))) || {};
             if (esito.messaggio && !zitto) s.scrivi('esito', esito.messaggio);
             return esito;
           } catch (e) {
@@ -2794,6 +3042,132 @@ function apriPacchetto(testo) {
   catch (e) { throw new Error('Questo file non è una copia'); }
 }
 
+// ---- 31-attesa.js ----
+// IN ATTESA: la proposta non ancora accettata e la conversazione con l'assistente, che sopravvivono a una ricarica. Motore senza pagina
+// (prove/affidabilita.test.mjs); la parte a schermo è 68-attesa.js.
+// Stanno in un archivio loro, una voce per disegno: { id, quando, impronta, proposta, conversazione, voci }. Restano su questo dispositivo:
+// non entrano nel disegno, nella copia di sicurezza (che legge solo il magazzino dei disegni) né nella cartella su Dropbox.
+//   attesaScrivi(voce, chiave)   attesaLeggi(id)   attesaTogli(id)   attesaSvuota()   attesaElenco()   promesse; non lanciano mai
+
+let ATTESA_DEPOSITO = null;
+function attesaUsa(deposito) { ATTESA_DEPOSITO = deposito; }   // per le prove
+const attesaDeposito = () => ATTESA_DEPOSITO || (ATTESA_DEPOSITO = depositoIDB('lucido-attesa', ['attesa']));
+
+// attesaTesto(voce, chiave) -> il testo da scrivere. La chiave dell'assistente non sta nella conversazione; se qualcuno l'ha incollata in un messaggio
+// qui sparisce. Un'immagine mandata sta sia negli allegati sia nei messaggi: si scrive una volta sola.
+function attesaTesto(voce, chiave = '') {
+  const allegati = voce.conversazione ? voce.conversazione.allegati : [], posto = new Map(allegati.map((a, i) => [a.dati, i]));
+  const testo = JSON.stringify(voce, function (campo, v) { return campo === 'data' && typeof v === 'string' && v.length > 100 && posto.has(v) ? { attesaAllegato: posto.get(v) } : v; });
+  return chiave ? testo.replaceAll(JSON.stringify(chiave).slice(1, -1), '[chiave tolta]') : testo;
+}
+function attesaDaTesto(testo) {
+  const voce = JSON.parse(testo), allegati = voce.conversazione ? voce.conversazione.allegati : [];
+  const scendi = v => { if (Array.isArray(v)) v.forEach(scendi); else if (v && typeof v === 'object') for (const k of Object.keys(v)) { if (k === 'data' && v[k] && Number.isInteger(v[k].attesaAllegato)) v[k] = (allegati[v[k].attesaAllegato] || {}).dati || ''; else scendi(v[k]); } };
+  if (voce.conversazione) scendi(voce.conversazione.messaggi);
+  return voce;
+}
+async function attesaScrivi(voce, chiave) { try { await attesaDeposito().scrivi([['attesa', voce.id, attesaTesto({ ...voce, quando: Date.now() }, chiave)]]); return true; } catch (e) { return false; } }
+async function attesaLeggi(id) { try { const testo = await attesaDeposito().leggi('attesa', id); return testo === undefined ? null : attesaDaTesto(testo); } catch (e) { return null; } }
+async function attesaTogli(id) { try { await attesaDeposito().scrivi([['attesa', id, undefined]]); return true; } catch (e) { return false; } }
+async function attesaElenco() { try { return (await attesaDeposito().tutti('attesa')).map(t => { try { return JSON.parse(t).id; } catch (e) { return null; } }).filter(Boolean); } catch (e) { return []; } }
+async function attesaSvuota() { let bene = true; for (const id of await attesaElenco()) bene = await attesaTogli(id) && bene; return bene; }
+
+// ---------- la proposta ----------
+// attesaProposta(p) -> i dati per rifarla: { titolo, fonte, creata, passi: [{ nome, fonte, ops }] }. In un'operazione "cambia" un campo undefined vuol
+// dire "toglilo", e il JSON lo perderebbe: i campi da togliere si scrivono a parte, in "senza".
+function attesaProposta(p) {
+  const scrivi = op => { const senza = op.campi ? Object.keys(op.campi).filter(k => op.campi[k] === undefined) : []; return senza.length ? { ...op, senza } : op; };
+  return { titolo: p.titolo, fonte: p.fonte, creata: p.creata, passi: p.registro.fatti.map(f => ({ nome: f.nome, fonte: f.fonte, ops: f.ops.map(scrivi) })) };
+}
+// attesaRiapri(registro, dati) -> la proposta di nuovo aperta, con gli stessi passi, o null se non si applica più. Chi ascolta ha una notizia sola, alla fine.
+function attesaRiapri(r, dati) {
+  const avvisa = r.avvisa;
+  let p = null;
+  r.avvisa = () => {};
+  try {
+    p = propostaApri(r, { titolo: dati.titolo, fonte: dati.fonte });
+    p.creata = dati.creata || p.creata;
+    for (const passo of dati.passi) p.registro.esegui(passo.nome, t => { for (const { senza, ...op } of passo.ops) t.op(senza ? { ...op, campi: { ...op.campi, ...Object.fromEntries(senza.map(k => [k, undefined])) } } : op); }, { fonte: passo.fonte });
+  } catch (e) { if (p) p.rifiuta(); p = null; } finally { r.avvisa = avvisa; }
+  if (p) r.avvisa({ tipo: 'proposta', proposta: p });
+  return p;
+}
+
+// ---- 31-copia.js ----
+// COPIA DI SICUREZZA CON GLI ALLEGATI, e promemoria quando la copia è vecchia. Motore senza pagina (prove/affidabilita.test.mjs).
+// La copia senza allegati è il file .json di sempre (pacchetto e apriPacchetto, 30-archivio.js). Quella con gli allegati è un file .lucidocopia:
+//   la riga "LUCIDOCOPIA 1 <n>", poi il JSON della copia di sempre lungo n byte, con in più
+//   allegati: [{ id, disegno, nome, tipo, creato, peso, da }], poi i contenuti uno dopo l'altro (da: dove comincia ognuno, dopo il JSON).
+// Gli allegati tengono il loro id: i disegni li nominano con quello, qui e sugli altri dispositivi (39-sincronizza.js).
+
+const COP_TESTA = 'LUCIDOCOPIA', COP_ESTENSIONE = '.lucidocopia', COP_VOCE = 'lucido-ultima-copia', COP_GIORNO = 86400000;
+PREFERENZE.promemoria = [14, 7, 30, 0];   // ogni quanti giorni ricordare la copia; 0: mai
+
+// copAllegatiDi(disegni, allegati) -> le voci degli allegati che servono a questi disegni: quelli messi per loro, o nominati da loro
+function copAllegatiDi(disegni, allegati) {
+  const ids = new Set(disegni.map(d => d.id)), nominati = new Set(disegni.flatMap(d => (d.sottofondi || []).map(s => s.allegato)));
+  return allegati.filter(a => ids.has(a.disegno) || nominati.has(a.id));
+}
+// copComponi(testo, voci, contenuto) -> promessa di { pezzi, mancanti }: i pezzi del file, da mettere in un Blob. testo: la copia di sempre;
+// contenuto(id) -> promessa dell'allegato con i suoi dati. Un allegato che non si legge più resta fuori e si conta.
+async function copComponi(testo, voci, contenuto) {
+  const elenco = [], dati = [];
+  let da = 0, mancanti = 0;
+  for (const v of voci) {
+    const a = await contenuto(v.id), corpo = a && a.dati, peso = corpo ? (corpo.size !== undefined ? corpo.size : corpo.byteLength) : 0;
+    if (!corpo) { mancanti++; continue; }
+    elenco.push({ id: v.id, disegno: v.disegno, nome: v.nome, tipo: v.tipo, creato: v.creato, peso, da });
+    dati.push(corpo); da += peso;
+  }
+  const testa = new TextEncoder().encode(testo.replace(/\s*\}\s*$/, ',\n "allegati": ' + JSON.stringify(elenco) + '\n}'));
+  return { pezzi: [COP_TESTA + ' 1 ' + testa.length + '\n', testa, ...dati], mancanti };
+}
+// copApri(file) -> promessa di { dati, disegni, libreria?, allegati: [{ ..., dati: Blob }] }. Legge i due formati; con quello grande non porta in memoria
+// i contenuti. Come apriPacchetto, se il file non va lancia un errore con parole da mostrare a schermo.
+async function copApri(file) {
+  const m = new RegExp('^' + COP_TESTA + ' (\\d+) (\\d+)\n').exec(await file.slice(0, 64).text());
+  if (!m) return { ...apriPacchetto(await file.text()), allegati: [] };
+  if (Number(m[1]) > 1) throw new Error('Copia più nuova: aggiorna l\'app');
+  const fine = m[0].length + Number(m[2]), testo = await file.slice(m[0].length, fine).text(), letto = apriPacchetto(testo), allegati = JSON.parse(testo).allegati;
+  if (!Array.isArray(allegati) || allegati.some(a => !a || typeof a.id !== 'string' || !(a.da >= 0) || !(a.peso >= 0))) throw new Error('Questo file non è una copia');
+  if (allegati.some(a => fine + a.da + a.peso > file.size)) throw new Error('File incompleto: mancano allegati');
+  return { ...letto, allegati: allegati.map(a => ({ ...a, dati: file.slice(fine + a.da, fine + a.da + a.peso, a.tipo || '') })) };
+}
+// copDaMettere(allegati, disegni, presenti) -> quelli del file che qui mancano e che serviranno a un disegno. Un allegato non cambia mai: se c'è, è quello.
+function copDaMettere(allegati, disegni, presenti) {
+  const qui = new Set(presenti.map(a => a.id));
+  return copAllegatiDi(disegni, allegati).filter(a => !qui.has(a.id));
+}
+// copMetti(allegati) -> promessa di true se sono entrati tutti. Se uno non entra (lo spazio è finito) toglie quelli appena messi: o tutti o nessuno.
+async function copMetti(allegati) {
+  const messi = [];
+  for (const a of allegati) {
+    let id = null;
+    try { id = await allegatoMetti({ id: a.id, disegno: a.disegno, nome: a.nome, tipo: a.tipo, creato: a.creato, dati: new Blob([await a.dati.arrayBuffer()], { type: a.tipo || '' }) }); } catch (e) { /* il file non si legge più */ }
+    if (!id) { for (const m of messi) await allegatoTogli(m); return false; }
+    messi.push(id);
+  }
+  return true;
+}
+// copElenco(['2 disegni', '1 blocco personale', '3 allegati']) -> "2 disegni, 1 blocco personale e 3 allegati"
+const copElenco = voci => voci.length > 1 ? voci.slice(0, -1).join(', ') + ' e ' + voci[voci.length - 1] : voci.join('');
+// copPeso(24500000) -> "24,50 MB"
+const copPeso = byte => misura(Math.max(byte, 10000) / 1e6) + ' MB';
+
+// ---------- promemoria ----------
+// L'ultima copia sta in una voce sua: { quando, ricordato }. È di questo dispositivo: non entra nelle preferenze né nella copia.
+function copMemoria() { try { const v = JSON.parse(localStorage.getItem(COP_VOCE)); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+function copSegna(campi) { try { localStorage.setItem(COP_VOCE, JSON.stringify({ ...copMemoria(), ...campi })); } catch (e) { /* senza archivio non si ricorda */ } }
+// copVecchia(indice, memoria, ogni, adesso) -> i giorni passati dall'ultima copia (o dal primo disegno, se non ce n'è mai stata una), quando è ora di
+// ricordarlo; altrimenti 0. Conta solo se dopo l'ultima copia si è disegnato; non si ripete nello stesso giorno.
+function copVecchia(indice, memoria, ogni, adesso = Date.now()) {
+  const pieni = indice.filter(v => v.oggetti > 0);
+  if (!ogni || !pieni.length || adesso - (memoria.ricordato || 0) < COP_GIORNO) return 0;
+  if (memoria.quando && !pieni.some(v => v.modificato > memoria.quando)) return 0;
+  const giorni = Math.floor((adesso - (memoria.quando || Math.min(...pieni.map(v => v.creato || v.modificato)))) / COP_GIORNO);
+  return giorni >= ogni ? giorni : 0;
+}
+
 // ---- 31-magazzino.js ----
 // MAGAZZINO DEI DISEGNI (Regola R10): i disegni e i loro allegati stanno nel browser, in IndexedDB, perché possono essere grandi.
 // Solo questo file li legge e li scrive. Le stesse due promesse dell'archivio delle preferenze: ogni salvataggio dichiara
@@ -2811,18 +3185,18 @@ const NEGOZI = ['indice', 'disegni', 'allegati'];
 let DEPOSITO = null;
 function magazzinoUsa(deposito) { DEPOSITO = deposito; }
 
-function depositoIDB(nome = 'lucido-magazzino') {
+function depositoIDB(nome = 'lucido-magazzino', negozi = NEGOZI) {
   let base = null;
   const apri = () => base || (base = new Promise((ok, no) => {
     const r = indexedDB.open(nome, 1);
-    r.onupgradeneeded = () => { for (const n of NEGOZI) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
+    r.onupgradeneeded = () => { for (const n of negozi) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
     r.onsuccess = () => ok(r.result);
     r.onerror = r.onblocked = () => { base = null; no(r.error || new Error('archivio occupato')); };
   }));
-  const fai = async (modo, negozi, lavoro) => {
+  const fai = async (modo, quali, lavoro) => {
     const db = await apri();
     return new Promise((ok, no) => {
-      const tx = db.transaction(negozi, modo);
+      const tx = db.transaction(quali, modo);
       let esito;
       tx.oncomplete = () => ok(esito);
       tx.onerror = tx.onabort = () => no(tx.error || new Error('scrittura non riuscita'));
@@ -2871,14 +3245,17 @@ async function magazzinoLeggi(id) {
 // Non scrive mai sopra un disegno che non si legge: quello va prima scaricato o eliminato dall'elenco dei disegni.
 // se = il "modificato" che il disegno salvato deve avere ancora (null: non deve esserci): se un'altra scheda l'ha cambiato non scrive.
 const magazzinoCondizione = (id, se) => se === undefined ? undefined : ['indice', id, v => (v ? v.modificato : null) === se];
+let MAG_ULTIMO = { id: '', testo: '' };   // l'ultimo testo scritto da qui: se nel magazzino c'è ancora quello, si legge di sicuro e non serve ricontrollarlo tutto
 async function magazzinoSalva(doc, { tenere = false, se } = {}) {
   try {
     const presente = await deposito().leggi('disegni', doc.id);
-    if (presente !== undefined) { try { docControlla(JSON.parse(presente)); } catch (e) { return false; } }
+    if (presente !== undefined && !(MAG_ULTIMO.id === doc.id && MAG_ULTIMO.testo === presente)) { try { docControlla(JSON.parse(presente)); } catch (e) { return false; } }
     if (!tenere || !doc.modificato) doc.modificato = Date.now();
     const testo = JSON.stringify(doc);
-    return await deposito().scrivi([['disegni', doc.id, testo],
+    const scritto = await deposito().scrivi([['disegni', doc.id, testo],
       ['indice', doc.id, { id: doc.id, nome: doc.nome, modificato: doc.modificato, creato: doc.creato || doc.modificato, oggetti: doc.oggetti.length, peso: testo.length }]], magazzinoCondizione(doc.id, se)) !== false;
+    if (scritto) MAG_ULTIMO = { id: doc.id, testo };
+    return scritto;
   } catch (e) { return false; }
 }
 
@@ -2940,7 +3317,7 @@ tipoOggetto({
   campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 }, altezzaCarta: CAMPO_CARTA,
     interlinea: { tipo: 'numero', titolo: 'Interlinea', predefinito: 1.6 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 },
     all: { tipo: 'scelta', titolo: 'Allineamento', valori: ['sx', 'centro', 'dx'], predefinito: 'sx' } },
-  primitive: (o, doc) => disParagrafo(o.pos, o.testo, altezzaVera(o, doc), o.interlinea, o.angolo, o.all),
+  dipende: ['scala'], primitive: (o, doc) => disParagrafo(o.pos, o.testo, altezzaVera(o, doc), o.interlinea, o.angolo, o.all),
   agganci: o => [{ tipo: 'inserimento', p: o.pos }],
   dopoSpecchio: o => ({ angolo: aNorma(o.angolo + 180), all: { sx: 'dx', dx: 'sx', centro: 'centro' }[o.all] })   // come il testo di una riga: resta leggibile
 });
@@ -2961,7 +3338,7 @@ tipoOggetto({
   nome: 'direttrice', titolo: 'Direttrice', plurale: 'direttrici',
   campi: { punti: { tipo: 'punti', titolo: 'Punti' }, testo: { tipo: 'testo', titolo: 'Nota' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.15 }, altezzaCarta: CAMPO_CARTA,
     punta: { tipo: 'scelta', titolo: 'Punta', valori: ['freccia', 'punto', 'nessuna'], predefinito: 'freccia' } },
-  primitive: disDirettricePrimitive,
+  dipende: ['scala'], primitive: disDirettricePrimitive,
   agganci: o => o.punti.map(p => ({ tipo: 'estremo', p }))
 });
 
@@ -2974,7 +3351,7 @@ tipoOggetto({
   nome: 'ellisse', titolo: 'Ellisse',
   campi: { centro: { tipo: 'punto', titolo: 'Centro' }, semiasse1: { tipo: 'lunghezza', titolo: 'Primo semiasse' }, semiasse2: { tipo: 'lunghezza', titolo: 'Secondo semiasse' },
     angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 } },
-  primitive: o => [{ p: 'linea', chiusa: true, punti: Array.from({ length: DIS_LATI_ELLISSE }, (_, i) => disEllissePunto(o, i * 360 / DIS_LATI_ELLISSE)) }],
+  dipende: [], primitive: o => [{ p: 'linea', chiusa: true, punti: Array.from({ length: DIS_LATI_ELLISSE }, (_, i) => disEllissePunto(o, i * 360 / DIS_LATI_ELLISSE)) }],
   misure: o => {
     const a = o.semiasse1, b = o.semiasse2, h = ((a - b) / (a + b)) ** 2;   // perimetro: formula di Ramanujan
     return [{ titolo: 'Area', valore: Math.PI * a * b, unita: 'm²' }, { titolo: 'Perimetro', valore: Math.PI * (a + b) * (1 + 3 * h / (10 + Math.sqrt(4 - 3 * h))), unita: 'm' }];
@@ -2985,7 +3362,7 @@ tipoOggetto({
 tipoOggetto({
   nome: 'punto', titolo: 'Punto',
   campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, segno: { tipo: 'lunghezza', titolo: 'Segno', predefinito: 0.1 } },
-  primitive: o => [45, 135].map(a => ({ p: 'linea', punti: [pPolare(o.pos, o.segno / 2, a), pPolare(o.pos, o.segno / 2, a + 180)] })),
+  dipende: [], primitive: o => [45, 135].map(a => ({ p: 'linea', punti: [pPolare(o.pos, o.segno / 2, a), pPolare(o.pos, o.segno / 2, a + 180)] })),
   agganci: o => [{ tipo: 'inserimento', p: o.pos }]
 });
 
@@ -3111,7 +3488,7 @@ tipoOggetto({
   campi: { da: { tipo: 'punto', titolo: 'Primo punto' }, a: { tipo: 'punto', titolo: 'Secondo punto' }, linea: { tipo: 'punto', titolo: 'Linea di quota' },
     modo: { tipo: 'scelta', titolo: 'Modo', valori: ['allineata', 'orizzontale', 'verticale'], predefinito: 'allineata' },
     altezza: { tipo: 'lunghezza', titolo: 'Altezza del testo', predefinito: 0.15 }, altezzaCarta: CAMPO_CARTA, testo: { tipo: 'testo', titolo: 'Testo', predefinito: '' } },
-  primitive: (o, doc) => disQuotaPrimitive(o, doc),
+  dipende: ['scala'], primitive: (o, doc) => disQuotaPrimitive(o, doc),
   misure: o => [{ titolo: 'Misura', valore: disQuotaGeometria(o).valore, unita: 'm' }],
   agganci: o => { const g = disQuotaGeometria(o); return [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'estremo', p: g.q1 }, { tipo: 'estremo', p: g.q2 }]; }
 });
@@ -3147,7 +3524,7 @@ tipoOggetto({
   nome: 'tratteggio', titolo: 'Tratteggio',
   campi: { contorno: { tipo: 'punti', titolo: 'Contorno' }, motivo: { tipo: 'scelta', titolo: 'Motivo', valori: ['linee', 'incrociato', 'pieno'], predefinito: 'linee' },
     passo: { tipo: 'lunghezza', titolo: 'Passo', predefinito: 0.1 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 45 } },
-  primitive: o => disTratteggioPrimitive(o),
+  dipende: [], primitive: o => disTratteggioPrimitive(o),
   misure: o => [{ titolo: 'Area', valore: disArea(o.contorno), unita: 'm²' }, { titolo: 'Perimetro', valore: disPerimetro(o.contorno), unita: 'm' }],
   agganci: o => o.contorno.map(p => ({ tipo: 'estremo', p }))
 });
@@ -3306,11 +3683,11 @@ function aggParallela(presi, da, p, tolleranza) {
 function aggTrova(doc, p, tolleranza, { da = null, modi = null, presi = [] } = {}) {
   const ammesso = tipo => !modi || modi[tipo] !== false, zona = rqAllarga(rqDaPunti([p]), tolleranza);
   const notevoli = [], presso = [];
-  for (const o of doc.oggetti) {
+  for (const o of indVicini(doc, zona)) {
     const tipo = TIPI[o.tipo];
     if (!tipo || tipo.senzaAgganci || !lucidoUsabile(doc, o, true)) continue;
     const tocca = rqSiToccano(oggettoIngombro(doc, o), zona);
-    if (!tocca && o.tipo !== 'arco') continue;   // il centro di un arco può stare fuori dal suo ingombro
+    if (!tocca && !indCentro(o)) continue;   // il centro di un arco o di un muro curvo può stare fuori dal suo ingombro
     const suoi = [...(tipo.agganci ? tipo.agganci(o, doc) : []), ...(tocca && !AGG_SEMPLICI.includes(o.tipo) ? aggDaPrimitive(oggettoPrimitive(doc, o)) : [])];
     for (const a of suoi) { const d = pDist(a.p, p); if (d <= tolleranza && ammesso(a.tipo)) notevoli.push({ tipo: a.tipo, p: a.p, d, id: o.id }); }
     if (tocca && !['testo', 'quota', 'tratteggio'].includes(o.tipo)) for (const x of oggettoPrimitive(doc, o)) if (x.p !== 'testo' && primDistanza(x, p) <= tolleranza) presso.push({ id: o.id, x });
@@ -4088,7 +4465,7 @@ function elcArgomenti(doc, def, argomenti, punto, creati) {
 // elcProva(doc, voci, [x, y]) -> { ops, oggetti, quanti, errori, note }. Il disegno non cambia: si lavora su una copia.
 //   ops      le operazioni dei comandi riusciti      oggetti   ciò che nascerebbe      quanti   i comandi riusciti
 function elcProva(doc, voci, punto = [0, 0]) {
-  const prova = copia(doc), registro = registroNuovo(prova), errori = [], note = [], creati = new Map(), giaQui = new Set(doc.lucidi.map(l => l.id));
+  const prova = docCopia(doc), registro = registroNuovo(prova), errori = [], note = [], creati = new Map(), giaQui = new Set(doc.lucidi.map(l => l.id));
   edilSegui(registro);
   // un lavoro a parte, senza la selezione e la riga di comando di chi usa l'app
   const lavoro = { doc: prova, registro, lettura: false, tavola: null, selezione: selezioneNuova(), vista: vistaNuova(), sessione: { attiva: () => null, termina() {}, scrivi() {} } };
@@ -4211,7 +4588,7 @@ const riqOggettoTocca = (doc, o, r) => rqSiToccano(oggettoIngombro(doc, o), r) &
 function riqPesca(doc, da, a, { modo = null, ancheBloccati = false } = {}) {
   const scelto = modo === 'finestra' || modo === 'interseca' ? modo : riqModo(da, a), riquadro = rqDaPunti([da, a]);
   const prova = scelto === 'interseca' ? riqOggettoTocca : riqOggettoDentro;
-  return { modo: scelto, riquadro, ids: doc.oggetti.filter(o => lucidoUsabile(doc, o, ancheBloccati) && prova(doc, o, riquadro)).map(o => o.id) };
+  return { modo: scelto, riquadro, ids: indVicini(doc, riquadro).filter(o => lucidoUsabile(doc, o, ancheBloccati) && prova(doc, o, riquadro)).map(o => o.id) };
 }
 // riqApplica(selezione, ids, { maiusc, inComando }): come un riquadro cambia la selezione.
 //   senza Maiusc, fuori da un comando    i pescati sostituiscono la selezione
@@ -5576,12 +5953,17 @@ function tavScale(t) { const s = [...new Set(t.finestre.map(f => f.scala))]; ret
 const tavNumero = n => (Number.isInteger(n) ? String(n) : misura(n));
 
 // ---------- che cosa mostra una finestra ----------
+const TAV_INGOMBRI = new WeakMap();   // doc -> { rev, r }: l'ingombro di ciò che si vede, che si chiede più volte a ogni disegno
 // tavCentro(doc, finestra) -> il punto del modello al centro della finestra. Senza un centro scritto vale il centro del disegno.
 function tavCentro(doc, f) {
   if (f.centro) return f.centro;
-  const visibili = new Set(doc.lucidi.filter(l => l.visibile).map(l => l.id));
-  let r = rqVuoto();
-  for (const o of doc.oggetti) if (visibili.has(o.lucido)) { const rq = oggettoIngombro(doc, o); if (!rqEVuoto(rq)) r = rqUnisci(r, rq); }
+  const rev = docRevisione(doc), gia = TAV_INGOMBRI.get(doc);
+  let r = gia && gia.rev === rev ? gia.r : rqVuoto();
+  if (!gia || gia.rev !== rev) {
+    const visibili = new Set(doc.lucidi.filter(l => l.visibile).map(l => l.id));
+    for (const o of doc.oggetti) if (visibili.has(o.lucido)) { const rq = oggettoIngombro(doc, o); if (!rqEVuoto(rq)) r = rqUnisci(r, rq); }
+    TAV_INGOMBRI.set(doc, { rev, r });
+  }
   return rqEVuoto(r) ? [f.largo * f.scala / 2000, f.alto * f.scala / 2000] : rqCentro(r);
 }
 // tavZona(doc, finestra) -> la parte di modello nella finestra, prima della rotazione: un riquadro intorno al centro
@@ -5592,11 +5974,16 @@ function tavMatrice(doc, f) { const c = tavCentro(doc, f); return matComponi(mat
 function tavModello(doc, f, p) { const c = tavCentro(doc, f), q = matPunto(matRuota(-f.angolo), [p[0] - f.x - f.largo / 2, p[1] - f.y - f.alto / 2]); return [c[0] + q[0] * f.scala / 1000, c[1] + q[1] * f.scala / 1000]; }
 
 const TAV_VISTI = new WeakMap();   // finestra -> { doc, rev, visto, oggetti }: si rifà quando il disegno cambia
+const TAV_DISEGNI = new WeakMap();  // doc -> (scala e lucidi spenti -> { rev, visto }): due finestre uguali guardano lo stesso, e a ogni passo si rifà solo ciò che è cambiato
 function tavVisto(doc, f) {
   const rev = docRevisione(doc), gia = TAV_VISTI.get(f);
   if (gia && gia.doc === doc && gia.rev === rev) return gia;
-  const spenti = new Set(f.spenti);
-  const visto = { ...doc, modello: doc, scala: f.scala, lucidi: doc.lucidi.map(l => (spenti.has(l.id) ? { ...l, visibile: false } : l)) }, voce = { doc, rev, visto, oggetti: null };
+  if (!TAV_DISEGNI.has(doc)) TAV_DISEGNI.set(doc, new Map());
+  const spenti = new Set(f.spenti), pronti = TAV_DISEGNI.get(doc), chiave = f.scala + '|' + [...spenti].sort().join('|'), suo = pronti.get(chiave) || { rev: -1, visto: {} };
+  if (suo.rev !== rev) { docVisto(doc, { modello: doc, scala: f.scala, lucidi: doc.lucidi.map(l => (spenti.has(l.id) ? { ...l, visibile: false } : l)) }, suo.visto); suo.rev = rev; }
+  pronti.delete(chiave); pronti.set(chiave, suo);
+  if (pronti.size > 12) pronti.delete(pronti.keys().next().value);   // l'ultimo usato sta in fondo
+  const voce = { doc, rev, visto: suo.visto, oggetti: null };
   TAV_VISTI.set(f, voce);
   return voce;
 }
@@ -5619,7 +6006,7 @@ function tavOggettiVisibili(doc, tavola, finestra) {
   const visto = voce.visto, nascosti = new Set(f.nascosti), zona = tavZona(doc, f), giro = f.angolo ? matRuota(f.angolo, rqCentro(zona)) : null;
   const intorno = giro ? rqDaPunti(rqAngoli(zona).map(p => matPunto(matRuota(-f.angolo, rqCentro(zona)), p))) : zona;
   const accesi = new Set(visto.lucidi.filter(l => l.visibile).map(l => l.id));
-  return voce.oggetti = doc.oggetti.filter(o => {
+  return voce.oggetti = indVicini(visto, intorno).filter(o => {
     if (nascosti.has(o.id) || !accesi.has(o.lucido)) return false;
     const rq = oggettoIngombro(visto, o);
     if (rqEVuoto(rq) || !rqSiToccano(rq, intorno)) return false;
@@ -6398,7 +6785,7 @@ tipoOggetto({
   nome: 'pilastro', titolo: 'Pilastro',
   campi: { pos: { tipo: 'punto', titolo: 'Centro' }, forma: { tipo: 'scelta', titolo: 'Forma', valori: ['rettangolare', 'circolare'], predefinito: 'rettangolare' }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', predefinito: 0.3 },
     profondita: { tipo: 'lunghezza', titolo: 'Profondità', predefinito: 0.3 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 } },
-  primitive: (o, doc) => edilPilastroPrimitive(o, doc),
+  dipende: ['scala'], tocca: 'muri', primitive: (o, doc) => edilPilastroPrimitive(o, doc),   // tocca: copre i bordi dei muri
   misure: o => [{ titolo: 'Area', valore: o.forma === 'circolare' ? Math.PI * o.larghezza * o.larghezza / 4 : o.larghezza * o.profondita, unita: 'm²' }],
   agganci: o => [{ tipo: 'centro', p: o.pos }, ...(o.forma === 'circolare' ? [0, 90, 180, 270].map(a => ({ tipo: 'quadrante', p: pPolare(o.pos, o.larghezza / 2, a) })) : edilPilastroPunti(o).flatMap((p, i, tutti) => [{ tipo: 'estremo', p }, { tipo: 'medio', p: pMedio(p, tutti[(i + 1) % 4]) }]))]
 });
@@ -6659,18 +7046,20 @@ function edilVano(o, m) {
   return { s0: Math.max(0, Math.min(a[0], b[0])), s1: Math.min(m.L, Math.max(a[0], b[0])), id: o.id, tipo: o.tipo };
 }
 
-// edilQuadro(doc) -> { muri, perId }: tutti i muri del disegno con capi, contorno e vani. Si rifà solo quando il documento cambia.
+// edilQuadro(doc) -> { muri, perId, pilastri, presso }: tutti i muri del disegno con capi, contorno e vani, e i pilastri. Si rifà solo quando cambia un
+// muro, un'apertura o un pilastro. presso(riquadro) dà i muri e i pilastri che lo toccano.
 const EDIL_QUADRI = new WeakMap();
 function edilQuadro(doc) {
-  const rev = docRevisione(doc), fatto = EDIL_QUADRI.get(doc);
+  const rev = docVolte(doc, 'muri'), fatto = EDIL_QUADRI.get(doc);
   if (fatto && fatto.rev === rev) return fatto;
   const muri = doc.oggetti.filter(o => o.tipo === 'muro' && o.spessore > 0 && !pUguali(o.da, o.a)).map(edilMuro), perId = new Map(muri.map(m => [m.id, m]));
-  for (const m of muri) m.capi = [edilCapo(m, 0, muri), edilCapo(m, 1, muri)];
+  const pilastri = doc.oggetti.filter(o => o.tipo === 'pilastro').map(o => { const poligono = edilPilastroPunti(o); return { o, id: o.id, pilastro: true, poligono, rq: rqDaPunti(poligono) }; });
+  const presso = indPresso(muri, m => rqAllarga(rqDaPunti([m.da, m.a]), EDIL_TOLL));   // solo i muri che possono avere un capo lì: di un muro curvo contano i capi, non l'arco
+  for (const m of muri) m.capi = [m.da, m.a].map((p, k) => edilCapo(m, k, presso(rqAllarga(rqDaPunti([p]), EDIL_TOLL))));
   for (const m of muri) { m.poligono = edilContorno(m, [m.capi[0].lo, m.capi[0].hi], [m.capi[1].lo, m.capi[1].hi]); m.rq = rqDaPunti(m.poligono); }
-  const pilastri = doc.oggetti.filter(o => o.tipo === 'pilastro').map(o => { const poligono = edilPilastroPunti(o); return { o, id: o.id, poligono, rq: rqDaPunti(poligono) }; });
   for (const o of doc.oggetti) if (EDIL_APERTURE.includes(o.tipo) && o.muro && perId.has(o.muro)) { const v = edilVano(o, perId.get(o.muro)); if (v) perId.get(o.muro).vani.push(v); }
   for (const m of muri) m.vani.sort((a, b) => a.s0 - b.s0);
-  const quadro = { rev, muri, perId, pilastri };
+  const quadro = { rev, muri, perId, pilastri, presso: indPresso([...muri, ...pilastri], x => x.rq) };   // qui il riquadro è quello del corpo, che segue l'arco
   EDIL_QUADRI.set(doc, quadro);
   return quadro;
 }
@@ -6698,12 +7087,15 @@ function edilVisibili(a, b, fuori, altri) {
   return pezzi.map(([t0, t1]) => [in_(t0), in_(t1)]);
 }
 
+// edilSiVede(doc, oggetto): il suo lucido è acceso. I conti di un muro si tengono da parte: non possono guardare il filtro di una finestra di tavola (docFiltro)
+const edilSiVede = (doc, o) => { const l = docLucido(doc, o.lucido); return !!l && l.visibile; };
+
 // Le primitive di un muro: la campitura dei tratti pieni, senza contorno, e i bordi dove il muro finisce davvero.
 // Da 1:500 in su il muro è una fascia piena, senza vani; prima ha campitura, bordi e vani. Gli strati arrivano con le stratigrafie.
 function edilMuroPrimitive(o, doc, scala = doc ? doc.scala : 100) {
   const quadro = doc ? edilQuadro(doc) : null;
   let m = quadro && quadro.perId.get(o.id), altri = [];
-  if (m && m.o === o) altri = [...quadro.muri, ...quadro.pilastri.filter(x => lucidoUsabile(doc, x.o, true))].filter(x => x !== m && rqSiToccano(x.rq, rqAllarga(m.rq, 0.01)));
+  if (m && m.o === o) altri = quadro.presso(rqAllarga(m.rq, 0.01)).filter(x => x !== m && (!x.pilastro || edilSiVede(doc, x.o)));
   else { m = edilMuro(o); m.capi = [edilCapo(m, 0, []), edilCapo(m, 1, [])]; }   // un muro di anteprima, o dentro un blocco: da solo
   if (!(m.L > EPS) || !(m.t > 0)) return [];
   if (libLivello(scala) >= 500) return [{ p: 'linea', chiusa: true, riempi: 'pieno', punti: edilContorno(m, [m.capi[0].lo, m.capi[0].hi], [m.capi[1].lo, m.capi[1].hi]) }];
@@ -6763,7 +7155,7 @@ tipoOggetto({
   nome: 'muro', titolo: 'Muro',
   campi: { da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' }, spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 },
     filo: { tipo: 'scelta', titolo: 'Filo', valori: ['asse', 'sinistra', 'destra'], predefinito: 'asse' }, arco: { tipo: 'numero', titolo: 'Curva', facoltativo: true }, altezza: { tipo: 'verticale', titolo: 'Altezza', facoltativo: true } },
-  primitive: (o, doc) => edilMuroPrimitive(o, doc),
+  dipende: ['scala', 'muri', 'lucidi'], tocca: 'muri', primitive: (o, doc) => edilMuroPrimitive(o, doc),
   misure: o => { const m = edilMuro(o); return [{ titolo: 'Lunghezza', valore: m.L, unita: 'm' }, m.curva ? { titolo: 'Raggio', valore: m.curva.r, unita: 'm' } : { titolo: 'Angolo', valore: pAngolo(o.da, o.a), unita: '°' }]; },
   agganci: o => { const m = edilMuro(o); return [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'medio', p: edilPunto(m, m.L / 2, 0) }, ...(m.curva ? [{ tipo: 'centro', p: m.curva.c }] : [])]; },
   dopoSpecchio: o => ({ filo: { asse: 'asse', sinistra: 'destra', destra: 'sinistra' }[o.filo], ...(o.arco ? { arco: -o.arco } : {}) })
@@ -6773,7 +7165,7 @@ tipoOggetto({
   campi: { pos: { tipo: 'punto', titolo: 'Cardine' }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', predefinito: 0.8 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 },
     mano: { tipo: 'scelta', titolo: 'Mano', valori: ['sx', 'dx'], predefinito: 'sx' }, verso: { tipo: 'numero', titolo: 'Verso', predefinito: 1 },
     anta: { tipo: 'scelta', titolo: 'Anta', valori: EDIL_ANTE, predefinito: 'battente' }, vetrata: { tipo: 'booleano', titolo: 'Vetrata', facoltativo: true }, altezza: { tipo: 'verticale', titolo: 'Altezza', facoltativo: true }, muro: { tipo: 'rif', titolo: 'Muro', predefinito: null } },
-  primitive: (o, doc) => edilPortaPrimitive(o, doc),
+  dipende: ['scala', 'muri'], tocca: 'muri', primitive: (o, doc) => edilPortaPrimitive(o, doc),
   agganci: o => { const [a, b] = edilEstremi(o); return [{ tipo: 'inserimento', p: a }, { tipo: 'estremo', p: b }, { tipo: 'medio', p: pMedio(a, b) }]; },
   dopoSpecchio: o => ({ verso: o.verso < 0 ? 1 : -1 })
 });
@@ -6781,7 +7173,7 @@ tipoOggetto({
   nome: 'finestra', titolo: 'Finestra',
   campi: { pos: { tipo: 'punto', titolo: 'Inizio' }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', predefinito: 1.2 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 },
     spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 }, altezza: { tipo: 'verticale', titolo: 'Altezza', facoltativo: true }, davanzale: { tipo: 'verticale', titolo: 'Davanzale', facoltativo: true, zero: true }, muro: { tipo: 'rif', titolo: 'Muro', predefinito: null } },
-  primitive: (o, doc) => edilFinestraPrimitive(o, doc),
+  dipende: ['scala', 'muri'], tocca: 'muri', primitive: (o, doc) => edilFinestraPrimitive(o, doc),
   agganci: o => { const [a, b] = edilEstremi(o); return [{ tipo: 'inserimento', p: a }, { tipo: 'estremo', p: b }, { tipo: 'medio', p: pMedio(a, b) }]; }
 });
 
@@ -7019,19 +7411,14 @@ function edilDopoPasso(doc, passo, di) {
 // ---------- misure e testi ----------
 // legMm(doc, 2.5) -> metri nel disegno di una misura in millimetri di carta. Unico punto in cui la legenda guarda la scala.
 const legMm = (doc, mm) => mm * doc.scala / 1000;
-// larghezze dei caratteri del carattere dei disegni, dallo spazio alla tilde, in centesimi del corpo: servono ad andare a capo dove serve
-const LEG_LARGHEZZE = [26, 25, 42, 63, 61, 77, 60, 25, 38, 38, 52, 62, 25, 45, 25, 37, 64, 42, 60, 60, 62, 60, 61, 56, 62, 61, 25, 25, 62, 62, 62, 58, 103, 63, 66, 64, 66, 56, 54, 66, 66, 24, 59, 61, 55, 86, 66, 67,
-  60, 67, 63, 61, 59, 67, 62, 87, 64, 61, 58, 33, 37, 33, 62, 62, 28, 57, 64, 60, 64, 59, 44, 64, 61, 24, 25, 54, 24, 86, 61, 62, 64, 64, 38, 53, 46, 61, 54, 80, 59, 61, 52, 43, 24, 43, 62];
-// legLargo('Muri', 2.5) -> quanto è largo il testo, nella stessa unità dell'altezza (che è quella delle maiuscole: 0,72 del corpo)
-const legLargo = (testo, alto) => [...String(testo).normalize('NFD').replace(/[\u0300-\u036f]/g, '')].reduce((s, c) => s + (LEG_LARGHEZZE[c.charCodeAt(0) - 32] || 62), 0) / 100 * alto / 0.72;
 // legRighe(testo, alto, largo) -> le righe in cui si divide per stare nella larghezza; una parola troppo lunga si spezza
 function legRighe(testo, alto, largo) {
   const righe = [];
   let riga = '';
   for (let parola of String(testo).split(/\s+/).filter(Boolean)) {
-    if (riga && legLargo(riga + ' ' + parola, alto) <= largo) { riga += ' ' + parola; continue; }
+    if (riga && carLargo(riga + ' ' + parola, alto) <= largo) { riga += ' ' + parola; continue; }
     if (riga) righe.push(riga);
-    while (parola.length > 1 && legLargo(parola, alto) > largo) { let n = parola.length - 1; while (n > 1 && legLargo(parola.slice(0, n), alto) > largo) n--; righe.push(parola.slice(0, n)); parola = parola.slice(n); }
+    while (parola.length > 1 && carLargo(parola, alto) > largo) { let n = parola.length - 1; while (n > 1 && carLargo(parola.slice(0, n), alto) > largo) n--; righe.push(parola.slice(0, n)); parola = parola.slice(n); }
     riga = parola;
   }
   if (riga) righe.push(riga);
@@ -7208,29 +7595,61 @@ function legContiene(doc, nome, livello = 0) {
 }
 // legDaContare(doc, oggetti) -> quelli che una legenda può contare: niente legende, niente lucidi nascosti, niente tipi sconosciuti, niente
 // di ciò che alla scala di doc non si disegna (un comodino a 1:1000)
+const LEG_CONTATI = new WeakMap();   // elenco già passato di qui -> il documento per cui vale
 function legDaContare(doc, oggetti) {
+  if (LEG_CONTATI.get(oggetti) === doc) return oggetti;
   const visibili = new Set(doc.lucidi.filter(l => l.visibile).map(l => l.id)), blocchi = new Map();
   const conLegenda = nome => { if (!blocchi.has(nome)) blocchi.set(nome, legContiene(doc, nome)); return blocchi.get(nome); };
-  return oggetti.filter(o => o.tipo !== 'legenda' && TIPI[o.tipo] && !TIPI[o.tipo].senzaLegenda && visibili.has(o.lucido) && !(o.tipo === 'inserimento' && conLegenda(o.blocco)) && oggettoPrimitive(doc, o).length > 0);
+  // un tipo che non dipende da nulla si disegna a ogni scala: non serve chiederlo
+  const sempre = {}, siVede = o => (sempre[o.tipo] ??= Array.isArray(TIPI[o.tipo].dipende) && !TIPI[o.tipo].dipende.length) || oggettoPrimitive(doc, o).length > 0;
+  const contati = oggetti.filter(o => o.tipo !== 'legenda' && TIPI[o.tipo] && !TIPI[o.tipo].senzaLegenda && visibili.has(o.lucido) && !(o.tipo === 'inserimento' && conLegenda(o.blocco)) && siVede(o));
+  LEG_CONTATI.set(contati, doc);
+  return contati;
 }
 // legGuarda(doc, legenda) -> { doc, oggetti, manca }: il disegno come lo legge la legenda e gli oggetti fra cui sceglie. Di solito è il disegno
 // che la mostra. Se legge una finestra di tavola (da.tavola, da.finestra) sono gli oggetti che la finestra mostra, alla sua scala, ovunque si trovi
 // la legenda; senza da.finestra valgono tutte le finestre della tavola, alla scala della prima. manca: la tavola o la finestra non c'è più.
 // Le legende si tolgono prima di chiedere che cosa si vede: per saperlo si dovrebbero disegnare, e una leggerebbe se stessa senza fine.
-const LEG_FINESTRE = new WeakMap();   // disegno -> { rev, viste }: si rifà quando il disegno cambia
+const LEG_FINESTRE = new WeakMap();   // disegno -> { rev, viste, senza, uniti }: le viste si rifanno quando il disegno cambia
+// legSenzaLegende(doc, prima) -> il disegno senza le sue legende. "prima" è quello di una revisione fa: riceve solo le differenze, e così tiene
+// ingombri e indice di ciò che non è cambiato.
+function legSenzaLegende(doc, prima) {
+  const conLegenda = {}, voluti = doc.oggetti.filter(o => o.tipo !== 'legenda' && !(o.tipo === 'inserimento' && (conLegenda[o.blocco] ??= legContiene(doc, o.blocco)))), volte = { ...docStato(doc).volte };
+  if (prima) {
+    const { solo } = prima, suoi = solo.oggetti, resta = new Set(voluti.map(o => o.id));
+    Object.assign(solo, doc, { oggetti: suoi });
+    for (const cosa of ['lucidi', 'blocchi']) if (volte[cosa] !== prima.volte[cosa]) docToccato(solo, { su: cosa });
+    if (volte.scala !== prima.volte.scala) docToccato(solo, { su: 'doc', campi: { scala: doc.scala } });
+    let passi = 0;
+    for (let i = 0; i < Math.max(suoi.length, voluti.length) && passi < 2000; i++) {
+      const ora = voluti[i], era = suoi[i];
+      if (ora === era) continue;
+      passi++;
+      if (era && !resta.has(era.id)) { suoi.splice(i, 1); docToccato(solo, { su: 'oggetti', fa: 'togli' }, era); i--; }
+      else if (ora && era && ora.id === era.id) { suoi[i] = ora; docToccato(solo, { su: 'oggetti', fa: 'cambia' }, ora); }
+      else if (ora && !docOggetto(solo, ora.id)) { suoi.splice(i, 0, ora); docToccato(solo, { su: 'oggetti', fa: 'aggiungi', indice: i }, ora); }
+      else break;   // gli stessi oggetti in un altro ordine: si ricomincia
+    }
+    if (suoi.length === voluti.length && suoi.every((o, i) => o === voluti[i])) return { solo, volte };
+  }
+  return { solo: { ...doc, oggetti: voluti }, volte };
+}
 function legGuarda(doc, legenda) {
   const { tavola, finestra } = legenda.da || {};
   if (!tavola) return { doc, oggetti: doc.oggetti };
   const base = doc.modello || doc, rev = docRevisione(base), chi = tavola + '/' + (finestra || '');
   let fatte = LEG_FINESTRE.get(base);
-  if (!fatte || fatte.rev !== rev) LEG_FINESTRE.set(base, fatte = { rev, viste: new Map(), solo: null });
+  if (!fatte || fatte.rev !== rev) LEG_FINESTRE.set(base, fatte = { rev, viste: new Map(), senza: fatte && fatte.senza, pronto: false, uniti: fatte ? fatte.uniti : new Map() });
   if (fatte.viste.has(chi)) return fatte.viste.get(chi);
   const t = base.tavole.find(t => t.id === tavola), finestre = t ? t.finestre.filter(f => !finestra || f.id === finestra) : [];
   let vista = { doc: base, oggetti: [], manca: true };
   if (finestre.length) {
-    const solo = fatte.solo = fatte.solo || { ...base, oggetti: base.oggetti.filter(o => o.tipo !== 'legenda' && !(o.tipo === 'inserimento' && legContiene(base, o.blocco))) };
+    if (!fatte.pronto) { fatte.senza = legSenzaLegende(base, fatte.senza); fatte.pronto = true; }
+    const { solo } = fatte.senza;
     const copie = finestre.map(f => ({ ...f })), visti = new Set(copie.flatMap(f => tavOggettiVisibili(solo, t, f))), suo = tavDocFinestra(solo, copie[0]);
-    vista = { doc: copie.length > 1 ? { ...suo, lucidi: base.lucidi } : suo, oggetti: solo.oggetti.filter(o => visti.has(o)), manca: false };
+    const era = fatte.uniti.get(chi);   // la scala di una finestra cambia senza che cambi quella del disegno: allora si riparte da capo
+    if (copie.length > 1) fatte.uniti.set(chi, docVisto(suo, { lucidi: base.lucidi }, era && era.scala === suo.scala ? era : {}));
+    vista = { doc: copie.length > 1 ? fatte.uniti.get(chi) : suo, oggetti: solo.oggetti.filter(o => visti.has(o)), manca: false };
   }
   fatte.viste.set(chi, vista);
   return vista;
@@ -7238,7 +7657,11 @@ function legGuarda(doc, legenda) {
 // legOggetti(doc, legenda) -> gli oggetti che la legenda conta: tutto il disegno o una finestra, e di questi i lucidi e la zona scelti in "da"
 function legOggetti(doc, legenda) {
   const da = legenda.da || {}, lucidi = Array.isArray(da.lucidi) && da.lucidi.length ? new Set(da.lucidi) : null, zona = Array.isArray(da.zona) && da.zona.length === 2 && da.zona.every(ePunto) ? rqDaPunti(da.zona) : null, visto = legGuarda(doc, legenda);
-  return legDaContare(visto.doc, visto.oggetti).filter(o => (!lucidi || lucidi.has(o.lucido)) && (!zona || oggettoTocca(visto.doc, o, zona)));
+  const tutti = legDaContare(visto.doc, visto.oggetti);
+  if (!lucidi && !zona) return tutti;
+  const scelti = tutti.filter(o => (!lucidi || lucidi.has(o.lucido)) && (!zona || oggettoTocca(visto.doc, o, zona)));
+  LEG_CONTATI.set(scelti, visto.doc);
+  return scelti;
 }
 const LEG_FONTI_DI_PARTENZA = ['muri', 'aree', 'tracciati', 'simboli'];
 const legFontiDi = legenda => Array.isArray(legenda.fonti) ? legenda.fonti.filter(nome => LEG_FONTI[nome]) : LEG_FONTI_DI_PARTENZA;
@@ -7297,7 +7720,7 @@ function legDisegno(doc, o) {
   const gruppi = legGruppi(doc, o), visto = legGuarda(doc, o), colonne = Math.max(1, Math.min(12, Math.round(o.colonne))), largo = o.larghezza, bordo = o.cornice ? h * 1.2 : 0, conTitoli = gruppi.length > 1 || gruppi.some(g => (o.titoli || {})[g.fonte]);
   // le colonne dei valori sono larghe quanto il valore più lungo; la descrizione ha ciò che resta, mai meno di un quarto della colonna
   const larghi = [];
-  for (const v of gruppi.flatMap(g => g.voci)) legValori(o, v).forEach((t, i) => { larghi[i] = Math.max(larghi[i] || 0, legLargo(t, h)); });
+  for (const v of gruppi.flatMap(g => g.voci)) legValori(o, v).forEach((t, i) => { larghi[i] = Math.max(larghi[i] || 0, carLargo(t, h)); });
   const xTesto = casella.l + stacca, valori = legSomma(larghi, l => l ? l + stacca : 0), perTesto = Math.max(largo / 4, largo - xTesto - valori);
   // pezzi che non si dividono: una voce, oppure il titolo di un gruppo con la sua prima voce
   const pezzi = gruppi.flatMap(g => g.voci.map((v, i) => {
@@ -7812,7 +8235,7 @@ tipoOggetto({
   nome: 'tracciato', titolo: 'Tracciato',
   campi: { segno: { tipo: 'testo', titolo: 'Segno' }, punti: { tipo: 'punti', titolo: 'Punti' }, chiusa: { tipo: 'booleano', titolo: 'Chiusa', predefinito: false }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', facoltativo: true },
     morbida: { tipo: 'booleano', titolo: 'Morbida', predefinito: false }, ribalta: { tipo: 'booleano', titolo: 'Ribaltata', predefinito: false }, quota: { tipo: 'numero', titolo: 'Quota', facoltativo: true } },
-  primitive: (o, doc) => libTracciatoPrimitive(o, doc ? doc.scala : 100),
+  dipende: ['scala'], primitive: (o, doc) => libTracciatoPrimitive(o, doc ? doc.scala : 100),
   misure: o => { const linea = o.morbida ? libMorbida(o.punti, o.chiusa) : o.punti, lunga = libLunga(linea, o.chiusa); return [{ titolo: 'Lunghezza', valore: lunga, unita: 'm' }, ...(o.larghezza ? [{ titolo: 'Superficie', valore: lunga * o.larghezza, unita: 'm²' }] : [])]; },
   agganci: o => [...o.punti.map(p => ({ tipo: 'estremo', p })), ...(o.morbida ? [] : o.punti.slice(0, o.chiusa ? undefined : -1).map((p, i) => ({ tipo: 'medio', p: pMedio(p, o.punti[(i + 1) % o.punti.length]) })))],
   dopoSpecchio: o => ({ ribalta: !o.ribalta })
@@ -7821,7 +8244,7 @@ tipoOggetto({
 tipoOggetto({
   nome: 'puntoquotato', titolo: 'Punto quotato',
   campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, quota: { tipo: 'numero', titolo: 'Quota' } },
-  primitive: (o, doc) => { const scala = doc ? doc.scala : 100, k = scala / 1000; return scala > 10000 ? [] : [...libPrimMosse(libSegnoPrimitive(LIB_SEGNI.puntoquotato.disegno), 1, k, 0, o.pos), { p: 'testo', pos: [o.pos[0] + 1.2 * k, o.pos[1] + 0.6 * k], testo: misura(o.quota), h: LIB_QUOTA_MM * k, angolo: 0, all: 'sx' }]; },
+  dipende: ['scala'], primitive: (o, doc) => { const scala = doc ? doc.scala : 100, k = scala / 1000; return scala > 10000 ? [] : [...libPrimMosse(libSegnoPrimitive(LIB_SEGNI.puntoquotato.disegno), 1, k, 0, o.pos), { p: 'testo', pos: [o.pos[0] + 1.2 * k, o.pos[1] + 0.6 * k], testo: misura(o.quota), h: LIB_QUOTA_MM * k, angolo: 0, all: 'sx' }]; },
   misure: o => [{ titolo: 'Quota', valore: o.quota, unita: 'm' }],
   agganci: o => [{ tipo: 'centro', p: o.pos }]
 });
@@ -7864,7 +8287,7 @@ const LIB_TRATTEGGIO = TIPI.tratteggio;
 if (LIB_TRATTEGGIO) tipoOggetto({
   ...LIB_TRATTEGGIO,
   campi: { ...LIB_TRATTEGGIO.campi, motivo: { ...LIB_TRATTEGGIO.campi.motivo, valori: [...LIB_TRATTEGGIO.campi.motivo.valori, ...Object.keys(LIB_MOTIVI)] }, superficie: { tipo: 'testo', titolo: 'Superficie', facoltativo: true } },
-  primitive: (o, doc) => {
+  dipende: ['scala'], primitive: (o, doc) => {
     const v = libTratteggioPerScala(o, doc ? doc.scala : 100);
     if (!v) return [];
     if (!LIB_MOTIVI[v.motivo]) return LIB_TRATTEGGIO.primitive(v, doc);
@@ -9524,9 +9947,9 @@ const AIUTO = {
     titolo: 'Copia di sicurezza',
     breve: 'Esporta scarica in un file tutti i disegni, i blocchi personali e le preferenze. Importa li riporta dentro, unendoli a quelli presenti o sostituendoli.',
     serve: 'Tenere al sicuro i disegni e portarli su un altro dispositivo. I disegni stanno solo qui: senza una copia, cancellando i dati del browser si perdono.',
-    come: 'Esporta crea un file di testo .json, leggibile anche fuori dall\'app, e lo conferma con un avviso. Importa mostra prima che cosa cambierebbe, poi chiede di scegliere.',
+    come: 'Esporta crea un file di testo .json, leggibile anche fuori dall\'app, e lo conferma con un avviso. Se sotto i disegni ci sono immagini, PDF o disegni collegati, prima chiede se portarli e dice quanto pesa il file: con gli allegati è un file .lucidocopia. I blocchi personali ci sono sempre. Importa legge tutti e due i tipi, mostra prima che cosa cambierebbe, poi chiede di scegliere.',
     opzioni: 'Unisci: aggiunge i disegni nuovi e, per quelli presenti da tutte e due le parti, tiene il più recente; aggiunge i blocchi personali che mancano e, se uno è cambiato da tutte e due le parti, li tiene tutti e due; le preferenze restano le tue. Sostituisci: tiene solo il contenuto del file, preferenze comprese.',
-    attenzione: 'Prima di importare, l\'app esporta da sola una copia dei dati di adesso. L\'avviso in basso offre Annulla per 6 secondi, e solo finché non cambi altro: dopo, per tornare indietro si importa quella copia. Unisci non conosce le eliminazioni: un disegno o un blocco personale eliminato qui torna, se è nel file. Una copia fatta prima che ci fossero i blocchi personali si apre ancora, e quelli di qui restano. I file messi sotto il disegno come sottofondo non entrano nella copia.'
+    attenzione: 'Prima di importare, l\'app esporta da sola una copia dei dati di adesso. L\'avviso in basso offre Annulla per 6 secondi, e solo finché non cambi altro: dopo, per tornare indietro si importa quella copia. Unisci non conosce le eliminazioni: un disegno o un blocco personale eliminato qui torna, se è nel file. Una copia fatta prima che ci fossero i blocchi personali si apre ancora, e quelli di qui restano. Una copia senza allegati lascia fuori i file messi sotto il disegno: vanno collegati di nuovo.'
   },
   protezione: {
     titolo: 'Archiviazione protetta',
@@ -9545,7 +9968,7 @@ const AIUTO = {
     titolo: 'Versione e aggiornamenti',
     breve: 'Il numero di versione è in fondo alle Impostazioni. Quando esce una versione nuova compare un avviso con il pulsante Aggiorna.',
     come: 'L\'app controlla all\'apertura e ogni volta che torna in primo piano. L\'avviso resta 10 secondi; dopo, il pulsante per aggiornare si trova in fondo alle Impostazioni. Aggiorna salva i dati, ricarica e conferma la versione; se lo ignori, la versione nuova entra alla prossima apertura.',
-    attenzione: 'Dopo la prima apertura l\'app funziona anche senza rete.'
+    attenzione: 'Dopo la prima apertura l\'app funziona anche senza rete. Il primo PDF e il primo DWG però la chiedono: ciò che serve a leggerli si scarica allora, poi resta sul dispositivo anche dopo gli aggiornamenti.'
   }
 };
 
@@ -9927,7 +10350,7 @@ Object.assign(AIUTO, {
     breve: 'Un sottofondo è qualcosa di esterno messo sotto il modello, da leggere o da ricalcare: un altro disegno, un\'immagine o una pagina di PDF. Non fa parte degli oggetti del disegno.',
     come: 'Si mette dal pannello Sottofondi con il più, dal menu Inserisci, trascinando un file sul disegno, incollando un\'immagine con Ctrl+V oppure con il comando SOTTOFONDO (SF). Si disegna prima di tutto il resto e non entra nella selezione degli oggetti. Ha posizione, scala, rotazione e opacità e segue la visibilità del suo lucido, che di norma è SOTTOFONDI.',
     opzioni: 'SFS lo porta in misura su due punti di cui si conosce la distanza; SFA lo allinea su due coppie di punti; SFM lo sposta, SFR lo ruota, SFT lo ritaglia, SFX lo toglie. Dal pannello si regolano opacità e visibilità, e il lucchetto lo blocca perché non si sposti per sbaglio.',
-    attenzione: 'I file messi come sottofondo non entrano nella copia di sicurezza: per portarli con il disegno c\'è Scarica con allegati, nel menu File. Su tablet e telefono i sottofondi si vedono ma non si mettono né si spostano.'
+    attenzione: 'I file messi come sottofondo entrano nella copia di sicurezza solo se lo scegli; per portarli con un disegno solo c\'è Scarica con allegati, nel menu File. Su tablet e telefono i sottofondi si vedono ma non si mettono né si spostano.'
   },
   'gd-sottofondi-collegati': {
     titolo: 'Disegni collegati',
@@ -9966,7 +10389,7 @@ Object.assign(AIUTO, {
     titolo: 'Immagini e schizzi',
     breve: 'All\'assistente si possono dare immagini e PDF: la fotografia di uno schizzo, una planimetria con le misure prese a mano, una pianta da ricalcare. Li legge e prepara il disegno come proposta.',
     come: 'Nel pannello dell\'assistente scegli il file con il pulsante Allega, incollalo o trascinalo sul pannello: fino a cinque immagini e un PDF. Scrivi che cosa vuoi, per esempio riportare in pianta le misure dello schizzo, e dai almeno una misura nota. L\'assistente può mettere l\'allegato sotto il disegno come sottofondo, portarlo in scala e ricalcarlo sui lucidi appropriati; tu controlli la proposta prima di accettarla.',
-    attenzione: 'Le misure lette da una fotografia vanno sempre controllate. Un sottofondo messo da una proposta si vede sul disegno dopo averla accettata.'
+    attenzione: 'Le misure lette da una fotografia vanno sempre controllate. Un sottofondo messo da una proposta si vede subito sul disegno, con la cornice tratteggiata, ma ne fa parte solo dopo averla accettata.'
   },
   'gd-assistente-chiave': {
     titolo: 'La propria chiave',
@@ -10203,6 +10626,25 @@ function scorcTabella(scorciatoie = {}, stati = {}) {
   return SCORC_GRUPPI.map(([id, titolo]) => ({ id, titolo, righe: gruppi[id] })).filter(g => g.righe.length);
 }
 
+// ---- 46-aiuto-affidabilita.js ----
+// AIUTO del modulo affidabilità. Le chiavi che cominciano con "copia" vanno da sole nel capitolo Copia di sicurezza (45b-guida-indice.js).
+Object.assign(AIUTO, {
+  assConversazioni: {
+    titolo: 'Conversazioni salvate',
+    breve: 'La conversazione con l\'assistente e la proposta in attesa restano su questo dispositivo: riaprendo il disegno si ritrovano.',
+    come: 'Si salvano da sole, una per disegno. Nuova conversazione, nel pannello, cancella quella del disegno aperto; il pulsante qui le cancella tutte. Eliminare un disegno cancella la sua.',
+    attenzione: 'Non entrano nel disegno, nella copia di sicurezza né su Dropbox, e non contengono la chiave. Contengono ciò che hai scritto e le immagini che hai allegato. Una proposta torna solo se il disegno non è cambiato.'
+  },
+  'copia-promemoria': {
+    titolo: 'Promemoria della copia',
+    breve: 'Se hai disegnato e l\'ultima copia è più vecchia dei giorni scelti, all\'apertura un avviso propone di farla.',
+    serve: 'I disegni stanno solo nel browser di questo dispositivo: una copia recente è l\'unico modo di riaverli se i dati del browser si cancellano.',
+    come: 'L\'avviso compare al massimo una volta al giorno, con il pulsante Esporta. Se dall\'ultima copia non è cambiato nessun disegno non compare.',
+    opzioni: '7, 14 o 30 giorni, oppure Mai.',
+    attenzione: 'Conta le copie fatte da questo dispositivo con Esporta. Quella che l\'app fa da sola prima di importare non conta.'
+  }
+});
+
 // ---- 46-aiuto-assistente.js ----
 // AIUTO DELL'ASSISTENTE: le voci delle "i" e della Guida (formato in 40-aiuto.js). Qui, e solo qui, si dice da dove viene il servizio.
 Object.assign(AIUTO, {
@@ -10211,7 +10653,7 @@ Object.assign(AIUTO, {
     breve: 'L\'assistente legge il disegno e prepara le modifiche che gli chiedi a parole. Non cambia mai nulla da solo: ogni modifica è una proposta che accetti o rifiuti.',
     serve: 'Chiedere misure, conteggi e verifiche, far preparare modifiche descrivendole, ricalcare uno schizzo o una pianta da una foto o da un PDF. Da tablet e telefono è l\'unico modo di modificare un disegno.',
     come: 'Si apre dal pulsante con la stella in barra, dal menu Strumenti o scrivendo ASS nella riga di comando; su tablet e telefono dal pulsante Assistente sopra il disegno. Scrivi la richiesta e premi Invio. Le domande di sola lettura hanno risposta subito. Le modifiche compaiono sul disegno come proposta: tratteggiato ciò che aggiunge, evidenziato ciò che toglie o cambia; nel pannello c\'è il riassunto a parole, con le verifiche fatte. Accetta la porta nel disegno come un solo passo di Annulla, Rifiuta la butta.',
-    opzioni: 'Ferma: interrompe la richiesta in corso; ciò che era già pronto resta nella proposta. Nuova conversazione: l\'assistente dimentica ciò che vi siete detti, il disegno resta com\'è. Dettatura: il pulsante con il microfono compare se il browser la offre.',
+    opzioni: 'Ferma: interrompe la richiesta in corso; ciò che era già pronto resta nella proposta. Nuova conversazione: l\'assistente dimentica ciò che vi siete detti, il disegno resta com\'è. Senza, la conversazione resta su questo dispositivo e torna quando riapri il disegno. Dettatura: il pulsante con il microfono compare se il browser la offre.',
     esempio: 'Dividi la camera 2 con un tramezzo da 10 cm a 2,80 m dalla parete est. Oppure: quanto misura il perimetro esterno?',
     attenzione: 'È facoltativo e parte spento: senza una chiave tua, salvata nelle Impostazioni, e senza averlo acceso non parte nessuna richiesta. Ogni comando che esegue compare nella storia della riga di comando, con "Assistente:" davanti. Si ferma da solo dopo 12 passi per richiesta. Può sbagliare: guarda la proposta prima di accettarla.'
   },
@@ -10323,12 +10765,12 @@ Object.assign(AIUTO, {
 Object.assign(AIUTO, {
   sottofondi: {
     titolo: 'Sottofondi',
-    breve: 'Un sottofondo è un\'immagine, una pagina di PDF o un altro disegno messo sotto il tuo, da leggere o da ricalcare. Non fa parte degli oggetti: non si seleziona e non si cancella per sbaglio.',
+    breve: 'Un sottofondo è un\'immagine, una pagina di PDF o un altro disegno messo sotto il tuo, da leggere o da ricalcare. Non fa parte degli oggetti: non entra nelle selezioni e non si cancella per sbaglio.',
     serve: 'Ricalcare una planimetria scansionata o fotografata, riportare in pulito un PDF ricevuto, tenere sotto gli occhi il disegno di un altro piano o di un collega mentre si lavora al proprio.',
-    come: 'Il più del pannello fa scegliere un file oppure un altro disegno dell\'archivio; un file si può anche trascinare sul disegno, e un\'immagine copiata si incolla con Ctrl+V. Ogni riga ha l\'occhio per mostrare e nascondere, il lucchetto per bloccare e i tre puntini con le altre azioni. Toccando il nome il sottofondo viene scelto: compaiono la cornice sul disegno, l\'opacità, la pagina per i PDF e i lucidi per i disegni collegati. In alto nell\'elenco sta quello disegnato sopra agli altri.',
-    opzioni: 'Scala: due punti e la distanza vera (SFS). Allinea: due coppie di punti, per raddrizzare e sovrapporre (SFA). Sposta (SFM), Ruota (SFR), Ritaglia (SFT). Porta sopra e Porta sotto cambiano l\'ordine fra i sottofondi. Inquadra porta la vista sul sottofondo (SFQ). Togli lo leva dal disegno (SFX).',
+    come: 'Il più del pannello fa scegliere un file oppure un altro disegno dell\'archivio; un file si può anche trascinare sul disegno, e un\'immagine copiata si incolla con Ctrl+V. Ogni riga ha l\'occhio per mostrare e nascondere, il lucchetto per bloccare e i tre puntini con le altre azioni. Un sottofondo si sceglie toccandone il nome, oppure con un clic sul disegno: compaiono la cornice sul disegno, l\'opacità, la pagina per i PDF e i lucidi per i disegni collegati. In alto nell\'elenco sta quello disegnato sopra agli altri.',
+    opzioni: 'Scala: due punti e la distanza vera (SFS). Allinea: due coppie di punti, per raddrizzare e sovrapporre (SFA). Sposta (SFM), Ruota (SFR), Ritaglia (SFT). Porta sopra e Porta sotto cambiano l\'ordine fra i sottofondi. Inquadra porta la vista sul sottofondo (SFQ). Togli lo leva dal disegno (SFX). Le stesse azioni sono nel menu del clic destro sopra il sottofondo.',
     esempio: 'Trascini sul disegno la scansione di un rilievo, fai Scala e indichi i due capi di una parete che sai lunga 4,40 m, blocchi il sottofondo con il lucchetto e ricalchi i muri sul lucido MURI.',
-    attenzione: 'I sottofondi nascono sul lucido SOTTOFONDI: nasconderlo li nasconde tutti. La misura di partenza è solo una stima: va sempre corretta con una misura nota. Un sottofondo bloccato non si sposta, non si scala e non si ritaglia.'
+    attenzione: 'I sottofondi nascono sul lucido SOTTOFONDI: nasconderlo li nasconde tutti. La misura di partenza è solo una stima: va sempre corretta con una misura nota. Un sottofondo bloccato non si sposta, non si scala e non si ritaglia, e si sceglie solo dal bordo o da un suo tratto: così un clic mentre disegni non lo prende.'
   },
   'sottofondi-pdf': {
     titolo: 'PDF sotto il disegno',
@@ -10337,7 +10779,7 @@ Object.assign(AIUTO, {
     come: 'La pagina entra con la misura del suo foglio. Se nel testo c\'è scritta una scala, per esempio 1:100, viene letta e usata; altrimenti vale la scala del disegno. In tutti e due i casi l\'app propone di verificarla con due punti e una misura. Ingrandendo molto, la parte che si vede viene ridisegnata alla risoluzione dello schermo dopo un attimo. Con AGGANCIO acceso, mentre un comando chiede un punto il cursore si ferma sui vertici delle linee del PDF. Estrai i vettori (SFV) crea linee e polilinee sul lucido scelto, per tutta la pagina o per una zona.',
     opzioni: 'Pagina: le frecce nel pannello passano da una pagina all\'altra. Estrai i vettori: con una zona prende solo i tracciati che vi stanno dentro per intero.',
     esempio: 'Metti sotto la pianta in PDF, la scali su una quota, accendi AGGANCIO e ridisegni i muri con il comando Linea toccando i vertici del PDF; oppure estrai tutto su un lucido di appoggio e sposti gli oggetti sui lucidi giusti.',
-    attenzione: 'Un PDF nato da una scansione non ha tracciati: non c\'è aggancio e non c\'è nulla da estrarre. Dei tracciati si leggono solo le forme: non spessori, colori, tratteggi né i livelli del PDF. Le curve diventano polilinee. Il lettore di PDF si carica la prima volta che serve.'
+    attenzione: 'Al primo PDF serve la rete: il lettore si scarica allora e poi resta sul dispositivo. Un PDF nato da una scansione non ha tracciati: non c\'è aggancio e non c\'è nulla da estrarre. Dei tracciati si leggono solo le forme: non spessori, colori, tratteggi né i livelli del PDF. Le curve diventano polilinee. Il lettore di PDF si carica la prima volta che serve.'
   },
   'sottofondi-riferimenti': {
     titolo: 'Disegni collegati',
@@ -10353,7 +10795,7 @@ Object.assign(AIUTO, {
     breve: 'Immagini e PDF messi sotto un disegno stanno nell\'archivio del browser, accanto al disegno. Per portarli su un altro dispositivo si usa Scarica con allegati, nel menu File.',
     serve: 'Spostare un disegno con i suoi sottofondi su un altro computer, o tenerne una copia completa.',
     come: 'Scarica con allegati scrive un solo file con il disegno, le immagini, i PDF e i disegni collegati. Apri un file lo riconosce e rimette tutto al suo posto. Il file scaricato con Scarica il disegno porta invece solo il disegno: aperto altrove, i sottofondi risultano "non trovati" finché non si collegano di nuovo i file.',
-    attenzione: 'La copia di sicurezza delle Impostazioni non porta gli allegati. I disegni collegati che viaggiano nel file con allegati diventano copie: sul nuovo dispositivo non seguono più l\'origine. Gli allegati di un disegno eliminato vengono tolti dall\'archivio dopo un giorno, se nessun altro disegno li usa.'
+    attenzione: 'La copia di sicurezza delle Impostazioni porta gli allegati di tutti i disegni, se lo scegli. I disegni collegati che viaggiano nel file con allegati diventano copie: sul nuovo dispositivo non seguono più l\'origine. Gli allegati di un disegno eliminato vengono tolti dall\'archivio dopo un giorno, se nessun altro disegno li usa.'
   }
 });
 
@@ -11937,7 +12379,7 @@ function ridisegnaSopra() {
     AREA.daFareSopra = false;
     if (!W || !AREA.tela || document.body.dataset.vista !== 'lavoro') return;
     if (W.vista.largo !== AREA.tela.width / AREA.dpr) { W.vista.largo = AREA.tela.width / AREA.dpr; W.vista.alto = AREA.tela.height / AREA.dpr; }
-    if (AREA.daFare) { AREA.daFare = false; if (W.tavola) tavTela(); else disegnaTela(); }   // il foglio di una tavola lo rende 65-tavole-schermo.js
+    if (AREA.daFare) { AREA.daFare = false; resaTela(); }   // 56-resa.js
     if (W.tavola) tavConCarta(disegnaSopra); else disegnaSopra();
   });
 }
@@ -11954,7 +12396,7 @@ function traccia(c, prim, v, stile) {
   if (prim.p === 'testo') {
     const [x, y] = vistaSchermo(v, prim.pos), alto = prim.h * v.zoom;
     c.save(); c.translate(x, y); c.rotate(-((prim.angolo || 0) + (v.giro || 0)) * Math.PI / 180);
-    if (alto < 3) { const largo = String(prim.testo).length * alto * LARGHEZZA_CARATTERE, x0 = prim.all === 'centro' ? -largo / 2 : prim.all === 'dx' ? -largo : 0; c.fillRect(x0, -alto, largo, Math.max(1, alto)); }   // troppo piccolo per leggersi: un segno al suo posto
+    if (alto < 3) { const largo = carLargo(prim.testo, alto), x0 = prim.all === 'centro' ? -largo / 2 : prim.all === 'dx' ? -largo : 0; c.fillRect(x0, -alto, largo, Math.max(1, alto)); }   // troppo piccolo per leggersi: un segno al suo posto
     else { c.font = `${alto / 0.72}px "Space Grotesk", system-ui, sans-serif`; c.textAlign = prim.all === 'centro' ? 'center' : prim.all === 'dx' ? 'right' : 'left'; c.textBaseline = 'alphabetic'; c.fillText(prim.testo, 0, 0); }
     c.restore();
     return;
@@ -11983,21 +12425,18 @@ function disegnaTela() {
   c.globalAlpha = 1; c.setLineDash([]);
   c.fillStyle = colore('--tavolo'); c.fillRect(0, 0, v.largo, v.alto);
   if (statoAcceso('griglia')) disegnaGriglia(c, v, visibile);
-  // sottofondi: sotto tutto il resto
+  // sottofondi: sotto tutto il resto; con una proposta in attesa, come li lascia lei (69-sottofondi-clic.js)
   const aiuti = { vista: v, schermo: p => vistaSchermo(v, p), colore, lavoro: W, cursore: AREA.punto };
-  for (const s of doc.sottofondi) { const l = docLucido(doc, s.lucido), resa = RESE_SOTTOFONDO[s.genere]; if (s.visibile && l && l.visibile && resa) { c.save(); try { resa.disegna(c, s, aiuti); } finally { c.restore(); } } }
+  for (const { s, di } of sclicDaRendere(W)) { const l = docLucido(di.doc, s.lucido), resa = RESE_SOTTOFONDO[s.genere]; if (s.visibile && l && l.visibile && resa) { c.save(); try { resa.disegna(c, s, { ...aiuti, lavoro: di }); } finally { c.restore(); } } }
   // oggetti, nell'ordine del disegno; con una proposta in attesa, ciò che toglie o cambia si vede nel colore della rimozione
   const proposta = W.registro.proposta, diff = proposta ? proposta.differenze() : null;
   const via = new Set(diff ? [...diff.tolti, ...diff.cambiati.map(x => x.prima)].map(o => o.id) : []);
   const nascosto = new Map(doc.lucidi.map(l => [l.id, !l.visibile]));
-  for (const o of doc.oggetti) {
-    if (nascosto.get(o.lucido) || !rqSiToccano(oggettoIngombro(doc, o), visibile)) continue;
-    tracciaOggetto(c, doc, o, v, via.has(o.id) ? { colore: colore('--rimozione'), largo: 2, tratto: [] } : null);
-  }
+  resaOggetti(c, doc, indVicini(doc, visibile).filter(o => !nascosto.get(o.lucido) && rqSiToccano(oggettoIngombro(doc, o), visibile)), v, { via, stileVia: { colore: colore('--rimozione'), largo: 2, tratto: [] } });   // 56-resa.js
   if (diff) for (const o of [...diff.aggiunti, ...diff.cambiati.map(x => x.dopo)]) tracciaOggetto(c, proposta.doc, o, v, { colore: colore('--proposta'), largo: 1.6, tratto: [5, 3] });
   // selezione: gli oggetti scelti ripassati nel colore dell'evidenza, con i quadratini sui punti notevoli
   const scelti = W.selezione.elenco().map(id => docOggetto(doc, id)).filter(Boolean);
-  for (const o of scelti) tracciaOggetto(c, doc, o, v, { colore: colore('--evidenza'), largo: 2, tratto: [6, 4] });
+  resaScelti(c, doc, scelti, v, visibile);
   c.setLineDash([]); c.globalAlpha = 1; c.fillStyle = colore('--evidenza');
   if (scelti.length <= 200) for (const o of scelti) for (const a of TIPI[o.tipo] && TIPI[o.tipo].agganci ? TIPI[o.tipo].agganci(o, doc) : []) { const [x, y] = vistaSchermo(v, a.p); c.fillRect(x - 3, y - 3, 6, 6); }
   // gli assi, in basso a sinistra
@@ -12153,6 +12592,105 @@ interruttoreStato({ id: 'orto', titolo: 'ORTO', tasto: 'F8', ordine: 30, descriz
 interruttoreStato({ id: 'polare', titolo: 'POLARE', tasto: 'F10', ordine: 40, daCollegare: true, descrizione: 'Guida il punto lungo gli angoli di 45 gradi' });
 interruttoreStato({ id: 'aggancio', titolo: 'AGGANCIO', tasto: 'F3', ordine: 50, predefinito: true, daCollegare: true, descrizione: 'Aggancia il punto a estremi, punti medi, centri e intersezioni' });
 interruttoreStato({ id: 'penne', titolo: 'PENNE', ordine: 90, descrizione: 'Mostra gli spessori delle penne alla scala del disegno' });
+
+// ---- 56-resa.js ----
+// RESA DEI DISEGNI GRANDI: come si disegnano tanti oggetti senza far aspettare. Lo usano l'area di disegno (56-area.js) e il foglio (65-tavole-schermo.js).
+//   resaOggetti(c, doc, oggetti, vista, { via, stileVia, stile, resa })    gli oggetti dati, in ordine
+//       via          insieme di id da disegnare con stileVia (ciò che una proposta toglie o cambia)
+//       stile        uno stile solo per tutti (la selezione);   resa   come in tracciaOggetto: dallo stile dell'oggetto a { colore, largo, tratto }
+//   resaRapida(c, vista)    durante uno zoom o un trascinamento di un disegno pesante: l'ultima immagine spostata e ingrandita, al posto di un ridisegno
+// Il risultato è lo stesso di tracciaOggetto uno per uno, con due sole economie: i tratti di fila con lo stesso stile si tracciano insieme; ciò
+// che sullo schermo è più piccolo di un punto, o un blocco più piccolo di RESA_BLOCCO punti, si riduce al suo ingombro.
+
+const RESA_INSIEME = 60;     // quanti tratti al massimo in un colpo: di più, il browser rallenta
+const RESA_BLOCCO = 4;       // punti sullo schermo sotto cui un oggetto fatto di molti segni si vede come un riquadro
+const RESA_NORMALE = v => doc => s => ({ colore: inchiostro(s.colore), tratto: TRATTI[s.tipoLinea], largo: statoAcceso('penne') ? Math.max(1, s.penna / 1000 * doc.scala * v.zoom) : 1 });
+
+function resaOggetti(c, doc, oggetti, v, { via = null, stileVia = null, stile = null, resa = RESA_NORMALE(v)(doc), insieme = RESA_INSIEME } = {}) {
+  const pronti = new Map(), giro = v.giro || 0, k = v.zoom, girato = giro !== 0, ox = v.largo / 2 - v.cx * k, oy = v.alto / 2 + v.cy * k;
+  // lo stile di un oggetto senza stile suo è quello del lucido: si traduce una volta
+  const stileDi = o => {
+    const chiave = o.colore || o.tipoLinea || o.penna ? o.lucido + '|' + o.colore + '|' + o.tipoLinea + '|' + o.penna : o.lucido;
+    let s = pronti.get(chiave);
+    if (!s) { const suo = oggettoStile(doc, o); pronti.set(chiave, s = { suo, reso: resa(suo) }); }
+    return s;
+  };
+  let attuale = null, quanti = 0;
+  const chiudi = () => { if (quanti) { c.stroke(); quanti = 0; } };
+  const prepara = s => {
+    if (quanti >= insieme) chiudi();
+    if (attuale !== s) { chiudi(); attuale = s; c.strokeStyle = c.fillStyle = s.colore; c.lineWidth = s.largo; c.setLineDash(s.tratto || TRATTI.continua); c.globalAlpha = 1; }
+    if (!quanti) c.beginPath();
+    quanti++;
+  };
+  const punto = p => girato ? vistaSchermo(v, p) : [p[0] * k + ox, oy - p[1] * k];
+  for (const o of oggetti) {
+    const { prim, rq } = oggettoConto(doc, o), marcato = via && via.has(o.id), s = marcato ? stileVia : stile, base = s ? null : stileDi(o), suo = s || base.reso;
+    const largo = (rq.x2 - rq.x1) * k, alto = (rq.y2 - rq.y1) * k;
+    if (largo < 1 && alto < 1) { const [x, y] = punto([rq.x1, rq.y1]); prepara(suo); c.moveTo(x - 0.5, y); c.lineTo(x + 0.5, y); continue; }
+    if (prim.length > 4 && largo < RESA_BLOCCO && alto < RESA_BLOCCO) { const [x, y] = punto([rq.x1, rq.y2]); prepara(suo); c.rect(x, y, largo, alto); continue; }
+    for (const p of prim) {
+      const qui = !s && (p.tipoLinea || p.colore || p.penna) ? resa(primStile(p, base.suo)) : suo;
+      if (p.p === 'testo' || p.riempi || p.tenue || (p.tipoLinea && qui === suo)) { chiudi(); attuale = null; traccia(c, p, v, qui); continue; }
+      prepara(qui);
+      if (p.p === 'linea') {
+        const punti = p.punti;
+        for (let i = 0; i < punti.length; i++) { const [x, y] = punto(punti[i]); if (i) c.lineTo(x, y); else c.moveTo(x, y); }
+        if (p.chiusa) c.closePath();
+      } else {
+        const [x, y] = punto(p.c), r = p.r * k, cerchio = p.p === 'cerchio', da = cerchio ? 0 : -(p.da + giro) * Math.PI / 180;
+        c.moveTo(x + r * Math.cos(da), y + r * Math.sin(da));
+        c.arc(x, y, r, da, cerchio ? Math.PI * 2 : -(p.a + giro) * Math.PI / 180, !cerchio);
+      }
+    }
+  }
+  chiudi();
+}
+// resaScelti(c, doc, scelti, vista, visibile): gli oggetti selezionati, nel colore dell'evidenza. Oltre qualche migliaio il tratteggio non si leggerebbe e costa.
+function resaScelti(c, doc, scelti, v, visibile) {
+  resaOggetti(c, doc, scelti.filter(o => rqSiToccano(oggettoIngombro(doc, o), visibile)), v, { stile: { colore: colore('--evidenza'), largo: 2, tratto: scelti.length > 3000 ? [] : [6, 4] } });
+}
+
+// ---------- zoom e trascinamento di un disegno pesante ----------
+// Quando un ridisegno intero è costato più di RESA_LENTO millisecondi se ne tiene l'immagine. Finché cambia solo la vista si mostra quella,
+// spostata e ingrandita; il disegno vero si rifà appena ci si ferma. Qualunque altra notizia butta l'immagine.
+const RESA_LENTO = 60, RESA_MOLTI = 4000, RESA_PAUSA = 130;
+const RESA = { immagine: null, vista: null, mossa: false, orologio: 0 };
+const resaScorda = () => { RESA.immagine = null; RESA.mossa = false; clearTimeout(RESA.orologio); };
+for (const nome of ['documento', 'selezione', 'proposta', 'aperto', 'stato', 'modo', 'tavola', 'tema']) alla(nome, resaScorda);
+
+// resaTela(): rende il disegno sulla tela di sotto. La chiama l'area di disegno a ogni fotogramma in cui qualcosa è cambiato.
+function resaTela() {
+  const v = W.vista;
+  if (RESA.immagine && !W.finestra && resaRapida(AREA.c, v)) { clearTimeout(RESA.orologio); RESA.orologio = setTimeout(() => { resaScorda(); ridisegna(); }, RESA_PAUSA); return; }
+  const da = performance.now();
+  if (W.tavola) tavTela(); else disegnaTela();   // il foglio di una tavola lo rende 65-tavole-schermo.js
+  resaScorda();
+  if (W.doc.oggetti.length >= RESA_MOLTI) resaPrepara(W.doc);
+  if (W.finestra || W.doc.oggetti.length < RESA_MOLTI || performance.now() - da < RESA_LENTO) return;
+  const copia = el('canvas', { width: AREA.tela.width, height: AREA.tela.height });
+  copia.getContext('2d').drawImage(AREA.tela, 0, 0);
+  RESA.immagine = copia; RESA.mossa = false; RESA.vista = { cx: v.cx, cy: v.cy, zoom: v.zoom, largo: v.largo, alto: v.alto, giro: v.giro || 0 };
+}
+// resaPrepara(doc): l'indice delle posizioni si costruisce appena la pagina è libera, così non lo paga il primo movimento del mouse
+let resaAttesa = 0;
+function resaPrepara(doc) {
+  if (resaAttesa) return;
+  const fai = () => { resaAttesa = 0; if (W && W.doc === doc) indPrepara(doc); };
+  resaAttesa = typeof requestIdleCallback === 'function' ? requestIdleCallback(fai, { timeout: 1000 }) : setTimeout(fai, 200);
+}
+// resaRapida(c, vista) -> true se ha potuto mostrare l'immagine di prima; false se la vista è la stessa, o troppo diversa
+function resaRapida(c, v) {
+  const p = RESA.vista, k = v.zoom / p.zoom;
+  if (p.largo !== v.largo || p.alto !== v.alto || p.giro !== (v.giro || 0) || k > 6 || k < 1 / 6 || (!RESA.mossa && k === 1 && p.cx === v.cx && p.cy === v.cy)) return false;
+  RESA.mossa = true;
+  const [x, y] = vistaSchermo(v, vistaMondo(p, [0, 0]));
+  c.setTransform(AREA.dpr, 0, 0, AREA.dpr, 0, 0);
+  c.globalAlpha = 1; c.setLineDash([]);
+  c.fillStyle = colore(W.tavola ? '--piano' : '--tavolo'); c.fillRect(0, 0, v.largo, v.alto);
+  c.drawImage(RESA.immagine, x, y, p.largo * k, p.alto * k);
+  return true;
+}
 
 // ---- 57-riga.js ----
 // RIGA DI COMANDO E TASTIERA. La riga mostra la storia, la richiesta in corso e le sue opzioni; ciò che si scrive va alla sessione
@@ -15491,7 +16029,7 @@ function espTela(doc, { zona = 'estensioni', largo = 1600, alto = null, vista = 
   const aiuti = { vista: v, schermo: p => vistaSchermo(v, p), colore, lavoro: W, cursore: null };
   for (const s of doc.sottofondi || []) { const l = docLucido(doc, s.lucido), resa = RESE_SOTTOFONDO[s.genere]; if (s.visibile && l && l.visibile && resa) { c.save(); try { resa.disegna(c, s, aiuti); } catch (e) { /* un sottofondo che non si disegna non ferma l'immagine */ } finally { c.restore(); } } }
   const nascosto = new Set(doc.lucidi.filter(l => !l.visibile).map(l => l.id));
-  for (const o of doc.oggetti) if (!nascosto.has(o.lucido) && rqSiToccano(oggettoIngombro(doc, o), visibile)) tracciaOggetto(c, doc, o, v, null);
+  for (const o of indVicini(doc, visibile)) if (!nascosto.has(o.lucido) && rqSiToccano(oggettoIngombro(doc, o), visibile)) tracciaOggetto(c, doc, o, v, null);
   return { tela, vista: v, zona: visibile, largo: L, alto: A, pixelPerMetro: v.zoom };
 }
 function espImmagine(doc, opzioni = {}) {
@@ -16199,7 +16737,7 @@ function tavSegno(c, s, v) {
 // gli oggetti di una finestra: inchiostro della carta, penna in millimetri veri. Un tratto sottile resta visibile anche da lontano.
 function tavOggetti(c, visto, oggetti, v, stile = null) {
   const mm = v.zoom * visto.scala / 1000, resa = s => ({ colore: inchiostro(s.colore), tratto: TRATTI[s.tipoLinea], largo: Math.max(0.6, s.penna * mm) });
-  for (const o of oggetti) tracciaOggetto(c, visto, o, v, stile, resa);
+  resaOggetti(c, visto, oggetti, v, { stile, resa });
 }
 function tavFoglioRendi(c, doc, t, g, { finestre = t.finestre, attiva = null, miniatura = false } = {}) {
   const { largo, alto } = tavFoglio(t), [x, y] = vistaSchermo(g, [0, alto]);
@@ -16214,18 +16752,19 @@ function tavFoglioRendi(c, doc, t, g, { finestre = t.finestre, attiva = null, mi
     c.save();
     c.beginPath(); c.rect(fx, fy, f.largo * g.zoom, f.alto * g.zoom); c.clip();
     if (dentro && statoAcceso('griglia')) disegnaGriglia(c, v, vistaRiquadro(v));
-    if (f.sottofondi) for (const s of tavSottofondiDi(visto)) {
+    const conSotto = proposta ? tavDocFinestra(proposta.doc, f) : visto;   // con una proposta in attesa, i sottofondi come li lascia lei
+    if (f.sottofondi) for (const s of tavSottofondiDi(conSotto)) {
       c.save();
       // il dettaglio di una pagina di PDF si chiede solo per la finestra in cui si è: due finestre sulla stessa pagina se lo ruberebbero a vicenda
-      try { RESE_SOTTOFONDO[s.genere].disegna(c, s, { vista: v, schermo: p => vistaSchermo(v, p), colore, lavoro: { doc: visto }, cursore: null }, dentro ? {} : { tasselli: [] }); } finally { c.restore(); }
+      try { RESE_SOTTOFONDO[s.genere].disegna(c, s, { vista: v, schermo: p => vistaSchermo(v, p), colore, lavoro: { doc: conSotto }, cursore: null }, dentro ? {} : { tasselli: [] }); } finally { c.restore(); }
     }
     const oggetti = tavOggettiVisibili(doc, t, f);
     tavOggetti(c, visto, via.size ? oggetti.filter(o => !via.has(o.id)) : oggetti, v);
     if (via.size) tavOggetti(c, visto, oggetti.filter(o => via.has(o.id)), v, { colore: colore('--rimozione'), largo: 2, tratto: [] });
-    if (diff) { const spenti = new Set(f.spenti), dopo = { ...proposta.doc, scala: f.scala }; for (const o of [...diff.aggiunti, ...diff.cambiati.map(q => q.dopo)]) if (!spenti.has(o.lucido)) tracciaOggetto(c, dopo, o, v, { colore: colore('--proposta'), largo: 1.6, tratto: [5, 3] }); }
+    if (diff) { const spenti = new Set(f.spenti), dopo = tavDocFinestra(proposta.doc, { ...f, spenti: [] }); for (const o of [...diff.aggiunti, ...diff.cambiati.map(q => q.dopo)]) if (!spenti.has(o.lucido)) tracciaOggetto(c, dopo, o, v, { colore: colore('--proposta'), largo: 1.6, tratto: [5, 3] }); }
     if (dentro) {
       const scelti = W.selezione.elenco().map(id => docOggetto(doc, id)).filter(Boolean);
-      for (const o of scelti) tracciaOggetto(c, visto, o, v, { colore: colore('--evidenza'), largo: 2, tratto: [6, 4] });
+      resaScelti(c, visto, scelti, v, vistaRiquadro(v));
       c.setLineDash([]); c.globalAlpha = 1; c.fillStyle = colore('--evidenza');
       if (scelti.length <= 200) for (const o of scelti) for (const a of TIPI[o.tipo] && TIPI[o.tipo].agganci ? TIPI[o.tipo].agganci(o, doc) : []) { const [ax, ay] = vistaSchermo(v, a.p); c.fillRect(ax - 3, ay - 3, 6, 6); }
     }
@@ -18568,7 +19107,7 @@ function assPannello() {
 }
 function assCostruisci() {
   const testo = el('textarea', { id: 'ass-testo', rows: '1', 'aria-label': 'Richiesta per l\'assistente', placeholder: 'Scrivi la richiesta', autocapitalize: 'sentences',
-    onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); assInviaModulo(); } },
+    onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); assInviaModulo(); } else if (tastiDi(e) === 'F4') { e.preventDefault(); assChiudiPannello(); } },
     oninput: () => { testo.style.height = 'auto'; testo.style.height = Math.min(120, testo.scrollHeight + 2) + 'px'; },
     onpaste: e => { const file = [...(e.clipboardData ? e.clipboardData.files : [])]; if (file.length) { e.preventDefault(); assAccogli(file); } } });
   const scelta = el('input', { type: 'file', 'data-scelta': 'ass-allegati', accept: 'image/*,application/pdf', multiple: true, hidden: true, onchange: () => { assAccogli([...scelta.files]); scelta.value = ''; } });
@@ -18655,7 +19194,7 @@ alla('modo', () => { if (assRadice) assDisegna(); });
 function assNuova() {
   if (assLavora) return;
   assConv = null; assVoci = assVoci.filter(v => v.tipo === 'proposta' && v.stato === 'attesa');
-  assDisegna();
+  assDisegna(); notizia('assistente');
 }
 
 // ---------- aprire e chiudere ----------
@@ -18674,8 +19213,12 @@ function assChiudiPannello() {
   assAperto = false;
   delete document.body.dataset.ass;
   if (assAscolto) assAscolto.stop();
+  const qui = document.activeElement, dentro = !!qui && !!assRadice && assRadice.contains(qui);
   notizia('laterale', 'assistente');
   assAssesta();
+  if (!dentro) return;   // il cursore non resta in un campo che non si vede più: torna alla riga di comando, se c'è
+  qui.blur();
+  if (!W.lettura) document.getElementById('comando').focus();
 }
 const assApriChiudi = () => (assAperto ? assChiudiPannello() : assApriPannello());
 
@@ -18694,7 +19237,7 @@ async function assManda(testo) {
   const conv = assConvDi(), allegati = assBozza;
   assBozza = [];
   const mia = { tipo: 'io', testo: testo.trim(), allegati: allegati.map(a => a.nome || 'allegato') };
-  assVoci.push(mia);
+  assVoci.push(mia); notizia('assistente');
   let viva = null, daDire = false, riuscita = true;
   const disegnaPoi = () => { if (daDire) return; daDire = true; requestAnimationFrame(() => { daDire = false; assDisegna(); }); };
   assLavora = new AbortController(); inCorso++;
@@ -18722,7 +19265,7 @@ async function assManda(testo) {
     assVoci.splice(assVoci.indexOf(carta), 1); assVoci.push(carta);
     carta.riassunto = assRiassuntoProposta(conv); carta.immagine = assAnteprima();
   }
-  assDisegna(); assInFondo();
+  assDisegna(); assInFondo(); notizia('assistente');
   return riuscita;
 }
 
@@ -18776,7 +19319,7 @@ function assTela(zona, lato = 1024) {
   const sotto = p ? p.doc : doc;   // i sottofondi messi dalla proposta si vedono già qui
   for (const s of sotto.sottofondi) { const l = docLucido(sotto, s.lucido), resa = RESE_SOTTOFONDO[s.genere]; if (s.visibile && l && l.visibile && resa) { c.save(); try { resa.disegna(c, s, aiuti); } catch (e) { /* un sottofondo che non si rende non ferma il resto */ } finally { c.restore(); } } }
   const via = new Set(diff ? [...diff.tolti, ...diff.cambiati.map(x => x.prima)].map(o => o.id) : []), visibile = vistaRiquadro(v);
-  for (const o of doc.oggetti) {
+  for (const o of indVicini(doc, visibile)) {
     const l = docLucido(doc, o.lucido);
     if (!l || !l.visibile || !rqSiToccano(oggettoIngombro(doc, o), visibile)) continue;
     tracciaOggetto(c, doc, o, v, via.has(o.id) ? { colore: colore('--rimozione'), largo: 2, tratto: [] } : null);
@@ -18830,7 +19373,7 @@ async function assSotto(conv, { allegato, larghezza, pos, lucido, opacita, pagin
   const esito = comandoEsegui(conv.lavoro, 'sottofondo', argomenti, { fonte: 'assistente', proposta: p });
   if (!esito.ok) { await allegatoTogli(id); throw erroreUtente(esito.errore, esito.codice || 'no'); }
   conv.sotto.push({ proposta: p, allegato: id });
-  return { ok: true, ...esito.esito, messaggio: esito.messaggio + '. Sta nella proposta: sul disegno si vedrà dopo averla accettata; tu lo vedi già con guarda e con sottofondi_sottofondo_immagine' };
+  return { ok: true, ...esito.esito, messaggio: esito.messaggio + '. Sta nella proposta: sul disegno si vede già, con la cornice della proposta; tu lo vedi con guarda e con sottofondi_sottofondo_immagine' };
 }
 // Il gancio per l'immagine di una zona di un sottofondo (comando SOTTOFONDO-IMMAGINE): aspetta che sia nitida.
 const assZona = argomenti => rifImmagineZona(argomenti);
@@ -18886,7 +19429,8 @@ function assSezione() {
       el('li', { testo: s.richieste ? conta(s.richieste, 'richiesta', 'richieste') + ': ' + numero(s.entrati, 0) + ' gettoni letti, ' + numero(s.usciti, 0) + ' scritti, ' + assSoldi(s.spesa) : 'Nessuna richiesta finora' }))),
     campo('Che cosa esce da qui', info('assInvio'), el('ul.ass-elenco', { id: 'ass-patti' },
       el('li', { testo: 'Solo quando invii una richiesta: ciò che scrivi, gli allegati che aggiungi e le parti del disegno che l\'assistente legge, come dati.' }),
-      el('li', { testo: 'Vanno ad Anthropic, con la tua chiave. La chiave non entra nei disegni, nei file esportati e nella copia di sicurezza.' }))));
+      el('li', { testo: 'Vanno ad Anthropic, con la tua chiave. La chiave non entra nei disegni, nei file esportati e nella copia di sicurezza.' }))),
+    campo('Conversazioni', info('assConversazioni'), el('div.azioni', {}, el('button.btn', { type: 'button', id: 'ass-cancella', testo: 'Cancella le conversazioni', onclick: attesaCancellaTutto }))));
 }
 // Il campo della chiave non ha un id: i testi dei campi con un id finiscono fra le bozze, che si salvano alla ricarica (90-avvio.js)
 function assChiaveNuova(errore, ridisegna) {
@@ -18943,9 +19487,10 @@ queueMicrotask(assInnesta);
 pannello({ id: 'assistente', titolo: 'Assistente', zona: 'laterale', larghezza: 320, ordine: 10, aiuto: 'assistente', ascolta: [], disegna: assPannello,
   visibile: () => assAperto, mostra: si => (si ? assApriPannello() : assChiudiPannello()),
   azioni: () => el('button.bq', { type: 'button', id: 'ass-chiudi', 'aria-label': 'Chiudi l\'assistente', title: 'Chiudi', onclick: assChiudiPannello }, icona('assChiudi')) });
-azioneBarra({ id: 'assistente', titolo: 'Assistente', icona: 'assistente', ordine: 30, fai: assApriChiudi, premuto: () => assAperto });
+scorciatoia({ tasti: 'F4', titolo: 'Apre e chiude l\'assistente', aiuto: 'assistente', fai: assApriChiudi });   // da dentro il campo ci pensa il campo
+azioneBarra({ id: 'assistente', titolo: 'Assistente', icona: 'assistente', ordine: 30, tasti: 'F4', fai: assApriChiudi, premuto: () => assAperto });
 voceMenu({ menu: 'Strumenti', id: 'sep-assistente', separatore: true, ordine: 90 });
-voceMenu({ menu: 'Strumenti', id: 'assistente', titolo: 'Assistente', tasti: 'ASS', ordine: 100, fai: assApriChiudi });
+voceMenu({ menu: 'Strumenti', id: 'assistente', titolo: 'Assistente', tasti: 'F4', ordine: 100, fai: assApriChiudi });
 
 // ---------- il comando ----------
 // ASSISTENTE apre il pannello e, se c'è una richiesta, la manda. Non cambia il disegno: ciò che l'assistente prepara è una proposta.
@@ -18957,7 +19502,7 @@ comando({
   aiuto: {
     breve: 'Apre il pannello dell\'assistente e gli passa una richiesta scritta a parole. Le modifiche che prepara arrivano come proposta, da accettare o rifiutare.',
     passi: ['Scrivi ASS e Invio: si apre il pannello.', 'Scrivi la richiesta e Invio, oppure Invio a vuoto per scriverla nel pannello.', 'Se arriva una proposta, guardala sul disegno: Invio la accetta, Esc la rifiuta.'],
-    opzioni: 'Nel pannello si possono allegare immagini e PDF da ricalcare, scegliendoli, incollandoli o trascinandoli.',
+    opzioni: 'F4 apre e chiude il pannello, anche mentre un comando è in corso. Nel pannello si possono allegare immagini e PDF da ricalcare, scegliendoli, incollandoli o trascinandoli.',
     esempio: 'ASS Invio quanto misura la parete a nord Invio',
     attenzione: 'Funziona solo con una chiave salvata e con l\'assistente acceso, nelle Impostazioni. Ogni richiesta parte verso il servizio e si paga a consumo.'
   },
@@ -18974,6 +19519,83 @@ comando({
     if (richiesta && String(richiesta).trim()) ctx.esegui({ richiesta: String(richiesta) });
   }
 });
+
+// ---- 68-attesa.js ----
+// IN ATTESA A SCHERMO: scrive da sola la proposta e la conversazione del disegno aperto, e le rimette al loro posto quando il disegno si riapre.
+// Il motore è 31-attesa.js. Una proposta torna solo se il disegno è rimasto com'era quando è stata preparata (impronta del contenuto).
+// Si cancella con "Nuova conversazione" (quella del disegno), dalle Impostazioni (tutte) o eliminando il disegno.
+
+const ATTESA = { orologio: 0, ferma: null, impronte: new WeakMap(), aMeta: false, prossima: Promise.resolve() };
+
+// attesaVoce() -> ciò che c'è da ricordare del disegno aperto, o null se non c'è nulla. Mentre l'assistente lavora la conversazione è a metà di uno scambio,
+// e il servizio non la riprenderebbe: si tiene quella dell'ultimo momento in cui era intera.
+async function attesaVoce() {
+  const lavoro = W, p = lavoro.registro.proposta, conv = assConv && assConv.lavoro === lavoro ? assConv : null;
+  if (!assLavora) ATTESA.ferma = conv && conv.messaggi.length ? { lavoro, dati: { messaggi: [...conv.messaggi], allegati: [...conv.allegati], verifiche: [...conv.verifiche], titolo: conv.titolo } } : null;
+  const conversazione = ATTESA.ferma && ATTESA.ferma.lavoro === lavoro ? ATTESA.ferma.dati : null;
+  if (!p && !conversazione && !assVoci.length) return null;
+  const voci = assVoci.map(v => (v.tipo === 'proposta' ? { ...v, proposta: null, immagine: '', viva: !!p && v.proposta === p } : v));
+  const voce = { id: lavoro.doc.id, impronta: '', proposta: p && p.operazioni() ? attesaProposta(p) : null, sotto: conv ? conv.sotto.map(s => s.allegato) : [], conversazione, voci, aMeta: !!assLavora };
+  if (voce.proposta) {
+    if (!ATTESA.impronte.has(p)) ATTESA.impronte.set(p, p.superata() ? 'superata' : sincImpronta(lavoro.doc));
+    voce.impronta = await ATTESA.impronte.get(p);
+  }
+  return voce;
+}
+// le scritture si fanno in fila, una dopo l'altra: l'ultima cosa vista è l'ultima scritta
+function attesaSalva() {
+  clearTimeout(ATTESA.orologio); ATTESA.orologio = 0;
+  if (!W || archivioChiuso) return ATTESA.prossima;
+  if (W.registro.proposta && disegnoDaSalvare) ATTESA.prossima = Promise.all([ATTESA.prossima, salvaDisegno()]);   // la proposta vale per il disegno com'è adesso: deve essere quello che si ritrova
+  const id = W.doc.id, voce = attesaVoce();
+  return ATTESA.prossima = ATTESA.prossima.then(async () => { const v = await voce; await (v ? attesaScrivi(v, assStato().chiave) : attesaTogli(id)); }).catch(() => {});
+}
+function attesaPoi() { clearTimeout(ATTESA.orologio); ATTESA.orologio = setTimeout(attesaSalva, 150); }
+alla('proposta', p => { if (p) attesaPoi(); });
+alla('assistente', attesaPoi);   // la conversazione è andata avanti (68-assistente.js)
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && ATTESA.orologio) attesaSalva(); });
+alla('eliminato', id => attesaTogli(id));
+
+// Il disegno si è aperto: si rimettono la proposta e la conversazione che aspettavano
+alla('aperto', async () => {
+  clearTimeout(ATTESA.orologio); ATTESA.orologio = 0; ATTESA.ferma = null;
+  const lavoro = W;
+  inCorso++;
+  try {
+    await ATTESA.prossima;
+    const voce = await attesaLeggi(lavoro.doc.id);
+    if (!voce) return;
+    const stessa = !voce.proposta || await sincImpronta(lavoro.doc) === voce.impronta;
+    if (lavoro !== W || lavoro.registro.proposta || lavoro.registro.aperta || assVoci.length || assLavora) return;   // nel frattempo si è andati avanti
+    attesaRimetti(lavoro, voce, stessa);
+  } finally { inCorso--; }
+});
+function attesaRimetti(lavoro, voce, stessa) {
+  const p = voce.proposta && stessa ? attesaRiapri(lavoro.registro, voce.proposta) : null, voci = Array.isArray(voce.voci) ? voce.voci : [], persa = voce.proposta && !p;
+  if (persa) for (const id of voce.sotto || []) if (!lavoro.doc.sottofondi.some(s => s.allegato === id)) allegatoTogli(id);
+  if (voce.conversazione || voci.length) {
+    assConv = { ...assConversazione(lavoro), ...voce.conversazione, sotto: p ? (voce.sotto || []).map(allegato => ({ proposta: p, allegato })) : [] };
+    if (!p) assConv.verifiche = [];
+    assVoci = voci.map(({ viva, ...v }) => (v.tipo !== 'proposta' ? v : viva && p ? { ...v, proposta: p } : v.stato === 'attesa' ? { ...v, stato: 'rifiutata' } : v));
+    if (voce.aMeta) assVoci.push({ tipo: 'nota', testo: 'La pagina si è ricaricata a metà della risposta.' + (p ? ' Ciò che era già pronto è nella proposta.' : '') });
+  }
+  if (persa) { const testo = 'La proposta in attesa non è tornata: il disegno è cambiato. Va preparata di nuovo.'; if (assVoci.length) assVoci.push({ tipo: 'nota', testo }); lavoro.sessione.scrivi('nota', testo); }
+  const carta = p && assVoci.find(v => v.proposta === p);
+  if (p) for (const s of p.doc.sottofondi) if (s.allegato) rifPrepara(s.allegato, s.pagina);
+  if (carta) { carta.riassunto = assRiassuntoProposta(assConv) || carta.riassunto; carta.immagine = assAnteprima(); }
+  if (assRadice) assDisegna();
+}
+
+// ---------- Impostazioni ----------
+async function attesaCancellaTutto() {
+  clearTimeout(ATTESA.orologio); ATTESA.orologio = 0;
+  if (assLavora) return void avviso('L\'assistente sta lavorando: prima fermalo');
+  assNuova();
+  await ATTESA.prossima;
+  const bene = await attesaSvuota();
+  if (W && W.registro.proposta) await attesaSalva();   // una proposta aperta resta: si decide con Accetta e Rifiuta
+  avviso(bene ? 'Conversazioni cancellate' : 'Non cancellate: riprova');
+}
 
 // ---- 69-riferimenti-comandi.js ----
 // COMANDI DEI SOTTOFONDI: mettere sotto il modello un'immagine, una pagina di PDF o un disegno collegato, portarlo in scala,
@@ -19525,6 +20147,7 @@ Object.assign(ICONE, {
 
 const RIF = {
   libreria: null,          // la promessa del lettore di PDF, una volta chiesto
+  tentativi: 0,            // quante volte il lettore non è arrivato
   pdf: new Map(),          // chiave -> { doc, pagine: Map(numero -> pagina) } del lettore
   figure: new Map(),       // chiave -> l'immagine pronta da disegnare
   rese: new Map(),         // 'chiave/pagina' -> { base, fine, compito, orologio }: le pagine di PDF già trasformate in immagine
@@ -19545,7 +20168,7 @@ function rifPrepara(chiave, pagina = 1, opz = {}) {
   if (RIF.letture.has(nome)) return RIF.letture.get(nome);
   inCorso++;
   const lettura = rifLeggi(chiave, pagina, opz)
-    .catch(e => rifContenutoMetti(chiave, { stato: 'guasto', nome: c ? c.nome : '', genere: c ? c.genere : '', messaggio: e && e.utente ? e.message : 'Questo file non si legge' }))
+    .catch(e => rifContenutoMetti(chiave, { stato: 'guasto', nome: c ? c.nome : '', genere: c ? c.genere : '', messaggio: e && e.utente ? e.message : 'Questo file non si legge', serveRete: !!e && e.codice === 'rete' }))
     .then(esito => { inCorso--; RIF.letture.delete(nome); ridisegna(); pannelliAggiorna('sottofondi'); return esito; });
   RIF.letture.set(nome, lettura);
   return lettura;
@@ -19595,9 +20218,12 @@ async function rifLeggiAnnidati(doc) {
 // ---------- PDF ----------
 // Il lettore si carica dalla cartella lib/ la prima volta che serve; il suo lavoro pesante gira in un processo a parte.
 function rifPdfLibreria() {
-  return RIF.libreria || (RIF.libreria = import('./lib/pdfjs/pdf.min.mjs').then(lib => { lib.GlobalWorkerOptions.workerSrc = new URL('lib/pdfjs/pdf.worker.min.mjs', location.href).href; return lib; })
-    .catch(() => { RIF.libreria = null; throw erroreUtente('Il lettore di PDF non si è caricato: senza rete serve averlo già usato una volta'); }));
+  // dopo un tentativo andato male l'indirizzo cambia: certi browser non riprovano a caricare un modulo che non è arrivato
+  return RIF.libreria || (RIF.libreria = import('./lib/pdfjs/pdf.min.mjs' + (RIF.tentativi ? '?' + RIF.tentativi : '')).then(lib => { lib.GlobalWorkerOptions.workerSrc = new URL('lib/pdfjs/pdf.worker.min.mjs', location.href).href; return lib; })
+    .catch(() => { RIF.libreria = null; RIF.tentativi++; throw erroreUtente('Per il primo PDF serve la rete: riprova', 'rete'); }));
 }
+// torna la rete: i PDF che aspettavano il lettore si rileggono da soli
+addEventListener('online', () => { for (const c of [...RIF_CONTENUTI.values()]) if (c.serveRete) rifPrepara(c.chiave, 1, { daCapo: true }); });
 async function rifPaginaDelLettore(chiave, numero) {
   const aperto = RIF.pdf.get(chiave);
   if (!aperto.pagine.has(numero)) aperto.pagine.set(numero, await aperto.doc.getPage(numero));
@@ -19697,7 +20323,7 @@ function rifSegnaposto(c, s, vista, stato) {
 function rifDisegna(c, s, { vista, lavoro }, opz = {}) {
   const cont = rifContenuto(s), chiave = rifChiave(s);
   if (!cont) { rifPrepara(chiave, s.pagina); return void rifSegnaposto(c, s, vista, 'in lettura'); }
-  if (cont.stato !== 'pronto' || cont.genere !== s.genere) return void rifSegnaposto(c, s, vista, cont.stato === 'manca' ? 'non trovato' : 'non si legge');
+  if (cont.stato !== 'pronto' || cont.genere !== s.genere) return void rifSegnaposto(c, s, vista, cont.stato === 'manca' ? 'non trovato' : cont.serveRete ? 'per il primo PDF serve la rete' : 'non si legge');
   if (s.genere === 'pdf' && !cont.pagina[s.pagina]) { rifPrepara(chiave, s.pagina); return void rifSegnaposto(c, s, vista, 'in lettura'); }
   const opacita = opz.opacita || s.opacita;
   if (s.ritaglio) { c.beginPath(); rifContorno(s).forEach((p, i) => { const [x, y] = vistaSchermo(vista, p); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.closePath(); c.clip(); }
@@ -19747,7 +20373,7 @@ RIF_GANCI.immagine = (lavoro, s, zona, lato, conDisegno) => {
       for (const vecchia of [...RIF.zone.keys()].filter(v => !v.endsWith('/in corso')).slice(0, -4)) RIF.zone.delete(vecchia);
     }, () => {}).then(() => { RIF.zone.delete(nome + '/in corso'); inCorso--; });
   }
-  if (conDisegno) { const doc = lavoro.registro.proposta ? lavoro.registro.proposta.doc : lavoro.doc, visibile = vistaRiquadro(vista); c.globalAlpha = 1; for (const o of doc.oggetti) { const l = docLucido(doc, o.lucido); if (l && l.visibile && rqSiToccano(oggettoIngombro(doc, o), visibile)) tracciaOggetto(c, doc, o, vista); } }
+  if (conDisegno) { const doc = lavoro.registro.proposta ? lavoro.registro.proposta.doc : lavoro.doc, visibile = vistaRiquadro(vista); c.globalAlpha = 1; for (const o of indVicini(doc, visibile)) { const l = docLucido(doc, o.lucido); if (l && l.visibile && rqSiToccano(oggettoIngombro(doc, o), visibile)) tracciaOggetto(c, doc, o, vista); } }
   return { immagine: tela.toDataURL('image/jpeg', 0.85), tipo: 'image/jpeg', largo: tela.width, alto: tela.height, da: [zona.x1, zona.y1], a: [zona.x2, zona.y2], pixelPerMetro: ppm, nitida: !!esito.nitida };
 };
 // rifImmagineZona({ sottofondo, da, a, lato, disegno }) -> promessa dell'esito di SFZ, già nitido: aspetta che la zona sia pronta.
@@ -19904,9 +20530,10 @@ async function rifCambiaPagina(s, numero) {
   inCorso++;
   try { await rifPrepara(rifChiave(s), numero); rifImposta(s, { pagina: numero }); } finally { inCorso--; }
 }
-function rifMenuDi(s, pulsante) {
+const rifMenuDi = (s, pulsante) => menuApri(pulsante, rifVociDi(s));
+function rifVociDi(s) {
   const libero = !s.bloccato, c = rifContenuto(s), pronto = !!c && c.stato === 'pronto';
-  menuApri(pulsante, [
+  return [
     { titolo: 'Scala con due punti', comando: 'sottofondo-scala', tasti: 'SFS', spenta: !libero || !pronto, fai: () => rifAvvia(s, 'sottofondo-scala') },
     { titolo: 'Allinea con due coppie di punti', comando: 'sottofondo-allinea', tasti: 'SFA', spenta: !libero || !pronto, fai: () => rifAvvia(s, 'sottofondo-allinea') },
     { titolo: 'Sposta', comando: 'sottofondo-sposta', tasti: 'SFM', spenta: !libero, fai: () => rifAvvia(s, 'sottofondo-sposta') },
@@ -19923,7 +20550,7 @@ function rifMenuDi(s, pulsante) {
       { titolo: 'Unisci nel disegno', comando: 'sottofondo-unisci', tasti: 'SFU', spenta: !pronto, fai: () => rifAvvia(s, 'sottofondo-unisci') }] : []),
     ...(s.allegato ? [{ titolo: 'Collega un altro file', fai: () => rifScegli('file', s.id) }] : []),
     { titolo: 'Togli', comando: 'sottofondo-togli', tasti: 'SFX', fai: () => faiComando('sottofondo-togli', { sottofondo: s.id }) }
-  ]);
+  ];
 }
 const RIF_GENERI = { immagine: 'Immagine', pdf: 'PDF', disegno: 'Disegno collegato' };
 function rifPannello() {
@@ -19981,6 +20608,132 @@ voceMenu({ menu: 'Strumenti', comando: 'sottofondo-allinea', ordine: 61 });
 voceMenu({ menu: 'Strumenti', comando: 'sottofondo-vettori', ordine: 62 });
 voceMenu({ menu: 'File', id: 'scarica-con-allegati', titolo: 'Scarica con allegati', ordine: 61, attiva: () => W.doc.sottofondi.length > 0, fai: () => scaricaDisegno('lucidopacco') });
 
+// ---- 69-sottofondi-clic.js ----
+// SOTTOFONDI SUL DISEGNO: si scelgono con un clic, e quelli di una proposta in attesa si vedono prima di accettarla.
+//   il clic        sul bordo di un sottofondo, o su un tratto di un disegno collegato, lo sceglie e basta. All'interno lo sceglie se è libero, e il
+//                  clic fa anche ciò che faceva prima (svuota la selezione, comincia un riquadro). Uno bloccato all'interno non si sente:
+//                  chi ci disegna sopra non lo sceglie per sbaglio. Gli oggetti vengono sempre prima.
+//   la proposta    sclicDaRendere, che l'area di disegno usa al posto dei sottofondi del documento, e le cornici sulla tela di sopra
+// "Scelto" è quello del pannello Sottofondi (lavoro.sottofondoScelto): cornice, comandi, opacità e pagina valgono allo stesso modo.
+
+const SCLIC_PRESA = 6;   // punti sullo schermo entro cui il bordo si sente
+
+// sclicTrova(doc, punto, tolleranza, dentro) -> { s, bordo }: il sottofondo più in alto sotto il punto, o null. Con dentro vale anche l'interno di uno bloccato.
+function sclicTrova(doc, p, tolleranza, dentro = false) {
+  for (const s of [...doc.sottofondi].reverse()) {
+    const l = docLucido(doc, s.lucido), giro = rifContorno(s);
+    if (!s.visibile || !l || !l.visibile || giro.length < 3) continue;
+    if (primDistanza({ p: 'linea', punti: giro, chiusa: true }, p) <= tolleranza) return { s, bordo: true };
+    if (!poligonoContiene(giro, p)) continue;
+    const c = s.genere === 'disegno' && rifContenuto(s), presa = { x1: p[0] - tolleranza, y1: p[1] - tolleranza, x2: p[0] + tolleranza, y2: p[1] + tolleranza };
+    if (c && c.stato === 'pronto' && rifPrimitive(doc, s).some(v => rqSiToccano(v.rq, presa) && primDistanza(v.prim, p) <= tolleranza)) return { s, bordo: true };
+    if (dentro || !s.bloccato) return { s, bordo: false };
+  }
+  return null;
+}
+function sclicScegli(id) { if ((W.sottofondoScelto || null) !== id) rifScegliSottofondo(id, true); }
+
+// prima dei riquadri di selezione (50) e del nucleo (100), dopo le maniglie
+puntatore(e => {
+  if (e.tipo !== 'clic' || e.tasto !== 0 || e.maiusc || AREA.spazio || W.lettura || W.tavola || RIQ.primo || RIQ.mangia || W.sessione.attiva()) return false;
+  if (!W.doc.sottofondi.length) return false;
+  const trovato = e.sotto() ? null : sclicTrova(W.doc, e.mondo, SCLIC_PRESA / W.vista.zoom);
+  sclicScegli(trovato ? trovato.s.id : null);
+  if (!trovato || !trovato.bordo) return false;
+  W.selezione.svuota();
+  return true;
+}, 45);
+// Esc a riposo lascia il sottofondo scelto, come fa con gli oggetti
+alla('selezione', () => { if (W && W.sottofondoScelto && W.selezione.quanti()) sclicScegli(null); });
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !W || !W.sottofondoScelto || document.body.dataset.vista !== 'lavoro' || document.querySelector('dialog[open], .menu') || infoAperta) return;
+  if (W.sessione.attiva() || W.registro.proposta || RIQ.primo || (e.target instanceof Element && e.target.matches('input, textarea, select') && (e.target.id !== 'comando' || e.target.value))) return;
+  sclicScegli(null);
+}, true);
+
+// clic destro nel vuoto sopra un sottofondo, anche bloccato: le azioni dei tre puntini del pannello
+const sclicSotto = d => !W.tavola && sclicTrova(W.doc, d.punto, SCLIC_PRESA / W.vista.zoom, true);
+voceContesto({ dove: 'vuoto', id: 'sottofondo', titolo: d => 'Sottofondo ' + sclicSotto(d).s.nome, icona: 'sottofondi', ordine: 5, quando: d => !!sclicSotto(d), sotto: d => rifVociDi(sclicSotto(d).s) });
+
+// ---------- in una proposta ----------
+// sclicDiverso(proposta, doc) -> { nuovi, tolti, cambiati: [{ prima, dopo }] }: che cosa la proposta fa ai sottofondi
+function sclicDiverso(proposta, doc) {
+  const prima = new Map(doc.sottofondi.map(s => [s.id, s])), dopo = new Map(proposta.doc.sottofondi.map(s => [s.id, s]));
+  return { nuovi: [...dopo.values()].filter(s => !prima.has(s.id)), tolti: [...prima.values()].filter(s => !dopo.has(s.id)),
+    cambiati: [...dopo.values()].filter(s => prima.has(s.id) && prima.get(s.id) !== s && JSON.stringify(prima.get(s.id)) !== JSON.stringify(s)).map(s => ({ prima: prima.get(s.id), dopo: s })) };
+}
+// sclicDaRendere(lavoro) -> [{ s, di }]: i sottofondi da disegnare e il lavoro o la proposta da cui vengono. Quelli che la proposta toglie si vedono ancora, sotto.
+function sclicDaRendere(lavoro) {
+  const p = lavoro.registro.proposta;
+  if (!p) return lavoro.doc.sottofondi.map(s => ({ s, di: lavoro }));
+  return [...sclicDiverso(p, lavoro.doc).tolti.map(s => ({ s, di: lavoro })), ...p.doc.sottofondi.map(s => ({ s, di: p }))];
+}
+sovrapposizione((c, { schermo, colore: ruolo, lavoro }) => {
+  const p = lavoro.registro.proposta;
+  if (!p || lavoro.tavola) return;
+  const d = sclicDiverso(p, lavoro.doc), cornice = (s, tono, tratto) => {
+    if (!s.visibile) return;
+    c.strokeStyle = ruolo(tono); c.lineWidth = 2; c.setLineDash(tratto); c.globalAlpha = 1;
+    c.beginPath(); rifContorno(s).forEach((q, i) => { const [x, y] = schermo(q); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.closePath(); c.stroke();
+  };
+  for (const s of [...d.tolti, ...d.cambiati.map(x => x.prima)]) cornice(s, '--rimozione', []);
+  for (const s of [...d.nuovi, ...d.cambiati.map(x => x.dopo)]) cornice(s, '--proposta', [5, 3]);
+}, 35);
+
+// ---- 70-copia.js ----
+// COPIA DI SICUREZZA A SCHERMO (Buona prassi B22): esportare con o senza allegati, con il peso detto prima, e il promemoria. Il motore è 31-copia.js.
+
+// esporta(): scarica un file con le preferenze, tutti i disegni e i blocchi personali. Il disegno aperto entra com'è adesso in memoria, anche se
+// l'ultimo salvataggio non è riuscito: è il rimedio che la striscia propone. Se in archivio ci sono allegati chiede se portarli, e dice quanto pesa.
+// con (vero o falso) decide senza chiedere; prima: la copia che si fa da sola prima di importare. Risponde quando il file è partito.
+async function esporta({ con, prima = false } = {}) {
+  const tutto = await magazzinoTutti(), disegni = tutto.disegni.filter(d => !W || d.id !== W.doc.id), allegati = await allegatiTutti();
+  if (W) disegni.unshift(W.doc);
+  const nome = 'lucido-' + (prima ? 'prima-di-importare-' : 'copia-') + giorno(), libreria = libCopia(), testo = pacchetto(D, disegni, tutto.illeggibili.concat(libCopiaGuasta()), undefined, libreria);
+  // con un disegno che non si legge non si sa quali allegati usa: allora viaggiano tutti
+  const voci = tutto.illeggibili.length ? allegati : copAllegatiDi(disegni, allegati), leggero = new Blob([testo]).size, pesante = leggero + voci.reduce((s, a) => s + (a.peso || 0), 0);
+  const fai = async tutti => {
+    let nomeFile = nome + '.json', mancanti = 0;
+    if (tutti) {
+      nomeFile = nome + COP_ESTENSIONE;
+      const fatto = await copComponi(testo, voci, allegatoLeggi);
+      mancanti = fatto.mancanti;
+      scarica(nomeFile, new Blob(fatto.pezzi), 'application/octet-stream');
+    } else scarica(nomeFile, testo);
+    if (!prima) { copSegna({ quando: Date.now() }); if (percorso()[0] === 'impostazioni') disegna(); }
+    avviso(mancanti ? conta(mancanti, 'allegato non si legge', 'allegati non si leggono') + ': copia senza' : 'Copia esportata: ' + nomeFile, mancanti ? { durata: 6 } : {});
+  };
+  if (!voci.length) return fai(false);
+  if (con !== undefined) return fai(con);
+  const scegli = tutti => { f.close(); fai(tutti); };
+  const f = finestra('Esporta la copia',
+    el('h2', { testo: 'Copia di sicurezza' }),
+    el('p', { testo: copElenco([conta(disegni.length, 'disegno', 'disegni'), libQuanti(libreria)].filter(Boolean)) + ', con ' + conta(voci.length, 'allegato', 'allegati') + ': immagini, PDF e disegni messi sotto.' }),
+    el('p', { testo: `Con gli allegati il file pesa ${copPeso(pesante)}, senza ${copPeso(leggero)}. Senza, i sottofondi vanno collegati di nuovo.` }),
+    el('div.azioni', {},
+      el('button.btn', { type: 'button', testo: 'Annulla', onclick: () => f.close() }),
+      el('button.btn', { type: 'button', id: 'copia-senza', testo: 'Senza', onclick: () => scegli(false) }),
+      el('button.btn.principale', { type: 'button', id: 'copia-con', testo: 'Con allegati', onclick: () => scegli(true) })));
+}
+
+// copRifai(allegati): gli allegati appena arrivati che il disegno aperto ha sotto si rileggono, perché un momento fa mancavano
+function copRifai(allegati) { const ids = new Set(allegati.map(a => a.id)); if (W) for (const s of W.doc.sottofondi) if (ids.has(s.allegato)) rifPrepara(s.allegato, s.pagina, { daCapo: true }); }
+
+// copUltima() -> "Ultima copia: 12/12/2026, 10:42", per le Impostazioni
+function copUltima() { const { quando: q } = copMemoria(); return q ? 'Ultima copia: ' + quando(q) : 'Nessuna copia fatta da qui'; }
+const COP_OGNI = [[7, '7 giorni'], [14, '14 giorni'], [30, '30 giorni'], [0, 'Mai']];
+
+// Il promemoria: poco dopo l'avvio, un avviso con il pulsante Esporta. Al massimo una volta al giorno.
+function copRicorda() {
+  const giorni = D && !archivioChiuso ? copVecchia(INDICE, copMemoria(), D.imp.promemoria) : 0;
+  if (!giorni) return false;
+  avviso(copMemoria().quando ? `Ultima copia: ${giorni} giorni fa` : 'Disegni senza copia di sicurezza', { azione: { testo: 'Esporta', fai: () => esporta() }, durata: 12 });
+  copSegna({ ricordato: Date.now() });
+  return true;
+}
+setTimeout(copRicorda, 6000);
+voceMenu({ menu: 'File', id: 'copia-sicurezza', titolo: 'Copia di sicurezza', ordine: 63, fai: () => esporta() });
+
 // ---- 70-impostazioni.js ----
 // IMPOSTAZIONI. Si aprono solo dall'ingranaggio in barra (Regola R3). La Guida (R5) è la schermata di 66-guida.js.
 // Le sezioni dei moduli arrivano da sezioneImpostazioni (54-registri.js) e stanno fra Dati e il piede.
@@ -20006,6 +20759,8 @@ function vistaImpostazioni() {
       campo('Copia di sicurezza', info('copia'), el('div.azioni', {},
         el('button.btn', { type: 'button', id: 'esporta', testo: 'Esporta', onclick: () => esporta() }),
         el('button.btn', { type: 'button', id: 'importa', testo: 'Importa', onclick: importa }))),
+      el('ul.sinc-righe', {}, el('li', { id: 'copia-ultima', testo: copUltima() })),
+      campo('Ricorda la copia', info('copia-promemoria'), segmenti('promemoria', 'Ricorda la copia', COP_OGNI, D.imp.promemoria, v => imposta('promemoria', v))),
       daParte !== null && el('div.riga', {}, el('span.etichetta.cresce', { testo: 'Dati messi da parte' }),
         el('button.btn', { type: 'button', id: 'scarica-da-parte', testo: 'Scarica i dati', onclick: () => scaricaDaParte(daParte) }))),
 
@@ -20020,14 +20775,7 @@ function vistaImpostazioni() {
 
 // ---------- copia di sicurezza (Buona prassi B22) ----------
 
-// esporta(): scarica un file con le preferenze e tutti i disegni. Il disegno aperto entra com'è adesso in memoria, anche se
-// l'ultimo salvataggio non è riuscito: è il rimedio che la striscia propone.
-async function esporta(nomeFile = 'lucido-copia-' + giorno() + '.json') {
-  const tutto = await magazzinoTutti(), disegni = tutto.disegni.filter(d => !W || d.id !== W.doc.id);
-  if (W) disegni.unshift(W.doc);
-  scarica(nomeFile, pacchetto(D, disegni, tutto.illeggibili.concat(libCopiaGuasta()), undefined, libCopia()));
-  avviso('Copia esportata: ' + nomeFile);
-}
+// esporta() e il promemoria sono in 70-copia.js.
 
 function scaricaDaParte(grezzo) { scarica('lucido-dati-da-parte-' + giorno() + '.txt', grezzo, 'text/plain'); }
 
@@ -20035,19 +20783,22 @@ function scaricaDaParte(grezzo) { scarica('lucido-dati-da-parte-' + giorno() + '
 // In tutti e due i casi prima si esporta una copia dei dati di adesso: è da lì che si torna indietro quando "Annulla" non c'è più.
 function importa() {
   if (document.getElementById('scelta-file')) document.getElementById('scelta-file').remove();
-  const scelta = el('input', { type: 'file', id: 'scelta-file', hidden: true, accept: '.json,.txt,.' + FORMATO_DOC + ',application/json', onchange: async () => {
+  const scelta = el('input', { type: 'file', id: 'scelta-file', hidden: true, accept: '.json,.txt,.' + FORMATO_DOC + ',' + COP_ESTENSIONE + ',application/json', onchange: async () => {
     scelta.remove();
     let nuovi;
-    try { nuovi = apriPacchetto(await scelta.files[0].text()); }
+    try { nuovi = await copApri(scelta.files[0]); }
     catch (errore) { avviso(errore.message, { durata: 6 }); return; }   // il messaggio dice che cosa non va nel file
     await aggiornaIndice();
-    const soloPreferenze = !nuovi.disegni.length && nuovi.dati, blocchi = libQuanti(nuovi.libreria), novita = [novitaDisegni(INDICE, nuovi.disegni), libCopiaNovita(nuovi.libreria)].filter(Boolean).join(', ');
+    const soloPreferenze = !nuovi.disegni.length && nuovi.dati, qui = await allegatiTutti(), rimessi = nuovi.allegati.length ? copDaMettere(nuovi.allegati, [...nuovi.disegni, ...(await magazzinoTutti()).disegni], qui).length : 0;
+    const blocchi = libQuanti(nuovi.libreria), miei = libQuanti(libCopia()), novita = [novitaDisegni(INDICE, nuovi.disegni), libCopiaNovita(nuovi.libreria), rimessi && conta(rimessi, 'allegato', 'allegati')].filter(Boolean).join(', ');
+    const nelFile = [soloPreferenze ? (blocchi ? 'le preferenze' : 'solo le preferenze') : riassuntoDati(nuovi.dati, nuovi.disegni.length), blocchi, nuovi.allegati.length && conta(nuovi.allegati.length, 'allegato', 'allegati')].filter(Boolean);
+    const peso = qui.reduce((s, a) => s + (a.peso || 0), 0), copiaPrima = 'Prima, in ogni caso, si esporta una copia dei dati di adesso' + (peso ? `, con gli allegati se sostituisci (${copPeso(peso)}).` : '.');
     const f = finestra('Importa',
       el('h2', { testo: 'Importa' }),
-      el('p', { testo: `Nel file: ${soloPreferenze ? (blocchi ? 'le preferenze' : 'solo le preferenze') : riassuntoDati(nuovi.dati, nuovi.disegni.length)}${blocchi && ' e ' + blocchi}. Qui: ${riassuntoDati(D)}${libCopia() ? ' e ' + libQuanti(libCopia()) : ''}.` }),
+      el('p', { testo: `Nel file: ${copElenco(nelFile)}. Qui: ${copElenco([riassuntoDati(D), miei].filter(Boolean))}.` }),
       el('p', { testo: novita ? `Unisci: ${novita}. Il resto non cambia.` : 'Il file non porta nulla di nuovo: non c\'è niente da unire.' }),
-      el('p', { testo: soloPreferenze ? `Sostituisci: entrano le preferenze${blocchi && ' e i blocchi personali'} del file, i disegni restano. Prima, in ogni caso, si esporta una copia dei dati di adesso.`
-        : `Sostituisci: resta solo il contenuto del file${!blocchi && libCopia() ? ', con i tuoi blocchi personali, che il file non porta' : ''}. Prima, in ogni caso, si esporta una copia dei dati di adesso.` }),
+      el('p', { testo: (soloPreferenze ? `Sostituisci: entrano le preferenze${blocchi && ' e i blocchi personali'} del file, i disegni restano. `
+        : `Sostituisci: resta solo il contenuto del file${!blocchi && miei ? ', con i tuoi blocchi personali, che il file non porta' : ''}. `) + copiaPrima }),
       (!soloPreferenze || blocchi) && sincConto() && el('p', { id: 'importa-avviso-sincronia', testo: 'Sincronizzazione accesa: i disegni e i blocchi personali che Sostituisci toglie da qui spariscono anche dagli altri dispositivi.' }),
       el('div.azioni', {},
         el('button.btn', { type: 'button', testo: 'Annulla', onclick: () => f.close() }),
@@ -20072,7 +20823,10 @@ async function mettiDisegni(disegni, sostituisci) {
 async function applicaImportazione(nuovi, sostituisci) {
   inCorso++;
   const prima = { dati: D, disegni: (await magazzinoTutti()).disegni.filter(d => !W || d.id !== W.doc.id).concat(W ? [copia(W.doc)] : []), aperto: W ? W.doc.id : null, libreria: libQui() };
-  await esporta('lucido-prima-di-importare-' + giorno() + '.json');   // la copia di sicurezza, sempre (B22)
+  await esporta({ con: sostituisci, prima: true });   // la copia di sicurezza, sempre (B22); con gli allegati quando un disegno può sparire
+  // prima gli allegati, poi i disegni che li nominano. Se non ci stanno non si cambia nulla
+  const mancano = archivioChiuso ? [] : copDaMettere(nuovi.allegati, sostituisci ? nuovi.disegni : [...nuovi.disegni, ...prima.disegni], await allegatiTutti());
+  if (!await copMetti(mancano)) { inCorso--; avviso('Allegati troppo grandi: nulla è cambiato', { durata: 6 }); return; }
   // metti(): scrive preferenze e disegni, riapre il disegno che era aperto (o il più recente) e ridisegna. Risponde se tutto è salvato.
   const metti = async (dati, disegni, tutto, libreria) => {
     clearTimeout(orologioDisegno);
@@ -20081,6 +20835,7 @@ async function applicaImportazione(nuovi, sostituisci) {
     if (dati) D = dati;
     const salvato = salva();
     if (cambiaDisegni && !archivioChiuso) { W = null; await apriUltimo(); }
+    copRifai(mancano);
     applicaPreferenze(); disegna();
     return scritti && blocchi && salvato;
   };
@@ -20416,7 +21171,7 @@ tipoOggetto({
     punti: { tipo: 'punti', titolo: 'Punti' }, numero: { tipo: 'testo', titolo: 'Numero', predefinito: '' }, nota: { tipo: 'testo', titolo: 'Nota', predefinito: '' },
     stato: { tipo: 'scelta', titolo: 'Stato', valori: ['aperta', 'chiusa'], predefinito: 'aperta' }, data: { tipo: 'testo', titolo: 'Data', predefinito: '' }, autore: { tipo: 'testo', titolo: 'Autore', predefinito: '' }
   },
-  primitive: revPrimitive
+  dipende: ['scala'], primitive: revPrimitive
 });
 
 // ---------- leggere le revisioni ----------
