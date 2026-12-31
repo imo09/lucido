@@ -219,6 +219,39 @@ test('l\'editor del cartiglio: un bordo trascinato, una casella nuova con un tes
   await chiudi();
 });
 
+test('rifare un pannello non tocca il campo in cui si scrive: restano testo, parte scelta e conferma', async () => {
+  const { p, chiudi } = await preparata({}, { cartiglio: 'fascia' });
+  const valore = q => p.evaluate(s => [document.activeElement === document.querySelector(s), document.querySelector(s).value], q);
+  // dati del cartiglio: un campo a metà e una revisione non ancora aggiunta
+  await p.click('#pannello-tavola button:has-text("Dati del cartiglio")'); await finestraAperta(p);
+  await p.fill('#tav-revisione', 'Spostato un muro');
+  await p.focus('#tav-dato-titolo');
+  await p.keyboard.type('Pianta terra');
+  await p.evaluate(() => { document.getElementById('tav-dato-oggetto').dispatchEvent(new Event('change')); });
+  await pausa(50);
+  assert.deepEqual([await valore('#tav-dato-titolo'), await p.inputValue('#tav-revisione')], [[true, 'Pianta terra'], 'Spostato un muro']);
+  assert.equal((await tavola(p)).dati.titolo, undefined, 'a metà non si conferma');
+  await p.keyboard.press('Tab');
+  await finche(p, () => W.doc.tavole[0].dati.titolo === 'Pianta terra');
+  await p.click('#tav-dati-fatto'); await finestraChiusa(p);
+  // editor: un testo scelto si sostituisce anche se l'editor si ridisegna in mezzo
+  await p.click('#pannello-tavola button:has-text("Modifica cartiglio")');
+  await finche(p, () => document.querySelector('.tved-foglio'));
+  await p.focus('[name="nome"]'); await p.keyboard.press('Control+A');
+  await p.evaluate(() => tvedDisegna());
+  await p.keyboard.type('Stu'); await p.evaluate(() => tvedDisegna()); await p.keyboard.type('dio'); await p.evaluate(() => tvedDisegna());
+  assert.deepEqual(await valore('[name="nome"]'), [true, 'Studio']);
+  await p.keyboard.press('Tab');
+  assert.equal(await p.evaluate(() => TVED.nome), 'Studio');
+  // un pannello laterale
+  await p.click('.azioni a[href="#"]'); await finche(p, () => document.body.dataset.vista === 'lavoro');
+  await clicFoglio(p, await p.evaluate(() => { const f = W.doc.tavole[0].finestre[0]; return [f.x + 20, f.y + 20]; }));
+  const campo = await p.evaluate(() => document.querySelector('#pannello-tavola input.tav-misura').id);
+  await p.focus('#' + campo); await p.keyboard.press('Control+A'); await p.keyboard.type('2'); await p.evaluate(() => pannelliAggiorna('documento')); await p.keyboard.type('5');
+  assert.deepEqual(await valore('#' + campo), [true, '25']);
+  await chiudi();
+});
+
 test('tablet: le tavole si guardano e il Tavolo si apre, senza cambiare nulla', async () => {
   const { p, chiudi } = await preparata();
   await salvato(p);
