@@ -71,7 +71,7 @@ Il lavoro è diviso in blocchi, con le scelte e l'ordine in `piano.md`. Le versi
 |---|---|---|
 | 0.1 | fondazione (guscio, nucleo, area di lavoro, contratti) e i sette moduli, uniti: disegno e modifica, selezione e proprietà, formati DXF e DWG con esportazioni e stampa, Guida, assistente, libreria edilizia, riferimenti e sottofondi. Restano le prove a mano dei punti aperti 1, 2 e 3 | - |
 | 0.2 | marchio, interfaccia modificabile, maniglie e comandi mancanti, clic destro | A, B, G, C |
-| 0.3 | spazio carta, importazione di un elenco di comandi, studio del modello dei dati, libreria per scala con urbanistica e spazi esterni | D, E, P, F |
+| 0.3 | spazio carta, importazione di un elenco di comandi, studio del modello dei dati, libreria per scala con urbanistica e spazi esterni, legende automatiche | D, E, P, F, Q |
 | 0.4 | geometria, quote, edilizia; affidabilità e disegni grandi | L, M |
 | 0.5 | sincronizzazione con Dropbox, facoltativa | H |
 | 0.6 | revisione da tablet e telefono: misura, nuvole, note | I |

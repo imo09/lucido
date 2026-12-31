@@ -21,6 +21,7 @@ Le lettere sono nomi, non l'ordine. A ed E non dipendono da nessuno e si possono
 | 11 | H | sincronizzazione con Dropbox | D, F | manca la chiave dell'app |
 | 12 | I | revisione da tablet e telefono | - | da fare |
 | 13 | N | computi e stima | F, L, P | da definire |
+| - | Q | legende automatiche per aree, simboli, linee e lucidi | - | da fare |
 | - | - | attributi dei blocchi e modello informativo | P | sospeso |
 
 ## B. Blocco A - marchio
@@ -154,3 +155,14 @@ Le lettere sono nomi, non l'ordine. A ed E non dipendono da nessuno e si possono
 5. **Attributi dei blocchi**: sospesi fino a qui. Sono campi di testo legati a un blocco (numero di una porta, lettera di una sezione, quota altimetrica), compilati all'inserimento.
 6. **Che cosa non aspetta**: i dati del cartiglio (blocco D) sono della tavola, non attributi di un blocco.
 7. **Cautela, da subito**: chi intanto tocca muri, porte, finestre e blocchi conserva i campi che non conosce, così si potranno aggiungere dati senza cambiare i disegni già fatti.
+
+## P. Blocco Q - legende automatiche
+
+1. **Richiesta dell'autore**: un sistema che faccia le legende da solo, per aree, simboli o altro.
+2. **Che cos'è** [proposto]: un oggetto del disegno, tipo `legenda`, che si inserisce con un comando e si aggiorna da solo: le voci si leggono dal disegno a ogni cambiamento, non si copiano.
+3. **Che cosa può elencare** [proposto]: aree (tratteggi e campiture, per motivo, colore e lucido; vani), simboli (blocchi inseriti, per nome o per categoria), linee (per tipo di linea, colore e penna), lucidi. Una legenda può averne una sola o più, in gruppi con un titolo.
+4. **Ogni voce** [proposto]: un campione disegnato con lo stile vero dell'oggetto, la descrizione e, a scelta, il conteggio, la superficie o la lunghezza totale.
+5. **Correzioni che restano** [proposto]: descrizione riscritta, ordine cambiato, voce nascosta, voce aggiunta a mano. Restano anche quando la legenda si aggiorna.
+6. **Da dove legge** [proposto]: tutto il disegno, una zona, una selezione di lucidi o ciò che si vede in una finestra di una tavola (dopo il blocco D).
+7. **Aspetto** [proposto]: titolo, colonne, larghezza, altezza dei testi e misura del campione.
+8. **Formati**: in DXF e DWG esce scomposta in linee, campiture e testi.

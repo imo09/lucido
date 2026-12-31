@@ -134,3 +134,9 @@ test('licenza: il file LICENSE c\'è ed è la GPL versione 3, dichiarata nel LEG
   assert.ok(licenza.length > 30000, 'il testo è intero');
   assert.match(leggi('LEGGIMI.md'), /GPL-3\.0/);
 });
+
+test('il comando di tutte le prove passa ogni larghezza della dotazione comune', () => {
+  const larghezze = testo => [...testo.matchAll(/\d+/g)].map(m => m[0]);
+  const misure = [...leggi('prove/banco.mjs').match(/const MISURE = (\[\[.*?\]\]);/)[1].matchAll(/\[(\d+),/g)].map(m => m[1]);
+  assert.deepEqual(larghezze(leggi('prove/tutte.mjs').match(/LARGHEZZE = \[([^\]]+)\]/)[1]).sort(), misure.sort());
+});

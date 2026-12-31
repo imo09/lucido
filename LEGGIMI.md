@@ -98,7 +98,7 @@ La mappa degli intervalli è in `docs/contratti.md`, sezione B. Liberi: 12 (stil
 
 ## Prove
 
-`node prove/tutte.mjs` rifà la build ed esegue tutti i file `prove/*.test.mjs`: prima quelli senza browser, poi quelli a schermo.
+`node prove/tutte.mjs` rifà la build ed esegue tutti i file `prove/*.test.mjs`, divisi in parti che girano insieme (al massimo quattro; `PARTI=1` le mette in fila). Di ogni parte scrive l'esito, e di quelle con errori tutto il testo.
 
 | File | Cosa controlla |
 |---|---|

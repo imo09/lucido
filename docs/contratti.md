@@ -51,6 +51,16 @@ Gli intervalli dei moduli:
 | tablet e telefono (lettura e revisione) | 19 | - | 49 | 73 | `rev` | `revisione*` |
 | sincronizzazione (Dropbox) | 19 | 39 | 49 | 72 | `sinc` | `sincronizza*` |
 
+Dopo i primi sette moduli un numero può essere di più moduli: conta il nome che segue il numero. Un modulo nuovo usa solo i file con il suo nome.
+
+| Modulo | Stile | Motore | Aiuto | Schermo e comandi | Prefissi dei nomi | Prove |
+|---|---|---|---|---|---|---|
+| disposizione dell'interfaccia e menu contestuale (piano, blocchi B e C) | `12-disposizione*` | - | `41-aiuto-disposizione*` | `55-disposizione*`, `58-contesto*` | `disp`, `ctx` | `disposizione*` |
+| tavole, finestre, cartigli (blocco D) | `14-tavole*` | `35-tavole*` | `44-aiuto-tavole*` | `65-tavole*` | `tav` | `tavole*` |
+| elenco di comandi e oggetti della proposta (blocco E) | `16-elenco*` | `34-elenco*` | `46-aiuto-elenco*` | `64-elenco*` | `elc` | `elenco*` |
+| legende (blocco Q) | `17-legende*` | `37-legende*` | `47-aiuto-legende*` | `67-legende*` | `leg` | `legende*` |
+| maniglie (blocco G) | `13-maniglie*` | `33-maniglie*` | `42-aiuto-maniglie*` | `63-maniglie*` | `man` | `maniglie*` |
+
 Nomi già presi dal nucleo che cominciano come un prefisso: `guidaVoci`, `guidaDaParametri`, `guidaSubito`, `selezioneNuova`. Per questo i moduli 2 e 4 non usano `sel` e `guida`.
 
 Documenti: `docs/moduli/<modulo>.md` è del modulo (`disegno`, `selezione`, `formati`, `guida`, `assistente`, `libreria`, `riferimenti`). `docs/contratti.md`, `docs/progetto.md`, `docs/handoff.md`, `LEGGIMI.md` e `CLAUDE.md` sono comuni: un modulo vi aggiunge righe nella sua parte, non riscrive quelle degli altri.
@@ -500,7 +510,7 @@ Tutti leggono le sezioni A e B, poi le proprie.
 
 ## L. Prove
 
-1. `node prove/tutte.mjs` rifà la build ed esegue tutto; `--veloci` salta il browser. Una sola: `node --test prove/nucleo.test.mjs`. Per le prove a schermo: `GIRI=1280` o `SOLO=390-scuro` riducono i giri della dotazione; `IMMAGINI=/cartella` salva alcune schermate.
+1. `node prove/tutte.mjs` rifà la build ed esegue tutto, in parti che girano insieme (`PARTI=1` le mette in fila); `--veloci` salta il browser. Una sola: `node --test prove/nucleo.test.mjs`. Per le prove a schermo: `GIRI=1280` o `SOLO=390-scuro` riducono i giri della dotazione; `IMMAGINI=/cartella` salva alcune schermate.
 2. **Senza browser** (`prove/carica.mjs`): `nucleo()` carica tutto il nucleo; `banchetto()` dà `{ m, lavoro, doc, esegui(nome, argomenti, opzioni), riga(...righe), oggetti(), storia() }`; `magazzinoFinto()`, `depositoFinto()`; `semplice(valore)` per confrontare ciò che viene dal nucleo.
 3. **Con il browser** (`prove/banco.mjs`): `pagina({ largo, alto, tema, tocco })` dà `{ p, contesto, chiudi }` con l'app pronta; `riga(p, 'L 0;0 4;0', '')`, `stato(p)`, `oggetti(p)`, `esegui(p, nome, argomenti, fonte)`, `clicDisegno(p, [x, y], { modifiers })`, `trascinaDisegno(p, da, a)`, `schermoDi(p, punto)`, `tinta(p, punto, ruoli)`, `salvato(p)`, `tela(p)`, `composta(p, dove)`, `vai(p, 'disegni')`, `scarico`, `avvisoIntero`, `finestraAperta`, `quieta`. Il banco copia anche la cartella `lib/`. Il servizio finto dell'assistente è `servizioFinto()` in `prove/assistente-banco.mjs`: nessuna prova fa richieste vere.
 4. `composta(p, dove)` va chiamata in ogni schermata e pannello nuovo: nessuno scorrimento laterale, bersagli di almeno 44 px (24 nell'area di lavoro su computer), testi con contrasto di almeno 4,50 misurato a schermo, nessuna didascalia fissa.
