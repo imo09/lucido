@@ -16,6 +16,9 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 | `docs/progetto.md` | perimetro, scelte, deroghe a fabbrica, tappe, punti aperti |
 | `docs/contratti.md` | il patto fra i pezzi: forma del documento, comandi, transazioni e proposte, registri dell'interfaccia, formati, intervalli dei file per ogni modulo |
 | `docs/moduli/*.md` | un file per modulo: che cosa fa, come è fatto, limiti e punti aperti (`disegno`, `selezione`, `formati`, `guida`, `assistente`, `libreria`, `riferimenti`) |
+| `docs/piano.md` | i blocchi di lavoro, in ordine, con le scelte già prese per ognuno |
+| `docs/importazione-comandi.md` | analisi e scelte per importare un elenco di comandi (blocco E) |
+| `docs/marchio/` | le bozze del marchio |
 | `docs/handoff.md` | lo stato del lavoro, versione per versione |
 | `CLAUDE.md` | istruzioni brevi per chi riprende il lavoro: che cosa leggere, comandi, vincoli |
 

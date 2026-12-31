@@ -92,3 +92,25 @@ I sette moduli della sezione B dei contratti sono stati scritti ognuno nei suoi 
 3. Maniglie e comandi mancanti più usati (punti aperti 11 e 26): da valutare se anticiparli alle tavole della 0.2, perché pesano sull'uso di ogni giorno.
 4. Poi le tappe: tavole (0.2), revisione da tablet e telefono (0.3), geometria (0.4), Dropbox (0.5).
 5. Marchio e cambio di nome della repo e del sottodominio (punti aperti 5 e 6).
+
+## Piano dei lavori dopo la 0.1
+
+Nessuna modifica all'app: solo documenti e bozze.
+
+### Stato
+
+1. [fatto] La repo è `lucido` e l'indirizzo è `lucido.nautargo.com`. Dove le voci precedenti dicono test2, vale questo.
+2. [fatto] Scelte dell'autore raccolte in `piano.md`: dodici blocchi con ordine, contenuto e che cosa leggere. Tappe e punti aperti di `progetto.md` sono allineati.
+3. [fatto] Analisi dell'importazione di un elenco di comandi in `importazione-comandi.md`.
+4. [fatto] Dieci bozze del marchio in `marchio/`. Manca la scelta dell'autore.
+
+### Trovato guardando il codice
+
+1. Nessun comando cambia `doc.scala`: i blocchi si vedono e si stampano sempre con il dettaglio 1:100, anche se gli altri livelli ci sono.
+2. Il clic destro sul disegno vale solo Invio (`56-area.js`).
+3. L'altezza dei testi è in metri: con finestre a scale diverse uscirebbe diversa sulla carta. Va risolto all'inizio del blocco D.
+
+### Da dove riprendere
+
+1. Un blocco per sessione, nell'ordine di `piano.md`, sezione A. Il primo è A se la bozza è scelta, altrimenti B.
+2. Le tre prove a mano (`progetto.md`, punti aperti 1, 2 e 3) restano da fare e non bloccano nessuno.
