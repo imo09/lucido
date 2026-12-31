@@ -2,7 +2,6 @@
 // si provano con node (prove/disegno-quote.test.mjs). Tipi e conti stanno in 32-disegno-quote.js, il comando QUOTA in 62-disegno.js.
 
 const DIS_PASSO_BASE = 7;   // millimetri sulla carta fra una linea di quota e la successiva, nelle quote da una linea di base
-const disEQuota = o => !!o && !!DIS_MISURATI[o.tipo];
 // i parametri comuni sono pochi apposta: altezza, segni e unità si danno con lo stile, o dopo da Proprietà
 const DIS_PAR_TESTO = { testo: { tipo: 'testo', facoltativo: true, descrizione: 'Un testo al posto della misura' }, stile: DIS_PAR_QUOTA.stile, lucido: DIS_LUCIDO };
 const disTestoSuo = testo => ({ testo: (testo || '').trim() });
@@ -139,13 +138,17 @@ function disFila(doc, { quota, punti, linea, modo, passo }, base) {
     if (!fila.length) throw erroreUtente(titolo + ': fra questi punti la misura è zero');
     const aspetto = prima && !stile ? Object.fromEntries(['altezza', 'altezzaCarta', 'stile', 'colore', 'penna'].filter(k => prima[k] !== undefined).map(k => [k, prima[k]])) : disAspetto(ctx.doc, { stile });
     const creati = fila.map(q => ctx.t.aggiungi(disConLegami(ctx.doc, { tipo: 'quota', ...q, testo: '', ...aspetto, ...disSu(lucido || (prima && prima.lucido)) })));
+    // da una linea di base una misura stretta scrive di fianco, dalla parte libera: più in là ci sono le linee di riferimento delle altre
+    const lontano = { ...ctx.doc, scala: Math.max(200, ctx.doc.scala * 2) }, fianco = id => { const q = docOggetto(ctx.doc, id); if (!disCiSta(q, lontano).sta && disFilaDi(ctx.doc, q).length < 2 && !ePunto(q.testoIn)) ctx.t.cambia(id, { lato: -1, riga: 0 }); };
+    if (base) [...(prima && lucidoUsabile(ctx.doc, prima) ? [prima.id] : []), ...creati].forEach(fianco); else disSistema(ctx, creati);
     const somma = fila.reduce((s, q) => s + disQuotaGeometria(q).valore, 0);
     return { creati, messaggio: conta(creati.length, 'quota', 'quote') + (base ? '' : ', in tutto ' + misura(somma) + ' m') };
   },
   *guida(ctx) {
     const ultimo = ctx.doc.oggetti[ctx.doc.oggetti.length - 1], sola = ctx.selezione.quanti() === 1 ? docOggetto(ctx.doc, ctx.selezione.elenco()[0]) : null, punti = [];
     let quota = [sola, ultimo].find(o => o && o.tipo === 'quota') || null, passo = DIS_PASSO_BASE;
-    const vedi = altri => { const p = [...punti, ...altri]; return quota ? disFila(ctx.doc, { quota, punti: p, passo }, base).map(q => ({ tipo: 'quota', ...q, ...disAspetto(ctx.doc) })) : p.length > 1 ? [{ tipo: 'polilinea', chiusa: false, punti: p }] : []; };
+    const mostra = fila => { const quote = fila.map(q => ({ tipo: 'quota', testo: '', ...q, ...disAspetto(ctx.doc) })), posti = base ? quote.map(() => ({ lato: -1, riga: 0 })) : disPosti(ctx.doc, quote); return quote.map((q, i) => ({ ...q, ...posti[i] })); };
+    const vedi = altri => { const p = [...punti, ...altri]; return quota ? mostra(disFila(ctx.doc, { quota, punti: p, passo }, base)) : p.length > 1 ? [{ tipo: 'polilinea', chiusa: false, punti: p }] : []; };
     for (;;) {
       const r = yield chiedi.punto(quota ? 'Punto successivo, si continua da una quota di ' + misura(disQuotaGeometria(quota).valore) + ' m' : punti.length ? 'Punto successivo' : 'Primo punto da misurare',
         { facoltativo: punti.length >= (quota ? 1 : 2), opzioni: [...(punti.length ? ['Indietro'] : quota ? ['Altra', 'Nuova'] : ['Altra']), ...(base ? ['Passo'] : [])], anteprima: p => vedi([p]) });
@@ -158,7 +161,7 @@ function disFila(doc, { quota, punti, linea, modo, passo }, base) {
     }
     const altro = base && passo !== DIS_PASSO_BASE ? { passo } : {};
     if (quota) return void ctx.esegui({ quota: quota.id, punti, ...altro });
-    const linea = yield chiedi.punto('Posizione della linea di quota', { anteprima: p => disFila(ctx.doc, { punti, linea: p, modo: disModoFila(punti, p), passo }, base).map(q => ({ tipo: 'quota', ...q, ...disAspetto(ctx.doc) })) });
+    const linea = yield chiedi.punto('Posizione della linea di quota', { anteprima: p => mostra(disFila(ctx.doc, { punti, linea: p, modo: disModoFila(punti, p), passo }, base)) });
     ctx.esegui({ punti, linea, ...altro });
   }
 }));
@@ -186,6 +189,40 @@ comando({
   *guida(ctx) {
     const oggetti = ctx.selezione.quanti() ? ctx.selezione.elenco() : yield chiedi.selezione('Seleziona le quote');
     ctx.esegui({ oggetti, azione: (yield chiedi.opzione('Che cosa fare', ['Lega', 'Sciogli'], { predefinito: 'Lega' })).toLowerCase() });
+  }
+});
+
+// ---------- IL TESTO DI UNA QUOTA ----------
+comando({
+  nome: 'testoquota', sigla: 'DTE', alias: ['DIMTEDIT'], titolo: 'Testo delle quote', gruppo: 'annota', icona: 'testoquota', ordine: 26.5, tavolozza: 'altri', assistente: false,
+  parametri: {
+    oggetti: { tipo: 'oggetti', descrizione: 'Le quote; gli altri oggetti non contano' },
+    punto: { tipo: 'punto', facoltativo: true, descrizione: 'Dove mettere il centro del testo, con una quota sola; se manca, i testi tornano al loro posto automatico' }
+  },
+  aiuto: {
+    breve: 'Rimette al posto automatico i testi delle quote scelte, oppure sposta quello di una sola.',
+    passi: ['Seleziona le quote, poi Invio.', 'Automatico, oppure con una quota sola il punto dove mettere il testo.'],
+    esempio: 'DTE tutto Invio Automatico',
+    attenzione: 'Il testo si sposta anche con la sua maniglia. Automatico guarda tutta la fila: le misure strette, una accanto all\'altra, scrivono di fianco o su righe diverse. Serve anche per le quote dei disegni di prima. Il testo di un raggio sta dove finisce la sua linea.'
+  },
+  esegui(ctx, { oggetti, punto }) {
+    const quote = oggetti.map(id => docOggetto(ctx.doc, id)).filter(o => disEQuota(o) && o.tipo !== 'quota-raggiale');
+    if (!quote.length) throw erroreUtente('Testo delle quote: servono quote fra due punti o di angoli');
+    if (punto) {
+      if (quote.length > 1) throw erroreUtente('Testo delle quote: si sposta un testo alla volta', 'argomento');
+      ctx.t.cambia(quote[0].id, { testoIn: punto });
+      return { cambiati: [quote[0].id], messaggio: 'Testo della quota spostato' };
+    }
+    const mossi = quote.filter(o => o.testoIn);
+    for (const o of mossi) ctx.t.cambia(o.id, { testoIn: undefined });
+    const cambiati = [...new Set([...mossi.map(o => o.id), ...disSistema(ctx, quote.map(o => o.id))])];
+    return { cambiati, messaggio: cambiati.length ? conta(cambiati.length, 'testo rimesso', 'testi rimessi') + ' al posto automatico' : 'I testi sono già al loro posto' };
+  },
+  *guida(ctx) {
+    const oggetti = ctx.selezione.quanti() ? ctx.selezione.elenco() : yield chiedi.selezione('Seleziona le quote'), quote = oggetti.map(id => docOggetto(ctx.doc, id)).filter(o => disEQuota(o) && o.tipo !== 'quota-raggiale');
+    if (quote.length !== 1) return void ctx.esegui({ oggetti });
+    const r = yield chiedi.punto('Dove mettere il testo', { opzioni: ['Automatico'], anteprima: p => [{ ...quote[0], testoIn: p }] });
+    ctx.esegui({ oggetti: [quote[0].id], ...(r.opzione ? {} : { punto: r }) });
   }
 });
 

@@ -20,7 +20,7 @@ File del modulo: `src/14-formati.css`, `src/35-dxf.js`, `src/35-dwg.js`, `src/35
 | TEXT, ATTRIB | `testo`, con allineamento a sinistra, al centro, a destra |
 | MTEXT | un `testo` per riga, senza i codici di formato; non va a capo da solo sulla larghezza |
 | INSERT e BLOCK | `inserimento` e `doc.blocchi`. Un inserimento specchiato o con scale diverse sui due assi diventa oggetti sciolti. Le serie (righe e colonne) diventano tanti inserimenti |
-| DIMENSION lineare e allineata | `quota`, se il tipo è registrato e la quota è orizzontale, verticale o allineata; altrimenti il suo disegno (linee e testo), preso dal blocco della quota |
+| DIMENSION lineare e allineata | `quota`, se il tipo è registrato e la quota è orizzontale, verticale o allineata; altrimenti il suo disegno (linee e testo), preso dal blocco della quota. Il testo messo a mano (segno 128) resta dov'era |
 | DIMENSION di angolo, raggio, diametro | `quota-angolare`, `quota-raggiale` |
 | HATCH, SOLID | `tratteggio` (pieno, linee, incrociato) con archi e isole; senza il tipo registrato, il contorno come `polilinea` chiusa |
 | LEADER | `polilinea` |

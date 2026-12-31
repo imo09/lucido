@@ -20,7 +20,7 @@ test('ogni tipo ha le sue maniglie, e i quadratini già disegnati ci cadono sopr
     linea: [{ da: [0, 0], a: [4, 0] }, 'da a medio'], polilinea: [{ punti: [[0, 0], [4, 0], [4, 2]], chiusa: true }, 'vertice-0 vertice-1 vertice-2 lato-0 lato-1 lato-2'],
     cerchio: [{ centro: [1, 1], raggio: 1 }, 'centro raggio raggio raggio raggio'], arco: [{ centro: [0, 0], raggio: 1, da: 0, a: 90 }, 'centro da a medio'],
     testo: [{ pos: [1, 1], testo: 'A' }, 'pos angolo'], paragrafo: [{ pos: [1, 1], testo: 'A\nB' }, 'pos angolo'], inserimento: [{ blocco: 'B1', pos: [2, 2], angolo: 30 }, 'pos angolo'],
-    quota: [{ da: [0, 0], a: [4, 0], linea: [2, 1] }, 'da a linea linea'], tratteggio: [{ contorno: [[0, 0], [2, 0], [2, 2]] }, 'vertice-0 vertice-1 vertice-2 lato-0 lato-1 lato-2'],
+    quota: [{ da: [0, 0], a: [4, 0], linea: [2, 1] }, 'da a linea linea testo'], tratteggio: [{ contorno: [[0, 0], [2, 0], [2, 2]] }, 'vertice-0 vertice-1 vertice-2 lato-0 lato-1 lato-2'],
     porta: [{ pos: [1, -3], larghezza: 0.8, muro }, 'pos larghezza medio'], finestra: [{ pos: [3, -3], larghezza: 1, muro }, 'pos larghezza medio'], direttrice: [{ punti: [[0, 0], [1, 1]], testo: 'N' }, 'vertice-0 vertice-1'],
     ellisse: [{ centro: [0, 0], semiasse1: 2, semiasse2: 1 }, 'centro semiasse1 semiasse2 semiasse1 semiasse2 angolo'], punto: [{ pos: [1, 1] }, 'pos'], retta: [{ pos: [1, 1] }, 'pos angolo'] };
   for (const [tipo, [campi, attesi]] of Object.entries(nomi)) {

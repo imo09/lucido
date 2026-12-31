@@ -266,6 +266,14 @@ test('quote con il mouse: angolo e raggio, in serie, clic destro per continuare,
   await p.keyboard.press('Escape'); await clicDisegno(p, [3.4, -1]); await clicDisegno(p, [3.4, -1], { button: 'right' });
   await voce('Stile di quota').click(); await voce('Esecutivo').click();
   assert.equal(await p.evaluate(() => disQuotaTesto(W.doc.oggetti.at(-1), W.doc)), '250');
+  // il testo si trascina con la sua maniglia, poi torna al suo posto dal clic destro
+  await p.keyboard.press('Escape'); await clicDisegno(p, [3.4, -1]);
+  const posto = () => p.evaluate(() => disTestoCentro(W.doc.oggetti.at(-1), W.doc)), casa = await posto(), [x, y] = await schermoDi(p, casa), [x2, y2] = await schermoDi(p, [3, -1.8]);
+  await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move((x + x2) / 2, (y + y2) / 2, { steps: 4 }); await p.mouse.move(x2, y2, { steps: 4 }); await p.mouse.up();
+  const la = await posto(); assert.ok(Math.hypot(la[0] - 3, la[1] + 1.8) < 0.15, 'il testo sta dove lo si lascia: ' + la);
+  assert.ok((await ultimo(p)).testoIn);
+  await clicDisegno(p, [1.8, -1], { button: 'right' }); await voce('Testo al posto automatico').click();
+  assert.deepEqual([tondo(await posto()), (await ultimo(p)).testoIn], [tondo(casa), undefined]);
   // il menu Inserisci raccoglie le quote
   await p.keyboard.press('Escape'); await p.getByRole('button', { name: 'Inserisci', exact: true }).first().click(); await voce('Quote').click(); assert.ok(await voce('Quote da una linea di base').isVisible());
   await chiudi();
