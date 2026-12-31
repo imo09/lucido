@@ -132,12 +132,22 @@ function transazione(doc, nome) {
     },
     tavola: {
       aggiungi(dati) {
-        const voce = { nome: 'Tavola ' + (doc.tavole.length + 1), formato: 'A3', orientamento: 'orizzontale', scala: doc.scala, centro: null, ...dati, id: docIdNuovo(doc, 't') };
+        const voce = tavControlla({ nome: 'Tavola ' + (doc.tavole.length + 1), scala: doc.scala, ...dati, id: docIdNuovo(doc, 't') });
         t.op({ su: 'tavole', fa: 'aggiungi', voce });
         return voce.id;
       },
-      cambia(id, campi) { if (!doc.tavole.some(v => v.id === id)) throw erroreUtente('La tavola ' + id + ' non esiste'); t.op({ su: 'tavole', fa: 'cambia', id, campi }); },
-      togli(id) { if (!doc.tavole.some(v => v.id === id)) throw erroreUtente('La tavola ' + id + ' non esiste'); t.op({ su: 'tavole', fa: 'togli', id }); }
+      cambia(id, campi) {
+        const vecchia = doc.tavole.find(v => v.id === id);
+        if (!vecchia) throw erroreUtente('La tavola ' + id + ' non esiste');
+        const nuova = tavControlla({ ...vecchia, ...campi });   // la forma resta sempre in ordine, chiunque scriva
+        t.op({ su: 'tavole', fa: 'cambia', id, campi: Object.fromEntries(Object.keys(campi).map(k => [k, nuova[k]])) });
+      },
+      togli(id) { if (!doc.tavole.some(v => v.id === id)) throw erroreUtente('La tavola ' + id + ' non esiste'); t.op({ su: 'tavole', fa: 'togli', id }); },
+      sposta(id, indice) {   // l'ordine delle tavole è quello dell'elenco
+        const voce = doc.tavole.find(v => v.id === id);
+        if (!voce) throw erroreUtente('La tavola ' + id + ' non esiste');
+        t.op({ su: 'tavole', fa: 'togli', id }); t.op({ su: 'tavole', fa: 'aggiungi', voce, indice });
+      }
     },
     // sottofondi: riferimenti esterni messi sotto il modello (docs/contratti.md, sezione C). Il contenuto sta negli allegati dell'archivio.
     sottofondo: {

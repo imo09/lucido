@@ -14,6 +14,7 @@
 
 const ESP_TRATTI = { continua: null, tratteggiata: [3, 1.5], puntinata: [0.4, 1.2], 'tratto-punto': [5, 1.5, 0.4, 1.5] };   // millimetri sulla carta
 const ESP_SPAZIO = 'http://www.w3.org/2000/svg';
+const ESP_CARATTERE = '\'Space Grotesk\', Arial, Helvetica, sans-serif';
 const espXml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const espN = n => String(Math.round(n * 1e4) / 1e4);
 
@@ -25,43 +26,49 @@ function espZona(doc, zona, vista) {
   return rqAllarga(tutto, Math.max(tutto.x2 - tutto.x1, tutto.y2 - tutto.y1, 0.1) * 0.03);
 }
 
+// espPrimitiva(primitiva, { X, Y, k, mm, colore, tipoLinea }) -> il pezzo di SVG, o '' se non lascia segno.
+//   una primitiva può avere colore e penna suoi (contratti, C4): con tinta(nome) il colore diventa quello dell'SVG
+//   X, Y   dal punto alla coordinata scritta;   k   quante unità dell'SVG vale un'unità del disegno;   mm   quante ne vale un millimetro di carta
+function espPrimitiva(prim, { X, Y, k, mm, colore: base, tipoLinea, tinta }) {
+  const proprio = !!(prim.colore && tinta), colore = proprio ? tinta(prim.colore) : base;
+  const tratto = ESP_TRATTI[prim.tipoLinea || tipoLinea], altro = (proprio ? ` stroke="${colore}"` : '') + (prim.penna && tinta ? ` stroke-width="${espN(Math.max(prim.penna * mm, 1e-4))}"` : '') + (tratto ? ` stroke-dasharray="${tratto.map(t => espN(t * mm)).join(' ')}"` : '') + (prim.tenue ? ' stroke-opacity="0.55"' : '');
+  if (prim.p === 'linea') {
+    if (prim.punti.length < 2) return '';
+    const riempi = prim.riempi === 'pieno' ? ` fill="${colore}"` : prim.riempi === 'campitura' ? ` fill="${colore}" fill-opacity="0.12"` : '';
+    if (prim.tipoLinea === 'nessuna' && !riempi) return '';   // una campitura senza bordo e senza riempimento non lascia segno
+    return `<${prim.chiusa ? 'polygon' : 'polyline'} points="${prim.punti.map(p => X(p) + ',' + Y(p)).join(' ')}"${riempi}${prim.tipoLinea === 'nessuna' ? ' stroke="none"' : altro}/>`;
+  }
+  if (prim.tipoLinea === 'nessuna') return '';   // la primitiva è solo campitura (i muri), il tratto non si disegna
+  if (prim.p === 'cerchio') return `<circle cx="${X(prim.c)}" cy="${Y(prim.c)}" r="${espN(prim.r * k)}"${altro}/>`;
+  if (prim.p === 'arco') {
+    const da = pPolare(prim.c, prim.r, prim.da), a = pPolare(prim.c, prim.r, prim.a), r = espN(prim.r * k);
+    return `<path d="M${X(da)} ${Y(da)}A${r} ${r} 0 ${arcoAmpiezza(prim.da, prim.a) > 180 ? 1 : 0} 0 ${X(a)} ${Y(a)}"${altro}/>`;
+  }
+  if (prim.p !== 'testo') return '';
+  const ancora = prim.all === 'centro' ? 'middle' : prim.all === 'dx' ? 'end' : 'start', giro = prim.angolo ? ` transform="rotate(${espN(-prim.angolo)} ${X(prim.pos)} ${Y(prim.pos)})"` : '';
+  return `<text x="${X(prim.pos)}" y="${Y(prim.pos)}" font-size="${espN(prim.h * k / 0.72)}" text-anchor="${ancora}" fill="${colore}" stroke="none"${giro}>${espXml(prim.testo)}</text>`;
+}
+// espOggetti(doc, oggetti, { X, Y, k, mm, tinta }) -> { pezzi, quanti }: gli oggetti dati, ognuno nel suo gruppo con colore e penna
+function espOggetti(doc, oggetti, { X, Y, k, mm, tinta }) {
+  const pezzi = [];
+  for (const o of oggetti) {
+    const stile = oggettoStile(doc, o), colore = tinta(stile.colore), dentro = oggettoPrimitive(doc, o).map(prim => espPrimitiva(prim, { X, Y, k, mm, colore, tinta, tipoLinea: stile.tipoLinea })).join('');
+    if (dentro) pezzi.push(`<g stroke="${colore}" stroke-width="${espN(Math.max(stile.penna * mm, 1e-4))}">${dentro}</g>`);
+  }
+  return { pezzi, quanti: pezzi.length };
+}
+
 function espSvg(doc, opzioni = {}) {
   const zona = opzioni.zona || espZona(doc, 'estensioni') || { x1: 0, y1: 0, x2: 10, y2: 7 }, k = opzioni.perMetro || 1;
   const largo = (zona.x2 - zona.x1) * k, alto = (zona.y2 - zona.y1) * k;
   const X = p => espN((p[0] - zona.x1) * k), Y = p => espN((zona.y2 - p[1]) * k);
   const mm = opzioni.penne && opzioni.penne.mm ? (opzioni.penne.perMm || 1) : k * doc.scala / 1000;   // quante unità dell'SVG vale un millimetro di penna
   const tinta = nome => opzioni.colori ? opzioni.colori(nome) || 'currentColor' : 'currentColor';
-  const nascosto = new Set(doc.lucidi.filter(l => !l.visibile).map(l => l.id)), pezzi = [];
-  let quanti = 0;
-  for (const o of doc.oggetti) {
-    if (nascosto.has(o.lucido)) continue;
-    const ingombro = oggettoIngombro(doc, o);
-    if (rqEVuoto(ingombro) || !rqSiToccano(ingombro, zona)) continue;
-    const stile = oggettoStile(doc, o), base = tinta(stile.colore), spessore = Math.max(stile.penna * mm, 1e-4), dentro = [];
-    for (const prim of oggettoPrimitive(doc, o)) {
-      const colore = prim.colore ? tinta(prim.colore) : base;   // una primitiva può avere colore e penna suoi (contratti, C4)
-      const tratto = ESP_TRATTI[prim.tipoLinea || stile.tipoLinea], altro = (prim.colore ? ` stroke="${colore}"` : '') + (prim.penna ? ` stroke-width="${espN(Math.max(prim.penna * mm, 1e-4))}"` : '') + (tratto ? ` stroke-dasharray="${tratto.map(t => espN(t * mm)).join(' ')}"` : '') + (prim.tenue ? ' stroke-opacity="0.55"' : '');
-      if (prim.p === 'linea') {
-        if (prim.punti.length < 2) continue;
-        const riempi = prim.riempi === 'pieno' ? ` fill="${colore}"` : prim.riempi === 'campitura' ? ` fill="${colore}" fill-opacity="0.12"` : '';
-        if (prim.tipoLinea === 'nessuna' && !riempi) continue;   // una campitura senza bordo e senza riempimento non lascia segno
-        dentro.push(`<${prim.chiusa ? 'polygon' : 'polyline'} points="${prim.punti.map(p => X(p) + ',' + Y(p)).join(' ')}"${riempi}${prim.tipoLinea === 'nessuna' ? ' stroke="none"' : altro}/>`);
-      } else if (prim.tipoLinea === 'nessuna') continue;   // tipoLinea 'nessuna': la primitiva è solo campitura (i muri), il tratto non si disegna
-      else if (prim.p === 'cerchio') dentro.push(`<circle cx="${X(prim.c)}" cy="${Y(prim.c)}" r="${espN(prim.r * k)}"${altro}/>`);
-      else if (prim.p === 'arco') {
-        const da = pPolare(prim.c, prim.r, prim.da), a = pPolare(prim.c, prim.r, prim.a), r = espN(prim.r * k);
-        dentro.push(`<path d="M${X(da)} ${Y(da)}A${r} ${r} 0 ${arcoAmpiezza(prim.da, prim.a) > 180 ? 1 : 0} 0 ${X(a)} ${Y(a)}"${altro}/>`);
-      } else if (prim.p === 'testo') {
-        const ancora = prim.all === 'centro' ? 'middle' : prim.all === 'dx' ? 'end' : 'start', giro = prim.angolo ? ` transform="rotate(${espN(-prim.angolo)} ${X(prim.pos)} ${Y(prim.pos)})"` : '';
-        dentro.push(`<text x="${X(prim.pos)}" y="${Y(prim.pos)}" font-size="${espN(prim.h * k / 0.72)}" text-anchor="${ancora}" fill="${colore}" stroke="none"${giro}>${espXml(prim.testo)}</text>`);
-      }
-    }
-    if (!dentro.length) continue;
-    quanti++;
-    pezzi.push(`<g stroke="${base}" stroke-width="${espN(spessore)}">${dentro.join('')}</g>`);
-  }
+  const nascosto = new Set(doc.lucidi.filter(l => !l.visibile).map(l => l.id));
+  const visibili = doc.oggetti.filter(o => { if (nascosto.has(o.lucido)) return false; const ingombro = oggettoIngombro(doc, o); return !rqEVuoto(ingombro) && rqSiToccano(ingombro, zona); });
+  const { pezzi, quanti } = espOggetti(doc, visibili, { X, Y, k, mm, tinta });
   const misure = opzioni.unita === 'mm' ? ` width="${espN(largo)}mm" height="${espN(alto)}mm"` : opzioni.largoPx ? ` width="${Math.round(opzioni.largoPx)}" height="${Math.round(opzioni.largoPx * alto / largo)}"` : '';
-  const svg = `<svg xmlns="${ESP_SPAZIO}" viewBox="0 0 ${espN(largo)} ${espN(alto)}"${misure} fill="none" stroke-linecap="round" stroke-linejoin="round" font-family="'Space Grotesk', Arial, Helvetica, sans-serif">`
+  const svg = `<svg xmlns="${ESP_SPAZIO}" viewBox="0 0 ${espN(largo)} ${espN(alto)}"${misure} fill="none" stroke-linecap="round" stroke-linejoin="round" font-family="${ESP_CARATTERE}">`
     + `<title>${espXml(doc.nome)}</title>` + (opzioni.fondo ? `<rect width="${espN(largo)}" height="${espN(alto)}" fill="${opzioni.fondo}" stroke="none"/>` : '') + pezzi.join('') + '</svg>';
   const avvisi = [];
   const senzaDisegno = doc.oggetti.filter(o => !nascosto.has(o.lucido) && !TIPI[o.tipo]).length;
@@ -87,5 +94,5 @@ function stampaFoglio(doc, { foglio = 'A3', orientamento = 'orizzontale', scala 
 // stampaSvg(doc, foglio, { colori }) -> l'SVG del foglio, in millimetri veri: penne in millimetri di carta, margini compresi
 function stampaSvg(doc, f, opzioni = {}) {
   const perMetro = 1000 / f.scala, bordo = f.margine / perMetro;
-  return espSvg(doc, { zona: rqAllarga(f.zona, bordo), perMetro, unita: 'mm', penne: { mm: true }, colori: opzioni.colori });
+  return espSvg({ ...doc, scala: f.scala }, { zona: rqAllarga(f.zona, bordo), perMetro, unita: 'mm', penne: { mm: true }, colori: opzioni.colori });
 }

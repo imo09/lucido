@@ -33,7 +33,7 @@ Se nel disegno c'è una sola legenda, o una è selezionata, non serve indicarla.
 
 ## D. Che cosa devono sapere gli altri moduli
 
-1. **Una fonte nuova** si aggiunge dal proprio file con `legFonte({ nome, titolo, ordine, raccogli })` (contratti, C6). Compare da sola nel pannello e nei comandi. Il file va dopo `37-legende.js` nell'ordine dei nomi, per esempio da `37-m` in poi o fra i 60.
+1. **Una fonte nuova** si aggiunge dal proprio file con `legFonte({ nome, titolo, ordine, raccogli })` (contratti, C7). Compare da sola nel pannello e nei comandi. Il file va dopo `37-legende.js` nell'ordine dei nomi, per esempio da `37-m` in poi o fra i 60.
 2. **Un insieme di oggetti dato**: `legRaccogli(doc, oggetti, legenda)`. Una finestra di tavola passa ciò che mostra.
 3. **Che cos'è un oggetto**: `datiVoce(doc, oggetto)` è l'unico punto che decide chiave, titolo, descrizione e categoria. Un blocco senza titolo usa la sua descrizione, poi il nome reso leggibile.
 4. **Millimetri di carta**: li converte solo `legMm(doc, mm)`, con `doc.scala`. Quando ci sarà una funzione comune si cambia lì.

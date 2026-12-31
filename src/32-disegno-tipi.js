@@ -15,18 +15,18 @@ function disParagrafo(pos, testo, altezza, interlinea, angolo, all) {
 
 tipoOggetto({
   nome: 'paragrafo', titolo: 'Testo su più righe', plurale: 'testi su più righe',
-  campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 },
+  campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 }, altezzaCarta: CAMPO_CARTA,
     interlinea: { tipo: 'numero', titolo: 'Interlinea', predefinito: 1.6 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 },
     all: { tipo: 'scelta', titolo: 'Allineamento', valori: ['sx', 'centro', 'dx'], predefinito: 'sx' } },
-  primitive: o => disParagrafo(o.pos, o.testo, o.altezza, o.interlinea, o.angolo, o.all),
+  primitive: (o, doc) => disParagrafo(o.pos, o.testo, altezzaVera(o, doc), o.interlinea, o.angolo, o.all),
   agganci: o => [{ tipo: 'inserimento', p: o.pos }],
   dopoSpecchio: o => ({ angolo: aNorma(o.angolo + 180), all: { sx: 'dx', dx: 'sx', centro: 'centro' }[o.all] })   // come il testo di una riga: resta leggibile
 });
 
 // La nota di una direttrice sta oltre l'ultimo punto, dalla parte verso cui va l'ultimo tratto, su un trattino orizzontale.
 // Con più righe la prima è all'altezza del trattino e le altre scendono.
-function disDirettricePrimitive(o) {
-  const punti = o.punti, ultimo = punti[punti.length - 1], penultimo = punti[punti.length - 2] || ultimo, verso = ultimo[0] < penultimo[0] - 1e-9 ? -1 : 1, h = o.altezza;
+function disDirettricePrimitive(o, doc) {
+  const punti = o.punti, ultimo = punti[punti.length - 1], penultimo = punti[punti.length - 2] || ultimo, verso = ultimo[0] < penultimo[0] - 1e-9 ? -1 : 1, h = altezzaVera(o, doc);
   const gomito = pSomma(ultimo, [verso * h, 0]), prim = [{ p: 'linea', punti: [...punti, gomito] }];
   if (o.punta === 'punto') prim.push({ p: 'linea', chiusa: true, riempi: 'pieno', punti: arcoSpezzata(punti[0], h * 0.2, 0, 360, 30).slice(0, -1) });
   else if (o.punta === 'freccia' && punti.length > 1) {
@@ -37,7 +37,7 @@ function disDirettricePrimitive(o) {
 }
 tipoOggetto({
   nome: 'direttrice', titolo: 'Direttrice', plurale: 'direttrici',
-  campi: { punti: { tipo: 'punti', titolo: 'Punti' }, testo: { tipo: 'testo', titolo: 'Nota' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.15 },
+  campi: { punti: { tipo: 'punti', titolo: 'Punti' }, testo: { tipo: 'testo', titolo: 'Nota' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.15 }, altezzaCarta: CAMPO_CARTA,
     punta: { tipo: 'scelta', titolo: 'Punta', valori: ['freccia', 'punto', 'nessuna'], predefinito: 'freccia' } },
   primitive: disDirettricePrimitive,
   agganci: o => o.punti.map(p => ({ tipo: 'estremo', p }))

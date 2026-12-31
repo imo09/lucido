@@ -2,7 +2,9 @@
 // Non toccano la pagina: si provano con node (prove/maniglie-comandi.test.mjs). I tipi stanno in 32-disegno-tipi.js.
 
 const DIS_LUCIDO_TIPI = { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido su cui disegnare; se manca, quello corrente' };
-const DIS_ULTIMI_TIPI = { paragrafo: 0.2, nota: 0.15, lati: 6 };   // le ultime misure usate, proposte la volta dopo
+const DIS_ULTIMI_TIPI = { paragrafo: null, lati: 6 };   // le ultime misure usate, proposte la volta dopo; paragrafo: in metri, null = sulla carta
+const disCartaTipi = predefinita => ({ tipo: 'numero', min: 0.1, facoltativo: true, descrizione: 'L\'altezza delle maiuscole sulla carta, in millimetri: resta la stessa a ogni scala. Se mancano carta e altezza valgono ' + misura(predefinita) + ' mm' });
+const DIS_ALTEZZA_TIPI = { tipo: 'distanza', facoltativo: true, descrizione: 'In alternativa a carta: l\'altezza nel disegno, in metri. 0.2 sono 2 mm sulla carta in scala 1:100, 4 mm in scala 1:50' };
 // disChiediRighe(primo, altra) -> le righe scritte una alla volta, fino a un Invio a vuoto; ne serve almeno una
 function* disChiediRighe(primo, altra) {
   const righe = [yield chiedi.testo(primo)];
@@ -16,7 +18,7 @@ comando({
   parametri: {
     pos: { tipo: 'punto', descrizione: 'Il punto in cui comincia la prima riga, sulla linea di base' },
     testo: { tipo: 'testo', descrizione: 'Le righe, separate da un a capo (\\n)' },
-    altezza: { tipo: 'distanza', predefinito: 0.2, descrizione: 'L\'altezza delle maiuscole nel disegno: 0.2 sono 2 mm sulla carta in scala 1:100' },
+    carta: disCartaTipi(2), altezza: DIS_ALTEZZA_TIPI,
     angolo: { tipo: 'angolo', predefinito: 0, descrizione: 'L\'inclinazione delle righe' },
     all: { tipo: 'scelta', valori: ['sx', 'centro', 'dx'], predefinito: 'sx', descrizione: 'Da che parte del punto si stendono le righe: sx a destra del punto, centro a cavallo, dx a sinistra' },
     interlinea: { tipo: 'numero', predefinito: 1.6, min: 1, descrizione: 'La distanza fra una riga e l\'altra, in altezze del testo' },
@@ -24,20 +26,25 @@ comando({
   },
   aiuto: {
     breve: 'Scrive un testo di più righe che resta un oggetto solo.',
-    passi: ['Indica il punto in cui comincia la prima riga.', 'Scrivi l\'altezza, oppure Invio per quella proposta.', 'Scrivi le righe, ognuna seguita da Invio.', 'Invio a vuoto per finire.'],
-    esempio: 'MT 1;1 0,20 Invio, poi le righe una alla volta e Invio a vuoto',
+    passi: ['Indica il punto in cui comincia la prima riga.', 'Invio per l\'altezza sulla carta proposta, oppure scrivi l\'altezza nel disegno, in metri.', 'Scrivi le righe, ognuna seguita da Invio.', 'Invio a vuoto per finire.'],
+    opzioni: 'Carta: l\'altezza in millimetri sulla carta. Resta la stessa in ogni finestra di una tavola, a qualunque scala.',
+    esempio: 'MT 1;1 Carta 2,50 Invio, poi le righe una alla volta e Invio a vuoto',
     attenzione: 'Le righe vanno a capo dove lo decidi tu: il testo non si adatta da solo a una larghezza. Allineamento, interlinea e angolo si cambiano dalle Proprietà; nel campo del testo Maiusc+Invio va a capo.'
   },
-  esegui(ctx, { pos, testo, altezza, angolo, all, interlinea, lucido }) {
+  esegui(ctx, { pos, testo, altezza, carta, angolo, all, interlinea, lucido }) {
     const pulito = disPulito(testo);
     if (!pulito.trim()) throw erroreUtente('Testo su più righe: non c\'è nulla da scrivere');
-    const id = ctx.t.aggiungi({ tipo: 'paragrafo', pos, testo: pulito, altezza, angolo, all, interlinea, ...disSu(lucido) });
+    const id = ctx.t.aggiungi({ tipo: 'paragrafo', pos, testo: pulito, ...disAltezza(ctx.doc, { altezza, carta }, 2), angolo, all, interlinea, ...disSu(lucido) });
     return { creati: [id], messaggio: 'Testo di ' + conta(disRighe(pulito).length, 'riga', 'righe') };
   },
   *guida(ctx) {
-    const pos = yield chiedi.punto('Inizio della prima riga'), altezza = yield chiedi.distanza('Altezza', { predefinito: DIS_ULTIMI_TIPI.paragrafo });
+    const pos = yield chiedi.punto('Inizio della prima riga');
+    let carta = null, altezza = yield (DIS_ULTIMI_TIPI.paragrafo ? chiedi.distanza('Altezza', { predefinito: DIS_ULTIMI_TIPI.paragrafo, opzioni: ['Carta'] })
+      : chiedi.distanza('Altezza in metri, Invio per ' + misura(DIS_ULTIMI.carta) + ' mm sulla carta', { facoltativo: true, opzioni: ['Carta'] }));
+    if (altezza === null) carta = DIS_ULTIMI.carta;
+    else if (altezza.opzione) { altezza = null; carta = yield chiedi.numero('Altezza sulla carta, in millimetri', { predefinito: DIS_ULTIMI.carta, min: 0.1 }); }
     const testo = yield* disChiediRighe('Prima riga', 'Riga successiva, oppure Invio per finire');
-    if (ctx.esegui({ pos, testo, altezza })) DIS_ULTIMI_TIPI.paragrafo = altezza;
+    if (ctx.esegui({ pos, testo, altezza, carta })) { DIS_ULTIMI_TIPI.paragrafo = altezza; if (carta) DIS_ULTIMI.carta = carta; }
   }
 });
 
@@ -47,7 +54,7 @@ comando({
   parametri: {
     punti: { tipo: 'punti', min: 2, descrizione: 'Dalla punta, sull\'oggetto da indicare, fino a dove comincia la nota' },
     testo: { tipo: 'testo', descrizione: 'La nota; le righe si separano con un a capo (\\n)' },
-    altezza: { tipo: 'distanza', predefinito: 0.15, descrizione: 'L\'altezza del testo della nota' },
+    carta: disCartaTipi(1.5), altezza: DIS_ALTEZZA_TIPI,
     punta: { tipo: 'scelta', valori: ['freccia', 'punto', 'nessuna'], predefinito: 'freccia', descrizione: 'Come finisce la linea sull\'oggetto: punto si usa per indicare una superficie' },
     lucido: DIS_LUCIDO_TIPI
   },
@@ -58,11 +65,11 @@ comando({
     esempio: 'LE 1;1 2;2 Invio, poi la nota e Invio a vuoto',
     attenzione: 'La nota sta sempre in orizzontale, dalla parte verso cui va l\'ultimo tratto. La linea e il testo sono un oggetto solo, ma la freccia non segue l\'oggetto che indica se questo si sposta.'
   },
-  esegui(ctx, { punti, testo, altezza, punta, lucido }) {
+  esegui(ctx, { punti, testo, altezza, carta, punta, lucido }) {
     const vertici = modSenzaDoppi(punti), pulito = disPulito(testo);
     if (vertici.length < 2) throw erroreUtente('Direttrice: servono almeno due punti diversi');
     if (!pulito.trim()) throw erroreUtente('Direttrice: manca la nota');
-    const id = ctx.t.aggiungi({ tipo: 'direttrice', punti: vertici, testo: pulito, altezza, punta, ...disSu(lucido) });
+    const id = ctx.t.aggiungi({ tipo: 'direttrice', punti: vertici, testo: pulito, ...disAltezza(ctx.doc, { altezza, carta }, 1.5), punta, ...disSu(lucido) });
     return { creati: [id], messaggio: 'Nota "' + disRighe(pulito)[0] + '"' };
   },
   *guida(ctx) {
@@ -72,13 +79,13 @@ comando({
       if (!primo.opzione) break;
       punta = (yield chiedi.opzione('Come finisce la linea', ['Freccia', 'Punto', 'Nessuna'], { predefinito: 'Freccia' })).toLowerCase();
     }
-    const punti = [primo], altezza = DIS_ULTIMI_TIPI.nota;
+    const punti = [primo];
     for (;;) {
-      const p = yield chiedi.punto(punti.length > 1 ? 'Punto successivo, oppure Invio per scrivere la nota' : 'Punto successivo', { da: punti[punti.length - 1], facoltativo: punti.length > 1, anteprima: q => [{ tipo: 'direttrice', punti: [...punti, q], testo: 'Nota', altezza, punta }] });
+      const p = yield chiedi.punto(punti.length > 1 ? 'Punto successivo, oppure Invio per scrivere la nota' : 'Punto successivo', { da: punti[punti.length - 1], facoltativo: punti.length > 1, anteprima: q => [{ tipo: 'direttrice', punti: [...punti, q], testo: 'Nota', altezzaCarta: 1.5, punta }] });
       if (p === null) break;
       if (!pUguali(p, punti[punti.length - 1])) punti.push(p);
     }
-    ctx.esegui({ punti, testo: yield* disChiediRighe('Nota', 'Riga successiva, oppure Invio per finire'), altezza, punta });
+    ctx.esegui({ punti, testo: yield* disChiediRighe('Nota', 'Riga successiva, oppure Invio per finire'), punta });
   }
 });
 

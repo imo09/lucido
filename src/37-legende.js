@@ -1,6 +1,6 @@
 // LEGENDE: un oggetto del disegno che elenca da solo ciò che il disegno usa. Nucleo, senza pagina (prove/legende.test.mjs).
 // L'oggetto tiene solo le impostazioni e le correzioni fatte a mano; le voci si leggono dal disegno ogni volta che cambia, dalle
-// fonti registrate con legFonte (contratti, C6). Una legenda non conta mai se stessa, le altre legende e i blocchi che ne contengono.
+// fonti registrate con legFonte (contratti, C7). Una legenda non conta mai se stessa, le altre legende e i blocchi che ne contengono.
 
 // ---------- misure e testi ----------
 // legMm(doc, 2.5) -> metri nel disegno di una misura in millimetri di carta. Unico punto in cui la legenda guarda la scala.
@@ -55,7 +55,7 @@ function datiVoce(doc, o) {
 
 // ---------- fonti ----------
 const LEG_FONTI = {};
-// legFonte({ nome, titolo, ordine, raccogli(doc, oggetti, legenda) }): registra una fonte di voci. La forma di una voce è nei contratti, C6.
+// legFonte({ nome, titolo, ordine, raccogli(doc, oggetti, legenda) }): registra una fonte di voci. La forma di una voce è nei contratti, C7.
 function legFonte(def) {
   if (!/^[a-z][a-z0-9]*$/.test(def.nome || '') || !def.titolo || typeof def.raccogli !== 'function') throw new Error('legFonte: servono nome, titolo e raccogli');
   if (LEG_FONTI[def.nome]) throw new Error('legFonte: ' + def.nome + ' è già registrata');

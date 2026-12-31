@@ -1,4 +1,4 @@
-// COMANDI DI BASE: linea, cerchio, cancella, annulla, ripeti, zoom, lucido, tavola. Non toccano la pagina: si provano con node.
+// COMANDI DI BASE: linea, cerchio, cancella, annulla, ripeti, zoom, lucido. Non toccano la pagina: si provano con node.
 // Sono anche l'esempio da seguire per scrivere gli altri (docs/contratti.md, sezione D): la funzione esegui è l'unico punto
 // in cui un comando scrive, guida raccoglie le risposte e chiama ctx.esegui, i testi di aiuto stanno nella registrazione.
 
@@ -137,6 +137,7 @@ comando({
       if (!(fattore > 0)) throw erroreUtente('Zoom: il fattore deve essere maggiore di zero');
       vistaZooma(ctx.vista, fattore);
     } else {
+      if (ctx.lavoro.tavola) { tavInquadra(ctx.lavoro); notizia('vista'); return {}; }   // su una tavola: tutto il foglio
       const tutto = docIngombro(ctx.doc);
       if (rqEVuoto(tutto)) { Object.assign(ctx.vista, { cx: 5, cy: 3.5, zoom: 60 }); notizia('vista'); return { messaggio: 'Il disegno è vuoto: vista di partenza' }; }
       vistaInquadra(ctx.vista, tutto);
@@ -197,41 +198,5 @@ comando({
     if (cosa === 'Colore') ctx.esegui({ azione, nome, colore: yield chiedi.opzione('Colore', INCHIOSTRI) });
     else if (cosa === 'Rinomina') ctx.esegui({ azione, nome, rinomina: yield chiedi.testo('Nuovo nome') });
     else ctx.esegui({ azione, nome, [cosa.toLowerCase()]: (yield chiedi.opzione(cosa, ['Sì', 'No'])) === 'Sì' });
-  }
-});
-
-// ---------- TAVOLA: per ora crea ed elimina; impaginazione e stampa arrivano con il modulo delle tavole ----------
-comando({
-  nome: 'tavola', sigla: 'TV', titolo: 'Tavola', gruppo: 'tavole', ordine: 10,
-  parametri: {
-    azione: { tipo: 'scelta', valori: ['nuova', 'elimina'], predefinito: 'nuova', descrizione: 'nuova: crea una tavola; elimina: la toglie' },
-    nome: { tipo: 'testo', facoltativo: true, descrizione: 'Il nome della tavola' },
-    formato: { tipo: 'scelta', valori: Object.keys(FOGLI), predefinito: 'A3', descrizione: 'Il formato del foglio' },
-    scala: { tipo: 'numero', min: 1, facoltativo: true, descrizione: 'Il denominatore della scala: 100 per 1:100. Se manca, la scala del disegno' }
-  },
-  aiuto: {
-    breve: 'Crea una tavola: un foglio in un formato e a una scala, di cui si vede il contorno sul disegno.',
-    passi: ['Scegli Nuova o Elimina.', 'Scrivi il nome, poi il formato del foglio.'],
-    esempio: 'TV N Pianta A3 Invio',
-    attenzione: 'In questa versione la tavola mostra quale parte del disegno sta sul foglio; cartiglio, impaginazione e stampa non ci sono ancora.'
-  },
-  esegui(ctx, { azione, nome, formato, scala }) {
-    if (azione === 'elimina') {
-      const tavola = ctx.doc.tavole.find(v => v.nome.toLowerCase() === String(nome || '').toLowerCase() || v.id === nome);
-      if (!tavola) throw erroreUtente('La tavola ' + (nome || '') + ' non esiste');
-      ctx.t.tavola.togli(tavola.id);
-      if (ctx.lavoro.tavola === tavola.id) ctx.lavoro.tavola = null;
-      return { messaggio: 'Tavola ' + tavola.nome + ' eliminata' };
-    }
-    const id = ctx.t.tavola.aggiungi({ ...(nome && nome.trim() ? { nome: nome.trim() } : {}), formato, scala: scala || ctx.doc.scala });
-    const tavola = ctx.doc.tavole.find(v => v.id === id);
-    return { tavola: id, messaggio: 'Tavola ' + tavola.nome + ' creata: ' + tavola.formato + ', scala 1:' + tavola.scala };
-  },
-  *guida(ctx) {
-    const azione = (yield chiedi.opzione('Azione', ['Nuova', 'Elimina'], { predefinito: 'Nuova' })).toLowerCase();
-    const nome = yield chiedi.testo('Nome della tavola', { facoltativo: azione === 'nuova' });
-    if (azione === 'elimina') return void ctx.esegui({ azione, nome });
-    const formato = yield chiedi.opzione('Formato', Object.keys(FOGLI), { predefinito: 'A3' });
-    ctx.esegui({ azione, nome: nome || undefined, formato });
   }
 });

@@ -16,7 +16,7 @@
    accento-testo: l'accento quando serve per scrivere o per un contorno (almeno 4,50 sui piani); accento-fondo: il fondo di un interruttore acceso
    ok, no: positivo e negativo, sempre accanto a una parola
    proposta, su-proposta, proposta-fondo, proposta-linea: ciò che l'assistente propone e non è ancora nel disegno; rimozione: ciò che una proposta toglie
-   evidenza: gli oggetti selezionati; mirino: il cursore a croce; griglia, campitura: segni tenui del tavolo (decorativi)
+   evidenza: gli oggetti selezionati; mirino: il cursore a croce; piano: il fondo intorno al foglio di una tavola; griglia, campitura: segni tenui del tavolo (decorativi)
    ink-nome: gli inchiostri dei lucidi (22-documento.js, INCHIOSTRI), almeno 3,00 sul tavolo in tutti e due i temi
    Le coppie controllate sono dichiarate in prove/contrasti.test.mjs: chi cambia un colore rifà la prova. */
 :root {
@@ -41,6 +41,7 @@
   --rimozione: #B23A22;
   --evidenza: #B45F00;
   --mirino: #6B7F90;
+  --piano: #D8DEDE;
   --griglia: #D5DCDC;
   --campitura: #DDE3E3;
   --ink-nero: #0E1D2A;
@@ -79,6 +80,7 @@
   --rimozione: #FF8A73;
   --evidenza: #F5B041;
   --mirino: #6B7A8B;
+  --piano: #252D37;
   --griglia: #26313D;
   --campitura: #2B3644;
   --ink-nero: #E8EDF2;

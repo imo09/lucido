@@ -5,11 +5,20 @@
 const ZOOM_MINIMO = 0.01, ZOOM_MASSIMO = 100000;
 
 const vistaNuova = () => ({ cx: 5, cy: 3.5, zoom: 60, largo: 1000, alto: 700 });
+// v.giro, in gradi, gira il disegno intorno al centro dell'area: serve dentro una finestra ruotata di una tavola. Di solito manca.
 // vistaSchermo(v, [x,y]) -> [sx, sy] in pixel dall'angolo in alto a sinistra dell'area.   vistaMondo fa il contrario.
-const vistaSchermo = (v, p) => [(p[0] - v.cx) * v.zoom + v.largo / 2, v.alto / 2 - (p[1] - v.cy) * v.zoom];
-const vistaMondo = (v, s) => [(s[0] - v.largo / 2) / v.zoom + v.cx, (v.alto / 2 - s[1]) / v.zoom + v.cy];
-// vistaRiquadro(v) -> la parte di disegno che si vede
-const vistaRiquadro = v => rqDaPunti([vistaMondo(v, [0, v.alto]), vistaMondo(v, [v.largo, 0])]);
+function vistaSchermo(v, p) {
+  let x = p[0] - v.cx, y = p[1] - v.cy;
+  if (v.giro) [x, y] = pPolare([0, 0], Math.hypot(x, y), Math.atan2(y, x) * 180 / Math.PI + v.giro);
+  return [x * v.zoom + v.largo / 2, v.alto / 2 - y * v.zoom];
+}
+function vistaMondo(v, s) {
+  let x = (s[0] - v.largo / 2) / v.zoom, y = (v.alto / 2 - s[1]) / v.zoom;
+  if (v.giro) [x, y] = pPolare([0, 0], Math.hypot(x, y), Math.atan2(y, x) * 180 / Math.PI - v.giro);
+  return [x + v.cx, y + v.cy];
+}
+// vistaRiquadro(v) -> la parte di disegno che si vede (con il giro, il riquadro che la contiene)
+const vistaRiquadro = v => rqDaPunti([[0, v.alto], [v.largo, 0], ...(v.giro ? [[0, 0], [v.largo, v.alto]] : [])].map(s => vistaMondo(v, s)));
 
 // vistaZooma(v, 1.25, [sx, sy]): ingrandisce tenendo fermo il punto che sta sotto il cursore
 function vistaZooma(v, fattore, schermo = [v.largo / 2, v.alto / 2]) {
@@ -20,7 +29,7 @@ function vistaZooma(v, fattore, schermo = [v.largo / 2, v.alto / 2]) {
   return v;
 }
 // vistaSposta(v, dx, dy): trascina il disegno di dx, dy pixel
-function vistaSposta(v, dx, dy) { v.cx -= dx / v.zoom; v.cy += dy / v.zoom; return v; }
+function vistaSposta(v, dx, dy) { const a = vistaMondo(v, [0, 0]), b = vistaMondo(v, [dx, dy]); v.cx -= b[0] - a[0]; v.cy -= b[1] - a[1]; return v; }
 // vistaInquadra(v, riquadro): mostra tutto il riquadro, con un margine. Un riquadro vuoto o senza misura lascia la vista com'è.
 function vistaInquadra(v, rq, margine = 0.08) {
   if (rqEVuoto(rq)) return v;
@@ -32,10 +41,3 @@ function vistaInquadra(v, rq, margine = 0.08) {
 
 // FOGLI: misure della carta in millimetri (lato corto, lato lungo). Servono alle tavole.
 const FOGLI = { A4: [210, 297], A3: [297, 420], A2: [420, 594], A1: [594, 841], A0: [841, 1189] };
-// tavolaRiquadro(doc, tavola) -> la parte di disegno che sta sul foglio della tavola, alla sua scala
-function tavolaRiquadro(doc, tavola) {
-  const [corto, lungo] = FOGLI[tavola.formato] || FOGLI.A3, verticale = tavola.orientamento === 'verticale';
-  const largo = (verticale ? corto : lungo) / 1000 * tavola.scala, alto = (verticale ? lungo : corto) / 1000 * tavola.scala;
-  const tutto = docIngombro(doc), c = tavola.centro || (rqEVuoto(tutto) ? [largo / 2, alto / 2] : rqCentro(tutto));
-  return { x1: c[0] - largo / 2, y1: c[1] - alto / 2, x2: c[0] + largo / 2, y2: c[1] + alto / 2 };
-}

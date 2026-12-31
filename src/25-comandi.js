@@ -173,6 +173,8 @@ function argomentiTesto(def, argomenti) {
 // perché lavora in proposta. Con una proposta in attesa il disegno non si cambia: prima si accetta o si rifiuta.
 function comandoAmmesso(lavoro, def, { fonte = 'codice', proposta = null } = {}) {
   if (lavoro.lettura && !def.tocco && !def.solaLettura && fonte !== 'assistente' && fonte !== 'codice') return 'Da tablet e telefono le modifiche passano dall\'assistente';
+  const foglio = fonte !== 'assistente' && fonte !== 'codice' && tavVieta(lavoro, def);   // sul foglio di una tavola i comandi del modello non partono a mano
+  if (foglio) return foglio;
   if (lavoro.registro.proposta && !proposta && !def.solaLettura) return 'C\'è una proposta in attesa: prima va accettata o rifiutata';
   return '';
 }

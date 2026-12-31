@@ -34,7 +34,7 @@ function areaCostruisci(contenitore) {
   t.addEventListener('dblclick', e => emetti('doppio', e, posto(e)));
   t.addEventListener('auxclick', e => { if (e.button === 1 && e.detail === 2) emetti('doppio', e, posto(e)); });
   t.addEventListener('contextmenu', e => { e.preventDefault(); emetti('destro', e, posto(e)); });
-  for (const nome of ['documento', 'selezione', 'vista', 'proposta', 'aperto', 'stato', 'modo']) alla(nome, ridisegna);
+  for (const nome of ['documento', 'selezione', 'vista', 'proposta', 'aperto', 'stato', 'modo', 'tavola']) alla(nome, ridisegna);
   alla('tema', () => { AREA.colori = {}; ridisegna(); });
   alla('comando', ridisegnaSopra);
   areaMisura();
@@ -57,8 +57,8 @@ function ridisegnaSopra() {
     AREA.daFareSopra = false;
     if (!W || !AREA.tela || document.body.dataset.vista !== 'lavoro') return;
     if (W.vista.largo !== AREA.tela.width / AREA.dpr) { W.vista.largo = AREA.tela.width / AREA.dpr; W.vista.alto = AREA.tela.height / AREA.dpr; }
-    if (AREA.daFare) { AREA.daFare = false; disegnaTela(); }
-    disegnaSopra();
+    if (AREA.daFare) { AREA.daFare = false; if (W.tavola) tavTela(); else disegnaTela(); }   // il foglio di una tavola lo rende 65-tavole-schermo.js
+    if (W.tavola) tavConCarta(disegnaSopra); else disegnaSopra();
   });
 }
 
@@ -73,7 +73,7 @@ function traccia(c, prim, v, stile) {
   c.globalAlpha = prim.tenue ? 0.55 : 1;
   if (prim.p === 'testo') {
     const [x, y] = vistaSchermo(v, prim.pos), alto = prim.h * v.zoom;
-    c.save(); c.translate(x, y); c.rotate(-(prim.angolo || 0) * Math.PI / 180);
+    c.save(); c.translate(x, y); c.rotate(-((prim.angolo || 0) + (v.giro || 0)) * Math.PI / 180);
     if (alto < 3) { const largo = String(prim.testo).length * alto * LARGHEZZA_CARATTERE, x0 = prim.all === 'centro' ? -largo / 2 : prim.all === 'dx' ? -largo : 0; c.fillRect(x0, -alto, largo, Math.max(1, alto)); }   // troppo piccolo per leggersi: un segno al suo posto
     else { c.font = `${alto / 0.72}px "Space Grotesk", system-ui, sans-serif`; c.textAlign = prim.all === 'centro' ? 'center' : prim.all === 'dx' ? 'right' : 'left'; c.textBaseline = 'alphabetic'; c.fillText(prim.testo, 0, 0); }
     c.restore();
@@ -85,14 +85,15 @@ function traccia(c, prim, v, stile) {
     if (prim.chiusa) c.closePath();
     if (prim.riempi) { c.fillStyle = prim.riempi === 'pieno' ? stile.colore : colore('--campitura'); c.fill(); }
   } else {
-    const [x, y] = vistaSchermo(v, prim.c), cerchio = prim.p === 'cerchio';
-    c.arc(x, y, prim.r * v.zoom, cerchio ? 0 : -prim.da * Math.PI / 180, cerchio ? Math.PI * 2 : -prim.a * Math.PI / 180, !cerchio);
+    const [x, y] = vistaSchermo(v, prim.c), cerchio = prim.p === 'cerchio', giro = v.giro || 0;
+    c.arc(x, y, prim.r * v.zoom, cerchio ? 0 : -(prim.da + giro) * Math.PI / 180, cerchio ? Math.PI * 2 : -(prim.a + giro) * Math.PI / 180, !cerchio);
   }
   c.stroke();
 }
-// tracciaOggetto(c, doc, oggetto, vista, stile): tutte le primitive di un oggetto. Senza stile vale quello dell'oggetto e del suo lucido.
-function tracciaOggetto(c, doc, o, v, stile) {
-  const diOggetto = oggettoStile(doc, o), resa = s => ({ colore: inchiostro(s.colore), tratto: TRATTI[s.tipoLinea], largo: statoAcceso('penne') ? Math.max(1, s.penna / 1000 * doc.scala * v.zoom) : 1 }), suo = stile || resa(diOggetto);
+// tracciaOggetto(c, doc, oggetto, vista, stile, resa): tutte le primitive di un oggetto. Senza stile vale quello dell'oggetto e del suo lucido,
+// tradotto da resa(stile) -> { colore, tratto, largo }: chi disegna su un altro piano (il foglio) ne dà una sua.
+function tracciaOggetto(c, doc, o, v, stile, resa = s => ({ colore: inchiostro(s.colore), tratto: TRATTI[s.tipoLinea], largo: statoAcceso('penne') ? Math.max(1, s.penna / 1000 * doc.scala * v.zoom) : 1 })) {
+  const diOggetto = oggettoStile(doc, o), suo = stile || resa(diOggetto);
   for (const prim of oggettoPrimitive(doc, o)) traccia(c, prim, v, !stile && (prim.tipoLinea || prim.colore || prim.penna) ? resa(primStile(prim, diOggetto)) : suo);
 }
 
@@ -105,9 +106,6 @@ function disegnaTela() {
   // sottofondi: sotto tutto il resto
   const aiuti = { vista: v, schermo: p => vistaSchermo(v, p), colore, lavoro: W, cursore: AREA.punto };
   for (const s of doc.sottofondi) { const l = docLucido(doc, s.lucido), resa = RESE_SOTTOFONDO[s.genere]; if (s.visibile && l && l.visibile && resa) { c.save(); try { resa.disegna(c, s, aiuti); } finally { c.restore(); } } }
-  // la tavola scelta: il contorno del foglio sul disegno
-  const tavola = doc.tavole.find(t => t.id === W.tavola);
-  if (tavola) traccia(c, { p: 'linea', chiusa: true, punti: rqAngoli(tavolaRiquadro(doc, tavola)) }, v, { colore: colore('--accento-testo'), largo: 1.5, tratto: [12, 6] });
   // oggetti, nell'ordine del disegno; con una proposta in attesa, ciò che toglie o cambia si vede nel colore della rimozione
   const proposta = W.registro.proposta, diff = proposta ? proposta.differenze() : null;
   const via = new Set(diff ? [...diff.tolti, ...diff.cambiati.map(x => x.prima)].map(o => o.id) : []);
@@ -139,17 +137,17 @@ function disegnaGriglia(c, v, visibile) {
 }
 
 function disegnaSopra() {
-  const c = AREA.cs, v = W.vista;
+  const c = AREA.cs, v = W.vista, foglio = W.tavola && !W.finestra;   // foglio: si è su una tavola, fuori dalle finestre
   c.setTransform(AREA.dpr, 0, 0, AREA.dpr, 0, 0);
   c.clearRect(0, 0, v.largo, v.alto);
   // anteprima del comando in corso: ciò che nascerebbe con il cursore dov'è adesso
   if (AREA.punto) for (const fantasma of W.sessione.anteprima(AREA.punto)) {
-    try { for (const prim of TIPI[fantasma.tipo].primitive(oggettoControlla(fantasma), W.doc)) traccia(c, prim, v, { colore: colore('--accento-testo'), largo: 1, tratto: [4, 3] }); } catch (e) { /* un'anteprima a metà non si disegna */ }
+    try { for (const prim of TIPI[fantasma.tipo].primitive(oggettoControlla(fantasma), W.finestra ? tavDocFinestra(W.doc, tavDentro(W)) : W.doc)) traccia(c, prim, v, { colore: colore('--accento-testo'), largo: 1, tratto: [4, 3] }); } catch (e) { /* un'anteprima a metà non si disegna */ }
   }
   const aiuti = { vista: v, schermo: p => vistaSchermo(v, p), colore, lavoro: W, cursore: AREA.punto };
-  for (const { fn } of SOVRAPPOSIZIONI) { c.save(); try { fn(c, aiuti); } finally { c.restore(); } }
+  for (const { fn } of SOVRAPPOSIZIONI) { if (foglio && !fn.foglio) continue; c.save(); try { fn(c, aiuti); } finally { c.restore(); } }
   // mirino: due linee per tutta l'area e il quadratino di presa; passa per il punto aggiustato, così si vede dove cadrà il clic
-  if (AREA.punto && document.body.dataset.modo === 'desktop' && !AREA.trascina) {
+  if (AREA.punto && document.body.dataset.modo === 'desktop' && !AREA.trascina && !(foglio && !W.sessione.attiva())) {
     const [x, y] = vistaSchermo(v, AREA.punto).map(n => Math.round(n) + 0.5);
     c.setLineDash([]); c.globalAlpha = 1; c.strokeStyle = colore('--mirino'); c.lineWidth = 1;
     c.beginPath(); c.moveTo(0, y); c.lineTo(v.largo, y); c.moveTo(x, 0); c.lineTo(x, v.alto); c.stroke();
