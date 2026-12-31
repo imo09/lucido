@@ -36,11 +36,10 @@ function legDaDove(o) {
 }
 
 pannello({
-  id: 'legenda', titolo: 'Legenda', ordine: 15, aiuto: 'legende', ascolta: ['documento', 'selezione', 'aperto', 'proposta'],
+  id: 'legenda', titolo: 'Legenda', ordine: 15, quando: () => !!legScelta(), aiuto: 'legende', ascolta: ['documento', 'selezione', 'aperto', 'proposta'],
   azioni: () => legScelta() && el('button.bq', { type: 'button', id: 'leg-aggiungi', 'aria-label': 'Aggiungi una voce a mano', title: 'Aggiungi una voce a mano (LEA)', 'data-comando': 'legenda-aggiungi', onclick: () => avviaComando('legenda-aggiungi', 'pannello') }, icona('aggiungi')),
   disegna: () => {
     const o = legScelta();
-    document.body.dataset.legenda = o ? 'si' : 'no';
     if (!o) return [];
     const fonti = legFontiDi(o), imposta = campi => faiComando('legenda-imposta', { legenda: o.id, ...campi }), gruppi = legGruppi(W.doc, o, { nascoste: true }).filter(g => g.voci.length);
     const scelta = (id, titolo, accesa, fai) => el('button.leg-scelta', { type: 'button', id: 'leg-' + id, 'aria-pressed': String(accesa), testo: titolo, onclick: fai });

@@ -208,3 +208,35 @@ test('Impostazioni: la sezione Disposizione cambia aspetto e apre Personalizza',
   assert.ok(await p.isVisible('#scheda-inizio'));
   await chiudi();
 });
+
+test('a 1280 x 800 la tavolozza non scorre e ogni comando si raggiunge: i meno usati e quelli che non ci stanno sono in "Altri"; i menu ci stanno', async () => {
+  const { p, chiudi } = await pagina({ largo: 1280, alto: 800 });
+  assert.deepEqual(await p.evaluate(() => [innerWidth, innerHeight]), [1280, 800]);
+  const misure = () => p.evaluate(() => { const g = document.querySelector('#tavolozza .gruppi'); return g.scrollHeight - g.clientHeight; });
+  assert.equal(await misure(), 0);
+  // pulsanti in vista, menu "Altri" e gruppi raccolti: insieme danno tutti i comandi
+  const mancano = await p.evaluate(() => {
+    const ci = new Set([...document.querySelectorAll('#tavolozza .strumento')].flatMap(b => (b.hidden ? [] : b.dispAltri ? b.dispAltri().map(v => v.comando) : [b.dataset.comando])));
+    for (const g of dispStrumenti(dispAttuale())) if (g.raccolto) g.comandi.forEach(c => ci.add(c.nome));
+    return dispStrumenti(dispAttuale()).flatMap(g => g.comandi.map(c => c.nome)).filter(n => !ci.has(n));
+  });
+  assert.deepEqual(mancano, []);
+  await p.click('#strumenti-altri-disegna'); await composta(p, 'menu Altri: Disegna');
+  await p.locator('.menu > button', { hasText: 'Ellisse' }).click();
+  assert.equal(await p.evaluate(() => W.sessione.attiva().comando.nome), 'ellisse'); await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+  // da Personalizza un comando esce da "Altri" e diventa un pulsante
+  await p.evaluate(() => dispPersonalizza(true));
+  await p.click('#strumenti-altri-disegna'); await p.locator('.menu > button', { hasText: 'Ellisse' }).click(); await p.locator('.menu > button', { hasText: 'Metti fra i pulsanti' }).click();
+  assert.ok((await nelGruppo(p, 'disegna')).includes('ellisse'));
+  await p.evaluate(() => dispPersonalizza(false));
+  assert.equal(await misure(), 0);
+  for (const menu of ['file', 'modifica', 'vista', 'inserisci', 'formato', 'strumenti', 'aiuto']) {
+    await p.click('#menu-' + menu);
+    assert.ok(await p.evaluate(() => { const r = document.querySelector('.menu').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && document.querySelector('.menu').scrollHeight <= document.querySelector('.menu').clientHeight + 1; }), menu + ' sta nello schermo');
+    await p.keyboard.press('Escape');
+  }
+  await p.click('#menu-modifica'); await p.locator('.menu > button', { hasText: 'Altre modifiche' }).click(); await composta(p, 'Altre modifiche');
+  await p.locator('.menu > button', { hasText: 'Spezza' }).click();
+  assert.equal(await p.evaluate(() => W.sessione.attiva().comando.nome), 'spezza');
+  await chiudi();
+});

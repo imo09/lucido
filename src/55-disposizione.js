@@ -10,7 +10,8 @@
 //   misure      { lucidi: 260, alto: 180 }: larghezza della colonna (con il nome del suo primo pannello), altezza delle strisce in alto e in basso
 //   nascosti    i pannelli tolti dalla vista
 //   strumenti   { tolti: ['raccorda'], gruppi: { modifica: ['copia', 'sposta'] }, ordine: ['disegna', ...], schede: { misure: 'inizio' } }
-// Ogni comando ha il suo pulsante: con la sua icona, o con la sua sigla se l'icona non c'è. tavolozza: false lo lascia fuori.
+// Ogni comando ha il suo pulsante: con la sua icona, o con la sua sigla se l'icona non c'è. tavolozza: false lo lascia fuori; tavolozza: 'altri'
+// lo mette, nell'aspetto classico, nel menu del pulsante "Altri" in fondo al suo gruppo; con le schede ha un pulsante suo, che se manca spazio resta con la sola icona.
 // Un comando o un pannello registrato dopo, che la disposizione salvata non conosce, va da solo al suo posto di partenza.
 
 const DISP_LATI = ['sinistra', 'alto', 'destra', 'basso'];
@@ -26,22 +27,24 @@ function schedaNastro(def) { return SCHEDE_NASTRO[def.id] = { ordine: 100, ...de
 // ---------- gruppi di pulsanti: i valori di partenza dei gruppi che ci sono già ----------
 // Un gruppo di comandi è anche un gruppo di pulsanti. Chi registra un gruppo può dire scheda, posto, icona, raccolto, pulsanti (docs/contratti.md, G7):
 // quello che dice vince su questa tabella. Un gruppo che non è qui e non dice nulla va nella scheda Inserisci, al posto del suo ordine.
+// Il posto mette vicini, in una colonna di quattro pulsanti, un gruppo da tre e uno da uno: così a 1280 x 800 non si scorre.
 const DISP_GRUPPI = {
   disegna: { scheda: 'inizio', posto: 10 }, edilizia: { scheda: 'edilizia', posto: 15 }, modifica: { scheda: 'inizio', posto: 20 },
   selezione: { scheda: 'inizio', posto: 25 }, annota: { scheda: 'annota', posto: 30 }, lucidi: { scheda: 'inizio', posto: 56 },
   interroga: { scheda: 'annota', posto: 45 }, legende: { scheda: 'annota', posto: 47 }, blocchi: { scheda: 'inserisci', posto: 50 },
-  sottofondi: { scheda: 'inserisci', posto: 55, raccolto: true, icona: 'sottofondo-immagine' }, vista: { scheda: 'vista', posto: 60 },
-  tavole: { scheda: 'tavole', posto: 65 }, file: { scheda: 'inserisci', posto: 70 },
+  sottofondi: { scheda: 'inserisci', posto: 55, raccolto: true, icona: 'sottofondo-immagine' }, vista: { scheda: 'vista', posto: 26 },
+  tavole: { scheda: 'tavole', posto: 48, raccolto: 'classica', icona: 'tavola' }, file: { scheda: 'inserisci', posto: 52, raccolto: 'classica', icona: 'cartella' },
   aiuto: { scheda: 'vista', posto: 90, pulsanti: 'schede' }, assistente: { pulsanti: false }
 };
 // I comandi che stanno fra i pulsanti di un gruppo diverso dal loro, e quelli la cui icona non porta il loro nome.
 const DISP_COMANDI = { stampa: 'tavole', etichettavani: 'annota' };
 const DISP_ICONE = { blocco: 'creablocco' };
 
-function dispGruppo(id) {
+// dispGruppo('tavole', 'schede') -> { id, titolo, scheda, posto, raccolto, icona, pulsanti }: raccolto può valere per un aspetto solo
+function dispGruppo(id, aspetto = dispAttuale().aspetto) {
   const g = GRUPPI[id], base = DISP_GRUPPI[id] || {}, scegli = campo => (g[campo] !== undefined ? g[campo] : base[campo]);
-  const posto = scegli('posto'), pulsanti = scegli('pulsanti'), scheda = scegli('scheda');
-  return { id, titolo: g.titolo, scheda: SCHEDE_NASTRO[scheda] ? scheda : 'inserisci', posto: posto === undefined ? g.ordine : posto, raccolto: !!scegli('raccolto'), icona: scegli('icona') || null, pulsanti: pulsanti === undefined ? true : pulsanti };
+  const posto = scegli('posto'), pulsanti = scegli('pulsanti'), scheda = scegli('scheda'), raccolto = scegli('raccolto');
+  return { id, titolo: g.titolo, scheda: SCHEDE_NASTRO[scheda] ? scheda : 'inserisci', posto: posto === undefined ? g.ordine : posto, raccolto: raccolto === true || raccolto === aspetto, icona: scegli('icona') || null, pulsanti: pulsanti === undefined ? true : pulsanti };
 }
 // dispIcona(comando) -> il nome della sua icona, o null: quella dichiarata, poi quella di ICONE che porta il suo nome
 function dispIcona(def) { return [def.icona, DISP_ICONE[def.nome], def.nome].find(nome => nome && ICONE[nome]) || null; }
@@ -118,7 +121,8 @@ function dispFila(base, salvata) {
   });
   return fila;
 }
-// dispStrumenti(disposizione, aspetto) -> [{ id, titolo, scheda, raccolto, icona, comandi: [definizioni] }]: i gruppi di pulsanti, in ordine, senza quelli vuoti
+// dispStrumenti(disposizione, aspetto) -> [{ id, titolo, scheda, raccolto, icona, comandi: [definizioni], altri: [nomi] }]: i gruppi di pulsanti, in ordine,
+// senza quelli vuoti. altri: i comandi che nell'aspetto classico stanno nel menu "Altri" del gruppo; messo a mano in un posto, un comando ne esce.
 function dispStrumenti(d, aspetto = d.aspetto) {
   const { tolti, gruppi, ordine, schede } = d.strumenti, scelti = {};
   for (const id in gruppi) for (const n of gruppi[id]) scelti[n] = id;
@@ -127,20 +131,21 @@ function dispStrumenti(d, aspetto = d.aspetto) {
     const suo = dispGruppoDi(def);
     if (def.tavolozza !== false && (scelti[def.nome] || suo) === suo && !tolti.includes(def.nome)) base[suo].push(def);
   }
-  for (const id in base) base[id].sort((a, b) => a.ordine - b.ordine);
-  const info = Object.keys(GRUPPI).map(dispGruppo).filter(g => g.pulsanti === true || (g.pulsanti === aspetto) || (gruppi[g.id] || []).length).sort((a, b) => a.posto - b.posto);
+  for (const id in base) base[id].sort((a, b) => (a.tavolozza === 'altri') - (b.tavolozza === 'altri') || a.ordine - b.ordine);
+  const info = Object.keys(GRUPPI).map(id => dispGruppo(id, aspetto)).filter(g => g.pulsanti === true || (g.pulsanti === aspetto) || (gruppi[g.id] || []).length).sort((a, b) => a.posto - b.posto);
   const fila = dispFila(info.map(g => g.id), ordine.filter(id => info.some(g => g.id === id)));
   return fila.map(id => {
     const g = info.find(x => x.id === id), partenza = g.pulsanti === true || g.pulsanti === aspetto ? base[id].map(c => c.nome) : [];
     const comandi = dispFila(partenza, (gruppi[id] || []).filter(n => COMANDI[n] && !tolti.includes(n))).map(n => COMANDI[n]);
-    return { ...g, scheda: SCHEDE_NASTRO[schede[id]] ? schede[id] : g.scheda, comandi };
+    const altri = g.raccolto || aspetto === 'schede' ? [] : comandi.filter(c => c.tavolozza === 'altri' && !(gruppi[id] || []).includes(c.nome)).map(c => c.nome);
+    return { ...g, scheda: SCHEDE_NASTRO[schede[id]] ? schede[id] : g.scheda, comandi, altri };
   }).filter(g => g.comandi.length);
 }
 // dispPulsante(disposizione, 'copia', { gruppo: 'modifica', prima: 'ruota' }) -> il pulsante va in quel gruppo, prima di un altro; senza "prima", in fondo
 function dispPulsante(d, nome, { gruppo, prima = null }) {
   if (prima === nome) return d;
   const nuova = dispCopia(d), s = nuova.strumenti, attuale = dispStrumenti(d).find(g => g.id === gruppo);
-  const fila = (attuale && !attuale.raccolto ? attuale.comandi.map(c => c.nome) : s.gruppi[gruppo] || []).filter(n => n !== nome);
+  const fila = (attuale && !attuale.raccolto ? attuale.comandi.filter(c => c.tavolozza !== 'altri' || c.nome === prima || (s.gruppi[gruppo] || []).includes(c.nome)).map(c => c.nome) : s.gruppi[gruppo] || []).filter(n => n !== nome);
   for (const id in s.gruppi) s.gruppi[id] = s.gruppi[id].filter(n => n !== nome);
   s.tolti = s.tolti.filter(n => n !== nome);
   fila.splice(prima && fila.includes(prima) ? fila.indexOf(prima) : fila.length, 0, nome);
@@ -150,7 +155,7 @@ function dispPulsante(d, nome, { gruppo, prima = null }) {
 function dispTogliPulsante(d, nome) {
   const nuova = dispCopia(d), s = nuova.strumenti;
   for (const id in s.gruppi) s.gruppi[id] = s.gruppi[id].filter(n => n !== nome);
-  const suo = COMANDI[nome] && dispGruppo(dispGruppoDi(COMANDI[nome]));
+  const suo = COMANDI[nome] && dispGruppo(dispGruppoDi(COMANDI[nome]), d.aspetto);
   if (!(suo && suo.raccolto) && !s.tolti.includes(nome)) s.tolti.push(nome);   // il comando di un gruppo raccolto torna nel suo menu
   return nuova;
 }
@@ -158,8 +163,8 @@ function dispTogliPulsante(d, nome) {
 function dispPasso(d, nome, verso) {
   const g = dispStrumenti(d).find(g => !g.raccolto && g.comandi.some(c => c.nome === nome));
   if (!g) return d;
-  const fila = g.comandi.map(c => c.nome), i = fila.indexOf(nome), j = i + verso;
-  if (j < 0 || j >= fila.length) return d;
+  const fila = g.comandi.map(c => c.nome).filter(n => !g.altri.includes(n)), i = fila.indexOf(nome), j = i + verso;
+  if (i < 0 || j < 0 || j >= fila.length) return d;
   return dispPulsante(d, nome, { gruppo: g.id, prima: verso < 0 ? fila[j] : fila[j + 1] || null });
 }
 // dispMuoviGruppo(disposizione, 'annota', { prima: 'modifica' } oppure { scheda: 'inizio' } oppure { verso: -1 })

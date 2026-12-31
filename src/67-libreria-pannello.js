@@ -13,10 +13,10 @@ Object.assign(TRATTI, { nessuna: [0, 100000] });
 alla('aperto', () => edilSegui(W.registro, testo => W.sessione.scrivi('nota', testo)));
 
 // ---------- menu ----------
-voceMenu({ menu: 'Inserisci', comando: 'muro', ordine: 110 });
-voceMenu({ menu: 'Inserisci', comando: 'porta', ordine: 120 });
-voceMenu({ menu: 'Inserisci', comando: 'finestra', ordine: 130 });
-voceMenu({ menu: 'Inserisci', comando: 'aprimuro', ordine: 140 });
+voceMenu({ menu: 'Inserisci', comando: 'muro', dentro: 'edilizia', ordine: 110 });
+voceMenu({ menu: 'Inserisci', comando: 'porta', dentro: 'edilizia', ordine: 120 });
+voceMenu({ menu: 'Inserisci', comando: 'finestra', dentro: 'edilizia', ordine: 130 });
+voceMenu({ menu: 'Inserisci', comando: 'aprimuro', dentro: 'edilizia', ordine: 140 });
 voceMenu({ menu: 'Inserisci', id: 'sep-edilizia', separatore: true, ordine: 100 });
 voceMenu({ menu: 'Inserisci', id: 'sep-libreria', separatore: true, ordine: 190 });
 voceMenu({ menu: 'Inserisci', comando: 'inserisci', ordine: 200 });

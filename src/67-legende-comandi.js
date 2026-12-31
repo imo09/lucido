@@ -85,7 +85,7 @@ comando({
 });
 
 comando({
-  nome: 'legenda-imposta', sigla: 'LEI', titolo: 'Imposta legenda', gruppo: 'annota', ordine: 41,
+  nome: 'legenda-imposta', sigla: 'LEI', titolo: 'Imposta legenda', gruppo: 'annota', ordine: 41, tavolozza: 'altri',
   parametri: { legenda: { tipo: 'oggetto', facoltativo: true, descrizione: 'La legenda; se manca, quella selezionata o l\'unica del disegno' }, ...LEG_PARAMETRI,
     tutto: { tipo: 'booleano', facoltativo: true, descrizione: 'Torna a contare tutto il disegno, senza limiti di lucidi e di zona' },
     gruppo: { tipo: 'testo', facoltativo: true, descrizione: 'Il gruppo a cui cambiare titolo: muri, aree, vani, simboli, linee, lucidi o il nome di un gruppo aggiunto a mano' },
@@ -135,7 +135,7 @@ function* legScegli(ctx) {
 }
 
 comando({
-  nome: 'legenda-voce', sigla: 'LEV', titolo: 'Correggi voce di legenda', gruppo: 'annota', ordine: 42,
+  nome: 'legenda-voce', sigla: 'LEV', titolo: 'Correggi voce di legenda', gruppo: 'annota', ordine: 42, tavolozza: 'altri',
   parametri: {
     legenda: { tipo: 'oggetto', facoltativo: true, descrizione: 'La legenda; se manca, quella selezionata o l\'unica del disegno' },
     voce: { tipo: 'testo', descrizione: 'La voce: il suo numero nell\'elenco, la sua chiave o la sua descrizione. Senza altro valore elenca tutte le voci con le loro chiavi', facoltativo: true },
@@ -189,7 +189,7 @@ comando({
 const legElenco = (doc, legenda) => legGruppi(doc, legenda, { nascoste: true }).flatMap(g => g.voci).map((v, i) => (i + 1) + '. ' + v.descrizione + (v.nascosta ? ' (nascosta)' : ''));
 
 comando({
-  nome: 'legenda-aggiungi', sigla: 'LEA', titolo: 'Aggiungi voce alla legenda', gruppo: 'annota', ordine: 43,
+  nome: 'legenda-aggiungi', sigla: 'LEA', titolo: 'Aggiungi voce alla legenda', gruppo: 'annota', ordine: 43, tavolozza: 'altri',
   parametri: {
     legenda: { tipo: 'oggetto', facoltativo: true, descrizione: 'La legenda; se manca, quella selezionata o l\'unica del disegno' },
     descrizione: { tipo: 'testo', descrizione: 'Il testo della voce' },

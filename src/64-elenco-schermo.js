@@ -66,11 +66,10 @@ const elcEvidenzia = ids => { ELC_VISTA.evidenza = ids; ridisegnaSopra(); };
 const ELC_GENERI = { aggiunto: '', tolto: 'Toglie: ', cambiato: 'Cambia: ' };
 
 pannello({
-  id: 'proposta', titolo: 'Proposta', ordine: 5, aiuto: 'proposta-oggetti', ascolta: ['proposta', 'aperto'],
+  id: 'proposta', titolo: 'Proposta', ordine: 5, quando: () => !!W.registro.proposta, aiuto: 'proposta-oggetti', ascolta: ['proposta', 'aperto'],
   azioni: () => W.registro.proposta && el('button.bq', { type: 'button', id: 'elc-sposta', 'aria-label': 'Sposta tutta la proposta', title: 'Sposta tutta la proposta (PSP)', 'data-comando': 'proposta-sposta', onclick: () => avviaComando('proposta-sposta', 'pannello') }, icona('sposta')),
   disegna: () => {
     const p = W.registro.proposta;
-    document.body.dataset.proposta = p ? 'si' : 'no';
     ELC_VISTA.evidenza = null;
     if (!p) return [];
     const gruppi = elcVoci(p), altro = p.differenze().altro, togli = oggetti => faiComando('proposta-togli', { oggetti });

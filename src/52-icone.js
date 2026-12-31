@@ -67,6 +67,18 @@ const ICONE = {
   chiudi: 'M6 6l12 12M18 6L6 18',
   selezionatutto: 'M4 7V4h3M10.5 4h3M17 4h3v3M20 10.5v3M20 17v3h-3M13.5 20h-3M7 20H4v-3M4 13.5v-3M8.5 8.5h7v7h-7z',
 
+  // ---- tavole e legende: il foglio, la finestra e la legenda, con il segno di ciò che si fa ----
+  vai: 'M4 4h9v16H4zM9 12h11M16.5 8.5L20 12l-3.5 3.5',
+  lucidifinestra: 'M3.5 4.5h17v15h-17zM12 7.5l5 2.7-5 2.7-5-2.7zM7 13.6l5 2.7 5-2.7',
+  oggettifinestra: 'M3.5 4.5h17v15h-17zM6.5 12s2-3.5 5.5-3.5 5.5 3.5 5.5 3.5-2 3.5-5.5 3.5S6.5 12 6.5 12zM12 11.2v1.6',
+  datitavola: 'M4 4h16v16H4zM4 13h16M11 13v7M13.5 16.5h4M6.5 16.5h2',
+  revisione: 'M12 4L20.5 19h-17zM12 9.5v6.5M10.5 10.8l1.5-1.3',
+  salvacartiglio: 'M4 4h16v7M4 4v16h7M4 14.5h7M16.5 13.5v7M13.5 17.5l3 3 3-3',
+  'legenda-imposta': 'M4 4h4v4H4zM4 10h4v4H4zM4 16h4v4H4zM11 6h9M11 12h9M11 18h9M14 4.2v3.6M17.5 10.2v3.6M13 16.2v3.6',
+  'legenda-voce': 'M4 4h4v4H4zM4 11h4v4H4zM11 6h9M11 13h3M12 20l.6-2.7L18.3 11.6l2.1 2.1L14.7 19.4z',
+  'legenda-aggiungi': 'M4 4h4v4H4zM4 10h4v4H4zM11 6h9M11 12h9M4 17.5h6M16.5 14.5v6M13.5 17.5h6',
+  istruzioni: 'M5 3.5h10l4 4v13H5zM15 3.5v4h4M8.5 11h7M8.5 14h7M8.5 17h4',
+
   // ---- sottofondi: il quadro con l'angolo piegato è il foglio che sta sotto ----
   sottofondi: 'M12 3l8 4-8 4-8-4zM4 12h16M4 16h16M4 20h16',
   'sottofondo-scala': 'M4 4h9M4 4v16h16v-9M10 14L20 4M15 4h5v5',

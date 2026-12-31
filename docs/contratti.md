@@ -459,12 +459,16 @@ pannello({ id: 'filtro', titolo: 'Filtro', zona: 'destra', ordine: 30, aiuto: 'f
 // un pannello che si apre e si chiude da sé dice se si vede (visibile) e come si apre e si chiude (mostra); dopo ogni cambio notizia('laterale', id)
 pannello({ id: 'assistente', titolo: 'Assistente', zona: 'laterale', larghezza: 304, ascolta: ['proposta'], disegna: assPannello,
   visibile: () => assAperto, mostra: si => (si ? assApriPannello() : assChiudiPannello()) });
+// un pannello che serve solo in certi momenti lo dice con quando: finché è falso non occupa spazio. Si rilegge a ogni notizia tavola, selezione, proposta, documento, aperto
+pannello({ id: 'legenda', titolo: 'Legenda', ordine: 15, quando: () => !!legScelta(), disegna: ... });
 
 // una voce di menu: File, Modifica, Vista, Inserisci, Formato, Strumenti, Aiuto (un menu compare se ha almeno una voce)
 voceMenu({ menu: 'File', id: 'esporta-dxf', titolo: 'Esporta in DXF', ordine: 70, fai: () => scaricaDisegno('dxf') });
 voceMenu({ menu: 'Modifica', comando: 'sposta', ordine: 60 });        // titolo e sigla vengono dal registro dei comandi
 voceMenu({ menu: 'File', id: 'sep-2', separatore: true, ordine: 65 });
 voceMenu({ menu: 'Vista', id: 'pannelli', titolo: 'Pannelli', ordine: 40, sotto: () => [{ titolo, spunta: true, fai }] });   // apre un secondo menu
+voceMenu({ menu: 'Modifica', id: 'altre', titolo: 'Altre modifiche', raccoglie: true, ordine: 290 });    // raccoglie le voci dello stesso menu con dentro: 'altre'
+voceMenu({ menu: 'Modifica', comando: 'spezza', dentro: 'altre', ordine: 246 });   // un menu deve stare in uno schermo da 800 px: ci sono già selezione e altre (Modifica), figure e edilizia (Inserisci)
 // gruppo: nella disposizione a schede, il gruppo di pulsanti in cui finisce (se manca, quello del suo menu); gruppo: null la lascia solo nel menu
 
 // un pulsante in barra alta, accanto ad Annulla e Ripeti
@@ -501,21 +505,21 @@ voceContesto({ dove: 'selezione', id: 'conta', titolo: 'Conta', ordine: 200, qua
 4. Il pannello `proprieta` del nucleo è di sola lettura: il modulo 2 lo sostituisce registrando lo stesso id.
 5. **Posto di barre e pannelli** (modulo disposizione). Tavolozza e pannelli stanno in quattro bordi: `#bordo-sinistra`, `#bordo-alto`, `#bordo-destra`, `#bordo-basso`. Possono restarne aperti quanti si vuole: la regola di una sola colonna laterale alla volta non c'è più. Un modulo non sa dove sta il suo pannello: lo trova con `#pannello-<id>`, e non conta sulla larghezza. La notizia `laterale` dice che un pannello si è aperto o chiuso.
 6. Pezzi comuni della pagina (`50-interfaccia.js`): `el`, `icona`, `avviso`, `striscia`, `info`, `campo`, `segmenti`, `interruttore`, `sezione`, `finestra`, `scarica`; `menuApri(pulsante, voci, { punto, titolo })` e `menuChiudi()` (`58-pannelli.js`), `chiediValore({ titolo, etichetta, valore, controlla, fai })` (`58-contesto.js`). Classi pronte: `.bq` (pulsante quadrato), `.bs` (interruttore di stato), `.bo` (opzione), `.pannello-nota`, `.prop` (riga nome e valore), `.btn`, `.casella`.
-7. **Pulsanti: gruppo e scheda di ogni voce**. Tavolozza e schede nascono da `dispStrumenti()` (`55-disposizione.js`): ogni comando finisce da solo nel suo gruppo, con la sua icona o con la sigla se l'icona non c'è, e ogni gruppo nella sua scheda. `tavolozza: false` lo tiene fuori. Valori di partenza: il gruppo di pulsanti di un comando è `gruppoPulsanti`, se manca il suo `gruppo`; la scheda di un gruppo è `scheda`, se manca `inserisci`; il posto è `posto`, se manca `ordine`. `raccolto: true` mette tutti i comandi del gruppo sotto un pulsante solo (i sottofondi); `pulsanti: false` tiene il gruppo fuori dai pulsanti, `pulsanti: 'schede'` lo mostra solo nella disposizione a schede. Le scelte di chi usa l'app stanno nelle preferenze come differenze: un comando nuovo compare al suo posto anche in una disposizione già cambiata.
+7. **Pulsanti: gruppo e scheda di ogni voce**. Tavolozza e schede nascono da `dispStrumenti()` (`55-disposizione.js`): ogni comando finisce da solo nel suo gruppo, con la sua icona o con la sigla se l'icona non c'è, e ogni gruppo nella sua scheda. `tavolozza: false` lo tiene fuori: vale per ciò che da un pulsante non ha senso (i comandi della sola proposta). `tavolozza: 'altri'` è per i comandi meno usati: nell'aspetto classico stanno nel pulsante "Altri" in fondo al gruppo, con le schede hanno un pulsante loro, con la sola icona se manca spazio; da Personalizza si mettono fra i pulsanti. A 1280 x 800 la tavolozza classica non scorre: i gruppi cedono righe ad "Altri", e lo controlla una prova. Valori di partenza: il gruppo di pulsanti di un comando è `gruppoPulsanti`, se manca il suo `gruppo`; la scheda di un gruppo è `scheda`, se manca `inserisci`; il posto è `posto`, se manca `ordine`. `raccolto: true` mette tutti i comandi del gruppo sotto un pulsante solo (i sottofondi), `raccolto: 'classica'` solo in quell'aspetto (tavole, file); `pulsanti: false` tiene il gruppo fuori dai pulsanti, `pulsanti: 'schede'` lo mostra solo nella disposizione a schede. Le scelte di chi usa l'app stanno nelle preferenze come differenze: un comando nuovo compare al suo posto anche in una disposizione già cambiata.
 8. **Clic destro**: `voceContesto({ dove, id, comando (con argomenti) oppure titolo e fai, ordine, quando, attiva, sotto })`. `dove` è uno dei luoghi qui sotto o un elenco di luoghi; `quando(dati)` decide se la voce c'è, `attiva(dati)` se è spenta, `fai(dati)` la esegue; con `comando` il titolo e la sigla vengono dal registro, e se quel comando non esiste la voce non compare; `argomenti(dati)` esegue il comando in un colpo invece di guidarlo; `titolo` può essere una funzione dei dati; `voci(dati)` al posto di `fai` dà più voci in fila; ogni cento di `ordine` comincia un gruppo, con una riga di separazione. Chi ha un luogo suo apre il menu con `contestoApri(dove, dati, eventoDelBrowser)`: dà `true` se il menu ha almeno una voce. Sul disegno il menu si apre solo a riposo: durante un comando il tasto destro è Invio, e Maiusc+tasto destro sceglie un aggancio per un punto solo (`aggSolo`).
 
 | Luogo | Dati | Chi lo apre |
 |---|---|---|
-| `selezione` | `{ punto, ids, oggetto }` | clic destro sul disegno, con oggetti scelti o su un oggetto |
+| `selezione` | `{ punto, ids, oggetto, maniglia }`; `maniglia` è `{ id, m }` se il puntatore è su un quadratino, o `null` | clic destro sul disegno, con oggetti scelti o su un oggetto |
 | `vuoto` | `{ punto }` | clic destro sul disegno senza selezione |
 | `lucido` | `{ lucido }` (il lucido) | riga del pannello Lucidi |
 | `pulsante` | `{ comando, gruppo }` (nomi) | un pulsante della tavolozza o delle schede |
 | `gruppo` | `{ gruppo }` | il titolo o il fondo di un gruppo di pulsanti |
 | `pannello` | `{ pannello }` (id; `tavolozza` per la tavolozza) | la testata di un pannello, la presa della tavolozza |
 | `libreria` | `{ blocco }` (nome) | un blocco del pannello Libreria |
-| `linguetta` | `{ tavola }` (la tavola, `null` per il Modello) | una linguetta |
-| `tavola` | `{ tavola, punto }`, punto in millimetri di carta | il foglio nello spazio carta: lo apre il modulo delle tavole |
-| `finestra` | `{ tavola, finestra, punto }` | una finestra di una tavola: lo apre il modulo delle tavole |
+| `linguetta` | `{ tavola }` (la tavola, `null` per il Modello) | una linguetta, una carta del Tavolo |
+| `tavola` | `{ tavola, punto }`, punto in millimetri di carta | il foglio nello spazio carta, fuori dalle finestre |
+| `finestra` | `{ tavola, finestra, punto }` | una finestra di una tavola, che viene scelta. I dati sono quelli all'apertura: chi li mostra li rilegge dal disegno. Dentro una finestra valgono `selezione` e `vuoto` |
 
 ## H. Formati di file e archivio
 

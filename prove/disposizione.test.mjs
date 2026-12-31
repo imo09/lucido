@@ -23,6 +23,20 @@ test('ogni comando che si usa ha un pulsante, nel gruppo e nella scheda giusti',
   assert.ok(gruppi.find(g => g.id === 'sottofondi').raccolto, 'i comandi dei sottofondi stanno sotto un pulsante solo');
 });
 
+test('i comandi meno usati: nel menu "Altri" del gruppo nell\'aspetto classico, pulsanti con le schede; se ne tira fuori uno alla volta', () => {
+  const m = banco(), strumenti = m('dispStrumenti'), base = m('dispVuota')(), gruppo = (d, id, aspetto) => strumenti(d, aspetto).find(g => g.id === id);
+  assert.ok(gruppo(base, 'disegna').altri.includes('ellisse') && !gruppo(base, 'disegna').altri.includes('linea'));
+  uguale(gruppo(base, 'disegna', 'schede').altri, []);
+  uguale([gruppo(base, 'tavole').raccolto, gruppo(base, 'tavole', 'schede').raccolto], [true, false]);
+  // spostare un pulsante non tira fuori gli altri; mettere un comando fra i pulsanti sì, e togliendolo sparisce
+  let d = m('dispPasso')(base, 'linea', 1);
+  uguale(gruppo(d, 'disegna').altri, [...gruppo(base, 'disegna').altri]);
+  d = m('dispPulsante')(d, 'ellisse', { gruppo: 'disegna', prima: 'linea' });
+  assert.ok(!gruppo(d, 'disegna').altri.includes('ellisse') && gruppo(d, 'disegna').altri.includes('punto'));
+  uguale(nomi(strumenti(d), 'disegna').slice(0, 3), ['polilinea', 'ellisse', 'linea']);
+  uguale(m('dispOrdina')(d), JSON.parse(JSON.stringify(d)));
+});
+
 test('un comando e un gruppo nuovi vanno al loro posto da soli, anche in una disposizione già cambiata', () => {
   const m = banco(), comando = m('comando'), base = m('dispVuota')();
   const cambiata = m('dispPulsante')(base, 'copia', { gruppo: 'modifica', prima: 'cancella' });
@@ -45,7 +59,8 @@ test('un comando e un gruppo nuovi vanno al loro posto da soli, anche in una dis
 });
 
 test('i pulsanti si spostano, si tolgono, si rimettono, cambiano gruppo; i gruppi cambiano ordine e scheda', () => {
-  const m = banco(), strumenti = m('dispStrumenti');
+  // nomi: qui solo i pulsanti in vista, senza quelli nel menu "Altri"
+  const m = banco(), strumenti = m('dispStrumenti'), nomi = (gruppi, id) => { const g = gruppi.find(g => g.id === id); return [...g.comandi.map(c => c.nome).filter(n => !g.altri.includes(n))]; };
   let d = m('dispVuota')();
   const era = nomi(strumenti(d), 'disegna');
   d = m('dispPasso')(d, 'linea', 1);

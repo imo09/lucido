@@ -15,6 +15,7 @@ const perOrdine = elenco => Object.values(elenco).sort((a, b) => a.ordine - b.or
 //   ascolta     ['documento', 'selezione', ...]: le notizie (29-lavoro.js) che lo fanno ridisegnare
 //   larghezza   quella di partenza, in pixel (se manca 248 per 'destra', 304 per 'laterale')
 //   visibile    () -> true o false, per un pannello che si apre e si chiude da sé (facoltativa); mostra(si) lo apre o lo chiude
+//   quando      () -> false se adesso il pannello non serve (la tavola nel Modello, la legenda senza legenda scelta): non occupa spazio finché non torna vero
 const PANNELLI = {};
 function pannello(def) { PANNELLI[def.id] = { zona: 'destra', ordine: 100, ascolta: ['documento'], larghezza: def.zona === 'laterale' ? 304 : 248, ...def }; if (typeof pannelliCostruisci === 'function' && document.getElementById('bordo-destra')) pannelliCostruisci(def.id); return PANNELLI[def.id]; }
 
@@ -22,6 +23,7 @@ function pannello(def) { PANNELLI[def.id] = { zona: 'destra', ordine: 100, ascol
 // voceMenu({ menu, id, comando, ordine })                      una voce che avvia un comando: titolo e sigla vengono dal registro
 // voceMenu({ menu, id, titolo, fai, ordine, attiva, tasti })   una voce con un'azione sua; attiva: () -> false la mostra spenta
 // voceMenu({ menu, id, titolo, sotto: () => voci, ordine })     una voce che apre un secondo menu
+// voceMenu({ menu, id, titolo, raccoglie: true, ordine })      una voce che apre le voci dello stesso menu registrate con dentro: 'id'
 // voceMenu({ menu, id, separatore: true, ordine })             una riga di separazione
 // gruppo (facoltativo): nella disposizione a schede, il gruppo di pulsanti in cui la voce finisce; null la lascia solo nel menu
 // I menu sono File, Modifica, Vista, Inserisci, Formato, Strumenti, Aiuto: compaiono in barra solo se hanno almeno una voce.

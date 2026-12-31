@@ -14,6 +14,8 @@ const DISP_MINIMO = { colonna: 180, tavolozza: 53, striscia: 110 };
 const dispDesktop = () => modoDi() === 'desktop';
 const dispASchede = () => dispDesktop() && dispAttuale().aspetto === 'schede';
 const dispTitolo = id => (id === 'tavolozza' ? 'Strumenti' : PANNELLI[id] ? PANNELLI[id].titolo : id);
+// dispServe('tavola') -> false se il pannello adesso non ha nulla da dire (il suo quando): resta nel suo posto, senza occupare spazio
+const dispServe = id => !W || !PANNELLI[id].quando || !!PANNELLI[id].quando();
 // dispSiVede('lucidi') -> true se il pannello è sullo schermo
 function dispSiVede(id, d = dispAttuale()) {
   if (id === 'tavolozza') return d.aspetto === 'schede' || !d.nascosti.includes(id);
@@ -74,7 +76,7 @@ function dispApplica() {
 // dispVisibilita(): nasconde i pannelli chiusi, e le colonne che restano vuote con il loro tirante
 function dispVisibilita(d = dispAttuale(), desktop = dispDesktop()) {
   document.getElementById('tavolozza').hidden = desktop && !dispSiVede('tavolozza', d);
-  for (const id in PANNELLI) if (NODI_PANNELLI[id]) NODI_PANNELLI[id].hidden = desktop && !dispSiVede(id, d);
+  for (const id in PANNELLI) if (NODI_PANNELLI[id]) NODI_PANNELLI[id].hidden = !dispServe(id) || (desktop && !dispSiVede(id, d));
   for (const c of document.querySelectorAll('#lavoro .colonna')) {
     c.hidden = [...c.children].every(n => n.hidden);
     const t = c.dataset.lato === 'sinistra' ? c.nextElementSibling : c.previousElementSibling;
@@ -85,10 +87,18 @@ function dispVisibilita(d = dispAttuale(), desktop = dispDesktop()) {
   dispMisure(d, desktop);
 }
 
+// i pannelli con un quando compaiono e spariscono da soli, a mano a mano che si lavora
+let dispServivano = '';
+for (const nome of ['tavola', 'selezione', 'proposta', 'documento', 'aperto']) alla(nome, () => {
+  if (!W || document.body.dataset.vista !== 'lavoro' || !document.getElementById('bordo-destra')) return;
+  const adesso = Object.keys(PANNELLI).filter(id => PANNELLI[id].quando).map(id => id + dispServe(id)).join();
+  if (adesso !== dispServivano) { dispServivano = adesso; dispVisibilita(); }
+});
+
 // ---------- larghezze e altezze ----------
 function dispLarghezzaDi(ids, d) {
   const sue = ids.map(id => d.misure[id]).find(v => v);
-  if (ids[0] === 'tavolozza') return Math.max(DISP_MINIMO.tavolozza, sue || 122);
+  if (ids[0] === 'tavolozza') return Math.max(DISP_MINIMO.tavolozza, sue || 158);
   return Math.max(DISP_MINIMO.colonna, sue || Math.max(...ids.filter(id => PANNELLI[id]).map(id => PANNELLI[id].larghezza)));
 }
 // dispMisure(): dà a ogni colonna la sua larghezza. Se lo spazio non basta, le colonne si stringono tutte in proporzione: il disegno non sparisce.

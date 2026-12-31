@@ -59,14 +59,15 @@ test('clic destro sul disegno: menu a riposo, Invio durante un comando, oggetto 
   const { p, chiudi } = await pagina();
   await esegui(p, 'linea', { punti: [[1, 1], [5, 1]], lucido: 'MURI' }); await esegui(p, 'linea', { punti: [[1, 3], [5, 3]], lucido: 'TESTI' });
   await destro(p, [8, 5]);
-  assert.deepEqual(await voci(p), ['Seleziona tutto', 'Tutto il disegno', 'Zoom a finestra'], 'nel vuoto; incolla compare quando il comando c\'è');
+  assert.deepEqual(await voci(p), ['Incolla', 'Seleziona tutto', 'Tutto il disegno', 'Zoom a finestra'], 'nel vuoto');
+  assert.ok(await voce(p, 'Incolla').isDisabled(), 'incolla è spenta finché non si copia qualcosa');
   await composta(p, 'menu nel vuoto');
   await voce(p, 'Seleziona tutto').click();
   assert.equal(await p.evaluate(() => W.selezione.quanti()), 2);
   // su un oggetto non scelto: diventa la selezione
   await p.keyboard.press('Escape');
   await destro(p, [2, 1]);
-  assert.deepEqual(await voci(p), ['Sposta', 'Copia', 'Ruota', 'Specchia', 'Scala', 'Cancella', 'Seleziona simili', 'Porta sul lucido', 'Isola i lucidi', 'Nascondi i lucidi', 'Proprietà']);
+  assert.deepEqual(await voci(p), ['Sposta', 'Copia', 'Ruota', 'Specchia', 'Scala', 'Cancella', 'Taglia negli appunti', 'Copia negli appunti', 'Incolla', 'Seleziona simili', 'Porta sul lucido', 'Isola i lucidi', 'Nascondi i lucidi', 'Proprietà']);
   assert.equal(await p.evaluate(() => W.selezione.quanti()), 1);
   await composta(p, 'menu su un oggetto');
   await voce(p, 'Porta sul lucido').click(); await voce(p, 'ARREDI').click();
@@ -163,7 +164,7 @@ test('clic destro sull\'interfaccia: lucidi, pulsanti, pannelli, linguette, Libr
   await voce(p, 'Nuova tavola').click();
   await p.locator('#linguette [role="tab"]').nth(1).click({ button: 'right' });
   const sue = await voci(p), azioni = await p.evaluate(() => COMANDI.tavola.parametri.azione.valori);
-  assert.deepEqual([sue.includes('Elimina'), sue.includes('Duplica'), sue.includes('Rinomina')], [true, azioni.includes('duplica'), azioni.includes('cambia')]);
+  assert.deepEqual([sue.some(v => /^Elimina /.test(v)), sue.includes('Duplica'), sue.includes('Rinomina')], [true, azioni.includes('duplica'), azioni.includes('cambia')]);
   await voce(p, 'Elimina').click();
   assert.equal(await p.evaluate(() => W.doc.tavole.length), 0);
   // Libreria
@@ -191,5 +192,144 @@ test('da tastiera: Maiusc+F10 apre il menu dove sta il fuoco, le frecce scelgono
   await p.keyboard.press('Escape');
   const nativo = await p.evaluate(() => { const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 }); document.getElementById('comando').dispatchEvent(e); return !e.defaultPrevented; });
   assert.ok(nativo && await chiusoMenu(p));
+  await chiudi();
+});
+
+// ---------- tavole: finestra, foglio, linguette, Tavolo ----------
+const fatto = async (p, nome, argomenti) => { const e = await esegui(p, nome, argomenti); assert.ok(e.ok, nome + ': ' + JSON.stringify(e)); return e.esito; };
+const suFoglio = (p, punto) => p.evaluate(q => { const r = document.getElementById('tela-sopra').getBoundingClientRect(), s = vistaSchermo(tavVistaFoglio(W), q); return [r.left + s[0], r.top + s[1]]; }, punto);
+const destroFoglio = async (p, punto) => { const [x, y] = await suFoglio(p, punto); await p.mouse.click(x, y, { button: 'right' }); };
+const fin = (p, i = 0) => p.evaluate(n => JSON.parse(JSON.stringify(W.doc.tavole[0].finestre[n])), i);
+const scegli = async (p, ...testi) => { for (const t of testi) await voce(p, t).click(); };
+async function conTavola() {
+  const dati = await pagina(), { p } = dati;
+  await fatto(p, 'rettangolo', { da: [0, 0], a: [10, 8] }); await fatto(p, 'linea', { punti: [[0, 0], [10, 8]], lucido: 'MURI' });
+  await fatto(p, 'tavola', { nome: 'Pianta', formato: 'A3', scala: 100 });
+  await p.click('#linguette [role="tab"]:has-text("Pianta")'); await tela(p);
+  return dati;
+}
+
+test('clic destro su una finestra della tavola: scala, angolo, adatta, bordo, blocco, sottofondi, lucidi, oggetti nascosti, nome, duplica, elimina, entra', async () => {
+  const { p, chiudi } = await conTavola();
+  const f = await fin(p), dentro = [f.x + 30, f.y + 30], sopra = () => destroFoglio(p, dentro);
+  await sopra();
+  assert.equal(await p.evaluate(() => W.scelta), f.id, 'il clic destro la sceglie');
+  assert.deepEqual(await voci(p), ['Entra nella finestra', 'Scala 1:100', 'Adatta al disegno', 'Ruota il disegno', 'Bordo', 'Inquadratura bloccata', 'Sottofondi', 'Lucidi in questa finestra', 'Rinomina', 'Duplica', 'Elimina']);
+  await composta(p, 'menu di una finestra');
+  await scegli(p, 'Scala 1:', '1:50'); assert.equal((await fin(p)).scala, 50);
+  await sopra(); await scegli(p, 'Scala 1:50', 'Altra scala');
+  await p.fill('#valore-campo', '0'); await p.click('#valore-ok'); assert.match(await p.textContent('#valore-errore'), /da 0,10/);
+  await p.fill('#valore-campo', '75'); await p.click('#valore-ok'); assert.equal((await fin(p)).scala, 75);
+  await sopra(); await scegli(p, 'Ruota il disegno', '90 gradi'); assert.equal((await fin(p)).angolo, 90);
+  await sopra(); await scegli(p, 'Ruota il disegno', 'Altro angolo');
+  await p.fill('#valore-campo', '12,5'); await p.click('#valore-ok'); assert.equal((await fin(p)).angolo, 12.5);
+  await sopra(); await scegli(p, 'Adatta'); assert.notEqual((await fin(p)).scala, 75);
+  // le spunte: il menu resta aperto; bloccata, l'inquadratura non si cambia
+  await sopra(); await scegli(p, 'Bordo', 'Sottofondi', 'Inquadratura bloccata');
+  let g = await fin(p);
+  assert.deepEqual([g.bordo, g.sottofondi, g.bloccata], [!f.bordo, !f.sottofondi, true]);
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.menu > button')].filter(b => b.disabled || b.getAttribute('aria-disabled') === 'true').map(b => b.querySelector('.cresce').textContent.replace(/ 1:.*/, ''))), ['Scala', 'Adatta al disegno', 'Ruota il disegno']);
+  await scegli(p, 'Inquadratura bloccata'); assert.equal((await fin(p)).bloccata, false);
+  // un lucido solo qui: nel resto del disegno resta acceso
+  await scegli(p, 'Lucidi in questa finestra', 'MURI');
+  assert.deepEqual(await p.evaluate(() => { const l = W.doc.lucidi.find(l => l.nome === 'MURI'); return [W.doc.tavole[0].finestre[0].spenti.includes(l.id), l.visibile]; }), [true, true]);
+  await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+  await sopra(); await scegli(p, 'Lucidi in questa finestra', 'Accendi tutti'); assert.deepEqual((await fin(p)).spenti, []);
+  if (!await chiusoMenu(p)) { await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); }
+  // nascosti, nome, doppia, via
+  await p.evaluate(() => faiComando('oggettifinestra', { azione: 'nascondi', oggetti: [W.doc.oggetti[0].id], finestra: W.scelta }, 'prova'));
+  await sopra(); await scegli(p, 'Mostra gli oggetti nascosti'); assert.deepEqual((await fin(p)).nascosti, []);
+  await sopra(); await scegli(p, 'Rinomina'); await p.fill('#valore-campo', 'Piano terra'); await p.click('#valore-ok'); assert.equal((await fin(p)).nome, 'Piano terra');
+  await sopra(); await scegli(p, 'Duplica'); assert.equal(await p.evaluate(() => W.doc.tavole[0].finestre.length), 2);
+  await p.evaluate(() => faiComando('annulla', {}, 'prova'));
+  await sopra(); await scegli(p, 'Entra'); assert.equal(await p.evaluate(() => W.finestra), f.id);
+  // dentro la finestra vale il menu del disegno, con due voci in più; fuori dalla finestra si torna al foglio
+  await p.evaluate(() => { W.selezione.solo([W.doc.oggetti[0].id]); });
+  await destroFoglio(p, dentro); await scegli(p, 'Nascondi in questa finestra'); assert.equal((await fin(p)).nascosti.length, 1);
+  await destroFoglio(p, dentro); await scegli(p, 'Mostra gli oggetti nascosti qui'); assert.equal((await fin(p)).nascosti.length, 0);
+  await destroFoglio(p, dentro); await scegli(p, 'Torna al foglio'); assert.equal(await p.evaluate(() => W.finestra), null);
+  await sopra(); await scegli(p, 'Elimina'); assert.equal(await p.evaluate(() => W.doc.tavole[0].finestre.length), 0);
+  await chiudi();
+});
+
+test('clic destro sul foglio: finestre, formato, cartiglio con dati e revisioni, stampa, Modello', async () => {
+  const { p, chiudi } = await conTavola(), sopra = () => destroFoglio(p, [3, 150]), tavola = () => p.evaluate(() => JSON.parse(JSON.stringify(W.doc.tavole[0])));
+  await sopra();
+  assert.deepEqual(await voci(p), ['Nuova finestra', 'Disponi le finestre', 'Formato', 'Cartiglio', 'Dati del cartiglio', 'Aggiungi una revisione', 'Modifica il cartiglio', 'Salva il cartiglio con un nome', 'Rinomina', 'Duplica', 'Elimina Pianta', 'Stampa questa tavola', 'Tavolo', 'Vai al Modello']);
+  await composta(p, 'menu del foglio');
+  await scegli(p, 'Disponi le finestre'); const seconda = (await voci(p))[1]; await scegli(p, seconda);
+  assert.ok((await tavola()).disposizione);
+  await sopra(); await scegli(p, 'Formato', 'A2'); assert.equal((await tavola()).formato, 'A2');
+  await sopra(); await scegli(p, 'Formato', 'Verticale'); assert.equal((await tavola()).orientamento, 'verticale');
+  await p.evaluate(() => faiComando('annulla', {}, 'prova'));
+  await sopra(); await scegli(p, 'Dati del cartiglio'); await finche(p, () => !!document.querySelector('dialog[open]')); await composta(p, 'dati del cartiglio');
+  await p.keyboard.press('Escape'); await finche(p, () => !document.querySelector('dialog[open]'));
+  await sopra(); await scegli(p, 'Aggiungi una revisione'); assert.equal((await stato(p)).comando, 'revisione'); await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+  await sopra(); await scegli(p, 'Salva il cartiglio'); assert.equal((await stato(p)).comando, 'salvacartiglio'); await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+  await sopra(); await scegli(p, 'Cartiglio', 'Nessuno'); assert.ok(!(await tavola()).cartiglio || (await tavola()).cartiglio === 'nessuno');
+  await sopra(); await scegli(p, 'Nuova finestra');
+  assert.equal((await stato(p)).comando, 'finestratavola'); await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+  await sopra(); await scegli(p, 'Vai al Modello'); assert.equal(await p.evaluate(() => W.tavola), null);
+  await p.click('#linguette [role="tab"]:has-text("Pianta")'); await tela(p);
+  await p.evaluate(() => faiComando('tavola', { azione: 'cambia', cartiglio: tavCartigli(W.doc)[0].nome }, 'prova'));
+  await sopra(); await scegli(p, 'Modifica il cartiglio');
+  assert.match(await p.evaluate(() => location.hash), /^#cartiglio\//);
+  await chiudi();
+});
+
+test('clic destro sulle linguette e sul Tavolo: apri, dati, rinomina, duplica, sposta, elimina, stampa', async () => {
+  const { p, chiudi } = await conTavola();
+  await fatto(p, 'tavola', { nome: 'Sezione', formato: 'A4' });
+  const linguetta = nome => p.locator('#linguette [role="tab"]', { hasText: nome }), sopra = nome => linguetta(nome).click({ button: 'right' }), nomi = () => p.evaluate(() => W.doc.tavole.map(t => t.nome));
+  await sopra('Sezione');
+  assert.deepEqual(await voci(p), ['Apri', 'Dati del cartiglio', 'Rinomina', 'Duplica', 'Sposta a sinistra', 'Sposta a destra', 'Elimina Sezione', 'Nuova tavola', 'Stampa questa tavola', 'Tavolo']);
+  await composta(p, 'menu di una linguetta');
+  await scegli(p, 'Sposta a sinistra'); assert.deepEqual(await nomi(), ['Sezione', 'Pianta']);
+  await sopra('Sezione'); await scegli(p, 'Sposta a destra'); assert.deepEqual(await nomi(), ['Pianta', 'Sezione']);
+  await sopra('Sezione'); await scegli(p, 'Apri'); assert.equal(await p.evaluate(() => tavAperta(W).nome), 'Sezione');
+  await sopra('Sezione'); await scegli(p, 'Rinomina');
+  await p.fill('#valore-campo', 'pianta'); await p.click('#valore-ok'); assert.match(await p.textContent('#valore-errore'), /già una tavola/);
+  await p.fill('#valore-campo', 'Prospetto'); await p.click('#valore-ok'); assert.deepEqual(await nomi(), ['Pianta', 'Prospetto']);
+  await sopra('Prospetto'); await scegli(p, 'Duplica'); assert.equal((await nomi()).length, 3);
+  // la stampa parte con quella tavola sola
+  await p.evaluate(() => { stampaAvvia = (doc, scelte) => { window.stampate = scelte.tavoleScelte.map(t => t.nome); }; });
+  await sopra('Pianta'); await scegli(p, 'Stampa questa tavola'); assert.deepEqual(await p.evaluate(() => window.stampate), ['Pianta']);
+  await linguetta('Pianta').click({ button: 'right' }); await scegli(p, 'Tavolo');
+  await p.locator('.tavolo-carta').nth(1).click({ button: 'right' });
+  assert.equal((await voci(p))[0], 'Apri'); assert.ok(!(await voci(p)).includes('Tavolo'));
+  await scegli(p, 'Elimina Prospetto'); assert.ok(!(await nomi()).includes('Prospetto'));
+  await p.locator('#linguette [role="tab"]').first().click({ button: 'right' });
+  assert.deepEqual(await voci(p), ['Nuova tavola'], 'sul Modello');
+  await scegli(p, 'Nuova tavola'); assert.equal((await nomi()).length, 3);
+  await chiudi();
+});
+
+test('clic destro su una maniglia, su una legenda, e gli appunti', async () => {
+  const { p, chiudi } = await pagina();
+  await p.evaluate(() => statoCambia('aggancio', false));
+  await fatto(p, 'polilinea', { punti: [[1, 1], [5, 1], [5, 4]] });
+  const spezzata = await p.evaluate(() => { const { id } = W.doc.oggetti[0]; W.selezione.solo([id]); return id; });
+  await destro(p, [5, 1]);
+  assert.ok((await voci(p)).includes('Togli questo vertice'));
+  await scegli(p, 'Togli questo vertice');
+  assert.equal(await p.evaluate(() => W.doc.oggetti[0].punti.length), 2);
+  await p.evaluate(() => faiComando('annulla', {}, 'prova')); await p.evaluate(id => W.selezione.solo([id]), spezzata);
+  await destro(p, [3, 1]); await scegli(p, 'Aggiungi un vertice'); await clicDisegno(p, [3, 2]);
+  assert.equal(await p.evaluate(() => W.doc.oggetti[0].punti.length), 4);
+  // appunti: copia l'oggetto, poi incolla sul vuoto
+  await p.evaluate(id => W.selezione.solo([id]), spezzata);
+  await destro(p, [5, 3]); assert.ok(!(await voci(p)).includes('Togli questo vertice'), 'lontano dai quadratini no');
+  await scegli(p, 'Copia negli appunti'); await p.evaluate(() => W.selezione.svuota());
+  await destro(p, [8, 5]); await scegli(p, 'Incolla'); assert.equal((await stato(p)).comando, 'incolla');
+  await clicDisegno(p, [7, 5]); assert.equal(await p.evaluate(() => W.doc.oggetti.length), 2);
+  await p.evaluate(id => W.selezione.solo([id]), spezzata);
+  await destro(p, [5, 3]); await scegli(p, 'Taglia negli appunti'); assert.equal(await p.evaluate(() => W.doc.oggetti.length), 1);
+  // una legenda scelta ha le sue voci
+  const { creati: [legenda] } = await fatto(p, 'legenda', { punto: [2, 5] });
+  await p.evaluate(id => W.selezione.solo([id]), legenda);
+  await p.mouse.move(...await schermoDi(p, [8, 1])); await p.focus('#tela-sopra'); await p.keyboard.press('Shift+F10');
+  const sue = await voci(p); assert.ok(['Aggiungi una voce', 'Correggi una voce', 'Imposta la legenda'].every(v => sue.includes(v)), sue.join());
+  await composta(p, 'menu di una legenda');
+  await scegli(p, 'Aggiungi una voce'); assert.equal((await stato(p)).comando, 'legenda-aggiungi');
   await chiudi();
 });

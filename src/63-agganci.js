@@ -135,6 +135,7 @@ voceMenu({ menu: 'Inserisci', id: 'sep-annota', separatore: true, ordine: 60 });
 voceMenu({ menu: 'Modifica', id: 'sep-trasforma', separatore: true, ordine: 100 });
 ['sposta', 'copia', 'ruota', 'specchia', 'scala'].forEach((nome, i) => voceMenu({ menu: 'Modifica', comando: nome, ordine: 110 + i * 10 }));
 voceMenu({ menu: 'Modifica', id: 'sep-forma', separatore: true, ordine: 200 });
-['offset', 'taglia', 'estendi', 'raccorda', 'esplodi'].forEach((nome, i) => voceMenu({ menu: 'Modifica', comando: nome, ordine: 210 + i * 10 }));
+['offset', 'taglia', 'estendi', 'raccorda'].forEach((nome, i) => voceMenu({ menu: 'Modifica', comando: nome, ordine: 210 + i * 10 }));
+voceMenu({ menu: 'Modifica', comando: 'esplodi', dentro: 'altre', ordine: 250 });
 voceMenu({ menu: 'Strumenti', comando: 'misura', ordine: 10 });
 voceMenu({ menu: 'Strumenti', comando: 'area', ordine: 20 });

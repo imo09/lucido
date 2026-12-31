@@ -66,6 +66,8 @@
 [data-forma="nastro"] .strumento { width: auto; height: 26px; max-width: 180px; padding: 0 8px 0 4px; display: flex; align-items: center; gap: 6px; border-color: transparent; background: none; font-size: 12px; white-space: nowrap; }
 [data-forma="nastro"] .strumento .ic { width: 18px; height: 18px; flex: none; }
 [data-forma="nastro"] .strumento span { overflow: hidden; text-overflow: ellipsis; }
+[data-forma="nastro"][data-stretta] [data-minore] { width: 30px; padding: 0; justify-content: center; }
+[data-forma="nastro"][data-stretta] [data-minore] span:not(.sigla) { display: none; }
 [data-forma="nastro"] .strumento:hover { background: var(--rialzo); }
 [data-forma="nastro"] .strumento[aria-pressed="true"] { background: var(--accento-fondo); border-color: var(--accento-testo); }
 [data-forma="nastro"] .strumento:disabled { color: var(--testo-2); }

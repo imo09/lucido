@@ -100,8 +100,7 @@ pannello({
   }
 });
 
-voceMenu({ menu: 'Modifica', id: 'sep-selezione', separatore: true, ordine: 60 });
-voceMenu({ menu: 'Modifica', comando: 'seleziona', titolo: 'Seleziona con un riquadro', ordine: 62 });
-voceMenu({ menu: 'Modifica', comando: 'filtro', titolo: 'Filtra la selezione', ordine: 64 });
-voceMenu({ menu: 'Modifica', comando: 'seleziona-simili', ordine: 66 });
+voceMenu({ menu: 'Modifica', comando: 'seleziona', titolo: 'Seleziona con un riquadro', dentro: 'selezione', ordine: 62 });
+voceMenu({ menu: 'Modifica', comando: 'filtro', titolo: 'Filtra la selezione', dentro: 'selezione', ordine: 64 });
+voceMenu({ menu: 'Modifica', comando: 'seleziona-simili', dentro: 'selezione', ordine: 66 });
 voceMenu({ menu: 'Modifica', comando: 'proprieta', titolo: 'Cambia le proprietà', ordine: 68 });

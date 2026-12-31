@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-7RLZdIkgYG7PnJunhGjn7xcTMEglQfwYJa5DHw42Pn0=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-pWteFOAhzCAHyfzy6m90GVT1zIWfwHYR6J+myo7XYds='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-S/MEOyKMeEiL6mdpHK1PYvq8w2gEF1eLMAactJaGc6E=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-fLN4ErtNfyXnWglcWghx+GJjAvyP/AjrZILWG5PcRvo='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -456,6 +456,8 @@ body[data-modo]:not([data-modo="desktop"]) #laterali { z-index: 2; }
 [data-forma="nastro"] .strumento { width: auto; height: 26px; max-width: 180px; padding: 0 8px 0 4px; display: flex; align-items: center; gap: 6px; border-color: transparent; background: none; font-size: 12px; white-space: nowrap; }
 [data-forma="nastro"] .strumento .ic { width: 18px; height: 18px; flex: none; }
 [data-forma="nastro"] .strumento span { overflow: hidden; text-overflow: ellipsis; }
+[data-forma="nastro"][data-stretta] [data-minore] { width: 30px; padding: 0; justify-content: center; }
+[data-forma="nastro"][data-stretta] [data-minore] span:not(.sigla) { display: none; }
 [data-forma="nastro"] .strumento:hover { background: var(--rialzo); }
 [data-forma="nastro"] .strumento[aria-pressed="true"] { background: var(--accento-fondo); border-color: var(--accento-testo); }
 [data-forma="nastro"] .strumento:disabled { color: var(--testo-2); }
@@ -7560,7 +7562,7 @@ Object.assign(AIUTO, {
     come: 'Si apre dal menu Vista o dalle Impostazioni. Finché è aperto i pulsanti si trascinano: su un altro posto per spostarli, fuori dalla tavolozza per toglierli, dall\'elenco dei comandi per aggiungerli. Un gruppo si trascina dal titolo.',
     opzioni: 'Tutto si fa anche senza trascinare: ogni comando dell\'elenco ha un pulsante per aggiungerlo o toglierlo e uno per spostarlo; ogni pannello ha la casella per mostrarlo e il pulsante con il suo posto.',
     esempio: 'Metti i Lucidi a sinistra, scrivi "Rilievo" nel nome e premi Salva: la ritrovi nel menu Vista, Disposizione.',
-    attenzione: 'Un comando tolto dai pulsanti resta nei menu e nella riga di comando. Ripristina torna alla partenza e si può annullare dall\'avviso. Le disposizioni salvate restano su questo dispositivo.'
+    attenzione: 'I comandi meno usati stanno nei tre puntini in fondo al gruppo: da lì si mettono fra i pulsanti. Un comando tolto dai pulsanti resta nei menu e nella riga di comando. Ripristina torna alla partenza e si può annullare dall\'avviso. Le disposizioni salvate restano su questo dispositivo.'
   },
   'pannelli-posto': {
     titolo: 'Spostare barre e pannelli',
@@ -7572,8 +7574,8 @@ Object.assign(AIUTO, {
   'clic-destro': {
     titolo: 'Clic destro',
     breve: 'Il tasto destro apre il menu delle cose che si possono fare a ciò che sta sotto il puntatore. Mentre un comando è in corso vale Invio.',
-    come: 'Nel disegno, su un oggetto: sposta, copia, ruota, specchia, scala, cancella, seleziona simili, porta su un lucido, isola, nascondi, proprietà. Nel vuoto: seleziona tutto e zoom. In cima c\'è sempre Ripeti con l\'ultimo comando.',
-    opzioni: 'Vale anche su un lucido, un pulsante, la testata di un pannello, un blocco della Libreria, una linguetta. Sulle icone in basso sceglie il passo di griglia e snap, l\'angolo di POLARE e i tipi di aggancio. Mentre un comando chiede un punto, Maiusc e tasto destro scelgono un aggancio che vale solo per quel punto.',
+    come: 'Nel disegno, su un oggetto: sposta, copia, ruota, specchia, scala, cancella, seleziona simili, porta su un lucido, isola, nascondi, proprietà. Nel vuoto: incolla, seleziona tutto e zoom. Su un quadratino: aggiungi o togli il vertice. In cima c\'è sempre Ripeti con l\'ultimo comando.',
+    opzioni: 'Su una tavola: scala, lucidi e bordo della finestra, oppure formato, cartiglio e stampa del foglio. Vale anche su un lucido, un pulsante, la testata di un pannello, un blocco della Libreria, una linguetta. Sulle icone in basso sceglie il passo di griglia e snap, l\'angolo di POLARE e i tipi di aggancio. Mentre un comando chiede un punto, Maiusc e tasto destro scelgono un aggancio che vale solo per quel punto.',
     attenzione: 'Isola e Nascondi lavorano su lucidi interi. Da tastiera si usa il tasto Menu, o Maiusc+F10, sull\'elemento che ha il fuoco. Alcuni browser con Maiusc aprono il loro menu: la stessa scelta è nel clic destro su AGGANCIO, Per un punto solo.'
   }
 });
@@ -8595,6 +8597,18 @@ const ICONE = {
   chiudi: 'M6 6l12 12M18 6L6 18',
   selezionatutto: 'M4 7V4h3M10.5 4h3M17 4h3v3M20 10.5v3M20 17v3h-3M13.5 20h-3M7 20H4v-3M4 13.5v-3M8.5 8.5h7v7h-7z',
 
+  // ---- tavole e legende: il foglio, la finestra e la legenda, con il segno di ciò che si fa ----
+  vai: 'M4 4h9v16H4zM9 12h11M16.5 8.5L20 12l-3.5 3.5',
+  lucidifinestra: 'M3.5 4.5h17v15h-17zM12 7.5l5 2.7-5 2.7-5-2.7zM7 13.6l5 2.7 5-2.7',
+  oggettifinestra: 'M3.5 4.5h17v15h-17zM6.5 12s2-3.5 5.5-3.5 5.5 3.5 5.5 3.5-2 3.5-5.5 3.5S6.5 12 6.5 12zM12 11.2v1.6',
+  datitavola: 'M4 4h16v16H4zM4 13h16M11 13v7M13.5 16.5h4M6.5 16.5h2',
+  revisione: 'M12 4L20.5 19h-17zM12 9.5v6.5M10.5 10.8l1.5-1.3',
+  salvacartiglio: 'M4 4h16v7M4 4v16h7M4 14.5h7M16.5 13.5v7M13.5 17.5l3 3 3-3',
+  'legenda-imposta': 'M4 4h4v4H4zM4 10h4v4H4zM4 16h4v4H4zM11 6h9M11 12h9M11 18h9M14 4.2v3.6M17.5 10.2v3.6M13 16.2v3.6',
+  'legenda-voce': 'M4 4h4v4H4zM4 11h4v4H4zM11 6h9M11 13h3M12 20l.6-2.7L18.3 11.6l2.1 2.1L14.7 19.4z',
+  'legenda-aggiungi': 'M4 4h4v4H4zM4 10h4v4H4zM11 6h9M11 12h9M4 17.5h6M16.5 14.5v6M13.5 17.5h6',
+  istruzioni: 'M5 3.5h10l4 4v13H5zM15 3.5v4h4M8.5 11h7M8.5 14h7M8.5 17h4',
+
   // ---- sottofondi: il quadro con l'angolo piegato è il foglio che sta sotto ----
   sottofondi: 'M12 3l8 4-8 4-8-4zM4 12h16M4 16h16M4 20h16',
   'sottofondo-scala': 'M4 4h9M4 4v16h16v-9M10 14L20 4M15 4h5v5',
@@ -8637,6 +8651,7 @@ const perOrdine = elenco => Object.values(elenco).sort((a, b) => a.ordine - b.or
 //   ascolta     ['documento', 'selezione', ...]: le notizie (29-lavoro.js) che lo fanno ridisegnare
 //   larghezza   quella di partenza, in pixel (se manca 248 per 'destra', 304 per 'laterale')
 //   visibile    () -> true o false, per un pannello che si apre e si chiude da sé (facoltativa); mostra(si) lo apre o lo chiude
+//   quando      () -> false se adesso il pannello non serve (la tavola nel Modello, la legenda senza legenda scelta): non occupa spazio finché non torna vero
 const PANNELLI = {};
 function pannello(def) { PANNELLI[def.id] = { zona: 'destra', ordine: 100, ascolta: ['documento'], larghezza: def.zona === 'laterale' ? 304 : 248, ...def }; if (typeof pannelliCostruisci === 'function' && document.getElementById('bordo-destra')) pannelliCostruisci(def.id); return PANNELLI[def.id]; }
 
@@ -8759,7 +8774,7 @@ function resaSottofondo(def) { return RESE_SOTTOFONDO[def.genere] = def; }
 //   nascosti    i pannelli tolti dalla vista
 //   strumenti   { tolti: ['raccorda'], gruppi: { modifica: ['copia', 'sposta'] }, ordine: ['disegna', ...], schede: { misure: 'inizio' } }
 // Ogni comando ha il suo pulsante: con la sua icona, o con la sua sigla se l'icona non c'è. tavolozza: false lo lascia fuori; tavolozza: 'altri'
-// lo mette, nell'aspetto classico, nel menu del pulsante "Altri" in fondo al suo gruppo: con le schede ha un pulsante suo come tutti.
+// lo mette, nell'aspetto classico, nel menu del pulsante "Altri" in fondo al suo gruppo; con le schede ha un pulsante suo, che se manca spazio resta con la sola icona.
 // Un comando o un pannello registrato dopo, che la disposizione salvata non conosce, va da solo al suo posto di partenza.
 
 const DISP_LATI = ['sinistra', 'alto', 'destra', 'basso'];
@@ -8775,12 +8790,13 @@ function schedaNastro(def) { return SCHEDE_NASTRO[def.id] = { ordine: 100, ...de
 // ---------- gruppi di pulsanti: i valori di partenza dei gruppi che ci sono già ----------
 // Un gruppo di comandi è anche un gruppo di pulsanti. Chi registra un gruppo può dire scheda, posto, icona, raccolto, pulsanti (docs/contratti.md, G7):
 // quello che dice vince su questa tabella. Un gruppo che non è qui e non dice nulla va nella scheda Inserisci, al posto del suo ordine.
+// Il posto mette vicini, in una colonna di quattro pulsanti, un gruppo da tre e uno da uno: così a 1280 x 800 non si scorre.
 const DISP_GRUPPI = {
   disegna: { scheda: 'inizio', posto: 10 }, edilizia: { scheda: 'edilizia', posto: 15 }, modifica: { scheda: 'inizio', posto: 20 },
   selezione: { scheda: 'inizio', posto: 25 }, annota: { scheda: 'annota', posto: 30 }, lucidi: { scheda: 'inizio', posto: 56 },
   interroga: { scheda: 'annota', posto: 45 }, legende: { scheda: 'annota', posto: 47 }, blocchi: { scheda: 'inserisci', posto: 50 },
-  sottofondi: { scheda: 'inserisci', posto: 55, raccolto: true, icona: 'sottofondo-immagine' }, vista: { scheda: 'vista', posto: 60 },
-  tavole: { scheda: 'tavole', posto: 57, raccolto: 'classica', icona: 'tavola' }, file: { scheda: 'inserisci', posto: 70, raccolto: 'classica', icona: 'cartella' },
+  sottofondi: { scheda: 'inserisci', posto: 55, raccolto: true, icona: 'sottofondo-immagine' }, vista: { scheda: 'vista', posto: 26 },
+  tavole: { scheda: 'tavole', posto: 48, raccolto: 'classica', icona: 'tavola' }, file: { scheda: 'inserisci', posto: 52, raccolto: 'classica', icona: 'cartella' },
   aiuto: { scheda: 'vista', posto: 90, pulsanti: 'schede' }, assistente: { pulsanti: false }
 };
 // I comandi che stanno fra i pulsanti di un gruppo diverso dal loro, e quelli la cui icona non porta il loro nome.
@@ -8878,7 +8894,7 @@ function dispStrumenti(d, aspetto = d.aspetto) {
     const suo = dispGruppoDi(def);
     if (def.tavolozza !== false && (scelti[def.nome] || suo) === suo && !tolti.includes(def.nome)) base[suo].push(def);
   }
-  for (const id in base) base[id].sort((a, b) => a.ordine - b.ordine);
+  for (const id in base) base[id].sort((a, b) => (a.tavolozza === 'altri') - (b.tavolozza === 'altri') || a.ordine - b.ordine);
   const info = Object.keys(GRUPPI).map(id => dispGruppo(id, aspetto)).filter(g => g.pulsanti === true || (g.pulsanti === aspetto) || (gruppi[g.id] || []).length).sort((a, b) => a.posto - b.posto);
   const fila = dispFila(info.map(g => g.id), ordine.filter(id => info.some(g => g.id === id)));
   return fila.map(id => {
@@ -9422,7 +9438,7 @@ for (const nome of ['disposizione', 'modo', 'aperto']) alla(nome, () => { if (do
 // quello detto dalla voce (gruppo), quello di questa tabella, oppure quello del suo menu. null: la voce c'è già altrove.
 const DISP_MENU_GRUPPO = { Modifica: 'modifica', Vista: 'vista', Inserisci: 'blocchi', Formato: 'lucidi', Strumenti: 'interroga', Aiuto: 'aiuto' };
 const DISP_VOCI = { 'Modifica/tutto': ['selezione', 'selezionatutto'], 'Vista/estensioni': ['vista', 'tutto'], 'Inserisci/libreria': [null], 'Strumenti/assistente': [null],
-  'Inserisci/sottofondo-file': ['sottofondi', 'sottofondo-immagine'], 'Inserisci/sottofondo-disegno': ['sottofondi', 'sottofondo'], 'Aiuto/guida': [null] };
+  'Inserisci/sottofondo-file': ['sottofondi', 'sottofondo-immagine'], 'Inserisci/sottofondo-disegno': ['sottofondi', 'sottofondo'], 'Formato/dati-cartiglio': [null], 'Aiuto/guida': [null] };
 
 // dispVociNastro(gruppi) -> { gruppo: [voci] }: le voci di menu da mostrare come pulsanti nella disposizione a schede
 function dispVociNastro(gruppi) {
@@ -9443,7 +9459,7 @@ function dispAvvia(nome) { avviaComando(nome, 'tavolozza'); if (PANNELLI[nome] &
 const dispSegno = c => { const nome = dispIcona(c); return nome ? icona(nome) : el('span.sigla', { 'aria-hidden': 'true', testo: (c.sigla || c.nome).slice(0, 4).toUpperCase() }); };
 function dispNodoComando(c, forma) {
   const nome = c.titolo + (c.sigla ? ' (' + c.sigla + ')' : '');
-  const b = el('button.strumento', { type: 'button', id: 'strumento-' + c.nome, 'aria-label': nome, title: nome, 'data-comando': c.nome, 'aria-pressed': 'false',
+  const b = el('button.strumento', { type: 'button', id: 'strumento-' + c.nome, 'aria-label': nome, title: nome, 'data-comando': c.nome, 'aria-pressed': 'false', 'data-minore': c.tavolozza === 'altri' && 'si',
     onclick: () => (DISP.personalizza ? menuApri(b, () => dispVociPulsante(c.nome)) : dispAvvia(c.nome)) }, dispSegno(c), forma === 'nastro' && el('span', { testo: c.titolo }));
   return b;
 }
@@ -9504,15 +9520,18 @@ function dispTrabocco() {
   const pulsanti = [...gruppi.querySelectorAll('.strumento')].filter(b => !b.dispAltri || b.dispFissi);
   for (const n of [...pulsanti, ...gruppi.children]) n.hidden = false;
   altro.hidden = true;
+  delete radice.dataset.stretta;
   if (radice.dataset.forma === 'colonna') return dispColonna(gruppi);
   for (const b of gruppi.querySelectorAll('.altri')) b.hidden = !b.dispFissi;
-  if ( !gruppi.clientWidth || gruppi.scrollWidth <= gruppi.clientWidth) return;
+  const esce = () => gruppi.clientWidth > 0 && gruppi.scrollWidth > gruppi.clientWidth;
+  if (esce()) radice.dataset.stretta = 'si';   // nel nastro i comandi meno usati restano con la sola icona
+  if (!esce()) return;
   altro.hidden = false;
   const limite = gruppi.getBoundingClientRect().right;
   for (const b of pulsanti.reverse()) if (b.getBoundingClientRect().right > limite) b.hidden = true; else break;
   for (const g of gruppi.children) g.hidden = [...g.querySelectorAll('.strumento')].every(b => b.hidden);
 }
-// dispColonna(gruppi): in colonna la tavolozza non scorre finché si può: a turno il gruppo con più righe ne cede una al suo pulsante "Altri"
+// dispColonna(gruppi): in colonna la tavolozza non scorre finché si può: a turno il gruppo che finora ha ceduto meno dà una riga al suo pulsante "Altri"
 function dispColonna(gruppi) {
   if (!gruppi.clientHeight) return;
   const stile = getComputedStyle(gruppi), largo = gruppi.clientWidth - parseFloat(stile.paddingLeft) - parseFloat(stile.paddingRight), per = Math.max(1, Math.floor((largo + 4) / 36));
@@ -9521,10 +9540,10 @@ function dispColonna(gruppi) {
     const servono = n.b.length + (n.altri.dispFissi ? 1 : 0) > n.righe * per, quanti = servono ? n.righe * per - 1 : n.b.length;
     n.b.forEach((b, i) => { b.hidden = i >= quanti; }); n.altri.hidden = !(n.altri.dispFissi || servono);
   };
-  nodi.forEach(mostra);
+  nodi.forEach(n => { n.piene = n.righe; mostra(n); });
   while (gruppi.scrollHeight > gruppi.clientHeight) {
-    const lungo = nodi.reduce((m, n) => (n.righe >= m.righe ? n : m), { righe: 2 });
-    if (!lungo.b) break;   // una riga per gruppo: di più non si stringe, e la colonna scorre
+    const lungo = nodi.filter(n => n.righe > 1).reduce((m, n) => (!m || n.righe / n.piene >= m.righe / m.piene ? n : m), null);
+    if (!lungo) break;   // una riga per gruppo: di più non si stringe, e la colonna scorre
     lungo.righe--; mostra(lungo);
   }
 }
@@ -10305,8 +10324,8 @@ function chiediValore({ titolo, etichetta, valore = '', controlla = t => (t ? ''
 const ctxPannello = (nome, argomenti) => () => faiComando(nome, argomenti, 'menu');
 voceContesto({ dove: ['selezione', 'vuoto'], id: 'ultimo', titolo: () => 'Ripeti ' + (comandoTrova(W.sessione.ultimo) || {}).titolo, tasti: 'Invio', ordine: 10, quando: () => !!comandoTrova(W.sessione.ultimo || ''), fai: () => W.sessione.invio() });
 [['sposta', 110], ['copia', 120], ['ruota', 130], ['specchia', 140], ['scala', 150], ['cancella', 160]].forEach(([comando, ordine]) => voceContesto({ dove: 'selezione', comando, ordine }));
-[['taglia-appunti', 210], ['copia-appunti', 220]].forEach(([comando, ordine]) => voceContesto({ dove: 'selezione', comando, ordine }));
-voceContesto({ dove: ['selezione', 'vuoto'], comando: 'incolla', ordine: 230 });
+[['taglia-appunti', 210, 'Ctrl+X'], ['copia-appunti', 220, 'Ctrl+C']].forEach(([comando, ordine, tasti]) => voceContesto({ dove: 'selezione', comando, ordine, tasti, argomenti: ({ ids }) => ({ oggetti: ids }) }));
+voceContesto({ dove: ['selezione', 'vuoto'], comando: 'incolla', ordine: 230, attiva: () => !!MOD_APPUNTI.dati });
 voceContesto({ dove: 'selezione', comando: 'seleziona-simili', ordine: 310 });
 voceContesto({ dove: 'selezione', id: 'porta-su', titolo: 'Porta sul lucido', icona: 'lucido', ordine: 320, sotto: ({ ids }) => W.doc.lucidi.map(l => ({ titolo: l.nome, tinta: l.colore, segno: ids.every(id => docOggetto(W.doc, id).lucido === l.id), spenta: l.bloccato, fai: ctxPannello('proprieta', { oggetti: ids, lucido: l.nome }) })) });
 voceContesto({ dove: 'selezione', id: 'isola', comando: 'isola', titolo: 'Isola i lucidi', ordine: 330, argomenti: ({ ids }) => ({ azione: 'isola', oggetti: ids }) });
