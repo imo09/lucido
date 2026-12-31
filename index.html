@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-Wn9GK/aZ3bKIK6u4yk7bRLcf0s3e+APoY4ch4usQ1Oc=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-ZhchjIgCS6MQBWe46O8C2tN1JGZRfyOSlxEOuRTy4K4='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-Go2BhGBX1mK2D+IUEfHOcIWeuz9N2MWODluMDzEkZ80=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-ZhchjIgCS6MQBWe46O8C2tN1JGZRfyOSlxEOuRTy4K4='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -19926,7 +19926,7 @@ comando({
     breve: 'Segna chiusa una revisione, la riapre, ne cambia la nota o la elimina.',
     passi: ['Fai clic sulla nuvola o sulla nota.', 'Scegli che cosa fare.'],
     opzioni: 'Chiudi: la revisione resta, puntinata e più leggera. Riapri: torna com\'era. Nota: si riscrive il testo. Elimina: sparisce dal disegno.',
-    esempio: 'CR, clic sulla nuvola, Chiudi',
+    esempio: 'CR e un clic sulla nuvola, poi Chiudi',
     attenzione: 'Le stesse cose si fanno dal pannello Revisioni. Se elimini l\'ultima, il suo numero torna libero.'
   },
   esegui(ctx, { revisione, azione, nota }) {

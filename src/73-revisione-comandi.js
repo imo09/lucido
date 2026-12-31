@@ -208,7 +208,7 @@ comando({
     breve: 'Segna chiusa una revisione, la riapre, ne cambia la nota o la elimina.',
     passi: ['Fai clic sulla nuvola o sulla nota.', 'Scegli che cosa fare.'],
     opzioni: 'Chiudi: la revisione resta, puntinata e più leggera. Riapri: torna com\'era. Nota: si riscrive il testo. Elimina: sparisce dal disegno.',
-    esempio: 'CR, clic sulla nuvola, Chiudi',
+    esempio: 'CR e un clic sulla nuvola, poi Chiudi',
     attenzione: 'Le stesse cose si fanno dal pannello Revisioni. Se elimini l\'ultima, il suo numero torna libero.'
   },
   esegui(ctx, { revisione, azione, nota }) {
