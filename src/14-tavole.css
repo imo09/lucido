@@ -1,0 +1,84 @@
+/* TAVOLE: il pannello Tavola, la finestra dei dati, la vista Tavolo e l'editor del cartiglio. Solo ruoli dei temi. */
+[hidden].pannello { display: none; }
+#lavoro[data-foglio="foglio"] #tela-sopra { cursor: default; }
+
+/* ---------- pannello Tavola ---------- */
+#pannello-tavola .prop { min-height: 30px; }
+#pannello-tavola .prop dt { width: 84px; }
+#pannello-tavola .prop dd { display: flex; align-items: center; gap: 4px; overflow: visible; }
+.tav-scelta, .tav-misura { height: 26px; min-width: 0; padding: 0 4px; border: 1px solid var(--contorno); border-radius: 4px; background: var(--rialzo); color: var(--testo); font-size: 12px; }
+.tav-scelta { width: 100%; }
+.tav-misura { flex: 1; width: 40px; font-family: "Space Mono", ui-monospace, monospace; }
+.tav-misura:disabled { color: var(--testo-2); border-color: var(--linea); }
+.tav-titolo { padding: 10px 12px 2px; font-size: 12px; font-weight: 600; }
+.tav-tasti { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 12px; font-size: 12px; }
+.bo[aria-pressed="true"] { background: var(--accento-fondo); border-color: var(--accento-testo); color: var(--accento-testo); }
+.bo:disabled { color: var(--testo-2); border-color: var(--linea); cursor: default; }
+.tav-tasti .bo { min-width: 26px; }
+.tav-lucidi { padding-top: 4px; }
+.tav-lucidi summary { padding: 4px 12px; font-size: 12px; color: var(--testo-2); cursor: pointer; }
+.tav-lucidi .lucido .nome { line-height: 26px; }
+
+/* ---------- caselle da spuntare: nel Tavolo e nella stampa ---------- */
+.tav-spunta { display: flex; align-items: center; gap: 10px; min-width: 28px; min-height: 28px; padding: 0 4px; border: 0; background: none; color: var(--testo); font-size: 14px; text-align: left; }
+.tav-spunta .quadro { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--contorno); border-radius: 4px; background: var(--rialzo); }
+.tav-spunta .quadro svg { width: 16px; height: 16px; visibility: hidden; }
+.tav-spunta[aria-checked="true"] .quadro { background: var(--accento-testo); border-color: var(--accento-testo); color: var(--rialzo); }
+.tav-spunta[aria-checked="true"] .quadro svg { visibility: visible; }
+
+/* ---------- dati del cartiglio ---------- */
+.tav-dati { display: grid; gap: 8px; }
+.tav-dati h3 { margin-top: 6px; font-size: 14px; font-weight: 600; }
+.tav-dato { display: grid; grid-template-columns: 108px minmax(0, 1fr); align-items: center; gap: 8px; }
+.tav-logo { display: flex; align-items: center; gap: 8px; }
+.tav-logo img { max-width: 120px; max-height: 44px; background: var(--rialzo); border: 1px solid var(--linea); border-radius: 4px; }
+.tav-revisioni { margin: 0; padding: 0; list-style: none; }
+.tav-revisioni li { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; }
+.tav-dati .btn { flex: none; white-space: nowrap; }
+.tav-revisioni .cresce { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Tavolo: le tavole una accanto all'altra ---------- */
+#tavolo { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: var(--piano); touch-action: pan-y; }
+#tavolo[hidden] { display: none; }
+.tavolo-testa { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; background: var(--fondo); border-bottom: 1px solid var(--linea); }
+.tavolo-testa h2 { font-size: 14px; font-weight: 600; margin-right: 4px; }
+.tavolo-testa .cresce { flex: 1; }
+.tavolo-testa .bo, .tavolo-carta .bo { height: 28px; font-size: 12px; }
+.tavolo-carta .bo { width: 28px; padding: 0; flex: none; }
+.tavolo-carte { flex: 1; min-height: 0; margin: 0; padding: 20px; list-style: none; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 20px; align-content: start; }
+.tavolo-carta { display: grid; grid-template-rows: 190px auto; gap: 8px; padding: 10px; border: 2px solid transparent; border-radius: 8px; background: var(--carta); cursor: grab; user-select: none; }
+.tavolo-carta:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 2px; }
+.tavolo-carta[data-aperta="si"] { border-color: var(--accento-testo); }
+.tavolo-carta[data-trascina="si"] { opacity: 0.5; cursor: grabbing; }
+.tavolo-carta[data-qui="prima"] { box-shadow: -6px 0 0 -1px var(--accento-testo); }
+.tavolo-carta[data-qui="dopo"] { box-shadow: 6px 0 0 -1px var(--accento-testo); }
+.tavolo-foglio { display: grid; place-items: center; min-height: 0; }
+#tavolo .tavolo-foglio canvas { position: static; display: block; border: 1px solid var(--linea); }
+.tavolo-riga { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tavolo-nome { flex: 1; min-width: 0; display: grid; font-size: 13px; line-height: 17px; }
+.tavolo-nome b, .tavolo-nome small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tavolo-nome b { font-weight: 600; }
+.tavolo-nome small { font-size: 12px; color: var(--testo-2); }
+.tavolo-vuoto { padding: 40px; text-align: center; color: var(--testo); }
+#linguette .tavolo { display: flex; align-items: center; gap: 6px; }
+#linguette .tavolo[aria-pressed="true"] { color: var(--accento-testo); }
+body[data-modo]:not([data-modo="desktop"]) :is(.tavolo-testa .bo, .tavolo-carta .bo, .tavolo-carta .tav-spunta) { height: 44px; min-width: 44px; }
+
+/* ---------- editor del cartiglio: una schermata più larga delle altre, perché un cartiglio è largo ---------- */
+body[data-vista="cartiglio"] #vista { max-width: 1120px; }
+.tved { display: grid; gap: 14px; }
+.tved-finestra { overflow: auto; max-height: 60vh; padding: 14px; border: 1px solid var(--linea); border-radius: 12px; background: var(--piano); }
+.tved-foglio { position: relative; margin: 0 auto; }
+.tved-foglio svg { display: block; width: 100%; height: 100%; }
+.tved-cella { position: absolute; padding: 0; border: 0; background: none; }
+.tved-cella:hover { outline: 1px solid var(--contorno); outline-offset: -2px; }
+.tved-cella[aria-pressed="true"] { outline: 2px solid var(--accento-testo); outline-offset: -2px; }
+.tved-bordo { position: absolute; z-index: 1; touch-action: none; }
+.tved-bordo[aria-orientation="vertical"] { width: 9px; margin-left: -4px; cursor: ew-resize; }
+.tved-bordo[aria-orientation="horizontal"] { height: 9px; margin-top: -4px; cursor: ns-resize; }
+.tved-bordo:hover, .tved-bordo:focus-visible, .tved-bordo[data-mosso="si"] { background: var(--accento); outline: none; }
+.tved-riga { display: flex; flex-wrap: wrap; align-items: start; gap: 12px; }
+.tved-campo { display: grid; gap: 4px; flex: 0 1 260px; min-width: 0; }
+.tved-campo.corto { flex: 0 1 160px; }
+.tved-campo .segmenti { min-width: 250px; }
+.tved-riga > .btn { align-self: end; }

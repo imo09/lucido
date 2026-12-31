@@ -53,9 +53,9 @@ Object.assign(AIUTO, {
   'gd-area-linguette': {
     titolo: 'Modello e tavole',
     breve: 'Sotto il disegno ci sono le linguette: il Modello, dove si disegna a grandezza vera, e una linguetta per ogni tavola. Il pulsante con il più crea una tavola nuova.',
-    come: 'Il Modello è il disegno in metri. Una tavola è un foglio, per esempio un A3 orizzontale in scala 1:100: scegliendola si vede il contorno del foglio sul disegno.',
+    come: 'Il Modello è il disegno in metri. Una tavola è un foglio, per esempio un A3 orizzontale in scala 1:100: con le sue finestre sul disegno e il cartiglio. Doppio clic in una finestra per disegnarci dentro, Esc per uscirne. Il pulsante Tavolo le mostra tutte insieme.',
     esempio: 'TV Invio crea una tavola nuova dalla riga di comando.',
-    attenzione: 'La stampa prende foglio, orientamento e scala dalla tavola aperta (comando STAMPA, Ctrl+P). Cartiglio e finestre di impaginazione non ci sono ancora: la tavola mostra il contorno del foglio.'
+    attenzione: 'Sul foglio, fuori dalle finestre, i comandi di disegno non partono: prima si entra in una finestra, oppure si torna al Modello.'
   },
   'gd-area-pannelli': {
     titolo: 'Pannelli',
@@ -202,8 +202,8 @@ Object.assign(AIUTO, {
   'gd-file-esporta': {
     titolo: 'Esportazioni e stampa',
     breve: 'Un disegno esce dall\'app come file .lucido, come DXF o DWG, come immagine SVG o PNG, oppure stampato. Tutte le uscite stanno nel menu File.',
-    come: 'Scarica il disegno dà il formato proprio; Scarica con allegati porta con sé anche i file dei sottofondi. Esporta in DXF, in DWG, in SVG e in PNG sono il comando ESPORTA (ESP). Stampa (comando STAMPA, Ctrl+P) apre una finestra con foglio da A4 ad A0, orientamento, scala (1:50, 1:100, 1:200 o Adatta), che cosa stampare e colori; con una tavola aperta parte dalle sue misure.',
-    attenzione: 'La stampa è quella del browser, da cui si salva anche in PDF: nella sua finestra lascia la scala al 100% e i margini su Nessuno, altrimenti le misure sul foglio non tornano. I sottofondi non si stampano e non entrano in SVG; entrano nel PNG. Vedi la voce Stampa e PDF.'
+    come: 'Scarica il disegno dà il formato proprio; Scarica con allegati porta con sé anche i file dei sottofondi. Esporta in DXF, in DWG, in SVG e in PNG sono il comando ESPORTA (ESP). Stampa (comando STAMPA, Ctrl+P) apre una finestra con foglio da A4 ad A0, orientamento, scala (1:50, 1:100, 1:200 o Adatta), che cosa stampare e colori; con una tavola aperta stampa la tavola, e più tavole vanno in un PDF solo.',
+    attenzione: 'La stampa è quella del browser, da cui si salva anche in PDF: nella sua finestra lascia la scala al 100% e i margini su Nessuno, altrimenti le misure sul foglio non tornano. I sottofondi si stampano solo nelle finestre delle tavole che li mostrano; non entrano in SVG, entrano nel PNG. Vedi la voce Stampa e PDF.'
   },
 
   // ----- Sottofondi e riferimenti esterni -----
