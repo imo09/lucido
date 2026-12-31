@@ -286,3 +286,26 @@ test('DXF: la texture è il motivo dell\'HATCH con le sue righe, e riaperta torn
   vicino(altro.doc.texture['AR-BRSTD'].righe[0][4], 0.1);
   assert.ok(altro.avvisi.some(a => /1 motivo di tratteggio letto come texture: AR-BRSTD/.test(a)));
 });
+
+test('legende: una texture è una voce con il suo nome e il suo campione; scala, misura e fondo la distinguono', () => {
+  const b = banco(), { m } = b;
+  b.fai('texture', { texture: 'PARQUET-SPINA', punti: quadro(0, 0, 3) });
+  b.fai('texture', { texture: 'PARQUET-SPINA', punti: quadro(4, 0, 3), angolo: 45 });
+  b.fai('texture', { texture: 'PIASTRELLE-60X60', punti: quadro(8, 0, 3) });
+  b.fai('texture', { texture: 'PIASTRELLE-60X60', punti: quadro(12, 0, 3), scala: 0.5 });
+  b.fai('texture', { texture: 'linee', punti: quadro(16, 0, 3), misura: 'carta', scala: 2, fondo: 'giallo' });
+  b.fai('legenda', { punto: [0, -2], fonti: 'aree', superficie: true });
+  const l = b.ultimo(), voci = m('legGruppi')(b.doc, l)[0].voci;
+  assert.deepEqual(semplice(voci.map(v => [v.descrizione, v.conteggio, Math.round(v.superficie)])), [['Parquet a spina di pesce', 2, 18], ['Piastrelle 60 x 60, modulo 0,60 x 0,60 m', 1, 9], ['Piastrelle 60 x 60, modulo 0,30 x 0,30 m', 1, 9], [voci[3].descrizione, 1, 9]]);
+  for (const nome of Object.keys(m('TEX_PRONTE'))) for (const scala of [20, 100, 1000]) {
+    const def = m('texPronta')(nome), q = { x1: 5, y1: 5, x2: 5 + 0.012 * scala, y2: 5 + 0.0072 * scala }, prim = m('texCampione')(def, { angolo: 0 })(q, { ...b.doc, scala });
+    assert.ok(prim.length > 2 && prim.length < 2500, nome + ' 1:' + scala + ': ' + prim.length);
+    assert.ok(!prim.some(p => p.riempi === 'campitura'), nome + ' 1:' + scala + ' è una tinta');
+    const r = prim.reduce((x, p) => m('rqUnisci')(x, m('primIngombro')(p)), m('rqVuoto')());
+    assert.ok(r.x1 > q.x1 - 1e-6 && r.x2 < q.x2 + 1e-6 && r.y1 > q.y1 - 1e-6 && r.y2 < q.y2 + 1e-6, nome + ' esce dalla casella');
+  }
+  const prima = b.prim(l).length;
+  b.fai('texturecrea', { nome: 'PIASTRELLE-60X60', modello: 'piastrelle', misure: 'largo=0,10 alto=0,10', titolo: 'Piastrelline' });
+  assert.ok(b.prim(l).some(p => p.testo && p.testo.startsWith('Piastrelline')), 'la legenda si rifà quando cambia la texture');
+  assert.ok(prima > 20);
+});

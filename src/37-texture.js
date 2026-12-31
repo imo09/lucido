@@ -266,3 +266,22 @@ function texDaBlocco(ctx, b) {
   const { texture, ...resto } = b, vesti = texAccogli(ctx, texture);
   return { ...resto, oggetti: b.oggetti.map(vesti), ...(b.dettagli ? { dettagli: Object.fromEntries(Object.entries(b.dettagli).map(([k, v]) => [k, v.map(vesti)])) } : {}) };
 }
+
+// ---------- campioni ----------
+// texCampione(definizione, tratteggio) -> (casella, doc) => primitive: un pezzo della texture nella casella, com'è alla scala di doc. Un modulo che non
+// ci starebbe si rimpicciolisce, uno troppo fitto si ingrandisce quanto basta a riconoscerlo. Serve alle legende e al menu.
+const texCampione = (def, o) => (q, doc) => {
+  const contorno = rqAngoli(q), bordo = [{ p: 'linea', chiusa: true, punti: contorno }], qui = { tipo: 'tratteggio', contorno, angolo: o.angolo || 0, fondo: o.fondo, partenza: [q.x1, q.y1] };
+  if (!def) {
+    const v = libTratteggioPerScala({ ...o, contorno, isole: undefined, archi: undefined }, doc.scala), alto = q.y2 - q.y1;
+    return v ? [...bordo, ...texFondo(qui), ...TEX_TRATTEGGIO.primitive({ ...qui, fondo: undefined, motivo: v.motivo, passo: Math.min(alto / 3, Math.max(alto / 40, v.passo)) }, doc).filter(x => !o.fondo || x.riempi !== 'campitura')] : [];
+  }
+  const f = texFamiglie(def), alto = q.y2 - q.y1, vista = { ...qui, texture: def.nome, fattore: o.fattore || 1, carta: texCarta(def, o), specchiata: o.specchiata };
+  const lungo = Math.min(Math.max(def.largo, def.alto), 2 * Math.min(def.largo, def.alto)) * texScala(def, vista, doc.scala) / vista.fattore;
+  vista.fattore = Math.min(vista.fattore, alto / lungo * 0.85);
+  for (let i = 0; i < 40 && texFitta(def, vista, doc.scala); i++) vista.fattore *= 1.25;
+  // fra due segni almeno mezzo millimetro di carta, se il modulo ci sta
+  const minimo = 0.0006 * doc.scala / Math.min(f.lungo, Math.sqrt(1 / f.tratti)), k = texScala(def, vista, doc.scala);
+  if (k < minimo) vista.fattore *= Math.min(minimo, Math.max(k, alto / Math.max(def.largo, def.alto) * 0.9)) / k;
+  return [...bordo, ...texFondo(vista), ...texPrimitive(vista, def, doc.scala).filter(x => !o.fondo || x.riempi !== 'campitura')];
+};

@@ -53,8 +53,11 @@ function datiVoce(doc, o) {
   if (segno) return { chiave: (o.tipo === 'tracciato' ? 'tracciato:' + o.segno : 'superficie:' + o.superficie) + suo, codice: '', titolo: segno.titolo, descrizione: segno.titolo, categoria: segno.categoria };
   if (o.tipo === 'puntoquotato') return { chiave: 'puntoquotato' + suo, codice: '', titolo: 'Punto quotato', descrizione: 'Punto quotato', categoria: 'territorio' };
   if (o.tipo === 'tratteggio') {
+    const def = texDi(doc, o.texture), fondo = o.fondo ? '|' + o.fondo : '';
+    if (def) return { chiave: 'texture:' + o.texture + '|' + Math.round((o.fattore || 1) * 1000) + (texCarta(def, o) ? '|carta' : '') + fondo + suo, codice: o.texture, titolo: def.titolo, descrizione: def.titolo + ', modulo ' + texModuloTesto(def, o), categoria: 'aree' };
     const motivo = legMotivo(o.motivo), pieno = o.motivo === 'pieno', titolo = lucido || 'Tratteggio ' + motivo;
-    return { chiave: 'area:' + o.lucido + '|' + o.motivo + (pieno ? '' : '|' + Math.round(o.passo * 1000)) + suo, codice: '', titolo, descrizione: titolo + ', ' + motivo + (pieno ? '' : ', passo ' + misura(o.passo) + ' m'), categoria: 'aree' };
+    if (o.passoCarta && !pieno) return { chiave: 'area:' + o.lucido + '|' + o.motivo + '|' + Math.round(o.passoCarta * 1000) + '|carta' + fondo + suo, codice: '', titolo, descrizione: titolo + ', ' + motivo + ', passo ' + misura(o.passoCarta) + ' mm sulla carta', categoria: 'aree' };
+    return { chiave: 'area:' + o.lucido + '|' + o.motivo + (pieno ? '' : '|' + Math.round(o.passo * 1000)) + fondo + suo, codice: '', titolo, descrizione: titolo + ', ' + motivo + (pieno ? '' : ', passo ' + misura(o.passo) + ' m'), categoria: 'aree' };
   }
   if (['linea', 'polilinea', 'arco', 'cerchio'].includes(o.tipo)) { const detto = 'Linea ' + stile.tipoLinea + ', ' + stile.colore; return { chiave: 'linea:' + [stile.tipoLinea, stile.colore, stile.penna].join('|'), codice: '', titolo: lucido || detto, descrizione: detto + ', ' + misura(stile.penna) + ' mm', categoria: 'linee' }; }
   const titolo = TIPI[o.tipo] ? TIPI[o.tipo].titolo : o.tipo;
@@ -140,9 +143,9 @@ legFonte({ nome: 'aperture', titolo: 'Porte e finestre', ordine: 15, raccogli: (
 
 legFonte({ nome: 'aree', titolo: 'Aree', ordine: 20,
   raccogli: (doc, oggetti) => legRaggruppa(oggetti.filter(o => o.tipo === 'tratteggio'), o => datiVoce(doc, o).chiave).map(([chiave, aree]) => {
-    const o = aree[0], stile = oggettoStile(doc, o), sua = !!LIB_SUPERFICI[o.superficie];
-    return { chiave, nome: datiVoce(doc, o).titolo, dettagli: [sua ? '' : legMotivo(o.motivo), sua || o.motivo === 'pieno' ? '' : 'passo ' + misura(o.passo) + ' m', stile.colore],
-      conteggio: aree.length, superficie: legSomma(aree, disAreaNetta), stile, campione: sua ? legCampioneSuperficie(o) : legCampioneArea(o.motivo, o.passo, o.angolo), posto: legPosto(doc, o.lucido) };
+    const o = aree[0], stile = oggettoStile(doc, o), sua = !!LIB_SUPERFICI[o.superficie], def = texDi(doc, o.texture);
+    return { chiave, nome: datiVoce(doc, o).titolo, dettagli: [sua || def ? '' : legMotivo(o.motivo), def ? 'modulo ' + texModuloTesto(def, o) : sua || o.motivo === 'pieno' ? '' : 'passo ' + (o.passoCarta ? misura(o.passoCarta) + ' mm sulla carta' : misura(o.passo) + ' m'), stile.colore, ...(o.fondo ? ['fondo ' + o.fondo] : [])],
+      conteggio: aree.length, superficie: legSomma(aree, disAreaNetta), stile, campione: def || o.fondo || o.passoCarta ? texCampione(def, o) : sua ? legCampioneSuperficie(o) : legCampioneArea(o.motivo, o.passo, o.angolo), posto: legPosto(doc, o.lucido) };
   }).sort(legPerPosto) });
 
 // le linee della libreria: siepi, recinzioni, strade, confini, corsi d'acqua
