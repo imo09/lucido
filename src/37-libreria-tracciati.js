@@ -97,7 +97,7 @@ tipoOggetto({
   nome: 'tracciato', titolo: 'Tracciato',
   campi: { segno: { tipo: 'testo', titolo: 'Segno' }, punti: { tipo: 'punti', titolo: 'Punti' }, chiusa: { tipo: 'booleano', titolo: 'Chiusa', predefinito: false }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', facoltativo: true },
     morbida: { tipo: 'booleano', titolo: 'Morbida', predefinito: false }, ribalta: { tipo: 'booleano', titolo: 'Ribaltata', predefinito: false }, quota: { tipo: 'numero', titolo: 'Quota', facoltativo: true } },
-  primitive: (o, doc) => libTracciatoPrimitive(o, doc ? doc.scala : 100),
+  dipende: ['scala'], primitive: (o, doc) => libTracciatoPrimitive(o, doc ? doc.scala : 100),
   misure: o => { const linea = o.morbida ? libMorbida(o.punti, o.chiusa) : o.punti, lunga = libLunga(linea, o.chiusa); return [{ titolo: 'Lunghezza', valore: lunga, unita: 'm' }, ...(o.larghezza ? [{ titolo: 'Superficie', valore: lunga * o.larghezza, unita: 'm²' }] : [])]; },
   agganci: o => [...o.punti.map(p => ({ tipo: 'estremo', p })), ...(o.morbida ? [] : o.punti.slice(0, o.chiusa ? undefined : -1).map((p, i) => ({ tipo: 'medio', p: pMedio(p, o.punti[(i + 1) % o.punti.length]) })))],
   dopoSpecchio: o => ({ ribalta: !o.ribalta })
@@ -106,7 +106,7 @@ tipoOggetto({
 tipoOggetto({
   nome: 'puntoquotato', titolo: 'Punto quotato',
   campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, quota: { tipo: 'numero', titolo: 'Quota' } },
-  primitive: (o, doc) => { const scala = doc ? doc.scala : 100, k = scala / 1000; return scala > 10000 ? [] : [...libPrimMosse(libSegnoPrimitive(LIB_SEGNI.puntoquotato.disegno), 1, k, 0, o.pos), { p: 'testo', pos: [o.pos[0] + 1.2 * k, o.pos[1] + 0.6 * k], testo: misura(o.quota), h: LIB_QUOTA_MM * k, angolo: 0, all: 'sx' }]; },
+  dipende: ['scala'], primitive: (o, doc) => { const scala = doc ? doc.scala : 100, k = scala / 1000; return scala > 10000 ? [] : [...libPrimMosse(libSegnoPrimitive(LIB_SEGNI.puntoquotato.disegno), 1, k, 0, o.pos), { p: 'testo', pos: [o.pos[0] + 1.2 * k, o.pos[1] + 0.6 * k], testo: misura(o.quota), h: LIB_QUOTA_MM * k, angolo: 0, all: 'sx' }]; },
   misure: o => [{ titolo: 'Quota', valore: o.quota, unita: 'm' }],
   agganci: o => [{ tipo: 'centro', p: o.pos }]
 });
@@ -147,7 +147,7 @@ const LIB_TRATTEGGIO = TIPI.tratteggio;
 if (LIB_TRATTEGGIO) tipoOggetto({
   ...LIB_TRATTEGGIO,
   campi: { ...LIB_TRATTEGGIO.campi, motivo: { ...LIB_TRATTEGGIO.campi.motivo, valori: [...LIB_TRATTEGGIO.campi.motivo.valori, ...Object.keys(LIB_MOTIVI)] }, superficie: { tipo: 'testo', titolo: 'Superficie', facoltativo: true } },
-  primitive: (o, doc) => {
+  dipende: ['scala'], primitive: (o, doc) => {
     const v = libTratteggioPerScala(o, doc ? doc.scala : 100);
     if (!v) return [];
     if (!LIB_MOTIVI[v.motivo]) return LIB_TRATTEGGIO.primitive(v, doc);

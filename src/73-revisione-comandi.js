@@ -68,7 +68,7 @@ tipoOggetto({
     punti: { tipo: 'punti', titolo: 'Punti' }, numero: { tipo: 'testo', titolo: 'Numero', predefinito: '' }, nota: { tipo: 'testo', titolo: 'Nota', predefinito: '' },
     stato: { tipo: 'scelta', titolo: 'Stato', valori: ['aperta', 'chiusa'], predefinito: 'aperta' }, data: { tipo: 'testo', titolo: 'Data', predefinito: '' }, autore: { tipo: 'testo', titolo: 'Autore', predefinito: '' }
   },
-  primitive: revPrimitive
+  dipende: ['scala'], primitive: revPrimitive
 });
 
 // ---------- leggere le revisioni ----------

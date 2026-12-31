@@ -3,7 +3,7 @@
 // 1. legge nome, versione e descrizione da versione.json (l'unico punto in cui si scrivono a mano)
 // 2. unisce src/*.css e src/*.js, in ordine di numero, dentro src/00-pagina.html; i caratteri entrano in base64
 //    e la chiave pubblica dell'app di Dropbox da dropbox.json (vuota: la sincronizzazione resta spenta e la pagina non può chiamare Dropbox)
-// 3. sostituisce i segnaposto {{NOME}}, {{VERSIONE}}, {{DESCRIZIONE}}, {{CHIAVE_DROPBOX}}, {{CSP_DROPBOX}}, {{CSP_SCRIPT}}, {{CSP_STILE}}, {{IMPRONTA}}
+// 3. sostituisce i segnaposto {{NOME}}, {{VERSIONE}}, {{DESCRIZIONE}}, {{CHIAVE_DROPBOX}}, {{CSP_DROPBOX}}, {{CSP_SCRIPT}}, {{CSP_STILE}}, {{IMPRONTA}}, {{LIBRERIE}}
 // 4. scrive index.html e copia accanto i file di src/servizio/ (service worker e manifest)
 //
 // Nessuna dipendenza e nessuna trasformazione del codice: i file si uniscono così come sono.
@@ -47,5 +47,11 @@ html = html.replace('{{CSP_SCRIPT}}', impronte('script')).replace('{{CSP_STILE}}
 // L'impronta del contenuto entra nel service worker: a ogni pubblicazione il file cambia, anche se la versione è rimasta uguale.
 const impronta = sha(html, 'hex').slice(0, 8);
 scrivi('index.html', html);
-for (const f of fs.readdirSync(path.join(QUI, 'src', 'servizio'))) scrivi(f, metti(leggi('src/servizio/' + f)).replaceAll('{{IMPRONTA}}', impronta));
+// Le librerie caricate a richiesta: i file che servono a lavorare (non licenze e note), ognuno con la sua impronta. Il primo è quello che si chiede per primo.
+const LIBRERIE = {
+  'lib/pdfjs/': ['pdf.min.mjs', 'pdf.worker.min.mjs', 'wasm/jbig2.wasm', 'wasm/openjpeg.wasm', 'wasm/qcms_bg.wasm', ...['Regular', 'Bold', 'Italic', 'BoldItalic'].map(s => `standard_fonts/LiberationSans-${s}.ttf`)],
+  'lib/libredwg/': ['dwg-lavoratore.js', 'libredwg.js', 'libredwg.wasm']
+};
+const librerie = JSON.stringify(Object.fromEntries(Object.entries(LIBRERIE).map(([cartella, nomi]) => [cartella, Object.fromEntries(nomi.map(f => [f, sha(fs.readFileSync(path.join(QUI, cartella, f)), 'hex').slice(0, 20)]))])), null, 1);
+for (const f of fs.readdirSync(path.join(QUI, 'src', 'servizio'))) scrivi(f, metti(leggi('src/servizio/' + f)).replaceAll('{{IMPRONTA}}', impronta).replace('{{LIBRERIE}}', () => librerie));
 console.log(`${nome} ${versione} - index.html ${Math.round(Buffer.byteLength(html) / 1024)} KB, ${moduli.length} moduli, impronta ${impronta}, Dropbox ${dropbox ? 'acceso' : 'senza chiave'}`);

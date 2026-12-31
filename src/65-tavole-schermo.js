@@ -50,7 +50,7 @@ function tavSegno(c, s, v) {
 // gli oggetti di una finestra: inchiostro della carta, penna in millimetri veri. Un tratto sottile resta visibile anche da lontano.
 function tavOggetti(c, visto, oggetti, v, stile = null) {
   const mm = v.zoom * visto.scala / 1000, resa = s => ({ colore: inchiostro(s.colore), tratto: TRATTI[s.tipoLinea], largo: Math.max(0.6, s.penna * mm) });
-  for (const o of oggetti) tracciaOggetto(c, visto, o, v, stile, resa);
+  resaOggetti(c, visto, oggetti, v, { stile, resa });
 }
 function tavFoglioRendi(c, doc, t, g, { finestre = t.finestre, attiva = null, miniatura = false } = {}) {
   const { largo, alto } = tavFoglio(t), [x, y] = vistaSchermo(g, [0, alto]);
@@ -65,18 +65,19 @@ function tavFoglioRendi(c, doc, t, g, { finestre = t.finestre, attiva = null, mi
     c.save();
     c.beginPath(); c.rect(fx, fy, f.largo * g.zoom, f.alto * g.zoom); c.clip();
     if (dentro && statoAcceso('griglia')) disegnaGriglia(c, v, vistaRiquadro(v));
-    if (f.sottofondi) for (const s of tavSottofondiDi(visto)) {
+    const conSotto = proposta ? tavDocFinestra(proposta.doc, f) : visto;   // con una proposta in attesa, i sottofondi come li lascia lei
+    if (f.sottofondi) for (const s of tavSottofondiDi(conSotto)) {
       c.save();
       // il dettaglio di una pagina di PDF si chiede solo per la finestra in cui si è: due finestre sulla stessa pagina se lo ruberebbero a vicenda
-      try { RESE_SOTTOFONDO[s.genere].disegna(c, s, { vista: v, schermo: p => vistaSchermo(v, p), colore, lavoro: { doc: visto }, cursore: null }, dentro ? {} : { tasselli: [] }); } finally { c.restore(); }
+      try { RESE_SOTTOFONDO[s.genere].disegna(c, s, { vista: v, schermo: p => vistaSchermo(v, p), colore, lavoro: { doc: conSotto }, cursore: null }, dentro ? {} : { tasselli: [] }); } finally { c.restore(); }
     }
     const oggetti = tavOggettiVisibili(doc, t, f);
     tavOggetti(c, visto, via.size ? oggetti.filter(o => !via.has(o.id)) : oggetti, v);
     if (via.size) tavOggetti(c, visto, oggetti.filter(o => via.has(o.id)), v, { colore: colore('--rimozione'), largo: 2, tratto: [] });
-    if (diff) { const spenti = new Set(f.spenti), dopo = { ...proposta.doc, scala: f.scala }; for (const o of [...diff.aggiunti, ...diff.cambiati.map(q => q.dopo)]) if (!spenti.has(o.lucido)) tracciaOggetto(c, dopo, o, v, { colore: colore('--proposta'), largo: 1.6, tratto: [5, 3] }); }
+    if (diff) { const spenti = new Set(f.spenti), dopo = tavDocFinestra(proposta.doc, { ...f, spenti: [] }); for (const o of [...diff.aggiunti, ...diff.cambiati.map(q => q.dopo)]) if (!spenti.has(o.lucido)) tracciaOggetto(c, dopo, o, v, { colore: colore('--proposta'), largo: 1.6, tratto: [5, 3] }); }
     if (dentro) {
       const scelti = W.selezione.elenco().map(id => docOggetto(doc, id)).filter(Boolean);
-      for (const o of scelti) tracciaOggetto(c, visto, o, v, { colore: colore('--evidenza'), largo: 2, tratto: [6, 4] });
+      resaScelti(c, visto, scelti, v, vistaRiquadro(v));
       c.setLineDash([]); c.globalAlpha = 1; c.fillStyle = colore('--evidenza');
       if (scelti.length <= 200) for (const o of scelti) for (const a of TIPI[o.tipo] && TIPI[o.tipo].agganci ? TIPI[o.tipo].agganci(o, doc) : []) { const [ax, ay] = vistaSchermo(v, a.p); c.fillRect(ax - 3, ay - 3, 6, 6); }
     }

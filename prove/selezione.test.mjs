@@ -29,8 +29,8 @@ test('riquadri: dentro e tocca per linea, polilinea, cerchio, arco, testo e bloc
   const arco = b.metti({ tipo: 'arco', centro: [40, 0], raggio: 2, da: 0, a: 90 });
   uguale([dentro(arco, rq(39.9, -0.1, 42.1, 2.1)), dentro(arco, rq(38, -2, 42.1, 2.1)), tocca(arco, rq(41, 1, 42, 2)), tocca(arco, rq(40, 0, 41, 1)), tocca(arco, rq(37, -1, 39, 1)), tocca(arco, rq(41.9, -1, 42.1, 0.05))], [true, true, true, false, false, true],
     'l\'ingombro dell\'arco è quello del suo tratto, non del cerchio intero');
-  const testo = b.metti({ tipo: 'testo', pos: [50, 0], testo: 'Cucina', altezza: 1 });   // largo 6 caratteri per 0,60
-  uguale([dentro(testo, rq(49.9, -0.3, 53.7, 1.1)), dentro(testo, rq(49.9, -0.3, 52, 1.1)), tocca(testo, rq(51, 0.2, 51.2, 0.4)), tocca(testo, rq(54, 0, 55, 1))], [true, false, true, false], 'un testo vale per tutta la sua area');
+  const testo = b.metti({ tipo: 'testo', pos: [50, 0], testo: 'Cucina', altezza: 1 });   // largo 4,56 con il carattere vero
+  uguale([dentro(testo, rq(49.9, -0.3, 54.6, 1.1)), dentro(testo, rq(49.9, -0.3, 52, 1.1)), tocca(testo, rq(51, 0.2, 51.2, 0.4)), tocca(testo, rq(54.6, 0, 55, 1))], [true, false, true, false], 'un testo vale per tutta la sua area');
   b.lavoro.registro.esegui('Blocco', t => t.blocco.aggiungi({ nome: 'CROCE', base: [0, 0], oggetti: [{ tipo: 'linea', da: [-1, 0], a: [1, 0] }, { tipo: 'linea', da: [0, -1], a: [0, 1] }] }));
   const blocco = b.metti({ tipo: 'inserimento', blocco: 'CROCE', pos: [60, 0], scala: 2 });
   uguale([dentro(blocco, rq(57.9, -2.1, 62.1, 2.1)), dentro(blocco, rq(59, -2.1, 62.1, 2.1)), tocca(blocco, rq(61, -0.5, 61.5, 0.5)), tocca(blocco, rq(60.5, 0.5, 61.5, 1.5))], [true, false, true, false], 'un blocco vale per i segni che contiene');

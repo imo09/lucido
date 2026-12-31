@@ -105,7 +105,9 @@ test('il tratteggio segue: sposta, cambia, isola tolta, Annulla in un passo solo
 test('il contorno si apre, si richiude, perde un pezzo, viene raccordato', () => {
   const lati = [[[0, 0], [4, 0]], [[4, 0], [4, 3]], [[4, 3], [0, 3]], [[0, 3], [0, 0]]];
   const b = banchetto(), l = lati.map(punti => crea(b, 'linea', { punti })), t = fai(b, 'tratteggio', { oggetti: l }).creati[0];
+  const detti = [], basta = b.lavoro.registro.ascolta(x => detti.push(...(x.avvisi || [])));
   let e = fai(b, 'sposta', { oggetti: [l[1]], da: [0, 0], a: [1, 0] });
+  basta(); assert.equal(detti.length, 1, 'l\'avviso arriva a chi ascolta, una volta sola'); assert.match(detti[0], /non si chiude più/);
   circa(area(b, t), 12); assert.equal(prendi(b, t).segue.contorno.length, 4, 'aperto: resta com\'era ma il legame non si perde');
   assert.match(b.lavoro.registro.fatti.at(-1).avvisi.join(), /non si chiude più/);
   fai(b, 'sposta', { oggetti: [l[1]], da: [1, 0], a: [0, 0] });

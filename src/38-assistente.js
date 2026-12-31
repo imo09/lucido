@@ -227,7 +227,7 @@ function assStrumenti(ganci = {}, aPezzi = true) {
   const comandi = comandiElenco().filter(assComandoAmmesso).map(def => {
     const d = comandoDescrizione(def), a = def.aiuto;
     return { name: d.strumento, input_schema: d.schema,
-      description: `${def.titolo} (${d.esteso}${def.sigla ? ', sigla ' + def.sigla : ''}): ${a.breve} ${def.solaLettura ? 'Non modifica il disegno.' : 'Modifica: entra nella proposta.'}${a.attenzione ? ' Attenzione: ' + a.attenzione : ''}` };
+      description: `${def.titolo} (${d.esteso}${def.sigla ? ', sigla ' + def.sigla : ''}): ${a.breve} ${def.solaLettura ? 'Non modifica il disegno.' : 'Modifica: entra nella proposta.'}${a.attenzione ? ' ' + a.attenzione : ''}` };
   });
   return [...ASS_LETTURA.filter(s => s.name !== 'guarda' || ganci.guarda), ...(ganci.sottofondo ? [ASS_SOTTO] : []), ...comandi].map(s => aPezzi ? { ...s, eager_input_streaming: true } : s);
 }

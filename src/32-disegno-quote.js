@@ -1,6 +1,7 @@
 // QUOTE: gli stili, i tipi quota-angolare e quota-raggiale, e come una quota segue ciò che misura. Motore, senza pagina: si prova con node
 // (prove/disegno-quote.test.mjs). Il tipo quota, fra due punti, sta in 32-disegno.js; i comandi in 63-disegno-quote.js.
 
+const DIS_DIPENDE_QUOTA = ['scala', 'stili'];   // l'altezza sulla carta e lo stile (contratti, C3); ciò che misura è scritto nella quota
 const DIS_CAMPI_QUOTA = { altezza: { tipo: 'lunghezza', titolo: 'Altezza del testo', predefinito: 0.15 }, altezzaCarta: CAMPO_CARTA, testo: { tipo: 'testo', titolo: 'Testo', predefinito: '' },
   stile: { tipo: 'testo', titolo: 'Stile', facoltativo: true }, segue: { tipo: 'legami', titolo: 'Segue', facoltativo: true } };
 const DIS_MISURATI = { quota: ['da', 'a'], 'quota-angolare': ['vertice', 'da', 'a'], 'quota-raggiale': ['centro'] };   // i punti misurati di ogni tipo di quota
@@ -47,6 +48,7 @@ function disLatiAngolo([a1, b1], [a2, b2], p) {
 tipoOggetto({
   nome: 'quota-angolare', titolo: 'Quota angolare', plurale: 'Quote angolari',
   campi: { vertice: { tipo: 'punto', titolo: 'Vertice' }, da: { tipo: 'punto', titolo: 'Primo lato' }, a: { tipo: 'punto', titolo: 'Secondo lato' }, linea: { tipo: 'punto', titolo: 'Arco di quota' }, ...DIS_CAMPI_QUOTA },
+  dipende: DIS_DIPENDE_QUOTA,
   primitive(o, doc) {
     const { c, r, da, a, valore } = disAngolare(o), h = altezzaVera(o, doc), stile = disStile(doc, o), segno = disSegnoTondo(stile), prim = [];
     if (r < EPS) return [{ p: 'linea', punti: [o.da, o.vertice, o.a] }];
@@ -81,6 +83,7 @@ function disRaggialeTesto(o, doc) {
 tipoOggetto({
   nome: 'quota-raggiale', titolo: 'Quota di raggio', plurale: 'Quote di raggio',
   campi: { centro: { tipo: 'punto', titolo: 'Centro' }, raggio: { tipo: 'lunghezza', titolo: 'Raggio' }, linea: { tipo: 'punto', titolo: 'Posizione del testo' }, diametro: { tipo: 'booleano', titolo: 'Diametro', predefinito: false }, ...DIS_CAMPI_QUOTA },
+  dipende: DIS_DIPENDE_QUOTA,
   primitive(o, doc) {
     const { g, bordo, opposto } = disRaggiale(o), h = altezzaVera(o, doc), segno = disSegnoTondo(disStile(doc, o)), { testo, fine, medio } = disRaggialeTesto(o, doc), angolo = disLeggibile(g);
     const prim = [{ p: 'linea', punti: [o.diametro ? opposto : o.centro, fine] }, ...disSegno(segno, bordo, g, h)];
@@ -122,7 +125,8 @@ const disMisurabile = o => !!TIPI[o.tipo] && !TIPI[o.tipo].senzaAgganci && !AGG_
 function disChiSta(doc, p, fra = doc.oggetti) {
   // il punto di inserimento e i centri possono stare fuori da ciò che si vede: l'ingombro si allarga di quanto è grande l'oggetto
   const vicino = o => { const q = oggettoIngombro(doc, o); if (!q) return true; const m = Math.max(q.x2 - q.x1, q.y2 - q.y1) + 1; return p[0] >= q.x1 - m && p[0] <= q.x2 + m && p[1] >= q.y1 - m && p[1] <= q.y2 + m; };
-  return fra.filter(o => o && disMisurabile(o) && lucidoUsabile(doc, o, true) && (['arco', 'polilinea'].includes(o.tipo) || vicino(o)) && disAncore(doc, o).some(a => pUguali(a.p, p, 1e-6))).map(o => o.id).reverse();
+  const presso = fra === doc.oggetti ? new Set(indVicini(doc, rqAllarga(rqDaPunti([p]), 1e-6))) : null;   // l'indice conosce i centri di archi e lati curvi
+  return fra.filter(o => o && disMisurabile(o) && lucidoUsabile(doc, o, true) && (AGG_SEMPLICI.includes(o.tipo) ? !presso || presso.has(o) : vicino(o)) && disAncore(doc, o).some(a => pUguali(a.p, p, 1e-6))).map(o => o.id).reverse();
 }
 // disTondi(doc, oggetto) -> i cerchi e gli archi con cui si disegna; disTondoDi -> il numero d'ordine di quello che la quota misura, o -1
 const disTondi = (doc, o) => oggettoPrimitive(doc, o).flatMap(x => (primCurva(x) ? primLati(x) : [x])).filter(x => x.p === 'cerchio' || x.p === 'arco');
@@ -130,7 +134,7 @@ const disTondoDi = (doc, o, q) => disTondi(doc, o).findIndex(x => pUguali(x.c, q
 // disLatoSotto(doc, punto, vertice) -> l'id dell'oggetto più recente con un lato dritto che passa per il punto e guarda il vertice
 function disLatoSotto(doc, p, vertice) {
   const zona = { x1: p[0] - 1e-6, y1: p[1] - 1e-6, x2: p[0] + 1e-6, y2: p[1] + 1e-6 };
-  const o = [...doc.oggetti].reverse().find(x => disMisurabile(x) && lucidoUsabile(doc, x, true) && rqSiToccano(oggettoIngombro(doc, x), zona) && disLatiDritti(doc, x).some(l => !pUguali(...l) && segDistanza(p, ...l) < 1e-6 && disSullaRetta(l, vertice)));
+  const o = [...indVicini(doc, zona)].reverse().find(x => disMisurabile(x) && lucidoUsabile(doc, x, true) && rqSiToccano(oggettoIngombro(doc, x), zona) && disLatiDritti(doc, x).some(l => !pUguali(...l) && segDistanza(p, ...l) < 1e-6 && disSullaRetta(l, vertice)));
   return o ? o.id : null;
 }
 // disLega(doc, quota) -> il campo segue della quota, o undefined. Per una quota di raggio il cerchio o l'arco; per un angolo i due lati, se ci

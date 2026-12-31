@@ -312,7 +312,7 @@ function sessioneNuova(lavoro) {
         esegui(argomenti, { zitto = false } = {}) {
           const segno = f.t ? f.t.ops.length : 0;
           try {
-            const esito = def.esegui(f.ctx, argomentiControlla(def, argomenti, lavoro.doc)) || {};
+            const esito = lavoro.registro.insieme(() => def.esegui(f.ctx, argomentiControlla(def, argomenti, lavoro.doc))) || {};
             if (esito.messaggio && !zitto) s.scrivi('esito', esito.messaggio);
             return esito;
           } catch (e) {

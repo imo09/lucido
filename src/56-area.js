@@ -70,7 +70,7 @@ function ridisegnaSopra() {
     AREA.daFareSopra = false;
     if (!W || !AREA.tela || document.body.dataset.vista !== 'lavoro') return;
     if (W.vista.largo !== AREA.tela.width / AREA.dpr) { W.vista.largo = AREA.tela.width / AREA.dpr; W.vista.alto = AREA.tela.height / AREA.dpr; }
-    if (AREA.daFare) { AREA.daFare = false; if (W.tavola) tavTela(); else disegnaTela(); }   // il foglio di una tavola lo rende 65-tavole-schermo.js
+    if (AREA.daFare) { AREA.daFare = false; resaTela(); }   // 56-resa.js
     if (W.tavola) tavConCarta(disegnaSopra); else disegnaSopra();
   });
 }
@@ -100,7 +100,7 @@ function traccia(c, prim, v, stile) {
   if (prim.p === 'testo') {
     const [x, y] = vistaSchermo(v, prim.pos), alto = prim.h * v.zoom;
     c.save(); c.translate(x, y); c.rotate(-((prim.angolo || 0) + (v.giro || 0)) * Math.PI / 180);
-    if (alto < 3) { const largo = String(prim.testo).length * alto * LARGHEZZA_CARATTERE, x0 = prim.all === 'centro' ? -largo / 2 : prim.all === 'dx' ? -largo : 0; c.fillRect(x0, -alto, largo, Math.max(1, alto)); }   // troppo piccolo per leggersi: un segno al suo posto
+    if (alto < 3) { const largo = carLargo(prim.testo, alto), x0 = prim.all === 'centro' ? -largo / 2 : prim.all === 'dx' ? -largo : 0; c.fillRect(x0, -alto, largo, Math.max(1, alto)); }   // troppo piccolo per leggersi: un segno al suo posto
     else { c.font = `${alto / 0.72}px "Space Grotesk", system-ui, sans-serif`; c.textAlign = prim.all === 'centro' ? 'center' : prim.all === 'dx' ? 'right' : 'left'; c.textBaseline = 'alphabetic'; c.fillText(prim.testo, 0, 0); }
     c.restore();
     return;
@@ -129,21 +129,18 @@ function disegnaTela() {
   c.globalAlpha = 1; c.setLineDash([]);
   c.fillStyle = colore('--tavolo'); c.fillRect(0, 0, v.largo, v.alto);
   if (statoAcceso('griglia')) disegnaGriglia(c, v, visibile);
-  // sottofondi: sotto tutto il resto
+  // sottofondi: sotto tutto il resto; con una proposta in attesa, come li lascia lei (69-sottofondi-clic.js)
   const aiuti = { vista: v, schermo: p => vistaSchermo(v, p), colore, lavoro: W, cursore: AREA.punto };
-  for (const s of doc.sottofondi) { const l = docLucido(doc, s.lucido), resa = RESE_SOTTOFONDO[s.genere]; if (s.visibile && l && l.visibile && resa) { c.save(); try { resa.disegna(c, s, aiuti); } finally { c.restore(); } } }
+  for (const { s, di } of sclicDaRendere(W)) { const l = docLucido(di.doc, s.lucido), resa = RESE_SOTTOFONDO[s.genere]; if (s.visibile && l && l.visibile && resa) { c.save(); try { resa.disegna(c, s, { ...aiuti, lavoro: di }); } finally { c.restore(); } } }
   // oggetti, nell'ordine del disegno; con una proposta in attesa, ciò che toglie o cambia si vede nel colore della rimozione
   const proposta = W.registro.proposta, diff = proposta ? proposta.differenze() : null;
   const via = new Set(diff ? [...diff.tolti, ...diff.cambiati.map(x => x.prima)].map(o => o.id) : []);
   const nascosto = new Map(doc.lucidi.map(l => [l.id, !l.visibile]));
-  for (const o of doc.oggetti) {
-    if (nascosto.get(o.lucido) || !rqSiToccano(oggettoIngombro(doc, o), visibile)) continue;
-    tracciaOggetto(c, doc, o, v, via.has(o.id) ? { colore: colore('--rimozione'), largo: 2, tratto: [] } : null);
-  }
+  resaOggetti(c, doc, indVicini(doc, visibile).filter(o => !nascosto.get(o.lucido) && rqSiToccano(oggettoIngombro(doc, o), visibile)), v, { via, stileVia: { colore: colore('--rimozione'), largo: 2, tratto: [] } });   // 56-resa.js
   if (diff) for (const o of [...diff.aggiunti, ...diff.cambiati.map(x => x.dopo)]) tracciaOggetto(c, proposta.doc, o, v, { colore: colore('--proposta'), largo: 1.6, tratto: [5, 3] });
   // selezione: gli oggetti scelti ripassati nel colore dell'evidenza, con i quadratini sui punti notevoli
   const scelti = W.selezione.elenco().map(id => docOggetto(doc, id)).filter(Boolean);
-  for (const o of scelti) tracciaOggetto(c, doc, o, v, { colore: colore('--evidenza'), largo: 2, tratto: [6, 4] });
+  resaScelti(c, doc, scelti, v, visibile);
   c.setLineDash([]); c.globalAlpha = 1; c.fillStyle = colore('--evidenza');
   if (scelti.length <= 200) for (const o of scelti) for (const a of TIPI[o.tipo] && TIPI[o.tipo].agganci ? TIPI[o.tipo].agganci(o, doc) : []) { const [x, y] = vistaSchermo(v, a.p); c.fillRect(x - 3, y - 3, 6, 6); }
   // gli assi, in basso a sinistra

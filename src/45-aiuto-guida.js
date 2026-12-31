@@ -212,7 +212,7 @@ Object.assign(AIUTO, {
     breve: 'Un sottofondo è qualcosa di esterno messo sotto il modello, da leggere o da ricalcare: un altro disegno, un\'immagine o una pagina di PDF. Non fa parte degli oggetti del disegno.',
     come: 'Si mette dal pannello Sottofondi con il più, dal menu Inserisci, trascinando un file sul disegno, incollando un\'immagine con Ctrl+V oppure con il comando SOTTOFONDO (SF). Si disegna prima di tutto il resto e non entra nella selezione degli oggetti. Ha posizione, scala, rotazione e opacità e segue la visibilità del suo lucido, che di norma è SOTTOFONDI.',
     opzioni: 'SFS lo porta in misura su due punti di cui si conosce la distanza; SFA lo allinea su due coppie di punti; SFM lo sposta, SFR lo ruota, SFT lo ritaglia, SFX lo toglie. Dal pannello si regolano opacità e visibilità, e il lucchetto lo blocca perché non si sposti per sbaglio.',
-    attenzione: 'I file messi come sottofondo non entrano nella copia di sicurezza: per portarli con il disegno c\'è Scarica con allegati, nel menu File. Su tablet e telefono i sottofondi si vedono ma non si mettono né si spostano.'
+    attenzione: 'I file messi come sottofondo entrano nella copia di sicurezza solo se lo scegli; per portarli con un disegno solo c\'è Scarica con allegati, nel menu File. Su tablet e telefono i sottofondi si vedono ma non si mettono né si spostano.'
   },
   'gd-sottofondi-collegati': {
     titolo: 'Disegni collegati',
@@ -251,7 +251,7 @@ Object.assign(AIUTO, {
     titolo: 'Immagini e schizzi',
     breve: 'All\'assistente si possono dare immagini e PDF: la fotografia di uno schizzo, una planimetria con le misure prese a mano, una pianta da ricalcare. Li legge e prepara il disegno come proposta.',
     come: 'Nel pannello dell\'assistente scegli il file con il pulsante Allega, incollalo o trascinalo sul pannello: fino a cinque immagini e un PDF. Scrivi che cosa vuoi, per esempio riportare in pianta le misure dello schizzo, e dai almeno una misura nota. L\'assistente può mettere l\'allegato sotto il disegno come sottofondo, portarlo in scala e ricalcarlo sui lucidi appropriati; tu controlli la proposta prima di accettarla.',
-    attenzione: 'Le misure lette da una fotografia vanno sempre controllate. Un sottofondo messo da una proposta si vede sul disegno dopo averla accettata.'
+    attenzione: 'Le misure lette da una fotografia vanno sempre controllate. Un sottofondo messo da una proposta si vede subito sul disegno, con la cornice tratteggiata, ma ne fa parte solo dopo averla accettata.'
   },
   'gd-assistente-chiave': {
     titolo: 'La propria chiave',

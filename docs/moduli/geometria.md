@@ -49,6 +49,10 @@ Il campo `arco` del muro è lo stesso numero di `archi`: `37-edilizia-curve.js` 
 
 Le polilinee con archi restano un oggetto solo. I tratteggi si scrivono e si leggono con archi e isole. Angoli, raggi e diametri sono DIMENSION in tutti e due i versi; si legge anche l'angolo fra due lati (tipo 2). Unità e decimali di uno stile vanno nel file come variazione della quota (DIMLFAC, DIMDEC), non nel DWG. Rilette, le quote non hanno stile né legami.
 
+## Disegni grandi
+
+Polilinee e tratteggi hanno `dipende: []`: il contorno di un tratteggio che ne segue altri sta scritto nei suoi campi, e quando cambia arriva come un'operazione dello stesso passo, che l'indice legge come le altre. Le quote dipendono da `scala` e da `stili`, il contatore che sale quando cambiano gli stili di quota. I centri dei lati curvi sono nell'indice (`indCentri`), perché possono stare fuori dall'ingombro. `prove/affidabilita.test.mjs` cambia a caso figure, tratteggi e quote legate e confronta tutto con il disegno riletto da capo.
+
 ## Limiti
 
 1. Raccorda e Cima: solo fra lati dritti, non fra una retta e un arco.
@@ -61,3 +65,4 @@ Le polilinee con archi restano un oggetto solo. I tratteggi si scrivono e si leg
 8. Gli stili sono del disegno: copiando una quota in un altro disegno resta il nome, e se là non c'è vale l'aspetto di sempre.
 9. Un quadrante sta sempre a destra, in alto, a sinistra e in basso: girando un cerchio insieme alla sua quota, la quota può smettere di seguire quel punto.
 10. Le ellissi si misurano come spezzate; niente quota di raggio su un'ellisse.
+11. Il clic dentro un'area guarda tutte le linee visibili: circa 0,3 secondi con 30.000 oggetti. Seguire il contorno guarda solo gli oggetti legati.

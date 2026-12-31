@@ -53,12 +53,12 @@ Nomi degli strumenti: `gruppo_comando` (`disegna_linea`), cioè `comandoDescrizi
 
 1. **Mai provato contro il servizio vero**: in questo ambiente non c'è una chiave. Forma della richiesta, intestazioni e lettura del flusso seguono la documentazione dell'interfaccia e l'altra app dello studio che la usa; la prima prova con una chiave vera è da fare a mano.
 2. **Sezione nelle Impostazioni**: entra dal registro `sezioneImpostazioni` di `54-registri.js`, aggiunto con l'unione.
-3. **Conversazione e proposta in attesa** vivono in memoria: ricaricando la pagina si perdono (il disegno no). Risponde al punto aperto 7 di `docs/progetto.md`: per ora non si conservano.
+3. **Conversazione e proposta in attesa** si salvano su questo dispositivo e tornano dopo una ricarica (`docs/moduli/affidabilita.md`, C). Il modulo dice che la conversazione è andata avanti con `notizia('assistente')`.
 4. **Resa in immagine**: senza una proposta in attesa `guarda` usa `espImmagine` del modulo dei formati. Con una proposta, e per l'anteprima su tablet e telefono, usa `assTela`, che mette in evidenza ciò che la proposta aggiunge, toglie e cambia e mostra anche i sottofondi che la proposta ha messo.
-5. **Sottofondi**: un sottofondo proposto si vede sul disegno solo dopo aver accettato la proposta (la tela del nucleo disegna i sottofondi del disegno vero); l'assistente lo vede già. Il ricalco di un PDF vero con il servizio vero non è mai stato provato.
+5. **Sottofondi**: un sottofondo proposto si vede subito sul disegno, con la cornice della proposta (`docs/moduli/affidabilita.md`, G). Il ricalco di un PDF vero con il servizio vero non è mai stato provato.
 6. **Storia della riga di comando**: le righe `assistente` mostrano il lucido con il suo id (`l2`), perché le scrive `comandoEsegui` con gli argomenti già controllati. Nel pannello c'è il nome.
 7. **Rifiuti del modello**: un rifiuto (`refusal`) è detto a parole. Il passaggio automatico a un altro modello, che il servizio offre in prova, non è acceso.
 8. **Controllo del computer**: far guidare l'app a un agente che usa mouse e tastiera è fuori da questo modulo. L'app resta guidabile (controlli veri, stato a schermo, tutto da tastiera).
 9. **Dettatura**: usa il riconoscimento della voce del browser, che può mandare l'audio al suo fornitore. Non c'è una prova su un telefono vero.
 10. **Titolo dell'annulla**: il passo di una proposta accettata si chiama come la prima richiesta che l'ha aperta, anche se richieste successive l'hanno corretta.
-11. **Scorciatoia**: nessun tasto apre il pannello; lo decide il modulo delle scorciatoie.
+11. **Scorciatoia**: F4 apre il pannello con il cursore nel campo, e lo richiude, anche da dentro il campo.

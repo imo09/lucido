@@ -61,6 +61,7 @@ Dopo i primi sette moduli un numero può essere di più moduli: conta il nome ch
 | legende (blocco Q) | `17-legende*` | `37-legende*` | `47-aiuto-legende*` | `67-legende*` | `leg` | `legende*` |
 | maniglie (blocco G) | `13-maniglie*` | `33-maniglie*` | `42-aiuto-maniglie*` | `63-maniglie*` | `man` | `maniglie*` |
 | geometria e quote (blocco L, punti 1 e 2) | - | `21-geometria-archi`, `32-disegno-*`, `33-modifica-archi` | - | `63-disegno-quote*` | `dis`, `mod` | `disegno-*` |
+| affidabilità e disegni grandi (blocco M) | `16-affidabilita*` | `22-indice*`, `22-caratteri*`, `31-attesa*`, `31-copia*` | `46-aiuto-affidabilita*` | `56-resa*`, `68-attesa*`, `69-sottofondi-clic*`, `70-copia*` | `ind`, `resa`, `car`, `attesa`, `cop`, `sclic` | `affidabilita*` |
 
 Nomi già presi dal nucleo che cominciano come un prefisso: `guidaVoci`, `guidaDaParametri`, `guidaSubito`, `selezioneNuova`. Per questo i moduli 2 e 4 non usano `sel` e `guida`.
 
@@ -166,11 +167,15 @@ tipoOggetto({
   primitive: (o, doc) => [{ p: 'linea', chiusa: true, riempi: 'campitura', punti: edilContorno(o) }],
   misure: (o, doc) => [{ titolo: 'Lunghezza', valore: pDist(o.da, o.a), unita: 'm' }],                 // facoltativa
   agganci: (o, doc) => [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }],                    // facoltativa
-  dopoSpecchio: o => ({ filo: { asse: 'asse', sinistra: 'destra', destra: 'sinistra' }[o.filo] })      // facoltativa
+  dopoSpecchio: o => ({ filo: { asse: 'asse', sinistra: 'destra', destra: 'sinistra' }[o.filo] }),     // facoltativa
+  dipende: ['muri'],                         // da che cosa dipendono le primitive, oltre che dall'oggetto (vedi sotto)
+  tocca: 'muri'                              // facoltativa: cambiare un oggetto di questo tipo rifà quelli che dipendono da 'muri'
 });
 ```
 
 Due campi facoltativi del tipo, per ciò che sta sopra il disegno senza farne parte: `senzaAgganci: true` (nessun aggancio lo prende) e `senzaLegenda: true` (le legende non lo contano).
+
+**`dipende`** dice quando le primitive di un oggetto vanno rifatte anche se l'oggetto non è cambiato: elenco di `scala` (altezza sulla carta), `blocchi`, `lucidi`, `muri` (muri, porte, finestre e pilastri), `stili` (stili di quota); oppure `(oggetto, doc) => elenco`. `[]` vuol dire: da nient'altro. Se manca, si rifanno a ogni cambiamento del disegno: è sempre giusto ma lento. Dichiarare meno di ciò che si legge è un errore: l'oggetto resterebbe vecchio. Lo controlla `prove/affidabilita.test.mjs`. Chi segue altri oggetti (`segue`, C2) non dichiara nulla per questo: il risultato è scritto nei suoi campi, e quando cambia ciò che segue gli arriva un'operazione vera, che l'indice legge come le altre.
 
 Con campi e primitive un tipo ha già, senza altro codice: resa a schermo, ingombro, clic e riquadri di selezione, pannello Proprietà, `oggettoTrasformato` (sposta, ruota, scala, specchia), controllo in `docControlla`. Non serve altro per comparire nel disegno.
 
@@ -202,7 +207,9 @@ Le primitive sono i quattro pezzi in cui si scompone ogni oggetto (`21-geometria
 | un oggetto | `oggettoPrimitive oggettoIngombro oggettoDistanza oggettoDentro oggettoTocca oggettoStile oggettoTrasformato oggettoProprieta oggettoDescrivi oggettoControlla` |
 | il documento | `docOggetto docLucido docIngombro docRevisione docRiassunto oggettiNelPunto oggettiNelRiquadro lucidoUsabile` |
 
-`oggettoPrimitive` e `oggettoIngombro` tengono il conto fatto finché il documento non cambia (`docRevisione`).
+`oggettoPrimitive` e `oggettoIngombro` tengono il conto fatto finché non cambia l'oggetto o ciò da cui dipende (C3). `docVolte(doc, 'muri')` dà un numero che cambia solo con i muri: serve a chi tiene da parte un conto suo.
+
+**Chi cerca oggetti in una zona** parte da `indVicini(doc, riquadro)` (`22-indice.js`), non da `doc.oggetti`: dà, nell'ordine del disegno, quelli che possono toccare il riquadro, e forse qualcuno di più: la prova esatta resta a chi chiama. Una copia da lavoro del documento si fa con `docCopia(doc)`; un documento derivato (altra scala, altri lucidi) con `docVisto`: `{ ...doc }` funziona ma perde i conti fatti.
 
 ### C5. Sottofondi: riferimenti esterni sotto il modello
 
@@ -227,7 +234,7 @@ sottofondo = {
 1. Gesti: `t.sottofondo.aggiungi(dati)` dà l'id, `t.sottofondo.cambia(id, campi)`, `t.sottofondo.togli(id)`. Sono passi di annulla come gli altri. `sottofondoControlla`, `sottofondoMatrice(s)`, `sottofondoAngoli(s)`.
 2. Resa: `resaSottofondo({ genere, disegna(c, sottofondo, aiuti) })`. Il nucleo rende `immagine` quando l'allegato è un'immagine (compreso opacità, rotazione e ritaglio). `disegno` e `pdf`, il caricamento dei file, i comandi e i pannelli sono del modulo 7.
 3. Un sottofondo `bloccato` non si sposta con i comandi di modifica; uno non bloccato si seleziona solo con i gesti che il modulo 7 gli dedica.
-4. La copia di sicurezza non porta gli allegati (limite dichiarato): il modulo 7 li esporta con il formato `lucidopacco` ("Scarica con allegati"), un disegno alla volta.
+4. La copia di sicurezza porta gli allegati se chi la fa lo sceglie (file `.lucidocopia`, `31-copia.js`): basta che l'allegato sia messo con l'id del disegno, o nominato da un sottofondo. Il formato `lucidopacco` ("Scarica con allegati") porta un disegno solo, con quelli che collega.
 5. Aggiunte del modulo 7. Sui sottofondi di genere `disegno`: `origine` (il punto del disegno esterno che finisce su `pos`) e `spenti` (nomi dei lucidi del riferimento spenti da qui). I sottofondi nascono sul lucido `SOTTOFONDI`, creato la prima volta, e non bloccati. Il modulo registra la resa di tutti e tre i generi, anche di `immagine`. I contenuti letti stanno in `RIF_CONTENUTI`; un comando che trova un contenuto non ancora letto risponde con il codice `non-pronto` e avvia la lettura. Per chi ha un file fra le mani: `rifAllegatoPronto({ nome, tipo, dati })`, `rifPrepara(chiave, pagina, { vettori })`, `rifImmagineZona({ sottofondo, da, a, lato, disegno })` (dettagli in `docs/moduli/riferimenti.md`).
 
 ### C6. Tavole, finestre, cartiglio
@@ -407,7 +414,7 @@ t.op({ su, fa, ... })                           // l'operazione nuda: solo per c
 
 ### E2. Il registro
 
-`W.registro` (`registroNuovo(doc)`): `esegui(nome, fn, { fonte })`, `apri(nome)` e `chiudi(t)` e `abbandona(t)`, `annulla()`, `ripeti()`, `fatti`, `rifare` (passi `{ n, nome, fonte, quando, ops, inverse }`), `aperta`, `proposta`, `ascolta(fn)`. Tiene gli ultimi 200 passi. Annulla e ripeti sono anche comandi (`annulla`, `ripeti`): dalla pagina si chiamano quelli.
+`W.registro` (`registroNuovo(doc)`): `esegui(nome, fn, { fonte })`, `apri(nome)` e `chiudi(t)` e `abbandona(t)`, `annulla()`, `ripeti()`, `fatti`, `rifare` (passi `{ n, nome, fonte, quando, ops, inverse }`), `aperta`, `proposta`, `ascolta(fn)`. Tiene gli ultimi 200 passi. `insieme(fn)` raccoglie in una sola le notizie `vivo` delle operazioni fatte da `fn`, con i loro avvisi: lo fanno già `esegui` e ogni comando in un colpo. Annulla e ripeti sono anche comandi (`annulla`, `ripeti`): dalla pagina si chiamano quelli.
 
 `DOPO_PASSO` (`23-transazioni.js`): elenco di funzioni `(doc, passo) => ({ cambiato, avvisi })` chiamate dopo gli ascoltatori ogni volta che un passo si chiude, anche in una proposta e nella prova di un elenco. Possono aggiungere operazioni in coda al passo (con la loro inversa in testa a `passo.inverse`); gli avvisi arrivano con l'evento `vivo` e finiscono nella riga di comando.
 
@@ -426,10 +433,10 @@ p.rifiuta()           // il disegno non è mai cambiato
 p.stato               // 'aperta' | 'accettata' | 'rifiutata'        p.superata() -> il disegno è cambiato dopo l'apertura
 ```
 
-1. Una proposta alla volta per disegno: `W.registro.proposta`. Aprirne una seconda è un `erroreUtente` con codice `proposta`.
+1. Una proposta alla volta per disegno: `W.registro.proposta`. Aprirne una seconda è un `erroreUtente` con codice `proposta`. Chi rende i sottofondi li chiede a `sclicDaRendere(lavoro)` (`69-sottofondi-clic.js`): con una proposta in attesa sono quelli che lascia lei.
 2. Con una proposta in attesa i comandi che scrivono sono rifiutati (`vietato`); quelli di sola lettura no.
 3. Se il disegno è cambiato lo stesso (un'altra scheda), `accetta()` lancia `erroreUtente` con codice `superata` e non applica nulla: la proposta va preparata di nuovo.
-4. La proposta vive in memoria: ricaricando la pagina si perde. Il modulo dell'assistente tiene la conversazione e può riproporre.
+4. La proposta e la conversazione con l'assistente si salvano da sole e tornano dopo una ricarica (`31-attesa.js`, `68-attesa.js`), chiunque abbia aperto la proposta. Torna solo se il disegno è rimasto com'era: altrimenti si dice che va preparata di nuovo. I passi si rifanno dalle loro operazioni, che quindi devono essere soli dati.
 5. A schermo: la striscia `#proposta` sopra il disegno con `#proposta-accetta` e `#proposta-rifiuta`; da tastiera Invio accetta ed Esc rifiuta quando nessun comando è in corso. Il pannello dell'assistente chiama le stesse funzioni: `propostaAccetta()`, `propostaRifiuta()`.
 6. I comandi dell'assistente finiscono nella storia dei comandi come righe `assistente`.
 
@@ -570,9 +577,9 @@ convertitore({
 3. Un file di un altro formato entra sempre come disegno nuovo, con un id suo. "Apri un file" (`apriFile`) accetta da solo ogni estensione registrata; con `copia: true` avvisa "Aperto in copia: l'originale resta com'è".
 4. Il formato proprio (`lucido`, estensioni `.lucido` e `.json`) è il documento in JSON, con `formato` e `versione` in testa.
 5. **DWG** (modulo 3): con LibreDWG compilata in WebAssembly, caricata a richiesta da `carica`. Sempre `copia: true`. La licenza GPL-3.0 dell'app viene da qui.
-6. **PDF** come sottofondo (modulo 7): il lettore è una libreria di terzi caricata a richiesta, come sopra.
-7. **Librerie di terzi caricate a richiesta**: sono l'unica eccezione alla regola "nessuna libreria" (deroga in `docs/progetto.md`). Stanno in una cartella `lib/` accanto alla pagina, con licenza e provenienza scritte; non entrano in `index.html`. La regola di sicurezza della pagina oggi non le lascia eseguire: chi aggiunge la prima allarga la riga in `src/00-pagina.html` del minimo che serve (`script-src` con `'self'`, `'wasm-unsafe-eval'` per WebAssembly), lo scrive nelle deroghe e aggiorna la prova in `prove/regole.test.mjs`; i file vanno aggiunti all'elenco `FILE` del service worker perché l'app resti usabile senza rete.
-8. **La regola com'è adesso**: `script-src` con le impronte della build, `'self'` (lettore di PDF, modulo 7) e `'wasm-unsafe-eval'` (LibreDWG, modulo 3); `connect-src` con `'self'` (il file wasm dalla cartella dell'app) e l'indirizzo del servizio dell'assistente (modulo 5); quando in `dropbox.json` c'è la chiave, la build aggiunge a `connect-src` solo `https://api.dropboxapi.com` e `https://content.dropboxapi.com` (K4), altrimenti restano chiusi. Altri indirizzi esterni non ce ne sono; `worker-src 'self'`. La controlla `prove/regole.test.mjs`. I nove file di `lib/pdfjs/` stanno in `FILE`; quelli di `lib/libredwg/` no, per il peso (11,5 MB): entrano nella memoria dell'app dopo il primo uso, e al primo DWG serve la rete.
+6. **PDF** come sottofondo (modulo 7): il lettore è una libreria di terzi caricata a richiesta, come sopra; al primo PDF serve la rete, poi resta sul dispositivo.
+7. **Librerie di terzi caricate a richiesta**: sono l'unica eccezione alla regola "nessuna libreria" (deroga in `docs/progetto.md`). Stanno in una cartella `lib/` accanto alla pagina, con licenza e provenienza scritte; non entrano in `index.html`. La regola di sicurezza della pagina oggi non le lascia eseguire: chi aggiunge la prima allarga la riga in `src/00-pagina.html` del minimo che serve (`script-src` con `'self'`, `'wasm-unsafe-eval'` per WebAssembly), lo scrive nelle deroghe e aggiorna la prova in `prove/regole.test.mjs`; i file vanno aggiunti a `LIBRERIE` in `build.mjs`, che ne scrive le impronte nel service worker: non si scaricano all'installazione, entrano nella memoria al primo uso e ci restano anche dopo un aggiornamento.
+8. **La regola com'è adesso**: `script-src` con le impronte della build, `'self'` (lettore di PDF, modulo 7) e `'wasm-unsafe-eval'` (LibreDWG, modulo 3); `connect-src` con `'self'` (il file wasm dalla cartella dell'app) e l'indirizzo del servizio dell'assistente (modulo 5); quando in `dropbox.json` c'è la chiave, la build aggiunge a `connect-src` solo `https://api.dropboxapi.com` e `https://content.dropboxapi.com` (K4), altrimenti restano chiusi. Altri indirizzi esterni non ce ne sono; `worker-src 'self'`. La controlla `prove/regole.test.mjs`. I file di `lib/pdfjs/` (2,9 MB) e di `lib/libredwg/` (11,5 MB) non stanno in `FILE`: entrano nella memoria dell'app dopo il primo uso, e al primo PDF e al primo DWG serve la rete. Chi aggiorna l'app e li aveva già li ritrova: il service worker nuovo li prende dalla memoria vecchia, se l'impronta è quella giusta, altrimenti dalla rete.
 9. **Chi usa i formati da un altro modulo**: `dxfLeggi`, `dxfScrivi`, `dwgLeggi`, `dwgScrivi`, `espSvg`, `espImmagine(doc, { zona, largo, alto })` (PNG in base64, la usa `guarda` dell'assistente quando non c'è una proposta), `stampaFinestra({ tavole })`, comando `stampa` con `tavole` ("tutte", oppure nomi separati da virgole: un documento solo, ogni pagina del suo formato): tabella in `docs/moduli/formati.md`, sezione E.
 
 ### H2. Dove stanno i dati
@@ -588,6 +595,8 @@ convertitore({
 | segreti dei moduli (chiave dell'assistente, gettoni di Dropbox) | localStorage, voci proprie `lucido-assistente`, `lucido-dropbox` (e `lucido-dropbox-attesa` mentre si collega); mai in `D`, mai nei disegni, mai nella copia di sicurezza, mai nella cartella su Dropbox | del modulo |
 | libreria personale (blocchi e loro storia) | localStorage, voce `lucido-libreria`; entra nella copia di sicurezza (campo facoltativo `libreria`) e viaggia con la voce `libreria` (K4) | `libPersonaliScrivi` |
 | memoria della sincronizzazione (revisioni e impronte dell'ultimo allineamento, eliminazioni da portare su Dropbox) | localStorage, voce `lucido-sincronizza`; non entra nella copia di sicurezza | `39-sincronizza.js` |
+| quando si è fatta l'ultima copia di sicurezza e quando la si è ricordata | localStorage, voce `lucido-ultima-copia`; di questo dispositivo, non entra nella copia | `31-copia.js` |
+| proposta in attesa e conversazione con l'assistente, una voce per disegno | IndexedDB `lucido-attesa`, un archivio a parte: non entra nei disegni, nella copia di sicurezza né su Dropbox; mai la chiave | `31-attesa.js` |
 
 ### H3. Magazzino
 
@@ -642,6 +651,7 @@ Chi cambia qualcosa lo dice con `notizia('nome', dato)`; chi deve ridisegnarsi a
 | `eliminato` | un disegno è stato tolto dal magazzino (dato: il suo id) |
 | `sincronizza` | la sincronizzazione ha cambiato stato |
 | `laterale` | un pannello si è aperto o chiuso (dato: il suo id) |
+| `assistente` | la conversazione è andata avanti: chi la conserva la salva (`68-attesa.js`) |
 | `disposizione` | è cambiato il posto di barre, pannelli o pulsanti |
 
 Globali della pagina: `D` (preferenze), `W` (il disegno aperto: `{ doc, registro, selezione, vista, sessione, lettura, tavola, finestra, scelta }`), `INDICE`, `AREA` (le due tele). `W` cambia quando si apre un altro disegno: non se ne tiene una copia, si ascolta `aperto`.

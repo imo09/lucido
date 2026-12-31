@@ -150,7 +150,7 @@ test('titoli dei gruppi, categorie, colonne pari e testi che vanno a capo', () =
   b.fai('legenda-voce', { voce: 'Muri', descrizione: 'Muratura portante in blocchi di laterizio alveolato con intonaco su entrambe le facce e cappotto esterno' });
   const righe = testi(b).filter(t => /Muratura|cappotto|laterizio/.test(t));
   assert.ok(righe.length >= 2);
-  for (const t of righe) assert.ok(b.m('legLargo')(t, 2.5) <= 70 - 10 - 3 + 0.01, t);
+  for (const t of righe) assert.ok(b.m('carLargo')(t, 2.5) <= 70 - 10 - 3 + 0.01, t);
 });
 
 test('le misure seguono la scala del disegno e una sola funzione', () => {

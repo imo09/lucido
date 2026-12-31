@@ -36,7 +36,7 @@ function assPannello() {
 }
 function assCostruisci() {
   const testo = el('textarea', { id: 'ass-testo', rows: '1', 'aria-label': 'Richiesta per l\'assistente', placeholder: 'Scrivi la richiesta', autocapitalize: 'sentences',
-    onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); assInviaModulo(); } },
+    onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); assInviaModulo(); } else if (tastiDi(e) === 'F4') { e.preventDefault(); assChiudiPannello(); } },
     oninput: () => { testo.style.height = 'auto'; testo.style.height = Math.min(120, testo.scrollHeight + 2) + 'px'; },
     onpaste: e => { const file = [...(e.clipboardData ? e.clipboardData.files : [])]; if (file.length) { e.preventDefault(); assAccogli(file); } } });
   const scelta = el('input', { type: 'file', 'data-scelta': 'ass-allegati', accept: 'image/*,application/pdf', multiple: true, hidden: true, onchange: () => { assAccogli([...scelta.files]); scelta.value = ''; } });
@@ -123,7 +123,7 @@ alla('modo', () => { if (assRadice) assDisegna(); });
 function assNuova() {
   if (assLavora) return;
   assConv = null; assVoci = assVoci.filter(v => v.tipo === 'proposta' && v.stato === 'attesa');
-  assDisegna();
+  assDisegna(); notizia('assistente');
 }
 
 // ---------- aprire e chiudere ----------
@@ -142,8 +142,12 @@ function assChiudiPannello() {
   assAperto = false;
   delete document.body.dataset.ass;
   if (assAscolto) assAscolto.stop();
+  const qui = document.activeElement, dentro = !!qui && !!assRadice && assRadice.contains(qui);
   notizia('laterale', 'assistente');
   assAssesta();
+  if (!dentro) return;   // il cursore non resta in un campo che non si vede più: torna alla riga di comando, se c'è
+  qui.blur();
+  if (!W.lettura) document.getElementById('comando').focus();
 }
 const assApriChiudi = () => (assAperto ? assChiudiPannello() : assApriPannello());
 
@@ -162,7 +166,7 @@ async function assManda(testo) {
   const conv = assConvDi(), allegati = assBozza;
   assBozza = [];
   const mia = { tipo: 'io', testo: testo.trim(), allegati: allegati.map(a => a.nome || 'allegato') };
-  assVoci.push(mia);
+  assVoci.push(mia); notizia('assistente');
   let viva = null, daDire = false, riuscita = true;
   const disegnaPoi = () => { if (daDire) return; daDire = true; requestAnimationFrame(() => { daDire = false; assDisegna(); }); };
   assLavora = new AbortController(); inCorso++;
@@ -190,7 +194,7 @@ async function assManda(testo) {
     assVoci.splice(assVoci.indexOf(carta), 1); assVoci.push(carta);
     carta.riassunto = assRiassuntoProposta(conv); carta.immagine = assAnteprima();
   }
-  assDisegna(); assInFondo();
+  assDisegna(); assInFondo(); notizia('assistente');
   return riuscita;
 }
 
@@ -244,7 +248,7 @@ function assTela(zona, lato = 1024) {
   const sotto = p ? p.doc : doc;   // i sottofondi messi dalla proposta si vedono già qui
   for (const s of sotto.sottofondi) { const l = docLucido(sotto, s.lucido), resa = RESE_SOTTOFONDO[s.genere]; if (s.visibile && l && l.visibile && resa) { c.save(); try { resa.disegna(c, s, aiuti); } catch (e) { /* un sottofondo che non si rende non ferma il resto */ } finally { c.restore(); } } }
   const via = new Set(diff ? [...diff.tolti, ...diff.cambiati.map(x => x.prima)].map(o => o.id) : []), visibile = vistaRiquadro(v);
-  for (const o of doc.oggetti) {
+  for (const o of indVicini(doc, visibile)) {
     const l = docLucido(doc, o.lucido);
     if (!l || !l.visibile || !rqSiToccano(oggettoIngombro(doc, o), visibile)) continue;
     tracciaOggetto(c, doc, o, v, via.has(o.id) ? { colore: colore('--rimozione'), largo: 2, tratto: [] } : null);
@@ -298,7 +302,7 @@ async function assSotto(conv, { allegato, larghezza, pos, lucido, opacita, pagin
   const esito = comandoEsegui(conv.lavoro, 'sottofondo', argomenti, { fonte: 'assistente', proposta: p });
   if (!esito.ok) { await allegatoTogli(id); throw erroreUtente(esito.errore, esito.codice || 'no'); }
   conv.sotto.push({ proposta: p, allegato: id });
-  return { ok: true, ...esito.esito, messaggio: esito.messaggio + '. Sta nella proposta: sul disegno si vedrà dopo averla accettata; tu lo vedi già con guarda e con sottofondi_sottofondo_immagine' };
+  return { ok: true, ...esito.esito, messaggio: esito.messaggio + '. Sta nella proposta: sul disegno si vede già, con la cornice della proposta; tu lo vedi con guarda e con sottofondi_sottofondo_immagine' };
 }
 // Il gancio per l'immagine di una zona di un sottofondo (comando SOTTOFONDO-IMMAGINE): aspetta che sia nitida.
 const assZona = argomenti => rifImmagineZona(argomenti);
@@ -354,7 +358,8 @@ function assSezione() {
       el('li', { testo: s.richieste ? conta(s.richieste, 'richiesta', 'richieste') + ': ' + numero(s.entrati, 0) + ' gettoni letti, ' + numero(s.usciti, 0) + ' scritti, ' + assSoldi(s.spesa) : 'Nessuna richiesta finora' }))),
     campo('Che cosa esce da qui', info('assInvio'), el('ul.ass-elenco', { id: 'ass-patti' },
       el('li', { testo: 'Solo quando invii una richiesta: ciò che scrivi, gli allegati che aggiungi e le parti del disegno che l\'assistente legge, come dati.' }),
-      el('li', { testo: 'Vanno ad Anthropic, con la tua chiave. La chiave non entra nei disegni, nei file esportati e nella copia di sicurezza.' }))));
+      el('li', { testo: 'Vanno ad Anthropic, con la tua chiave. La chiave non entra nei disegni, nei file esportati e nella copia di sicurezza.' }))),
+    campo('Conversazioni', info('assConversazioni'), el('div.azioni', {}, el('button.btn', { type: 'button', id: 'ass-cancella', testo: 'Cancella le conversazioni', onclick: attesaCancellaTutto }))));
 }
 // Il campo della chiave non ha un id: i testi dei campi con un id finiscono fra le bozze, che si salvano alla ricarica (90-avvio.js)
 function assChiaveNuova(errore, ridisegna) {
@@ -411,9 +416,10 @@ queueMicrotask(assInnesta);
 pannello({ id: 'assistente', titolo: 'Assistente', zona: 'laterale', larghezza: 320, ordine: 10, aiuto: 'assistente', ascolta: [], disegna: assPannello,
   visibile: () => assAperto, mostra: si => (si ? assApriPannello() : assChiudiPannello()),
   azioni: () => el('button.bq', { type: 'button', id: 'ass-chiudi', 'aria-label': 'Chiudi l\'assistente', title: 'Chiudi', onclick: assChiudiPannello }, icona('assChiudi')) });
-azioneBarra({ id: 'assistente', titolo: 'Assistente', icona: 'assistente', ordine: 30, fai: assApriChiudi, premuto: () => assAperto });
+scorciatoia({ tasti: 'F4', titolo: 'Apre e chiude l\'assistente', aiuto: 'assistente', fai: assApriChiudi });   // da dentro il campo ci pensa il campo
+azioneBarra({ id: 'assistente', titolo: 'Assistente', icona: 'assistente', ordine: 30, tasti: 'F4', fai: assApriChiudi, premuto: () => assAperto });
 voceMenu({ menu: 'Strumenti', id: 'sep-assistente', separatore: true, ordine: 90 });
-voceMenu({ menu: 'Strumenti', id: 'assistente', titolo: 'Assistente', tasti: 'ASS', ordine: 100, fai: assApriChiudi });
+voceMenu({ menu: 'Strumenti', id: 'assistente', titolo: 'Assistente', tasti: 'F4', ordine: 100, fai: assApriChiudi });
 
 // ---------- il comando ----------
 // ASSISTENTE apre il pannello e, se c'è una richiesta, la manda. Non cambia il disegno: ciò che l'assistente prepara è una proposta.
@@ -425,7 +431,7 @@ comando({
   aiuto: {
     breve: 'Apre il pannello dell\'assistente e gli passa una richiesta scritta a parole. Le modifiche che prepara arrivano come proposta, da accettare o rifiutare.',
     passi: ['Scrivi ASS e Invio: si apre il pannello.', 'Scrivi la richiesta e Invio, oppure Invio a vuoto per scriverla nel pannello.', 'Se arriva una proposta, guardala sul disegno: Invio la accetta, Esc la rifiuta.'],
-    opzioni: 'Nel pannello si possono allegare immagini e PDF da ricalcare, scegliendoli, incollandoli o trascinandoli.',
+    opzioni: 'F4 apre e chiude il pannello, anche mentre un comando è in corso. Nel pannello si possono allegare immagini e PDF da ricalcare, scegliendoli, incollandoli o trascinandoli.',
     esempio: 'ASS Invio quanto misura la parete a nord Invio',
     attenzione: 'Funziona solo con una chiave salvata e con l\'assistente acceso, nelle Impostazioni. Ogni richiesta parte verso il servizio e si paga a consumo.'
   },

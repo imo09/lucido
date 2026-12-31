@@ -31,6 +31,9 @@ const copia = valore => JSON.parse(JSON.stringify(valore));   // il documento è
 //   misure        (oggetto, doc) -> [{ titolo, valore, unita: 'm' | 'm²' | '°' }]   valori calcolati, per Proprietà e assistente
 //   agganci       (oggetto, doc) -> [{ tipo: 'estremo' | 'medio' | 'centro' | 'quadrante' | 'inserimento', p }]
 //   dopoSpecchio  (oggetto) -> campi da correggere dopo uno specchio (per l'arco: gli estremi si scambiano)
+//   dipende       da che cosa dipendono le primitive, oltre che dall'oggetto: un elenco (o una funzione (oggetto, doc) che lo dà) di
+//                 'scala' | 'blocchi' | 'lucidi' | 'muri'. [] = da nient'altro. Se manca: da tutto il disegno, e si rifanno a ogni passo
+//   tocca         'muri' se un cambiamento di un oggetto di questo tipo si vede anche in altri oggetti (chi ha 'muri' fra le dipendenze)
 const TIPI = {};
 function tipoOggetto(def) {
   if (!def.nome || !def.campi || typeof def.primitive !== 'function') throw new Error('tipoOggetto: servono nome, campi e primitive');
@@ -75,7 +78,7 @@ function oggettoControlla(o) {
 tipoOggetto({
   nome: 'linea', titolo: 'Linea',
   campi: { da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' } },
-  primitive: o => [{ p: 'linea', punti: [o.da, o.a] }],
+  dipende: [], primitive: o => [{ p: 'linea', punti: [o.da, o.a] }],
   misure: o => [{ titolo: 'Lunghezza', valore: pDist(o.da, o.a), unita: 'm' }, { titolo: 'Angolo', valore: pAngolo(o.da, o.a), unita: '°' }],
   agganci: o => [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'medio', p: pMedio(o.da, o.a) }]
 });
@@ -83,7 +86,7 @@ tipoOggetto({
 tipoOggetto({
   nome: 'polilinea', titolo: 'Polilinea',
   campi: { punti: { tipo: 'punti', titolo: 'Punti' }, archi: { tipo: 'archi', titolo: 'Archi', facoltativo: true }, chiusa: { tipo: 'booleano', titolo: 'Chiusa', predefinito: false } },
-  primitive: o => [{ p: 'linea', punti: o.punti, chiusa: o.chiusa, ...(disArchi(o.punti, o.archi) ? { archi: o.archi } : {}) }],
+  dipende: [], primitive: o => [{ p: 'linea', punti: o.punti, chiusa: o.chiusa, ...(disArchi(o.punti, o.archi) ? { archi: o.archi } : {}) }],
   misure: o => {   // lati curvi compresi: 21-geometria-archi.js
     const giro = disGiro(o.punti, o.archi, o.chiusa);
     return [{ titolo: 'Lunghezza', valore: disLungo(giro), unita: 'm' }, ...(o.chiusa ? [{ titolo: 'Area', valore: Math.abs(disAreaGiro(giro)), unita: 'm²' }] : [])];
@@ -98,7 +101,7 @@ tipoOggetto({
 tipoOggetto({
   nome: 'cerchio', titolo: 'Cerchio',
   campi: { centro: { tipo: 'punto', titolo: 'Centro' }, raggio: { tipo: 'lunghezza', titolo: 'Raggio' } },
-  primitive: o => [{ p: 'cerchio', c: o.centro, r: o.raggio }],
+  dipende: [], primitive: o => [{ p: 'cerchio', c: o.centro, r: o.raggio }],
   misure: o => [{ titolo: 'Diametro', valore: o.raggio * 2, unita: 'm' }, { titolo: 'Circonferenza', valore: 2 * Math.PI * o.raggio, unita: 'm' }, { titolo: 'Area', valore: Math.PI * o.raggio ** 2, unita: 'm²' }],
   agganci: o => [{ tipo: 'centro', p: o.centro }, ...[0, 90, 180, 270].map(a => ({ tipo: 'quadrante', p: pPolare(o.centro, o.raggio, a) }))]
 });
@@ -106,7 +109,7 @@ tipoOggetto({
 tipoOggetto({
   nome: 'arco', titolo: 'Arco',
   campi: { centro: { tipo: 'punto', titolo: 'Centro' }, raggio: { tipo: 'lunghezza', titolo: 'Raggio' }, da: { tipo: 'angolo', titolo: 'Angolo iniziale' }, a: { tipo: 'angolo', titolo: 'Angolo finale' } },
-  primitive: o => [{ p: 'arco', c: o.centro, r: o.raggio, da: o.da, a: o.a }],
+  dipende: [], primitive: o => [{ p: 'arco', c: o.centro, r: o.raggio, da: o.da, a: o.a }],
   misure: o => [{ titolo: 'Lunghezza', valore: o.raggio * arcoAmpiezza(o.da, o.a) * Math.PI / 180, unita: 'm' }, { titolo: 'Ampiezza', valore: arcoAmpiezza(o.da, o.a), unita: '°' }],
   agganci: o => [{ tipo: 'centro', p: o.centro }, { tipo: 'estremo', p: pPolare(o.centro, o.raggio, o.da) }, { tipo: 'estremo', p: pPolare(o.centro, o.raggio, o.a) },
     { tipo: 'medio', p: pPolare(o.centro, o.raggio, o.da + arcoAmpiezza(o.da, o.a) / 2) }],
@@ -130,7 +133,7 @@ tipoOggetto({
   nome: 'testo', titolo: 'Testo',
   campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 }, altezzaCarta: CAMPO_CARTA, riga: { tipo: 'numero', titolo: 'Righe sotto il punto', facoltativo: true },
     angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 }, all: { tipo: 'scelta', titolo: 'Allineamento', valori: ['sx', 'centro', 'dx'], predefinito: 'sx' } },
-  primitive: (o, doc) => [{ p: 'testo', pos: testoPosto(o, doc), testo: o.testo, h: altezzaVera(o, doc), angolo: o.angolo, all: o.all }],
+  dipende: ['scala'], primitive: (o, doc) => [{ p: 'testo', pos: testoPosto(o, doc), testo: o.testo, h: altezzaVera(o, doc), angolo: o.angolo, all: o.all }],
   agganci: o => [{ tipo: 'inserimento', p: o.pos }],
   dopoSpecchio: o => ({ angolo: aNorma(o.angolo + 180), all: { sx: 'dx', dx: 'sx', centro: 'centro' }[o.all] })   // il testo resta leggibile
 });
@@ -139,6 +142,7 @@ tipoOggetto({
 tipoOggetto({
   nome: 'inserimento', titolo: 'Blocco',
   campi: { blocco: { tipo: 'blocco', titolo: 'Blocco' }, pos: { tipo: 'punto', titolo: 'Posizione' }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 }, scala: { tipo: 'lunghezza', titolo: 'Scala', predefinito: 1 } },
+  dipende: (o, doc) => docDipendeBlocco(doc, o.blocco),
   primitive: (o, doc, livello = 0) => {
     const blocco = doc.blocchi[o.blocco];
     if (!blocco || livello > 8) return [];
@@ -225,16 +229,84 @@ function docControlla(d) {
   return doc;
 }
 
-// Ogni operazione alza la revisione del documento (23-transazioni.js): chi tiene dei conti in memoria li rifà quando cambia.
-const REVISIONI = new WeakMap(), INDICI = new WeakMap(), CONTI = new WeakMap();
-const docRevisione = doc => REVISIONI.get(doc) || 0;
-function docToccato(doc) { REVISIONI.set(doc, docRevisione(doc) + 1); INDICI.delete(doc); }
+// Che cosa è cambiato, e quando. Ogni operazione alza la revisione del documento (23-transazioni.js) e i contatori di ciò che tocca: chi tiene
+// dei conti in memoria rifà solo quelli che dipendono da ciò che è cambiato. Lo stato di un documento:
+//   rev         la revisione: sale a ogni operazione
+//   volte       { scala, blocchi, lucidi, muri, stili (di quota) }: quante volte è cambiata ognuna di queste cose
+//   voci        id -> { o, n }: l'oggetto e il suo posto nell'ordine di disegno (n cresce, con salti). Si costruisce quando serve
+//   giornale    gli id toccati, in fila: da qui l'indice delle posizioni (22-indice.js) sa che cosa rifare. epoca: sale quando ricomincia
+const NESSUNO = [], STATI_DOC = new WeakMap(), CONTI = new WeakMap();
+function docStato(doc) {
+  let s = STATI_DOC.get(doc);
+  const elenco = doc.oggetti || NESSUNO;
+  if (!s) STATI_DOC.set(doc, s = { rev: 0, volte: { scala: 0, blocchi: 0, lucidi: 0, muri: 0, stili: 0 }, elenco, quanti: elenco.length, voci: null, giornale: [], epoca: 0, daBlocchi: null });
+  else if (s.elenco !== elenco || s.quanti !== elenco.length) docStatoNuovo(s, doc);   // l'elenco è cambiato senza passare da un'operazione
+  return s;
+}
+function docStatoNuovo(s, doc) {
+  s.rev++; s.epoca++; s.voci = null; s.giornale = []; s.elenco = doc.oggetti || NESSUNO; s.quanti = s.elenco.length;
+  for (const k in s.volte) s.volte[k]++;
+}
+const docRevisione = doc => docStato(doc).rev;
+// docVolte(doc, 'muri') -> un numero che cambia solo quando cambia quella cosa
+const docVolte = (doc, cosa) => docStato(doc).volte[cosa];
+// docToccato(doc, operazione, oggetto): la chiama opApplica, dopo; oggetto è quello nuovo, o quello tolto. Senza operazione vale come "è cambiato tutto".
+function docToccato(doc, op, o) {
+  const s = STATI_DOC.get(doc);
+  if (!s) return void (docStato(doc).rev = 1);
+  if (!op || s.elenco !== doc.oggetti) return docStatoNuovo(s, doc);
+  s.rev++;
+  if (op.su === 'lucidi' || op.su === 'blocchi') { s.volte[op.su]++; return; }
+  if (op.su === 'doc') { if ('scala' in op.campi) s.volte.scala++; if ('stiliQuota' in op.campi) s.volte.stili++; return; }
+  if (op.su !== 'oggetti') return;
+  s.quanti = doc.oggetti.length;
+  if (s.voci) { if (op.fa === 'aggiungi') docMetti(s, o, op.indice); else if (op.fa === 'togli') s.voci.delete(o.id); else s.voci.get(o.id).o = o; }
+  if (TIPI[o.tipo] && TIPI[o.tipo].tocca) s.volte[TIPI[o.tipo].tocca]++;
+  s.giornale.push(o.id);
+  if (s.giornale.length > Math.max(2000, s.quanti / 2)) { s.giornale = []; s.epoca++; }
+}
+function docVoci(s) { if (!s.voci) s.voci = new Map(s.elenco.map((o, i) => [o.id, { o, n: i }])); return s.voci; }
+// un oggetto messo fra altri due prende un numero a metà fra i loro; quando non c'è più spazio si rinumera tutto
+function docMetti(s, o, indice) {
+  const i = indice === undefined ? s.quanti - 1 : Math.min(indice, s.quanti - 1), vicino = j => { const v = s.elenco[j] && s.voci.get(s.elenco[j].id); return v ? v.n : null; };
+  const sotto = vicino(i - 1), sopra = i + 1 < s.quanti ? vicino(i + 1) : null, n = sotto === null ? (sopra === null ? 0 : sopra - 1) : sopra === null ? sotto + 1 : (sotto + sopra) / 2;
+  s.voci.set(o.id, { o, n });
+  if (n === sotto || n === sopra) s.elenco.forEach((x, k) => { s.voci.get(x.id).n = k; });
+}
+// docPosto(doc, 'o12') -> il suo posto in doc.oggetti, o -1
+function docPosto(doc, id) {
+  const s = docStato(doc), voce = docVoci(s).get(id);
+  if (!voce) return -1;
+  let giu = 0, su = s.quanti - 1;
+  while (giu <= su) { const m = (giu + su) >> 1, qui = s.voci.get(s.elenco[m].id); if (qui === voce) return m; if (!qui || qui.n === voce.n) break; if (qui.n < voce.n) giu = m + 1; else su = m - 1; }
+  return s.elenco.findIndex(o => o.id === id);
+}
 
 // docOggetto(doc, 'o12') -> l'oggetto, o undefined
-function docOggetto(doc, id) {
-  let indice = INDICI.get(doc);
-  if (!indice) INDICI.set(doc, indice = new Map(doc.oggetti.map(o => [o.id, o])));
-  return indice.get(id);
+function docOggetto(doc, id) { const voce = docVoci(docStato(doc)).get(id); return voce && voce.o; }
+// docCopia(doc) -> un documento a parte con gli stessi oggetti: basta perché una voce non si modifica mai sul posto (opApplica)
+const docCopia = doc => Object.fromEntries(Object.entries(doc).map(([k, v]) => [k, Array.isArray(v) ? v.slice() : v && typeof v === 'object' ? { ...v } : v]));
+// docVisto(doc, campi, visto) -> lo stesso disegno guardato in un altro modo ({ scala, lucidi }), da sola lettura: segue le revisioni del primo.
+// Con "visto" si aggiorna quello già dato, che così tiene i suoi conti.
+function docVisto(doc, campi, visto = {}) { STATI_DOC.set(visto, docStato(doc)); for (const k in visto) if (!(k in doc)) delete visto[k]; return Object.assign(visto, doc, campi); }
+// docDipendeBlocco(doc, 'PORTA-80') -> da che cosa dipende il disegno di un inserimento: i blocchi, la scala (il dettaglio) e ciò da cui dipendono gli oggetti
+// che il blocco contiene. null (tutto il disegno) se uno di loro dipende da tutto, come una legenda.
+function docDipendeBlocco(doc, nome, livello = 0) {
+  const s = docStato(doc);
+  if (!s.daBlocchi || s.daBlocchi.volte !== s.volte.blocchi) s.daBlocchi = { volte: s.volte.blocchi, per: new Map() };
+  const per = s.daBlocchi.per;
+  if (per.has(nome)) return per.get(nome);
+  const suoi = new Set(['scala', 'blocchi']), b = doc.blocchi && doc.blocchi[nome];
+  let tutto = livello > 8;
+  if (b && !tutto) for (const o of [...b.oggetti, ...Object.values(b.dettagli || {}).flat()]) {
+    const tipo = o && TIPI[o.tipo];
+    if (!tipo) continue;
+    const d = o.tipo === 'inserimento' ? docDipendeBlocco(doc, o.blocco, livello + 1) : typeof tipo.dipende === 'function' ? tipo.dipende(o, doc) : tipo.dipende;
+    if (d) for (const x of d) suoi.add(x); else tutto = true;
+  }
+  const esito = tutto ? null : [...suoi];
+  if (livello === 0 || esito) per.set(nome, esito);
+  return esito;
 }
 // docLucido(doc, 'l2') oppure docLucido(doc, 'MURI') -> il lucido, per id o per nome (senza badare a maiuscole e minuscole)
 function docLucido(doc, idONome) {
@@ -245,19 +317,24 @@ const docIdNuovo = (doc, prefisso = 'o') => prefisso + (doc.prossimo++);
 
 // ---------- domande a un oggetto ----------
 
-// oggettoPrimitive(doc, oggetto) -> le sue primitive. Si calcolano una volta per revisione del documento. Il conto è di ogni documento:
-// lo stesso oggetto visto da una finestra a un'altra scala (35-tavole.js) ha il suo, e non disfa quello del Modello.
-function oggettoPrimitive(doc, o) {
+// oggettoConto(doc, oggetto) -> { chiave, prim, rq }: primitive e ingombro. Si calcolano una volta e si rifanno solo quando cambia ciò da cui dipendono
+// (campo "dipende" del tipo). Il conto è di ogni documento: lo stesso oggetto visto da una finestra a un'altra scala (35-tavole.js) ha il suo.
+function oggettoConto(doc, o) {
   let conti = CONTI.get(doc);
   if (!conti) CONTI.set(doc, conti = new WeakMap());
-  const rev = docRevisione(doc), fatto = conti.get(o);
-  if (fatto && fatto.rev === rev) return fatto.prim;
-  const tipo = TIPI[o.tipo], prim = tipo ? tipo.primitive(o, doc) : [];
-  conti.set(o, { rev, prim, rq: prim.reduce((r, x) => rqUnisci(r, primIngombro(x)), rqVuoto()) });
-  return prim;
+  const s = docStato(doc), tipo = TIPI[o.tipo], dipende = tipo && (typeof tipo.dipende === 'function' ? tipo.dipende(o, doc) : tipo.dipende);
+  let chiave = 0;
+  // un elenco di dipendenze può cambiare solo con i blocchi: il loro peso tiene distinte due somme fatte su elenchi diversi
+  if (!dipende) chiave = -1 - s.rev; else for (const cosa of dipende) chiave += cosa === 'blocchi' ? s.volte.blocchi * 67108864 : s.volte[cosa];
+  const fatto = conti.get(o);
+  if (fatto && fatto.chiave === chiave) return fatto;
+  const prim = tipo ? tipo.primitive(o, doc) : [], conto = { chiave, prim, rq: prim.reduce((r, x) => rqUnisci(r, primIngombro(x)), rqVuoto()) };
+  conti.set(o, conto);
+  return conto;
 }
-// oggettoIngombro(doc, oggetto) -> il riquadro che lo contiene (vuoto se il tipo non si sa disegnare)
-function oggettoIngombro(doc, o) { oggettoPrimitive(doc, o); return CONTI.get(doc).get(o).rq; }
+// oggettoPrimitive(doc, oggetto) -> le sue primitive.   oggettoIngombro(doc, oggetto) -> il riquadro che lo contiene (vuoto se il tipo non si sa disegnare)
+const oggettoPrimitive = (doc, o) => oggettoConto(doc, o).prim;
+const oggettoIngombro = (doc, o) => oggettoConto(doc, o).rq;
 // oggettoDistanza(doc, oggetto, punto) -> quanto dista il punto dal segno dell'oggetto
 const oggettoDistanza = (doc, o, p) => oggettoPrimitive(doc, o).reduce((d, prim) => Math.min(d, primDistanza(prim, p)), Infinity);
 // oggettoDentro: tutto nel riquadro (selezione a finestra).   oggettoTocca: almeno un punto nel riquadro (selezione a interseca).
@@ -355,8 +432,9 @@ function docIngombro(doc, { soloVisibili = true } = {}) {
 // Saltano gli oggetti dei lucidi nascosti e, salvo ancheBloccati, di quelli bloccati.
 function oggettiNelPunto(doc, p, tolleranza, { ancheBloccati = false } = {}) {
   const vicino = rqAllarga(rqDaPunti([p]), tolleranza), trovati = [];
-  for (let i = doc.oggetti.length - 1; i >= 0; i--) {
-    const o = doc.oggetti[i];
+  const candidati = indVicini(doc, vicino);
+  for (let i = candidati.length - 1; i >= 0; i--) {
+    const o = candidati[i];
     if (!lucidoUsabile(doc, o, ancheBloccati) || !rqSiToccano(oggettoIngombro(doc, o), vicino)) continue;
     const d = oggettoDistanza(doc, o, p);
     if (d <= tolleranza) trovati.push([d, o.id]);
@@ -369,7 +447,7 @@ function oggettiNelPunto(doc, p, tolleranza, { ancheBloccati = false } = {}) {
 //   interseca   tutti gli oggetti toccati dal riquadro (trascinando da destra a sinistra)
 function oggettiNelRiquadro(doc, rq, modo = 'finestra', { ancheBloccati = false } = {}) {
   const prova = modo === 'interseca' ? oggettoTocca : oggettoDentro;
-  return doc.oggetti.filter(o => lucidoUsabile(doc, o, ancheBloccati) && prova(doc, o, rq)).map(o => o.id);
+  return indVicini(doc, rq).filter(o => lucidoUsabile(doc, o, ancheBloccati) && prova(doc, o, rq)).map(o => o.id);
 }
 
 // docRiassunto(doc) -> "12 oggetti, 9 lucidi"

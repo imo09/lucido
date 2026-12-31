@@ -91,7 +91,7 @@ tipoOggetto({
   campi: { da: { tipo: 'punto', titolo: 'Primo punto' }, a: { tipo: 'punto', titolo: 'Secondo punto' }, linea: { tipo: 'punto', titolo: 'Linea di quota' },
     modo: { tipo: 'scelta', titolo: 'Modo', valori: ['allineata', 'orizzontale', 'verticale'], predefinito: 'allineata' },
     ...DIS_CAMPI_QUOTA },
-  primitive: (o, doc) => disQuotaPrimitive(o, doc),
+  dipende: DIS_DIPENDE_QUOTA, primitive: (o, doc) => disQuotaPrimitive(o, doc),
   misure: o => [{ titolo: 'Misura', valore: disQuotaGeometria(o).valore, unita: 'm' }],
   agganci: o => { const g = disQuotaGeometria(o); return [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'estremo', p: g.q1 }, { tipo: 'estremo', p: g.q2 }]; }
 });
@@ -128,7 +128,7 @@ tipoOggetto({
     motivo: { tipo: 'scelta', titolo: 'Motivo', valori: ['linee', 'incrociato', 'pieno'], predefinito: 'linee' },
     passo: { tipo: 'lunghezza', titolo: 'Passo', predefinito: 0.1 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 45 },
     seme: { tipo: 'punto', titolo: 'Punto interno', facoltativo: true, nascosto: true }, segue: { tipo: 'legami', titolo: 'Segue', facoltativo: true } },
-  primitive: o => disTratteggioPrimitive(o),
+  dipende: [], primitive: o => disTratteggioPrimitive(o),
   misure: o => [{ titolo: 'Area', valore: disAreaNetta(o), unita: 'm²' }, { titolo: 'Perimetro', valore: disLungoContorno(o.contorno, o.archi), unita: 'm' }],
   agganci: o => [o.contorno, ...(o.isole || []).map(x => x.punti)].flat().map(p => ({ tipo: 'estremo', p }))
 });
