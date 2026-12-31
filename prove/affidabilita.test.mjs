@@ -9,17 +9,17 @@ import { leggiCarattere } from '../strumenti/caratteri.mjs';
 // numeri a caso, ma sempre gli stessi
 const sorte = seme => () => { seme = seme + 0x6D2B79F5 | 0; let t = Math.imul(seme ^ seme >>> 15, 1 | seme); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
-// un disegno misto di n oggetti, con muri che si toccano, porte, quote, testi con l'altezza sulla carta, blocchi dentro blocchi
+// un disegno misto di n oggetti, con muri dritti e curvi che si toccano, pilastri, porte e finestre di ogni genere, quote, testi con l'altezza sulla carta, blocchi dentro blocchi
 function misto(b, n, caso) {
   const { lavoro } = b, fra = (a, z) => a + caso() * (z - a), punto = () => [fra(0, 120), fra(0, 90)];
   lavoro.registro.esegui('Prepara', t => {
     t.lucido.aggiungi({ nome: 'A', colore: 'blu' }); t.lucido.aggiungi({ nome: 'B', colore: 'rosso' });
     t.blocco.aggiungi({ nome: 'SEDIA', oggetti: [{ id: 'b1', tipo: 'polilinea', lucido: 'l0', punti: [[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]], chiusa: true }], dettagli: { 200: [{ tipo: 'linea', lucido: 'l0', da: [0, 0], a: [0.5, 0.2] }] } });
     t.blocco.aggiungi({ nome: 'TAVOLO', oggetti: [{ id: 'b1', tipo: 'cerchio', lucido: 'l0', centro: [0, 0], raggio: 0.6 }, { id: 'b2', tipo: 'inserimento', lucido: 'l0', blocco: 'SEDIA', pos: [1, 0] }] });
-    for (let i = 0; i < n; i++) t.aggiungi(nuovo(lavoro.doc, caso, punto, fra));
+    for (let i = 0; i < n; i++) t.aggiungi(nuovo(lavoro.doc, caso, punto, fra, b.m));
   });
 }
-function nuovo(doc, caso, punto, fra) {
+function nuovo(doc, caso, punto, fra, m) {
   const lucido = doc.lucidi[Math.floor(caso() * doc.lucidi.length)].id, p = punto(), q = [p[0] + fra(-4, 4), p[1] + fra(-4, 4)], che = caso();
   if (che < 0.04) return { tipo: 'tracciato', lucido, segno: ['siepe', 'strada', 'curva-di-livello'][Math.floor(caso() * 3)], punti: [p, q, [q[0] + 2, q[1]]], larghezza: 1, morbida: caso() < 0.5, quota: 12 };
   if (che < 0.06) return { tipo: 'puntoquotato', lucido, pos: p, quota: 3.5 };
@@ -30,17 +30,21 @@ function nuovo(doc, caso, punto, fra) {
   if (che < 0.6) { const da = fra(0, 360); return { tipo: 'arco', lucido, centro: p, raggio: fra(0.5, 6), da, a: (da + fra(10, 90)) % 360 }; }
   if (che < 0.7) return { tipo: 'testo', lucido, pos: p, testo: 'Vano ' + Math.floor(caso() * 100), angolo: fra(0, 90), ...(caso() < 0.5 ? { altezzaCarta: 2.5 } : {}) };
   if (che < 0.8) return { tipo: 'inserimento', lucido, blocco: caso() < 0.5 ? 'SEDIA' : 'TAVOLO', pos: p, angolo: fra(0, 360) };
-  if (che < 0.88) { const muri = doc.oggetti.filter(o => o.tipo === 'muro'), da = muri.length && caso() < 0.7 ? muri[Math.floor(caso() * muri.length)].a : p; return { tipo: 'muro', lucido, da, a: [da[0] + fra(1, 4), da[1] + fra(1, 4)], spessore: 0.3 }; }
-  if (che < 0.92) { const muri = doc.oggetti.filter(o => o.tipo === 'muro'); if (muri.length) { const w = muri[Math.floor(caso() * muri.length)]; return { tipo: 'finestra', lucido, muro: w.id, pos: [(w.da[0] + w.a[0]) / 2, (w.da[1] + w.a[1]) / 2], larghezza: 0.6 }; } }
+  if (che < 0.88) { const muri = doc.oggetti.filter(o => o.tipo === 'muro'), da = muri.length && caso() < 0.7 ? muri[Math.floor(caso() * muri.length)].a : p; return { tipo: 'muro', lucido, da, a: [da[0] + fra(1, 4), da[1] + fra(1, 4)], spessore: 0.3, ...(caso() < 0.4 ? { arco: fra(0.05, 1.6) * (caso() < 0.5 ? -1 : 1) } : {}), filo: ['asse', 'sinistra', 'destra'][Math.floor(caso() * 3)] }; }
+  if (che < 0.92) { const muri = doc.oggetti.filter(o => o.tipo === 'muro'); if (muri.length) { const w = muri[Math.floor(caso() * muri.length)], muro = m('edilMuro')(w), mano = caso() < 0.5 ? 'sx' : 'dx', quale = caso();
+    const base = { lucido, muro: w.id, larghezza: 0.6, mano, angolo: muro.ang }, tipo = quale < 0.35 ? { tipo: 'finestra' } : { tipo: 'porta', anta: m('EDIL_ANTE')[Math.floor(caso() * 5)], verso: caso() < 0.5 ? 1 : -1, ...(caso() < 0.4 ? { vetrata: true } : {}) };
+    return { ...base, ...tipo, ...semplice(m('edilMessa')(muro, { ...base, ...tipo }, muro.L / 2)) }; } }
   if (che < 0.97) return { tipo: 'quota', lucido, da: p, a: q, linea: [p[0], p[1] + 1] };
+  if (che < 0.995) { const muri = doc.oggetti.filter(o => o.tipo === 'muro'), su = muri.length && caso() < 0.8 ? muri[Math.floor(caso() * muri.length)].a : p; return { tipo: 'pilastro', lucido, pos: su, forma: caso() < 0.5 ? 'circolare' : 'rettangolare', larghezza: fra(0.3, 0.8), profondita: 0.5, angolo: fra(0, 90) }; }
   return { tipo: 'retta', lucido, pos: p, angolo: fra(0, 180) };
 }
 
-// confronta(m, doc): lo stesso disegno, letto da capo e guardato tutto, deve dare gli stessi ingombri e gli stessi oggetti in ogni riquadro
+// confronta(m, doc): lo stesso disegno, letto da capo e guardato tutto, deve dare gli stessi segni, gli stessi ingombri e gli stessi oggetti in ogni riquadro
 function confronta(m, doc, caso, dove) {
-  const fresco = JSON.parse(JSON.stringify(doc)), ingombro = m('oggettoIngombro'), vicini = m('indVicini'), tocca = m('rqSiToccano');
+  const fresco = JSON.parse(JSON.stringify(doc)), ingombro = m('oggettoIngombro'), primitive = m('oggettoPrimitive'), vicini = m('indVicini'), tocca = m('rqSiToccano');
   const conti = fresco.oggetti.map(o => ingombro(fresco, o));
   doc.oggetti.forEach((o, i) => assert.deepEqual(semplice(ingombro(doc, o)), semplice(conti[i]), dove + ': ingombro di ' + o.id + ' (' + o.tipo + ')'));
+  doc.oggetti.forEach((o, i) => { if (['muro', 'porta', 'finestra', 'pilastro', 'inserimento'].includes(o.tipo)) assert.equal(JSON.stringify(primitive(doc, o)), JSON.stringify(primitive(fresco, fresco.oggetti[i])), dove + ': segni di ' + o.id + ' (' + o.tipo + ')'); });
   for (let i = 0; i < 6; i++) {
     const x = caso() * 130 - 5, y = caso() * 100 - 5, lato = [0.01, 0.5, 5, 20, 80, 1000][i], rq = { x1: x, y1: y, x2: x + lato, y2: y + lato };
     const giusti = fresco.oggetti.filter((o, k) => tocca(conti[k], rq)).map(o => o.id), dati = vicini(doc, rq), trovati = dati.filter(o => tocca(ingombro(doc, o), rq)).map(o => o.id);
@@ -55,10 +59,13 @@ test('indice: dopo ogni operazione a caso, annulla, ripeti, proposta, scala, luc
   confronta(m, doc, caso, 'appena nato');
   assert.ok(m('indVicini')(doc, { x1: 10, y1: 10, x2: 12, y2: 12 }).length < doc.oggetti.length / 4, 'l\'indice lascia fuori quasi tutto');
   const mosse = {
-    aggiungi: t => { for (let i = 0; i < 5; i++) t.aggiungi(nuovo(t.doc, caso, punto, fra)); },
+    aggiungi: t => { for (let i = 0; i < 5; i++) t.aggiungi(nuovo(t.doc, caso, punto, fra, m)); },
     togli: t => { for (let i = 0; i < 3; i++) t.togli(uno(t.doc).id); },
     sposta: t => { for (let i = 0; i < 4; i++) { const o = uno(t.doc), nuovo = m('oggettoTrasformato')(t.doc, o, m('matTrasla')(fra(-9, 9), fra(-9, 9))), campi = {}; for (const k of Object.keys(m('TIPI')[o.tipo].campi)) campi[k] = nuovo[k]; t.cambia(o.id, campi); } },
     muro: t => { const muri = t.doc.oggetti.filter(o => o.tipo === 'muro'); if (muri.length) t.cambia(muri[Math.floor(caso() * muri.length)].id, { spessore: fra(0.1, 0.6) }); },
+    curva: t => { const muri = t.doc.oggetti.filter(o => o.tipo === 'muro'); if (muri.length) { const w = muri[Math.floor(caso() * muri.length)]; t.op({ su: 'oggetti', fa: 'cambia', id: w.id, campi: { arco: w.arco && caso() < 0.4 ? undefined : fra(-1.5, 1.5) } }); } },
+    pilastro: t => { const muri = t.doc.oggetti.filter(o => o.tipo === 'muro'), pil = t.doc.oggetti.filter(o => o.tipo === 'pilastro'); if (muri.length && pil.length) t.cambia(pil[Math.floor(caso() * pil.length)].id, { pos: muri[Math.floor(caso() * muri.length)].da, larghezza: fra(0.2, 1) }); },
+    anta: t => { const porte = t.doc.oggetti.filter(o => o.tipo === 'porta'); if (porte.length) t.cambia(porte[Math.floor(caso() * porte.length)].id, { anta: m('EDIL_ANTE')[Math.floor(caso() * 5)], vetrata: caso() < 0.5 }); },
     scala: t => t.documento({ scala: [20, 50, 100, 200, 500, 2000][Math.floor(caso() * 6)] }),
     lucido: t => { const l = t.doc.lucidi[1 + Math.floor(caso() * 2)]; t.lucido.cambia(l.id, { visibile: !l.visibile }); },
     cambiaLucido: t => t.cambia(uno(t.doc).id, { lucido: t.doc.lucidi[1].id }),
@@ -66,7 +73,7 @@ test('indice: dopo ogni operazione a caso, annulla, ripeti, proposta, scala, luc
     dettaglio: t => t.blocco.cambia('SEDIA', { dettagli: { 200: [{ tipo: 'linea', lucido: 'l0', da: [0, 0], a: [fra(0.2, 4), 0.2] }] } })
   };
   const nomi = Object.keys(mosse);
-  for (let giro = 0; giro < 90; giro++) {
+  for (let giro = 0; giro < 130; giro++) {
     const che = caso(), nome = nomi[Math.floor(caso() * nomi.length)];
     if (che < 0.15 && r.fatti.length > 1) { r.annulla(); confronta(m, doc, caso, giro + ' annulla'); }
     else if (che < 0.25) { r.ripeti(); confronta(m, doc, caso, giro + ' ripeti'); }
@@ -199,13 +206,64 @@ test('legende: quella che legge una finestra di tavola segue ogni passo e dà le
   const b = banchetto(), { m, lavoro, doc } = b, r = lavoro.registro, caso = sorte(99), fra = (a, z) => a + caso() * (z - a), punto = () => [fra(0, 120), fra(0, 90)], uno = () => doc.oggetti[Math.floor(caso() * doc.oggetti.length)];
   misto(b, 250, caso);
   b.esegui('tavola', { azione: 'nuova', nome: 'Pianta' });
-  const t0 = doc.tavole[0], id = r.esegui('Legenda', t => t.aggiungi({ tipo: 'legenda', pos: [200, 0], fonti: ['muri', 'aree', 'tracciati', 'simboli', 'linee', 'lucidi'], conteggio: true, da: { tavola: t0.id } }));
+  const t0 = doc.tavole[0]; r.esegui('Due finestre', t => t.tavola.cambia(t0.id, { finestre: [...t0.finestre, { ...t0.finestre[0], id: 'f9' }] }));
+  const id = r.esegui('Legenda', t => t.aggiungi({ tipo: 'legenda', pos: [200, 0], fonti: ['muri', 'aperture', 'aree', 'tracciati', 'simboli', 'linee', 'lucidi', 'vani'], conteggio: true, da: { tavola: t0.id } }));
   const legenda = d => d.oggetti.find(o => o.tipo === 'legenda'), voci = d => semplice(m('legGruppi')(d, legenda(d)).map(g => [g.titolo, g.voci.map(v => [v.descrizione, v.conteggio, v.lunghezza && v.lunghezza.toFixed(3)])]));
   assert.ok(voci(doc).flatMap(g => g[1]).length > 5);
-  const mosse = [t => t.aggiungi(nuovo(doc, caso, punto, fra)), t => { const o = uno(); if (o.tipo !== 'legenda') t.togli(o.id); }, t => t.cambia(uno().id, { colore: 'verde' }), t => t.lucido.cambia(doc.lucidi[1].id, { visibile: !doc.lucidi[1].visibile }), t => t.documento({ scala: [50, 200][Math.floor(caso() * 2)] }),
+  const mosse = [t => t.aggiungi(nuovo(doc, caso, punto, fra, m)), t => { const o = uno(); if (o.tipo !== 'legenda') t.togli(o.id); }, t => t.cambia(uno().id, { colore: 'verde' }), t => t.lucido.cambia(doc.lucidi[1].id, { visibile: !doc.lucidi[1].visibile }), t => t.documento({ scala: [50, 200][Math.floor(caso() * 2)] }),
     t => t.tavola.cambia(t0.id, { finestre: doc.tavole[0].finestre.map(f => ({ ...f, scala: [100, 200, 1000][Math.floor(caso() * 3)] })) }), t => t.cambia(legenda(doc).id, { pos: punto() })];
   for (let giro = 0; giro < 60; giro++) {
     if (caso() < 0.2 && r.fatti.length > 4) r.annulla(); else r.esegui('Passo', mosse[Math.floor(caso() * mosse.length)]);
     assert.deepEqual(voci(doc), voci(JSON.parse(JSON.stringify(doc))), 'giro ' + giro);
   }
+});
+
+test('muri curvi e pilastri: l\'incontro a T contro l\'arco si apre, un pilastro copre i bordi solo finché il suo lucido è acceso, ci si aggancia al centro dell\'arco', () => {
+  const { m, lavoro, doc } = banchetto(), r = lavoro.registro, prim = o => semplice(m('oggettoPrimitive')(doc, m('docOggetto')(doc, o)));
+  let curvo, piatto, dritto, pilastro, lucido;
+  r.esegui('Muri', t => {
+    for (let i = 0; i < 450; i++) t.aggiungi({ tipo: 'muro', da: [i % 30 * 3, 200 + Math.floor(i / 30) * 3], a: [i % 30 * 3 + 2, 200 + Math.floor(i / 30) * 3], spessore: 0.2 });
+    curvo = t.aggiungi({ tipo: 'muro', da: [0, 0], a: [10, 0], arco: -1, spessore: 0.3 });      // mezzo giro: la cima è a 5 m dalla linea dei due capi
+    piatto = t.aggiungi({ tipo: 'muro', da: [40, 0], a: [50, 0], arco: 0.3, spessore: 0.3 });   // il centro è lontano dal suo ingombro
+    lucido = t.lucido.aggiungi({ nome: 'PILASTRI', colore: 'rosso' });
+  });
+  const archi = () => prim(curvo).filter(x => x.p === 'arco').length;
+  assert.equal(archi(), 2, 'le due facce intere');
+  r.esegui('T', t => { dritto = t.aggiungi({ tipo: 'muro', da: [5, 5], a: [5, 9], spessore: 0.3 }); });
+  assert.equal(archi(), 3, 'la faccia di fuori è aperta dove arriva il muro dritto');
+  assert.equal(prim(dritto).filter(x => !x.riempi).length, 3, 'e il muro dritto non ha la testa dalla parte dell\'arco');
+  r.esegui('Via', t => t.togli(dritto));
+  assert.equal(archi(), 2);
+  r.esegui('Pilastro', t => { pilastro = t.aggiungi({ tipo: 'pilastro', pos: [5, 5], larghezza: 0.5, profondita: 0.5, lucido }); });
+  assert.equal(archi(), 4, 'il pilastro copre tutte e due le facce');
+  r.esegui('Spegni', t => t.lucido.cambia(lucido, { visibile: false }));
+  assert.equal(archi(), 2, 'un pilastro che non si vede non copre nulla');
+  r.esegui('Accendi', t => t.lucido.cambia(lucido, { visibile: true }));
+  assert.equal(archi(), 4);
+  r.annulla(); assert.equal(archi(), 2);
+  r.ripeti(); r.esegui('Sposta', t => t.cambia(pilastro, { pos: [5, 20] })); assert.equal(archi(), 2);
+  const c = semplice(m('edilArco')(m('docOggetto')(doc, piatto)).c), preso = m('aggTrova')(doc, [c[0] + 0.02, c[1]], 0.1);
+  assert.ok(c[1] > 2 && m('oggettoIngombro')(doc, m('docOggetto')(doc, piatto)).y2 < 2);
+  assert.deepEqual([preso && preso.tipo, preso && preso.id], ['centro', piatto]);
+  assert.ok(m('indVicini')(doc, { x1: 4.9, y1: 5, x2: 5.1, y2: 5.1 }).some(o => o.id === curvo), 'la cima dell\'arco è nell\'indice');
+});
+
+test('copia con allegati e blocchi personali insieme: su un altro dispositivo tornano gli uni e gli altri; le copie di prima, con solo gli uni, solo gli altri o nessuno dei due, si aprono', async () => {
+  const dispositivo = () => { const voci = new Map(), m = nucleo({ Blob, TextEncoder, TextDecoder, localStorage: { getItem: k => voci.get(k) ?? null, setItem: (k, v) => void voci.set(k, String(v)), removeItem: k => void voci.delete(k) } }); m('magazzinoUsa')(magazzinoFinto()); return m; };
+  const blocco = (nome, raggio) => ({ nome, base: [0, 0], oggetti: [{ tipo: 'cerchio', centro: [0, 0], raggio }] }), valore = (...b) => ({ versione: 1, blocchi: Object.fromEntries(b.map(x => [x.nome, x])), storia: {} });
+  const suoi = m => Object.values(m('libQui')().blocchi).map(b => b.nome).sort();
+  const m = dispositivo(), a = await disegnoConSfondo(m, 'Pianta', new Blob([byte(3000, 7)]));
+  assert.equal(m('libCopiaMetti')(valore(blocco('STUFA', 1), blocco('SCALEO', 2)), true), true);
+  const disegni = (await m('magazzinoTutti')()).disegni, voci = await m('allegatiTutti')(), fai = async (testo, con) => con ? new Blob((await m('copComponi')(testo, voci, m('allegatoLeggi'))).pezzi) : new Blob([testo]);
+  const testo = libreria => m('pacchetto')(m('datiNuovi')(), disegni, [{ id: 'dx', testo: 'rovinato' }], undefined, libreria);
+  for (const [libreria, con] of [[m('libCopia')(), true], [m('libCopia')(), false], [undefined, true], [undefined, false]]) {
+    const altro = dispositivo(), letto = await altro('copApri')(await fai(testo(libreria), con));
+    altro('libCopiaMetti')(valore(blocco('LANTERNA', 5)), true);
+    assert.deepEqual([letto.disegni.length, letto.allegati.length, !!letto.libreria], [1, con ? 1 : 0, !!libreria]);
+    assert.equal(altro('libCopiaNovita')(letto.libreria), libreria ? '2 blocchi personali nuovi' : '');
+    if (letto.libreria) assert.equal(altro('libCopiaMetti')(letto.libreria, false), true);
+    assert.equal(await altro('copMetti')(altro('copDaMettere')(letto.allegati, letto.disegni, [])), true);
+    assert.deepEqual([suoi(altro), (await altro('allegatiTutti')()).map(v => v.id)], [libreria ? ['LANTERNA', 'SCALEO', 'STUFA'] : ['LANTERNA'], con ? [a.id] : []]);
+  }
+  assert.deepEqual([m('copElenco')(['a']), m('copElenco')(['a', 'b']), m('copElenco')(['a', 'b', 'c'])], ['a', 'a e b', 'a, b e c']);
 });

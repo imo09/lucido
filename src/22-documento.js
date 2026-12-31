@@ -25,7 +25,7 @@ const copia = valore => JSON.parse(JSON.stringify(valore));   // il documento è
 // proprio file: resa a schermo, ingombro, selezione, proprietà, sposta e ruota funzionano da subito, perché lavorano su campi e primitive.
 //   campi         { chiave: { tipo, titolo, predefinito, valori } }   tipo: punto | punti | lunghezza | angolo | numero | testo |
 //                 booleano | scelta (con valori) | rif (id di un altro oggetto) | blocco (nome di un blocco). Senza predefinito il campo è dovuto,
-//                 salvo facoltativo: true (può mancare o valere null).
+//                 salvo facoltativo: true (può mancare o valere null). verticale: una misura in altezza, che Scala non moltiplica (zero: true, anche 0).
 //   primitive     (oggetto, doc) -> elenco di primitive (21-geometria.js)
 //   misure        (oggetto, doc) -> [{ titolo, valore, unita: 'm' | 'm²' | '°' }]   valori calcolati, per Proprietà e assistente
 //   agganci       (oggetto, doc) -> [{ tipo: 'estremo' | 'medio' | 'centro' | 'quadrante' | 'inserimento', p }]
@@ -44,6 +44,7 @@ const CONTROLLI_CAMPO = {
   punto: ePunto,
   punti: v => Array.isArray(v) && v.length > 0 && v.every(ePunto),
   lunghezza: v => Number.isFinite(v) && v > 0,
+  verticale: (v, campo) => Number.isFinite(v) && (campo.zero ? v >= 0 : v > 0),
   angolo: Number.isFinite,
   numero: Number.isFinite,
   testo: v => typeof v === 'string',
@@ -361,7 +362,7 @@ function campoTesto(tipo, v, doc) {
   if (v === undefined || v === null) return '';
   if (tipo === 'punto') return coppia(v);
   if (tipo === 'punti') return conta(v.length, 'punto', 'punti');
-  if (tipo === 'lunghezza' || tipo === 'm') return misura(v) + ' m';
+  if (tipo === 'lunghezza' || tipo === 'verticale' || tipo === 'm') return misura(v) + ' m';
   if (tipo === 'm²') return misura(v) + ' m²';
   if (tipo === 'angolo' || tipo === '°') return gradi(v);
   if (tipo === 'numero') return misura(v);
@@ -375,7 +376,7 @@ function oggettoProprieta(doc, o) {
   const tipo = TIPI[o.tipo], lucido = docLucido(doc, o.lucido), stile = oggettoStile(doc, o);
   const righe = [{ chiave: 'lucido', titolo: 'Lucido', tipo: 'lucido', valore: o.lucido, testo: lucido ? lucido.nome : '' }];
   for (const [chiave, campo] of Object.entries(tipo ? tipo.campi : {})) {
-    const valore = chiave === 'altezza' ? altezzaVera(o, doc) : o[chiave];   // con l'altezza sulla carta si legge quella che ne viene alla scala del disegno
+    const valore = chiave === 'altezza' ? altezzaVera(o, doc) : campo.tipo === 'booleano' ? !!o[chiave] : o[chiave];   // con l'altezza sulla carta si legge quella che ne viene alla scala del disegno
     righe.push({ chiave, titolo: campo.titolo || chiave, tipo: campo.tipo, valore, testo: campoTesto(campo.tipo, valore, doc), valori: campo.valori });
   }
   for (const m of tipo && tipo.misure ? tipo.misure(o, doc) : []) righe.push({ chiave: 'misura-' + m.titolo.toLowerCase(), titolo: m.titolo, tipo: m.unita, valore: m.valore, testo: campoTesto(m.unita, m.valore), calcolata: true });

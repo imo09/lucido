@@ -2,6 +2,7 @@
 // I blocchi personali stanno su questo dispositivo, in una voce di localStorage tutta loro, e valgono per tutti i disegni. Un disegno che ne usa
 // uno se ne porta dentro una copia, quindi si apre uguale anche altrove. Il file per scambiarli:
 //   { formato: 'lucido-libreria', versione: 1, blocchi: [{ nome, titolo, descrizione, base, oggetti, misure, ... }] }
+// Nel deposito c'è in più la storia dei blocchi, che serve a unire due dispositivi: 37-libreria-unione.js.
 
 const LIB_CHIAVE = '{{NOME}}-libreria', LIB_FORMATO = 'lucido-libreria', LIB_VERSIONE = 1;
 const LIB_PERSONALI = { blocchi: {}, letto: false };
@@ -11,19 +12,25 @@ function libPersonaliLeggi() {
   LIB_PERSONALI.letto = true;
   let testo = null;
   try { testo = libDeposito() && libDeposito().getItem(LIB_CHIAVE); } catch (e) { return false; }
-  LIB_PERSONALI.blocchi = {};
+  libPersonaliAccogli([]); delete LIB_PERSONALI.guasto;
   if (!testo) return true;
-  try { for (const b of libFileLeggi(testo).blocchi) LIB_PERSONALI.blocchi[b.nome] = b; return true; } catch (e) { LIB_PERSONALI.guasto = testo; return false; }
+  try { libFileLeggi(testo); libPersonaliAccogli(JSON.parse(testo).blocchi); return true; } catch (e) { LIB_PERSONALI.guasto = testo; return false; }
+}
+// in memoria: blocchi, quelli che si possono usare; fuori, i nomi di quelli scritti ma che questa versione non sa usare, da non perdere
+function libPersonaliAccogli(elenco) {
+  const { blocchi, scartati } = libBlocchiBuoni(elenco);
+  LIB_PERSONALI.blocchi = Object.fromEntries(blocchi.map(b => [b.nome, b])); LIB_PERSONALI.fuori = scartati;
 }
 // libPersonaliScrivi(blocchi) -> li mette al posto di quelli di prima, sul dispositivo e in memoria; se non c'è spazio non cambia nulla
 function libPersonaliScrivi(blocchi) {
-  const dep = libDeposito();
   try {
-    if (dep && LIB_PERSONALI.guasto) dep.setItem(LIB_CHIAVE + '-da-parte', LIB_PERSONALI.guasto);
-    if (dep) dep.setItem(LIB_CHIAVE, libFileScrivi(Object.values(blocchi)));
+    libGuastaDaParte();
+    const qui = libQui(), fuori = Object.fromEntries((LIB_PERSONALI.fuori || []).filter(n => qui.blocchi[n]).map(n => [n, qui.blocchi[n]]));
+    libGrezzaScrivi(libConStoria(qui, { ...fuori, ...blocchi }));
   } catch (e) { throw erroreUtente('Sul dispositivo non c\'è posto per la libreria personale: esportala e togli qualche blocco'); }
-  delete LIB_PERSONALI.guasto; LIB_PERSONALI.blocchi = blocchi;
+  notizia('sincronizza-voce', 'libreria');
 }
+function libGuastaDaParte() { const dep = libDeposito(); if (dep && LIB_PERSONALI.guasto) dep.setItem(LIB_CHIAVE + '-da-parte', LIB_PERSONALI.guasto); }
 const libFileScrivi = blocchi => JSON.stringify({ formato: LIB_FORMATO, versione: LIB_VERSIONE, blocchi });
 // libFileLeggi(testo) -> { blocchi, scartati: [nomi] }: ogni blocco passa dallo stesso controllo dei blocchi di un disegno
 function libFileLeggi(testo) {
@@ -31,8 +38,11 @@ function libFileLeggi(testo) {
   try { dati = JSON.parse(testo); } catch (e) { throw erroreUtente('Il file non è una libreria: non si legge'); }
   if (!dati || dati.formato !== LIB_FORMATO || !Array.isArray(dati.blocchi)) throw erroreUtente('Il file non è una libreria di {{NOME}}');
   if (dati.versione > LIB_VERSIONE) throw erroreUtente('La libreria è di una versione più nuova: aggiorna l\'app');
+  return libBlocchiBuoni(dati.blocchi);
+}
+function libBlocchiBuoni(elenco) {
   const blocchi = [], scartati = [];
-  for (const b of dati.blocchi) {
+  for (const b of elenco) {
     try { if (!b || typeof b.nome !== 'string' || !b.nome.trim() || libBlocco(b.nome)) throw new Error('nome'); const pronto = bloccoControlla(b); if (!pronto.oggetti.length) throw new Error('vuoto'); blocchi.push(pronto); }
     catch (e) { scartati.push(b && typeof b.nome === 'string' ? b.nome : 'senza nome'); }
   }

@@ -26,7 +26,7 @@ async function copComponi(testo, voci, contenuto) {
   const testa = new TextEncoder().encode(testo.replace(/\s*\}\s*$/, ',\n "allegati": ' + JSON.stringify(elenco) + '\n}'));
   return { pezzi: [COP_TESTA + ' 1 ' + testa.length + '\n', testa, ...dati], mancanti };
 }
-// copApri(file) -> promessa di { dati, disegni, allegati: [{ ..., dati: Blob }] }. Legge i due formati; con quello grande non porta in memoria
+// copApri(file) -> promessa di { dati, disegni, libreria?, allegati: [{ ..., dati: Blob }] }. Legge i due formati; con quello grande non porta in memoria
 // i contenuti. Come apriPacchetto, se il file non va lancia un errore con parole da mostrare a schermo.
 async function copApri(file) {
   const m = new RegExp('^' + COP_TESTA + ' (\\d+) (\\d+)\n').exec(await file.slice(0, 64).text());
@@ -53,6 +53,8 @@ async function copMetti(allegati) {
   }
   return true;
 }
+// copElenco(['2 disegni', '1 blocco personale', '3 allegati']) -> "2 disegni, 1 blocco personale e 3 allegati"
+const copElenco = voci => voci.length > 1 ? voci.slice(0, -1).join(', ') + ' e ' + voci[voci.length - 1] : voci.join('');
 // copPeso(24500000) -> "24,50 MB"
 const copPeso = byte => misura(Math.max(byte, 10000) / 1e6) + ' MB';
 

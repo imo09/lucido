@@ -59,13 +59,14 @@ const mettiImmagine = p => p.evaluate(async () => {
   return id;
 });
 
-for (const tema of ['light', 'dark']) test('copia di sicurezza, ' + tema + ': dice il peso prima, porta gli allegati, su un altro dispositivo tornano; il promemoria', async () => {
+for (const tema of ['light', 'dark']) test('copia di sicurezza, ' + tema + ': dice il peso prima, porta allegati e blocchi personali, su un altro dispositivo tornano, Annulla rimette anche la libreria; il promemoria', async () => {
   const { p, chiudi } = await pagina({ tema });
-  const allegato = await mettiImmagine(p);
+  const allegato = await mettiImmagine(p), personale = (q, nome) => q.evaluate(nome => libCopiaMetti({ versione: 1, blocchi: { ...libQui().blocchi, [nome]: { nome, base: [0, 0], oggetti: [{ tipo: 'cerchio', centro: [0, 0], raggio: 1 }] } }, storia: {} }, true), nome);
+  assert.equal(await personale(p, 'STUFA'), true);
   await vai(p, 'impostazioni');
   assert.equal(await p.textContent('#copia-ultima'), 'Nessuna copia fatta da qui');
   await p.click('#esporta'); await finestraAperta(p);
-  assert.match(await p.textContent('dialog'), /1 disegno e 1 allegato: /);
+  assert.match(await p.textContent('dialog'), /1 disegno e 1 blocco personale, con 1 allegato: /);
   assert.match(await p.textContent('dialog'), /Con gli allegati il file pesa \d+,\d\d MB, senza \d+,\d\d MB/);
   await composta(p, 'finestra della copia');
   const [file] = await Promise.all([p.waitForEvent('download'), p.click('#copia-con')]);
@@ -76,18 +77,23 @@ for (const tema of ['light', 'dark']) test('copia di sicurezza, ' + tema + ': di
   // la copia senza allegati è il file di sempre
   await p.click('#esporta'); await finestraAperta(p);
   const leggera = await scarico(p, () => p.click('#copia-senza'));
-  assert.equal(JSON.parse(leggera.testo).disegni.length, 1);
+  assert.deepEqual([JSON.parse(leggera.testo).disegni.length, Object.keys(JSON.parse(leggera.testo).libreria.blocchi)], [1, ['STUFA']]);
   await chiudi();
   // un altro dispositivo: si importa con Unisci, il disegno e il suo sfondo ci sono
-  const q = await pagina({ tema });
+  const q = await pagina({ tema }), suoi = () => q.p.evaluate(() => Object.keys(LIB_PERSONALI.blocchi).sort().join());
+  await personale(q.p, 'LANTERNA');
   await vai(q.p, 'impostazioni');
   const [scelta] = await Promise.all([q.p.waitForEvent('filechooser'), q.p.click('#importa')]);
   await scelta.setFiles({ name: 'copia.lucidocopia', mimeType: 'application/octet-stream', buffer: contenuto });
   await finestraAperta(q.p);
-  assert.match(await q.p.textContent('dialog'), /Nel file: 1 disegno e 1 allegato\. .*Unisci: 1 disegno nuovo, 1 allegato\./);
+  assert.match(await q.p.textContent('dialog'), /Nel file: 1 disegno, 1 blocco personale e 1 allegato\. Qui: 1 disegno e 1 blocco personale\..*Unisci: 1 disegno nuovo, 1 blocco personale nuovo, 1 allegato\./);
+  await composta(q.p, 'finestra Importa con allegati e blocchi personali');
   await scarico(q.p, () => q.p.click('#unisci'));
   await avvisoIntero(q.p, 'Dati uniti'); await quieta(q.p);
   assert.equal(await q.p.evaluate(async id => { const a = await allegatoLeggi(id); return a && a.nome; }, allegato), 'foto.png');
+  assert.equal(await suoi(), 'LANTERNA,STUFA');
+  await q.p.click('.avviso.con-azione button'); await finche(q.p, () => inCorso === 0 && !LIB_PERSONALI.blocchi.STUFA); await quieta(q.p);
+  assert.deepEqual([await suoi(), await q.p.evaluate(async () => (await magazzinoTutti()).disegni.length)], ['LANTERNA', 1], 'Annulla rimette disegni e libreria');
   // il promemoria: un disegno di venti giorni fa, mai copiato
   await q.p.evaluate(() => { document.getElementById('avvisi').replaceChildren(); INDICE = [{ id: 'x', nome: 'x', oggetti: 3, creato: Date.now() - 20 * 86400000, modificato: Date.now() }]; copRicorda(); });
   await avvisoIntero(q.p, 'Disegni senza copia di sicurezza');

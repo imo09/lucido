@@ -1,6 +1,6 @@
 // INDICE DELLE POSIZIONI: quali oggetti possono toccare un riquadro, senza guardarli tutti. Nucleo, senza pagina (prove/affidabilita.test.mjs).
 //   indVicini(doc, riquadro) -> gli oggetti il cui ingombro può toccare il riquadro, nell'ordine del disegno
-// Può darne qualcuno di troppo, mai uno di meno: chi chiama fa la sua prova esatta, come se avesse tutto il disegno. Di un arco conta anche il
+// Può darne qualcuno di troppo, mai uno di meno: chi chiama fa la sua prova esatta, come se avesse tutto il disegno. Di un arco e di un muro curvo conta anche il
 // centro, che può stare fuori dall'ingombro e serve agli agganci. Un disegno piccolo torna intero: guardarlo tutto costa meno.
 //
 // Il disegno è diviso in caselle quadrate; ogni oggetto sta in quelle che il suo ingombro copre, i più grandi in un elenco a parte. L'indice non
@@ -29,11 +29,14 @@ function indVicini(doc, rq) {
 
 const indChiave = (i, j) => (i + IND_FUORI) * 67108864 + j + IND_FUORI;
 const indCaselle = (x, r) => [(r.x1 - x.x0) / x.lato, (r.y1 - x.y0) / x.lato, (r.x2 - x.x0) / x.lato, (r.y2 - x.y0) / x.lato].map(Math.floor);
+// indCentro(oggetto) -> il centro di un arco o di un muro curvo: ci si aggancia anche se sta fuori dall'ingombro; null per gli altri
+function indCentro(o) { if (o.tipo === 'arco') return o.centro; const a = o.tipo === 'muro' && o.arco ? edilArco(o) : null; return a && a.c; }
 // l'ingombro con cui un oggetto entra nell'indice, o null se non si vede
 function indIngombro(doc, o) {
   const rq = oggettoIngombro(doc, o);
   if (!(rq.x1 <= rq.x2 && rq.y1 <= rq.y2)) return null;
-  return o.tipo === 'arco' ? rqUnisci(rq, rqDaPunti([o.centro])) : rq;
+  const centro = indCentro(o);
+  return centro ? rqUnisci(rq, rqDaPunti([centro])) : rq;
 }
 function indTogli(x, e) {
   x.di.delete(e.id);

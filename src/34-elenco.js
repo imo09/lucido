@@ -153,7 +153,7 @@ function elcProponi(lavoro, prova, titolo = 'Elenco di comandi') {
 }
 
 // ---------- gesti su una proposta in attesa ----------
-const elcDetto = (doc, o, l) => o.tipo === 'inserimento' ? datiVoce(doc, o).titolo : oggettoDescrivi(doc, o).replace(' su ' + l.nome, '') + (o.tipo === 'porta' || o.tipo === 'finestra' ? ', ' + misura(o.larghezza) + ' m' : '');
+const elcDetto = (doc, o, l) => o.tipo === 'inserimento' ? datiVoce(doc, o).titolo : ['porta', 'finestra', 'pilastro'].includes(o.tipo) ? datiVoce(doc, o).descrizione : oggettoDescrivi(doc, o).replace(' su ' + l.nome, '');
 // elcVoci(proposta) -> [{ lucido, nome, voci: [{ id, genere, oggetto, testo }] }]: ciò che la proposta tocca, per lucido, nell'ordine dei lucidi
 //   genere   'aggiunto' | 'tolto' | 'cambiato'
 function elcVoci(p) {

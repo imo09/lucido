@@ -60,6 +60,8 @@ function manDi(doc, o, braccio = 0) {
   const campo = (nome, titolo) => ({ nome, titolo, p: o[nome], muovi: q => ({ [nome]: q }) });
   const raggio = p => ({ nome: 'raggio', titolo: 'Raggio', p, muovi: q => (pDist(o.centro, q) > MAN_TOLL ? { raggio: pDist(o.centro, q) } : manNiente('Il raggio deve essere maggiore di zero')) });
   const gira = perno => (braccio > 0 ? [{ nome: 'angolo', titolo: 'Rotazione', p: pPolare(perno, braccio, o.angolo), perno, muovi: q => ({ angolo: pUguali(perno, q) ? o.angolo : pAngolo(perno, q) }) }] : []);
+  const edili = edilManiglie(doc, o, { tutto, campo, gira });   // muri curvi, aperture nei muri curvi, pilastri
+  if (edili) return edili;
   switch (o.tipo) {
     case 'linea': case 'muro': return [campo('da', 'Estremo'), campo('a', 'Estremo'), tutto('medio', 'Punto medio', pMedio(o.da, o.a))];
     case 'polilinea': return manSpezzata(doc, o, 'punti', o.chiusa, o.chiusa ? 3 : 2);
