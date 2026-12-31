@@ -37,9 +37,10 @@ function espSvg(doc, opzioni = {}) {
     if (nascosto.has(o.lucido)) continue;
     const ingombro = oggettoIngombro(doc, o);
     if (rqEVuoto(ingombro) || !rqSiToccano(ingombro, zona)) continue;
-    const stile = oggettoStile(doc, o), colore = tinta(stile.colore), spessore = Math.max(stile.penna * mm, 1e-4), dentro = [];
+    const stile = oggettoStile(doc, o), base = tinta(stile.colore), spessore = Math.max(stile.penna * mm, 1e-4), dentro = [];
     for (const prim of oggettoPrimitive(doc, o)) {
-      const tratto = ESP_TRATTI[prim.tipoLinea || stile.tipoLinea], altro = (tratto ? ` stroke-dasharray="${tratto.map(t => espN(t * mm)).join(' ')}"` : '') + (prim.tenue ? ' stroke-opacity="0.55"' : '');
+      const colore = prim.colore ? tinta(prim.colore) : base;   // una primitiva può avere colore e penna suoi (contratti, C4)
+      const tratto = ESP_TRATTI[prim.tipoLinea || stile.tipoLinea], altro = (prim.colore ? ` stroke="${colore}"` : '') + (prim.penna ? ` stroke-width="${espN(Math.max(prim.penna * mm, 1e-4))}"` : '') + (tratto ? ` stroke-dasharray="${tratto.map(t => espN(t * mm)).join(' ')}"` : '') + (prim.tenue ? ' stroke-opacity="0.55"' : '');
       if (prim.p === 'linea') {
         if (prim.punti.length < 2) continue;
         const riempi = prim.riempi === 'pieno' ? ` fill="${colore}"` : prim.riempi === 'campitura' ? ` fill="${colore}" fill-opacity="0.12"` : '';
@@ -57,7 +58,7 @@ function espSvg(doc, opzioni = {}) {
     }
     if (!dentro.length) continue;
     quanti++;
-    pezzi.push(`<g stroke="${colore}" stroke-width="${espN(spessore)}">${dentro.join('')}</g>`);
+    pezzi.push(`<g stroke="${base}" stroke-width="${espN(spessore)}">${dentro.join('')}</g>`);
   }
   const misure = opzioni.unita === 'mm' ? ` width="${espN(largo)}mm" height="${espN(alto)}mm"` : opzioni.largoPx ? ` width="${Math.round(opzioni.largoPx)}" height="${Math.round(opzioni.largoPx * alto / largo)}"` : '';
   const svg = `<svg xmlns="${ESP_SPAZIO}" viewBox="0 0 ${espN(largo)} ${espN(alto)}"${misure} fill="none" stroke-linecap="round" stroke-linejoin="round" font-family="'Space Grotesk', Arial, Helvetica, sans-serif">`

@@ -1,0 +1,17 @@
+/* LEGENDE: il pannello che compare quando è selezionata una legenda. Solo ruoli dei temi, nessun colore scritto a mano. */
+body:not([data-legenda="si"]) #pannello-legenda { display: none; }
+#pannello-legenda h3 { margin: 0; padding: 8px 12px 4px; font-size: 11px; font-weight: 600; color: var(--testo-2); }
+.leg-scelte { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 12px; }
+.leg-scelta { height: 24px; min-width: 24px; padding: 0 6px; border: 1px solid var(--contorno); border-radius: 4px; background: none; color: var(--testo); font-size: 11px; }
+.leg-scelta[aria-pressed="true"] { background: var(--accento-fondo); border-color: var(--accento-testo); color: var(--accento-testo); font-weight: 600; }
+.leg-da { display: block; width: calc(100% - 24px); height: 26px; margin: 0 12px; padding: 0 8px; border: 1px solid var(--contorno); border-radius: 6px; background: var(--rialzo); color: var(--testo); font-size: 12px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leg-riga { display: flex; align-items: center; padding: 0 8px 0 6px; }
+.leg-nome { flex: 1; min-width: 0; height: 26px; padding: 0 6px; border: 0; border-radius: 4px; background: none; color: var(--testo); font-size: 12px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leg-nome:hover { background: var(--rialzo); }
+.leg-riga[data-nascosta="si"] .leg-nome { color: var(--testo-2); text-decoration: line-through; }
+.leg-riga .bl { display: grid; place-items: center; width: 26px; height: 26px; flex: none; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--testo-2); }
+.leg-riga .bl .ic { width: 16px; height: 16px; }
+.leg-riga .bl[aria-pressed="true"] { color: var(--accento-testo); }
+.leg-riga .bl:disabled { cursor: default; }
+.leg-riga .bl:disabled .ic { opacity: 0.35; }
+.leg-campo { flex: 1; min-width: 0; height: 26px; padding: 0 5px; border: 1px solid var(--accento-testo); border-radius: 4px; background: var(--rialzo); color: var(--testo); font-size: 12px; }

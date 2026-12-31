@@ -190,7 +190,7 @@ function rifPrimitive(doc, s) {
   for (const { o, doc: suo, lucido } of rifAppiattito(doc, s).voci) {
     const tipo = TIPI[o.tipo];
     if (!tipo) continue;
-    for (const prim of tipo.primitive(o, suo)) dati.push({ prim, rq: primIngombro(prim), colore: o.colore || lucido.colore, tipoLinea: prim.tipoLinea || o.tipoLinea || lucido.tipoLinea, penna: o.penna || lucido.penna });
+    for (const prim of tipo.primitive(o, suo)) dati.push({ prim, rq: primIngombro(prim), colore: prim.colore || o.colore || lucido.colore, tipoLinea: prim.tipoLinea || o.tipoLinea || lucido.tipoLinea, penna: prim.penna || o.penna || lucido.penna });
   }
   RIF_PRIMITIVE.set(s, { rev: rifRevisione, doc, dati });
   return dati;

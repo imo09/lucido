@@ -211,7 +211,10 @@ function modEsplodi(doc, o) {
       return { ...stile, ...messo, lucido: suo ? suo.id : o.lucido };
     });
   }
-  return oggettoPrimitive(doc, o).map(x => {
+  // colore, penna e tipo di linea che una primitiva porta con sé restano al pezzo (contratti, C4)
+  const suo = x => modStile({ ...stile, ...primStile(x, stile), tipoLinea: TIPI_LINEA.includes(x.tipoLinea) ? x.tipoLinea : stile.tipoLinea });
+  return oggettoPrimitive(doc, o).map(x => [x, x.colore || x.penna ? suo(x) : stile]).map(([x, stile]) => {
+    if (x.colore && x.riempi === 'pieno') return { tipo: 'tratteggio', ...stile, contorno: x.punti, motivo: 'pieno' };
     if (x.p === 'cerchio') return { tipo: 'cerchio', ...stile, centro: x.c, raggio: x.r };
     if (x.p === 'arco') return { tipo: 'arco', ...stile, centro: x.c, raggio: x.r, da: x.da, a: x.a };
     if (x.p === 'testo') return { tipo: 'testo', ...stile, pos: x.pos, testo: String(x.testo), altezza: x.h, angolo: x.angolo || 0, all: x.all || 'sx' };
