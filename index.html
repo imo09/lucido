@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-IcbYpMxFZrAXPLRP3OA49spKjvxbJpnAkncI47g/znc=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-JgJkfBykAtg3z/YCvNHciWaKOG4o4uP4AzMsayiLqGQ='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-kq+tYrN/46+CAe5uz5KATP7P9WTz7EhaIT7igz1wkSc=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-JgJkfBykAtg3z/YCvNHciWaKOG4o4uP4AzMsayiLqGQ='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -2453,6 +2453,108 @@ async function allegatiDi(idDisegno) {
   try { return (await deposito().tutti('allegati')).filter(a => a.disegno === idDisegno).map(({ dati, ...resto }) => resto); } catch (e) { return []; }
 }
 
+// ---- 32-disegno-tipi.js ----
+// TIPI DI OGGETTO AGGIUNTI AL DISEGNO: paragrafo, direttrice, ellisse, punto, retta di costruzione. Motore, senza pagina: si prova con node
+// (prove/maniglie-comandi.test.mjs). La forma dei dati è in docs/contratti.md, sezione C2; i comandi che li creano in 62-disegno-tipi.js.
+// Nei file DXF e DWG, in SVG e in stampa escono con le loro primitive: nessuno di questi tipi ha un convertitore suo.
+
+const DIS_LATI_ELLISSE = 96;    // in quanti tratti si disegna un'ellisse: a 4 m di diametro lo scarto dal vero è di un millimetro
+const DIS_MARGINE_RETTA = 0.15; // quanto una retta di costruzione sporge dal resto del disegno, in parti della sua diagonale
+
+// disRighe('Prima\nSeconda') -> ['Prima', 'Seconda']: le righe di un testo, qualunque sia il modo in cui vanno a capo
+const disRighe = testo => String(testo).split(/\r\n|\r|\n/);
+// disParagrafo(pos, testo, altezza, interlinea, angolo, all) -> una primitiva di testo per ogni riga non vuota
+function disParagrafo(pos, testo, altezza, interlinea, angolo, all) {
+  const giu = pPolare([0, 0], altezza * interlinea, angolo - 90);
+  return disRighe(testo).map((riga, i) => ({ p: 'testo', pos: pSomma(pos, pPer(giu, i)), testo: riga, h: altezza, angolo, all })).filter(x => x.testo.trim());
+}
+
+tipoOggetto({
+  nome: 'paragrafo', titolo: 'Testo su più righe', plurale: 'testi su più righe',
+  campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 },
+    interlinea: { tipo: 'numero', titolo: 'Interlinea', predefinito: 1.6 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 },
+    all: { tipo: 'scelta', titolo: 'Allineamento', valori: ['sx', 'centro', 'dx'], predefinito: 'sx' } },
+  primitive: o => disParagrafo(o.pos, o.testo, o.altezza, o.interlinea, o.angolo, o.all),
+  agganci: o => [{ tipo: 'inserimento', p: o.pos }],
+  dopoSpecchio: o => ({ angolo: aNorma(o.angolo + 180), all: { sx: 'dx', dx: 'sx', centro: 'centro' }[o.all] })   // come il testo di una riga: resta leggibile
+});
+
+// La nota di una direttrice sta oltre l'ultimo punto, dalla parte verso cui va l'ultimo tratto, su un trattino orizzontale.
+// Con più righe la prima è all'altezza del trattino e le altre scendono.
+function disDirettricePrimitive(o) {
+  const punti = o.punti, ultimo = punti[punti.length - 1], penultimo = punti[punti.length - 2] || ultimo, verso = ultimo[0] < penultimo[0] - 1e-9 ? -1 : 1, h = o.altezza;
+  const gomito = pSomma(ultimo, [verso * h, 0]), prim = [{ p: 'linea', punti: [...punti, gomito] }];
+  if (o.punta === 'punto') prim.push({ p: 'linea', chiusa: true, riempi: 'pieno', punti: arcoSpezzata(punti[0], h * 0.2, 0, 360, 30).slice(0, -1) });
+  else if (o.punta === 'freccia' && punti.length > 1) {
+    const a = pAngolo(punti[0], punti[1]);
+    prim.push({ p: 'linea', chiusa: true, riempi: 'pieno', punti: [punti[0], pPolare(punti[0], h * 1.1, a - 11), pPolare(punti[0], h * 1.1, a + 11)] });
+  }
+  return [...prim, ...disParagrafo(pSomma(gomito, [verso * h * 0.4, -h / 2]), o.testo, h, 1.6, 0, verso < 0 ? 'dx' : 'sx')];
+}
+tipoOggetto({
+  nome: 'direttrice', titolo: 'Direttrice', plurale: 'direttrici',
+  campi: { punti: { tipo: 'punti', titolo: 'Punti' }, testo: { tipo: 'testo', titolo: 'Nota' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.15 },
+    punta: { tipo: 'scelta', titolo: 'Punta', valori: ['freccia', 'punto', 'nessuna'], predefinito: 'freccia' } },
+  primitive: disDirettricePrimitive,
+  agganci: o => o.punti.map(p => ({ tipo: 'estremo', p }))
+});
+
+// disEllissePunto(ellisse, 90) -> il punto a quell'angolo di giro (0 = fine del primo semiasse, 90 = fine del secondo)
+function disEllissePunto(o, giro) {
+  const g = giro * Math.PI / 180, x = o.semiasse1 * Math.cos(g), y = o.semiasse2 * Math.sin(g), a = o.angolo * Math.PI / 180;
+  return [o.centro[0] + x * Math.cos(a) - y * Math.sin(a), o.centro[1] + x * Math.sin(a) + y * Math.cos(a)];
+}
+tipoOggetto({
+  nome: 'ellisse', titolo: 'Ellisse',
+  campi: { centro: { tipo: 'punto', titolo: 'Centro' }, semiasse1: { tipo: 'lunghezza', titolo: 'Primo semiasse' }, semiasse2: { tipo: 'lunghezza', titolo: 'Secondo semiasse' },
+    angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 } },
+  primitive: o => [{ p: 'linea', chiusa: true, punti: Array.from({ length: DIS_LATI_ELLISSE }, (_, i) => disEllissePunto(o, i * 360 / DIS_LATI_ELLISSE)) }],
+  misure: o => {
+    const a = o.semiasse1, b = o.semiasse2, h = ((a - b) / (a + b)) ** 2;   // perimetro: formula di Ramanujan
+    return [{ titolo: 'Area', valore: Math.PI * a * b, unita: 'm²' }, { titolo: 'Perimetro', valore: Math.PI * (a + b) * (1 + 3 * h / (10 + Math.sqrt(4 - 3 * h))), unita: 'm' }];
+  },
+  agganci: o => [{ tipo: 'centro', p: o.centro }, ...[0, 90, 180, 270].map(g => ({ tipo: 'quadrante', p: disEllissePunto(o, g) }))]
+});
+
+tipoOggetto({
+  nome: 'punto', titolo: 'Punto',
+  campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, segno: { tipo: 'lunghezza', titolo: 'Segno', predefinito: 0.1 } },
+  primitive: o => [45, 135].map(a => ({ p: 'linea', punti: [pPolare(o.pos, o.segno / 2, a), pPolare(o.pos, o.segno / 2, a + 180)] })),
+  agganci: o => [{ tipo: 'inserimento', p: o.pos }]
+});
+
+// ---------- retta di costruzione ----------
+// Una retta non ha fine, ma il disegno sì: si disegna lunga quanto tutto il resto (le altre rette non contano) più un margine.
+// Così passa per ogni parte del disegno e lo zoom alle estensioni resta quello del disegno. Dentro un blocco è lunga 10 m.
+const DIS_CAMPI_RETTA = new WeakMap();
+function disCampoRetta(doc) {
+  const rev = docRevisione(doc), fatto = DIS_CAMPI_RETTA.get(doc);
+  if (fatto && fatto.rev === rev) return fatto.rq;
+  let rq = rqVuoto();
+  for (const o of doc.oggetti) if (o.tipo !== 'retta') { const suo = oggettoIngombro(doc, o); if (!rqEVuoto(suo)) rq = rqUnisci(rq, suo); }
+  DIS_CAMPI_RETTA.set(doc, { rev, rq });
+  return rq;
+}
+function disRettaPrimitive(o, doc, livello = 0) {
+  const tratto = (da, a) => [{ p: 'linea', punti: [pPolare(o.pos, da, o.angolo), pPolare(o.pos, a, o.angolo)], tipoLinea: 'tratto-punto', tenue: true }];
+  if (!doc || !Array.isArray(doc.oggetti) || livello > 0) return tratto(-5, 5);
+  const campo = disCampoRetta(doc), qui = rqDaPunti([o.pos]), tutto = rqEVuoto(campo) ? qui : rqUnisci(campo, qui);
+  const margine = Math.max(1, DIS_MARGINE_RETTA * Math.hypot(tutto.x2 - tutto.x1, tutto.y2 - tutto.y1)), u = pPolare([0, 0], 1, o.angolo), rq = rqAllarga(tutto, margine);
+  let da = -Infinity, a = Infinity;   // il tratto di retta dentro il riquadro: pos ci sta sempre, quindi il tratto c'è
+  for (const [p, v, min, max] of [[o.pos[0], u[0], rq.x1, rq.x2], [o.pos[1], u[1], rq.y1, rq.y2]]) {
+    if (Math.abs(v) < 1e-9) continue;
+    const [t1, t2] = [(min - p) / v, (max - p) / v].sort((x, y) => x - y);
+    da = Math.max(da, t1); a = Math.min(a, t2);
+  }
+  return tratto(da, a);
+}
+tipoOggetto({
+  nome: 'retta', titolo: 'Retta di costruzione', plurale: 'rette di costruzione',
+  campi: { pos: { tipo: 'punto', titolo: 'Passa per' }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 } },
+  primitive: disRettaPrimitive,
+  agganci: o => [{ tipo: 'inserimento', p: o.pos }]
+});
+
 // ---- 32-disegno.js ----
 // DISEGNO: la geometria che serve ai comandi di disegno e i due tipi di oggetto del modulo, quota e tratteggio.
 // Motore, senza pagina: si prova con node (prove/disegno.test.mjs). I comandi stanno in 62-disegno.js.
@@ -2721,6 +2823,137 @@ function aggPolare(p, da, tolleranza, passo = 45) {
   return { p: pPolare(da, d * Math.cos(scarto), angolo), angolo: aNorma(angolo) };
 }
 
+// ---- 33-maniglie.js ----
+// MANIGLIE: i punti di un oggetto selezionato che si prendono e si trascinano. Motore, senza pagina: si prova con node (prove/maniglie.test.mjs).
+// Una maniglia sa che cosa diventa il suo oggetto quando la si porta in un altro punto; chi scrive nel disegno è il comando MANIGLIA (63-maniglie.js).
+//   manDi(doc, oggetto, braccio) -> [{ nome, titolo, p, muovi(q), perno, lato(q), aggiungi(q), togli() }]
+//     nome       'da', 'a', 'medio', 'centro', 'pos', 'vertice-2', 'lato-0', 'angolo'...
+//     p          dove sta adesso
+//     muovi      i campi nuovi dell'oggetto con la maniglia in q (solo quelli che cambiano: gli altri restano come sono)
+//     perno      solo per la rotazione: il punto intorno a cui si gira
+//     lato       solo per il punto medio di una spezzata: i campi con quel lato spostato e il resto fermo
+//     aggiungi   per vertici e punti medi di una spezzata: i campi con un vertice in più in q
+//     togli      per i vertici: i campi senza quel vertice
+//   braccio: a che distanza dal perno sta la maniglia di rotazione, in metri; chi disegna la calcola dallo zoom. Con zero non c'è.
+// Un tipo che qui non ha un caso suo ha una maniglia per ogni campo punto e per ogni vertice.
+
+const MAN_TOLL = 1e-4;   // un decimo di millimetro: due maniglie più vicine di così sono lo stesso punto
+
+// Ellissi, rette e gli altri tipi del modulo dichiarano da soli i loro punti: gli agganci non devono cercarne altri nei tratti con cui si disegnano.
+if (typeof AGG_SEMPLICI !== 'undefined' && Array.isArray(AGG_SEMPLICI)) AGG_SEMPLICI.push(...['paragrafo', 'direttrice', 'ellisse', 'punto', 'retta'].filter(t => !AGG_SEMPLICI.includes(t)));
+
+// manSpostato(doc, oggetto, da, q) -> i campi dell'oggetto portato via tutto intero, da un punto a un altro
+const manSpostato = (doc, o, da, q) => {
+  const nuovo = oggettoTrasformato(doc, o, matTrasla(q[0] - da[0], q[1] - da[1]));
+  return Object.fromEntries(Object.entries(TIPI[o.tipo].campi).filter(([k, campo]) => o[k] !== undefined && (campo.tipo === 'punto' || campo.tipo === 'punti')).map(([k]) => [k, nuovo[k]]));
+};
+const manNiente = testo => { throw erroreUtente(testo); };
+
+// Le maniglie di una spezzata: un vertice per punto e il medio di ogni lato. campo è il nome dei punti; minimo, quanti ne devono restare.
+function manSpezzata(doc, o, campo, chiusa, minimo) {
+  const punti = o[campo], n = punti.length, con = fai => { const nuovi = punti.slice(); fai(nuovi); return { [campo]: nuovi }; };
+  const vertici = punti.map((p, i) => ({ nome: 'vertice-' + i, titolo: 'Vertice', p, muovi: q => con(v => { v[i] = q; }),
+    aggiungi: q => con(v => v.splice(i === 0 && !chiusa ? 0 : i + 1, 0, q)),
+    togli: () => (n <= minimo ? manNiente('Vertice: ' + modTitolo(o) + ' deve avere almeno ' + conta(minimo, 'vertice', 'vertici')) : con(v => v.splice(i, 1))) }));
+  const lati = [];
+  for (let i = 0; i < (chiusa ? n : n - 1); i++) {
+    const j = (i + 1) % n, p = pMedio(punti[i], punti[j]);
+    lati.push({ nome: 'lato-' + i, titolo: 'Punto medio', p, muovi: q => manSpostato(doc, o, p, q), aggiungi: q => con(v => v.splice(i + 1, 0, q)),
+      lato: q => con(v => { const d = pMeno(q, p); v[i] = pSomma(v[i], d); v[j] = pSomma(v[j], d); }) });
+  }
+  return [...vertici, ...lati];
+}
+
+// Porte e finestre scorrono lungo il loro muro, senza uscirne; senza muro si spostano libere. Dall'altro capo si cambia la larghezza.
+function manApertura(doc, o) {
+  const [a, b] = edilEstremi(o), m = edilOspite(doc, o).muro, sposta = p => q => {
+    if (!m) return manSpostato(doc, o, p, q);
+    const [sa, sb] = [a, b].map(x => edilLungo(m, x)[0]), passo = edilLungo(m, q)[0] - edilLungo(m, p)[0];
+    return { pos: pSomma(a, pPer(m.dir, Math.max(-Math.min(sa, sb), Math.min(m.L - Math.max(sa, sb), passo)))) };
+  };
+  const allarga = q => {
+    const u = disVersore(a, b), largo = disScalare(pMeno(q, a), u), sa = m ? edilLungo(m, a)[0] : 0, resto = m ? (disScalare(u, m.dir) > 0 ? m.L - sa : sa) : Infinity;
+    if (!(largo > 0.05)) manNiente(TIPI[o.tipo].titolo + ': la larghezza deve restare maggiore di 5 cm');
+    return { larghezza: Math.min(largo, resto) };
+  };
+  return [{ nome: 'pos', titolo: 'Posizione', p: a, muovi: sposta(a) }, { nome: 'larghezza', titolo: 'Larghezza', p: b, muovi: allarga }, { nome: 'medio', titolo: 'Punto medio', p: pMedio(a, b), muovi: sposta(pMedio(a, b)) }];
+}
+
+function manDi(doc, o, braccio = 0) {
+  const tipo = TIPI[o.tipo];
+  if (!tipo) return [];
+  const tutto = (nome, titolo, p) => ({ nome, titolo, p, muovi: q => manSpostato(doc, o, p, q) });
+  const campo = (nome, titolo) => ({ nome, titolo, p: o[nome], muovi: q => ({ [nome]: q }) });
+  const raggio = p => ({ nome: 'raggio', titolo: 'Raggio', p, muovi: q => (pDist(o.centro, q) > MAN_TOLL ? { raggio: pDist(o.centro, q) } : manNiente('Il raggio deve essere maggiore di zero')) });
+  const gira = perno => (braccio > 0 ? [{ nome: 'angolo', titolo: 'Rotazione', p: pPolare(perno, braccio, o.angolo), perno, muovi: q => ({ angolo: pUguali(perno, q) ? o.angolo : pAngolo(perno, q) }) }] : []);
+  switch (o.tipo) {
+    case 'linea': case 'muro': return [campo('da', 'Estremo'), campo('a', 'Estremo'), tutto('medio', 'Punto medio', pMedio(o.da, o.a))];
+    case 'polilinea': return manSpezzata(doc, o, 'punti', o.chiusa, o.chiusa ? 3 : 2);
+    case 'tratteggio': return manSpezzata(doc, o, 'contorno', true, 3);
+    case 'direttrice': return manSpezzata(doc, o, 'punti', false, 2).filter(m => m.nome.startsWith('vertice'));
+    case 'cerchio': return [tutto('centro', 'Centro', o.centro), ...[0, 90, 180, 270].map(a => raggio(pPolare(o.centro, o.raggio, a)))];
+    case 'arco': {
+      // un estremo o il punto di mezzo si spostano, gli altri due restano: l'arco passa ancora per tre punti
+      const inizio = pPolare(o.centro, o.raggio, o.da), fine = pPolare(o.centro, o.raggio, o.a), mezzo = pPolare(o.centro, o.raggio, o.da + arcoAmpiezza(o.da, o.a) / 2);
+      const per = (...tre) => disArcoTrePunti(...tre) || manNiente('Arco: i tre punti sono in fila');
+      return [tutto('centro', 'Centro', o.centro), { nome: 'da', titolo: 'Estremo', p: inizio, muovi: q => per(q, mezzo, fine) }, { nome: 'a', titolo: 'Estremo', p: fine, muovi: q => per(inizio, mezzo, q) },
+        { nome: 'medio', titolo: 'Punto di mezzo', p: mezzo, muovi: q => per(inizio, q, fine) }];
+    }
+    case 'ellisse': return [tutto('centro', 'Centro', o.centro), ...[0, 90, 180, 270].map(g => {
+      const quale = g % 180 ? 'semiasse2' : 'semiasse1', p = disEllissePunto(o, g), u = disVersore(o.centro, p);
+      return { nome: quale, titolo: 'Semiasse', p, muovi: q => { const lungo = Math.abs(disScalare(pMeno(q, o.centro), u)); return lungo > MAN_TOLL ? { [quale]: lungo } : manNiente('Il semiasse deve essere maggiore di zero'); } };
+    }), ...gira(o.centro)];
+    case 'quota': { const g = disQuotaGeometria(o); return [campo('da', 'Punto misurato'), campo('a', 'Punto misurato'), ...[g.q1, g.q2].map(p => ({ nome: 'linea', titolo: 'Linea di quota', p, muovi: q => ({ linea: q }) }))]; }
+    case 'porta': case 'finestra': return manApertura(doc, o);
+    case 'testo': case 'paragrafo': case 'inserimento': case 'retta': return [tutto('pos', o.tipo === 'inserimento' ? 'Punto di inserimento' : 'Posizione', o.pos), ...gira(o.pos)];
+  }
+  return Object.entries(tipo.campi).flatMap(([k, c]) => (c.tipo === 'punto' && ePunto(o[k]) ? [campo(k, c.titolo || k)] : c.tipo === 'punti' && Array.isArray(o[k]) ? manSpezzata(doc, o, k, true, 3).filter(m => m.nome.startsWith('vertice')) : []));
+}
+
+// manVicina(doc, ids, punto, tolleranza, braccio) -> { id, m }: la maniglia più vicina al punto fra quelle degli oggetti dati, o null.
+// A pari distanza vince la prima: un estremo prima di un punto medio, e la rotazione per ultima.
+function manVicina(doc, ids, p, tolleranza, braccio = 0) {
+  let scelta = null, minima = tolleranza;
+  for (const id of ids) {
+    const o = docOggetto(doc, id);
+    if (o) for (const m of manDi(doc, o, braccio)) { const d = pDist(m.p, p); if (d < minima - 1e-9 || (!scelta && d <= minima)) { minima = d; scelta = { id, m }; } }
+  }
+  return scelta;
+}
+
+// manCambi(doc, ids, da, a, modo) -> [{ id, campi }]: che cosa cambia portando in "a" la maniglia che sta in "da".
+// Se più oggetti scelti hanno una maniglia nello stesso punto si muovono insieme: due muri che si toccano restano uniti.
+//   modo   'maniglia' il caso normale;  'lato' sposta il lato di una spezzata;  'aggiungi' e 'togli' un vertice;
+//          'ruota' gira gli oggetti che hanno il perno in "da", perché guardino verso "a"
+const MAN_ASSENTE = { maniglia: 'in quel punto gli oggetti scelti non hanno una maniglia', lato: 'in quel punto non c\'è il medio di un lato', aggiungi: 'in quel punto non si può aggiungere un vertice',
+  togli: 'in quel punto non c\'è un vertice da togliere', ruota: 'in quel punto non c\'è un oggetto che ruota' };
+function manCambi(doc, ids, da, a, modo = 'maniglia') {
+  const cambi = [], ruota = modo === 'ruota';
+  if (modo !== 'togli' && !ePunto(a)) manNiente('Maniglia: manca il punto di arrivo');
+  for (const id of ids) {
+    const o = docOggetto(doc, id);
+    if (!o || !TIPI[o.tipo]) continue;
+    const m = manDi(doc, o, ruota ? 1 : 0).find(x => (ruota ? !!x.perno && pUguali(x.perno, da, MAN_TOLL) : pUguali(x.p, da, MAN_TOLL)) && (modo === 'maniglia' || ruota || x[modo]));
+    if (!m) continue;
+    const campi = modo === 'maniglia' || ruota ? m.muovi(a) : m[modo](a), dopo = { ...o, ...campi };
+    if (ePunto(dopo.da) && ePunto(dopo.a) && pUguali(dopo.da, dopo.a, MOD_FINE)) manNiente(TIPI[o.tipo].titolo + ': i due estremi non possono coincidere');
+    cambi.push({ id, campi });
+  }
+  if (!cambi.length) manNiente('Maniglia: ' + MAN_ASSENTE[modo]);
+  return cambi;
+}
+
+// manVertice(doc, oggetto, 'aggiungi' | 'togli', punto) -> i campi della spezzata con un vertice in più, sul lato più vicino al punto,
+// oppure senza il vertice più vicino al punto
+function manVertice(doc, o, azione, p) {
+  const campo = o.tipo === 'tratteggio' ? 'contorno' : 'punti', chiusa = o.tipo === 'tratteggio' || !!o.chiusa;
+  if (!['polilinea', 'tratteggio', 'direttrice'].includes(o.tipo)) manNiente('Vertice vale per polilinee, tratteggi e direttrici: ' + modTitolo(o) + ' non ha vertici da aggiungere o togliere');
+  const tutte = manSpezzata(doc, o, campo, chiusa, chiusa ? 3 : 2), vicina = (prefisso, distanza) => tutte.filter(m => m.nome.startsWith(prefisso)).sort((x, y) => distanza(x) - distanza(y))[0];
+  if (azione === 'togli') return vicina('vertice', m => pDist(m.p, p)).togli();
+  if (o[campo].some(v => pUguali(v, p, MAN_TOLL))) manNiente('Vertice: in quel punto ce n\'è già uno');
+  return vicina('lato', m => { const i = Number(m.nome.slice(5)); return segDistanza(p, o[campo][i], o[campo][(i + 1) % o[campo].length]); }).aggiungi(p);
+}
+
 // ---- 33-modifica.js ----
 // MODIFICA: la geometria dei comandi che cambiano gli oggetti. Motore, senza pagina: si prova con node (prove/disegno.test.mjs).
 // Ogni funzione riceve oggetti del documento e restituisce oggetti nuovi, fatti di soli dati: chi scrive nel disegno è il comando (63-modifica.js).
@@ -2737,6 +2970,11 @@ const modTitolo = o => (TIPI[o.tipo] ? TIPI[o.tipo].titolo : o.tipo).toLowerCase
 const modStile = o => Object.fromEntries(['lucido', 'colore', 'tipoLinea', 'penna'].filter(k => o[k] !== undefined && o[k] !== null).map(k => [k, o[k]]));
 // modCampi(oggetto) -> solo i campi dichiarati dal suo tipo: ciò che si passa a t.cambia dopo una trasformazione
 const modCampi = o => Object.fromEntries(Object.keys(TIPI[o.tipo].campi).filter(k => o[k] !== undefined).map(k => [k, o[k]]));
+// modEredita(oggetto) -> tutto ciò che un pezzo nuovo prende dall'oggetto da cui nasce: lucido, stile e anche i campi che questa versione non
+// conosce. Restano fuori l'id, il tipo e i campi propri del tipo.
+const modEredita = o => Object.fromEntries(Object.entries(o).filter(([k, v]) => v !== undefined && v !== null && k !== 'id' && k !== 'tipo' && !(TIPI[o.tipo] && k in TIPI[o.tipo].campi)));
+// modDiversi(prima, dopo) -> i campi che una trasformazione ha cambiato, anche quelli fuori dai campi dichiarati (lo specchio di un blocco)
+const modDiversi = (prima, dopo) => Object.fromEntries(Object.keys(dopo).filter(k => k !== 'id' && k !== 'tipo' && dopo[k] !== prima[k]).map(k => [k, dopo[k]]));
 // modSenzaDoppi(punti) -> la stessa spezzata senza punti ripetuti di seguito
 const modSenzaDoppi = punti => punti.filter((p, i) => i === 0 || !pUguali(p, punti[i - 1], MOD_FINE));
 
@@ -2764,7 +3002,7 @@ function modOffsetPunti(punti, chiusa, distanza, lato) {
 }
 // modOffset(oggetto, 0.1, [2, 3]) -> l'oggetto parallelo, a quella distanza, dalla parte del punto. Senza id: è un oggetto da aggiungere.
 function modOffset(o, distanza, lato) {
-  const base = { tipo: o.tipo, ...modStile(o) };
+  const base = { ...modEredita(o), tipo: o.tipo };
   if (o.tipo === 'linea') { const [da, a] = modOffsetPunti([o.da, o.a], false, distanza, lato); return { ...base, da, a }; }
   if (o.tipo === 'polilinea') return { ...base, punti: modOffsetPunti(o.punti, o.chiusa, distanza, lato), chiusa: o.chiusa };
   if (o.tipo === 'cerchio' || o.tipo === 'arco') {
@@ -2799,7 +3037,7 @@ function modTratto(giro, s1, s2) {
 // Linea e polilinea aperta: uno o due pezzi. Arco: uno o due archi. Cerchio e polilinea chiusa: un pezzo solo, e servono due incroci.
 function modTaglia(doc, o, punto, limiti) {
   const bordi = modBordi(doc, o, limiti), niente = () => erroreUtente('Taglia: ' + modTitolo(o) + ' non incontra nessun limite in quel tratto');
-  const base = { tipo: o.tipo, ...modStile(o) };
+  const base = { ...modEredita(o), tipo: o.tipo };
   if (o.tipo === 'linea' || o.tipo === 'polilinea') {
     const punti = o.tipo === 'linea' ? [o.da, o.a] : modSenzaDoppi(o.punti), chiusa = o.tipo === 'polilinea' && o.chiusa && punti.length > 2;
     const giro = chiusa ? [...punti, punti[0]] : punti, lati = giro.length - 1, tagli = [];
@@ -2929,7 +3167,7 @@ function modEsplodi(doc, o) {
   if (o.tipo === 'inserimento') {
     const blocco = doc.blocchi[o.blocco];
     if (!blocco) return null;
-    const base = blocco.base || [0, 0], m = matComponi(matTrasla(-base[0], -base[1]), matScala(o.scala), matRuota(o.angolo), matTrasla(o.pos[0], o.pos[1]));
+    const base = blocco.base || [0, 0], m = matComponi(matTrasla(-base[0], -base[1]), matScala(o.scala), o.specchio ? [-1, 0, 0, 1, 0, 0] : matIdentita(), matRuota(o.angolo), matTrasla(o.pos[0], o.pos[1]));   // la stessa matrice con cui si disegna
     return blocco.oggetti.map(dentro => {
       const { id, ...messo } = oggettoTrasformato(doc, dentro, m), suo = dentro.lucido !== undefined && docLucido(doc, dentro.lucido);
       return { ...stile, ...messo, lucido: suo ? suo.id : o.lucido };
@@ -5784,6 +6022,20 @@ Object.assign(AIUTO, {
   }
 });
 
+// ---- 42-aiuto-maniglie.js ----
+// AIUTO delle maniglie. I testi dei comandi stanno nelle loro registrazioni e la Guida li legge dal registro.
+Object.assign(AIUTO, {
+  maniglie: {
+    titolo: 'Maniglie: i quadratini degli oggetti scelti',
+    breve: 'Un oggetto selezionato mostra dei quadratini. Si trascinano per allungarlo, spostarlo o cambiarne la forma, senza cercare un comando.',
+    serve: 'Correggere al volo: allungare un muro fino a un altro, spostare un vertice, allargare un cerchio, girare un blocco.',
+    come: 'Si trascina un quadratino e si lascia dove serve; oppure un clic lo prende e un secondo clic lo posa. Finché è preso valgono agganci, ORTO, POLARE e le misure scritte: 1,50 sposta di un metro e mezzo verso il cursore, @1;0 di un metro a destra. Esc lascia tutto com\'era.',
+    opzioni: 'Estremi e vertici spostano quel punto. Il punto medio e il centro spostano tutto l\'oggetto. I quadranti cambiano il raggio. Il tondino accanto a blocchi, testi ed ellissi ruota. Nelle polilinee: Ctrl e trascinamento di un punto medio aggiunge un vertice, Ctrl e clic su un vertice lo toglie; dopo un clic, Lato sposta solo quel lato.',
+    esempio: 'Seleziona una linea, fai clic su un suo estremo, porta il cursore a destra e scrivi 0,80 Invio: l\'estremo si sposta di 80 cm.',
+    attenzione: 'Porte e finestre seguono il loro muro e scorrono al suo interno. Se due oggetti scelti hanno un quadratino nello stesso punto si muovono insieme. Le maniglie ci sono solo su computer e fino a 200 oggetti scelti. Ogni spostamento è un solo passo di Annulla.'
+  }
+});
+
 // ---- 43-aiuto-selezione.js ----
 // AIUTO della selezione: riquadri, filtro, pannello Proprietà. Le voci dei comandi stanno nelle loro registrazioni (64-filtro-comandi.js).
 // La voce "proprieta" sostituisce quella del nucleo, scritta quando il pannello si leggeva soltanto.
@@ -8348,6 +8600,192 @@ comando({
 // Misura e Area stanno anche fra gli strumenti a sinistra.
 gruppoComandi({ id: 'interroga', tavolozza: true });
 
+// ---- 63-maniglie-schermo.js ----
+// MANIGLIE CON IL MOUSE, sull'area di disegno. I quadratini degli oggetti scelti li disegna già l'area (56-area.js); qui si prendono:
+//   trascinare un quadratino        il comando MANIGLIA parte da solo, e il rilascio dà il punto di arrivo
+//   un clic su un quadratino        il quadratino resta preso: poi un clic, o una misura scritta, dice dove va
+//   Ctrl e trascinare un medio      aggiunge un vertice alla spezzata;   Ctrl e clic su un vertice: lo toglie
+//   il tondino accanto a un blocco  ruota (anche testi, ellissi e rette di costruzione)
+// Durante il gesto il comando in corso è MANIGLIA: agganci, ORTO, POLARE, anteprima, Esc e misure scritte sono quelli di sempre.
+// Su tablet e telefono, in sola lettura e oltre 200 oggetti scelti (quando i quadratini non si disegnano) le maniglie non ci sono.
+// #lavoro porta data-maniglia con il nome di quella sotto il cursore o in mano.
+
+const MAN = { sotto: null, giu: null, tira: false };
+const MAN_SI_AGGIUNGE = m => !!(m && m.aggiungi && m.nome.startsWith('lato'));
+
+// manAttive() -> gli id di cui si possono prendere le maniglie adesso
+function manAttive() {
+  if (!W || W.lettura || AREA.spazio || document.body.dataset.modo !== 'desktop' || W.sessione.attiva() || W.registro.proposta) return [];
+  return W.selezione.quanti() <= 200 ? W.selezione.elenco().filter(id => { const o = docOggetto(W.doc, id), l = o && docLucido(W.doc, o.lucido); return l && l.visibile && !l.bloccato; }) : [];
+}
+const manQui = mondo => { const ids = manAttive(); return ids.length ? manVicina(W.doc, ids, mondo, manMetri(W.vista, MAN_PRESA), manMetri(W.vista, MAN_BRACCIO)) : null; };
+const manInCorso = () => { const attiva = W.sessione.attiva(); return !!attiva && attiva.comando.nome === 'maniglia'; };
+function manSegna(presa) {
+  const radice = document.getElementById('lavoro');
+  MAN.sotto = presa;
+  if (radice) radice.dataset.maniglia = presa ? presa.m.nome : '';
+}
+// manPrendi(presa, ctrl, conClic): fa partire MANIGLIA e le dice quale quadratino è stato preso
+function manPrendi(presa, ctrl, conClic) {
+  if (!W.sessione.avvia('maniglia', { fonte: 'mouse' })) return false;
+  W.sessione.punto(presa.m.p);
+  if (ctrl && conClic && presa.m.togli) W.sessione.opzione('Togli');
+  else if (ctrl && MAN_SI_AGGIUNGE(presa.m)) W.sessione.opzione('Aggiungi');
+  return true;
+}
+
+puntatore(e => {
+  if (e.tipo === 'giu') {
+    MAN.giu = null; MAN.tira = false;
+    const presa = e.tasto === 0 && !e.tocco && !e.maiusc ? manQui(e.mondo) : null;   // con Maiusc il clic resta della selezione
+    if (!presa) return false;
+    MAN.giu = { presa, ctrl: e.ctrl };
+    return true;
+  }
+  if (e.tipo === 'muovi') {
+    if (MAN.giu && !MAN.tira && AREA.giu && AREA.giu.mosso) {
+      MAN.tira = manPrendi(MAN.giu.presa, MAN.giu.ctrl, false);
+      if (!MAN.tira) MAN.giu = null;
+    } else if (!MAN.giu) {
+      const presa = AREA.trascina || AREA.giu ? null : manQui(e.mondo);
+      if (!!presa !== !!MAN.sotto || (presa && presa.m.nome !== MAN.sotto.m.nome)) manSegna(presa); else MAN.sotto = presa;
+    }
+    return !!MAN.giu;
+  }
+  if (e.tipo === 'su') {
+    if (!MAN.giu || !MAN.tira) return !!MAN.giu;   // senza trascinamento decide il clic che segue
+    MAN.giu = null; MAN.tira = false; manSegna(null);
+    if (manInCorso()) W.sessione.punto(e.punto);   // con Esc il comando non c'è più: il rilascio non fa nulla
+    return true;
+  }
+  if (e.tipo === 'clic' && MAN.giu) {
+    const { presa, ctrl } = MAN.giu;
+    MAN.giu = null;
+    manPrendi(presa, ctrl, true);
+    return true;
+  }
+  if (e.tipo === 'fuori') manSegna(null);
+  return false;
+}, 30);
+alla('selezione', () => { if (MAN.sotto) manSegna(null); });
+
+// I segni sulla tela di sopra: il tondino della rotazione, il quadratino sotto il cursore, quello preso.
+sovrapposizione((c, { schermo, colore: tono, vista }) => {
+  const ids = manAttive(), quadro = (p, r) => { const [x, y] = schermo(p); c.fillRect(x - r, y - r, r * 2, r * 2); c.strokeRect(x - r, y - r, r * 2, r * 2); };
+  c.setLineDash([]); c.globalAlpha = 1; c.lineWidth = 1.5;
+  if (ids.length && ids.length <= 50) for (const id of ids) for (const m of manDi(W.doc, docOggetto(W.doc, id), manMetri(vista, MAN_BRACCIO))) {
+    if (!m.perno) continue;
+    const [x, y] = schermo(m.p), [px, py] = schermo(m.perno), sotto = MAN.sotto && MAN.sotto.id === id && MAN.sotto.m.perno, d = Math.hypot(x - px, y - py) || 1;
+    c.strokeStyle = tono('--evidenza'); c.fillStyle = tono(sotto ? '--evidenza' : '--tavolo');
+    c.beginPath(); c.moveTo(px + (x - px) / d * 5, py + (y - py) / d * 5); c.lineTo(x - (x - px) / d * 5, y - (y - py) / d * 5); c.stroke();
+    c.beginPath(); c.arc(x, y, 4.5, 0, Math.PI * 2); c.fill(); c.stroke();
+  }
+  const presa = MAN.sotto && !MAN.sotto.m.perno && ids.length ? MAN.sotto : null;
+  if (presa) { c.fillStyle = tono('--evidenza'); c.strokeStyle = tono('--testo'); quadro(presa.m.p, 5); }
+}, 40);
+
+// ---------- icone dei comandi del modulo ----------
+Object.assign(ICONE, {
+  maniglia: 'M6 18L18 6M3.5 15.5h5v5h-5zM15.5 3.5h5v5h-5z',
+  vertice: 'M4 19L12 6l8 13M9.5 3.5h5v5h-5z',
+});
+
+// ---------- menu, guida ----------
+voceMenu({ menu: 'Modifica', comando: 'vertice', ordine: 262 });
+if (typeof gdVoce === 'function') gdVoce('maniglie', 'selezione', 120);
+if (typeof scorcGesto === 'function') {
+  scorcGesto({ tasti: 'Trascina un quadratino', titolo: 'Sposta quel punto dell\'oggetto scelto', gruppo: 'mouse', guida: 'maniglie' });
+  scorcGesto({ tasti: 'Ctrl e trascina un punto medio', titolo: 'Aggiunge un vertice alla polilinea', gruppo: 'mouse', guida: 'maniglie' });
+  scorcGesto({ tasti: 'Ctrl e clic su un vertice', titolo: 'Toglie il vertice', gruppo: 'mouse', guida: 'maniglie' });
+}
+
+// ---- 63-maniglie.js ----
+// COMANDI DELLE MANIGLIE: MANIGLIA e VERTICE. Non toccano la pagina: si provano con node (prove/maniglie.test.mjs).
+// Trascinare una maniglia sul disegno (63-maniglie-schermo.js) è il comando MANIGLIA guidato: per questo agganci, ORTO, POLARE e
+// misure scritte valgono come in ogni altro comando, e un trascinamento è un solo passo di Annulla. I muri portano con sé le loro
+// aperture perché il registro lo fa a ogni passo (edilSegui, 37-edilizia.js).
+
+const MAN_PRESA = 9, MAN_BRACCIO = 38;   // in pixel: a che distanza si prende una maniglia, e quanto sta lontana dal perno quella di rotazione
+const manMetri = (vista, pixel) => pixel / (vista && vista.zoom > 0 ? vista.zoom : 60);
+// manFantasmi(ctx, ids, da, modo) -> la funzione di anteprima: gli oggetti come diventano con la maniglia sotto il cursore
+const manFantasmi = (ctx, ids, da, modo) => p => { try { return manCambi(ctx.doc, ids, da, p, modo).map(({ id, campi }) => ({ ...docOggetto(ctx.doc, id), ...campi })); } catch (e) { return []; } };
+
+comando({
+  nome: 'maniglia', sigla: 'MG', alias: ['GRIP'], titolo: 'Maniglia', gruppo: 'modifica', icona: 'maniglia', ordine: 5, tavolozza: false,
+  parametri: {
+    oggetti: { tipo: 'oggetti', descrizione: 'Gli oggetti di cui si muove la maniglia', invito: 'Seleziona gli oggetti' },
+    da: { tipo: 'punto', descrizione: 'Dove sta la maniglia: estremo, vertice, punto medio, centro, quadrante, punto di inserimento. Con modo ruota: il punto di inserimento o il centro' },
+    a: { tipo: 'punto', facoltativo: true, descrizione: 'Dove va portata. Con modo ruota: un punto nella direzione verso cui l\'oggetto deve guardare. Con modo togli non serve' },
+    modo: { tipo: 'scelta', valori: ['maniglia', 'lato', 'aggiungi', 'togli', 'ruota'], predefinito: 'maniglia', descrizione: 'maniglia: sposta quel punto; lato: sposta il lato di una polilinea preso dal suo punto medio; aggiungi, togli: un vertice; ruota: gira blocchi, testi, ellissi e rette' }
+  },
+  aiuto: {
+    breve: 'Cambia gli oggetti selezionati trascinando i loro quadratini: estremi, vertici, punti medi, centri, quadranti, punti di inserimento.',
+    passi: ['Seleziona uno o più oggetti: compaiono i quadratini.', 'Trascina un quadratino dove serve. In alternativa fai clic sul quadratino, poi un clic dove va portato.', 'Durante lo spostamento si possono scrivere una misura, per esempio 1,50 nella direzione del cursore, o le coordinate, per esempio @1;0.'],
+    opzioni: 'Dopo il clic su un vertice o su un punto medio: Aggiungi mette un vertice in più, Togli toglie il vertice, Lato sposta solo quel lato. Con il mouse: Ctrl e trascinamento di un punto medio aggiunge un vertice, Ctrl e clic su un vertice lo toglie. Il tondino accanto a un blocco o a un testo lo ruota: vale anche l\'angolo scritto.',
+    esempio: 'MG 4;0 4;2',
+    attenzione: 'Il punto medio di una linea, di un muro o di un lato sposta tutto l\'oggetto. Se due oggetti selezionati hanno un quadratino nello stesso punto si muovono insieme. Porte e finestre scorrono lungo il loro muro e lo seguono quando si muove. Oltre 200 oggetti selezionati i quadratini non ci sono.'
+  },
+  esegui(ctx, { oggetti, da, a, modo }) {
+    const { buoni, coda } = modUsabili(ctx, oggetti, 'cambiare'), cambi = manCambi(ctx.doc, buoni.map(o => o.id), da, a, modo);
+    for (const { id, campi } of cambi) ctx.t.cambia(id, campi);
+    const quanto = a ? misura(pDist(da, a)) + ' m' : '', fatto = { maniglia: 'Maniglia spostata di ' + quanto, lato: 'Lato spostato di ' + quanto, aggiungi: 'Vertice aggiunto', togli: 'Vertice tolto', ruota: a ? 'Direzione ' + gradi(pAngolo(da, a)) : '' }[modo];
+    return { cambiati: cambi.map(c => c.id), messaggio: fatto + (cambi.length > 1 ? ', ' + conta(cambi.length, 'oggetto', 'oggetti') : '') + coda };
+  },
+  *guida(ctx) {
+    const scelti = yield* modScelta(ctx, 'Seleziona gli oggetti'), ids = modUsabili(ctx, scelti, 'cambiare').buoni.map(o => o.id);
+    let presa = null;
+    while (!presa) {
+      const p = yield chiedi.punto('Quadratino da spostare');
+      presa = manVicina(ctx.doc, ids, p, Math.max(MAN_TOLL, manMetri(ctx.vista, MAN_PRESA)), manMetri(ctx.vista, MAN_BRACCIO));
+      if (!presa) ctx.di('In quel punto gli oggetti scelti non hanno un quadratino');
+    }
+    const m = presa.m;
+    if (m.perno) {
+      const angolo = yield chiedi.angolo('Nuova direzione', { da: m.perno, anteprima: p => (pUguali(p, m.perno) ? [] : [{ tipo: 'linea', da: m.perno, a: p }, ...manFantasmi(ctx, ids, m.perno, 'ruota')(p)]) });
+      return void ctx.esegui({ oggetti: ids, da: m.perno, a: pPolare(m.perno, 1, angolo), modo: 'ruota' });
+    }
+    for (let modo = 'maniglia'; ;) {
+      const opzioni = [...(m.aggiungi && modo !== 'aggiungi' ? ['Aggiungi'] : []), ...(m.togli ? ['Togli'] : []), ...(m.lato && modo !== 'lato' ? ['Lato'] : [])];
+      const a = yield chiedi.punto(modo === 'aggiungi' ? 'Posizione del vertice nuovo' : modo === 'lato' ? 'Nuova posizione del lato' : m.titolo + ', nuova posizione', { da: m.p, opzioni,
+        anteprima: p => [{ tipo: 'linea', da: m.p, a: p }, ...manFantasmi(ctx, ids, m.p, modo)(p)] });
+      if (a.opzione === 'Togli') return void ctx.esegui({ oggetti: ids, da: m.p, modo: 'togli' });
+      if (a.opzione) { modo = a.opzione.toLowerCase(); continue; }
+      if (pUguali(a, m.p)) return void ctx.di('Il quadratino è rimasto dov\'era');
+      return void ctx.esegui({ oggetti: ids, da: m.p, a, modo });
+    }
+  }
+});
+
+comando({
+  nome: 'vertice', sigla: 'VE', titolo: 'Vertice', gruppo: 'modifica', icona: 'vertice', ordine: 97, tavolozza: false,
+  parametri: {
+    oggetto: { tipo: 'oggetto', descrizione: 'La polilinea, il tratteggio o la direttrice da cambiare' },
+    azione: { tipo: 'scelta', valori: ['aggiungi', 'togli'], predefinito: 'aggiungi', descrizione: 'aggiungi: un vertice sul lato più vicino al punto; togli: il vertice più vicino al punto' },
+    punto: { tipo: 'punto', descrizione: 'Dove va il vertice nuovo, oppure quello da togliere' }
+  },
+  aiuto: {
+    breve: 'Aggiunge o toglie un vertice a una polilinea, al contorno di un tratteggio o a una direttrice.',
+    passi: ['Fai clic sull\'oggetto.', 'Scegli se aggiungere o togliere: Invio per aggiungere.', 'Indica dove va il vertice nuovo, o quale togliere. Continua con altri, oppure Invio per finire.'],
+    esempio: 'VE, clic su una polilinea, Invio, 2;0,50 Invio',
+    attenzione: 'Il vertice nuovo nasce sul lato più vicino al punto indicato. Una spezzata aperta tiene almeno due vertici, una chiusa tre. Si può fare anche dai quadratini: vedi Maniglia.'
+  },
+  esegui(ctx, { oggetto, azione, punto }) {
+    const o = docOggetto(ctx.doc, oggetto);
+    ctx.t.cambia(oggetto, manVertice(ctx.doc, o, azione, punto));
+    return { cambiati: [oggetto], messaggio: (azione === 'togli' ? 'Vertice tolto: ' : 'Vertice aggiunto: ') + modTitolo(o) };
+  },
+  *guida(ctx) {
+    const scelto = yield chiedi.oggetto('Polilinea, tratteggio o direttrice');
+    const azione = (yield chiedi.opzione('Che cosa fare', ['Aggiungi', 'Togli'], { predefinito: 'Aggiungi' })).toLowerCase();
+    for (let fatti = 0; ;) {
+      const p = yield chiedi.punto(azione === 'togli' ? 'Vertice da togliere' : 'Posizione del vertice nuovo', { facoltativo: fatti > 0,
+        anteprima: q => { try { const o = docOggetto(ctx.doc, scelto.id); return [{ ...o, ...manVertice(ctx.doc, o, azione, q) }]; } catch (e) { return []; } } });
+      if (p === null) return;
+      if (ctx.esegui({ oggetto: scelto.id, azione, punto: p })) fatti++;
+    }
+  }
+});
+
 // ---- 63-modifica.js ----
 // COMANDI DI MODIFICA: sposta, copia, ruota, specchia, scala, offset, taglia, estendi, raccorda, esplodi. Non toccano la pagina: si provano con node.
 // La geometria sta in 33-modifica.js; sposta, ruota, scala e specchia usano oggettoTrasformato, quindi valgono per ogni tipo registrato.
@@ -8368,14 +8806,20 @@ function modUsabili(ctx, ids, verbo) {
   if (!buoni.length) throw erroreUtente('Nulla da ' + verbo + ': gli oggetti scelti sono ' + (bloccati ? 'su lucidi bloccati' : 'di un tipo che questa versione non conosce'), bloccati ? 'bloccato' : 'no');
   return { buoni, coda: (bloccati ? ', ' + bloccati + ' su lucidi bloccati' : '') + (ignoti ? ', ' + ignoti + ' di un tipo sconosciuto' : '') };
 }
-// modApplica(ctx, oggetti, matrice, copia) -> gli id cambiati, oppure quelli delle copie
+// modApplica(ctx, oggetti, matrice, copia) -> gli id cambiati, oppure quelli delle copie, nello stesso ordine degli oggetti
 function modApplica(ctx, oggetti, m, copia = false) {
-  return oggetti.map(o => {
-    const nuovo = oggettoTrasformato(ctx.doc, o, m);
-    if (!copia) { ctx.t.cambia(o.id, modCampi(nuovo)); return o.id; }
-    const { id, ...dati } = nuovo;
-    return ctx.t.aggiungi(dati);
-  });
+  const nuovi = oggetti.map(o => oggettoTrasformato(ctx.doc, o, m));
+  if (copia) return modAggiungiTutti(ctx, nuovi);
+  return oggetti.map((o, i) => { ctx.t.cambia(o.id, modDiversi(o, nuovi[i])); return o.id; });
+}
+// modAggiungiTutti(ctx, oggetti, altrimenti) -> gli id nuovi. Gli oggetti portano ancora l'id che avevano: chi ne indica un altro dello stesso
+// gruppo (la porta il suo muro) segue la copia di quello. Se l'altro non è nel gruppo il legame resta com'era, oppure diventa "altrimenti".
+function modAggiungiTutti(ctx, oggetti, altrimenti) {
+  const nuovi = new Map(), rif = o => Object.keys(TIPI[o.tipo] ? TIPI[o.tipo].campi : {}).filter(k => TIPI[o.tipo].campi[k].tipo === 'rif' && o[k]);
+  const metti = o => { const { id, ...dati } = o; for (const k of rif(o)) dati[k] = nuovi.has(o[k]) ? nuovi.get(o[k]) : altrimenti === undefined ? o[k] : altrimenti; nuovi.set(id, ctx.t.aggiungi(dati)); };
+  for (const o of oggetti) if (!rif(o).length) metti(o);
+  for (const o of oggetti) if (rif(o).length) metti(o);
+  return oggetti.map(o => nuovi.get(o.id));
 }
 // modFantasmi(ctx, ids, matrice) -> gli oggetti come sarebbero dopo la trasformazione, per l'anteprima (al massimo 80: oltre, il mouse rallenterebbe)
 const modFantasmi = (ctx, ids, m) => ids.slice(0, 80).map(id => docOggetto(ctx.doc, id)).filter(o => o && TIPI[o.tipo]).map(o => oggettoTrasformato(ctx.doc, o, m));

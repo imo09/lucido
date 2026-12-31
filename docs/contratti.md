@@ -116,7 +116,14 @@ Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli 
 | `muro` | `da`, `a`, `spessore`, `filo` (`asse`, `sinistra`, `destra`) | modulo 6 |
 | `porta` | `pos` (cardine), `larghezza`, `angolo` (direzione del muro), `mano` (`sx`, `dx`), `verso` (1 o -1: da che parte apre), `muro` (id o `null`) | modulo 6 |
 | `finestra` | `pos`, `larghezza`, `angolo`, `spessore`, `muro` (id o `null`) | modulo 6 |
+| `paragrafo` | testo su più righe: `pos` (inizio della prima riga, sulla linea di base), `testo` (le righe separate da un a capo, `\n`), `altezza` (0,20), `interlinea` (1,60: quante altezze fra una riga e l'altra), `angolo` (0), `all` (`sx`, `centro`, `dx`) | maniglie |
+| `direttrice` | nota con la freccia: `punti` (dalla punta verso la nota, almeno due), `testo` (una o più righe, sempre orizzontali), `altezza` (0,15), `punta` (`freccia`, `punto`, `nessuna`) | maniglie |
+| `ellisse` | `centro`, `semiasse1`, `semiasse2`, `angolo` (direzione del primo semiasse, 0) | maniglie |
+| `punto` | `pos`, `segno` (0,10: quanto è larga la croce con cui si vede) | maniglie |
+| `retta` | retta di costruzione: `pos`, `angolo` (0). È senza fine: si disegna lunga quanto tutto il resto del disegno, più un margine | maniglie |
 | `nuvola` | `punti` (contorno), `nota` | tablet e telefono |
+
+In DXF, DWG, SVG e stampa i tipi del modulo maniglie escono scomposti nelle loro primitive: ellisse in una polilinea chiusa, retta in una linea, punto in due linee, paragrafo in un testo per riga, direttrice in linee, punta piena e testi.
 
 Un oggetto di un tipo non registrato resta nel documento, non si disegna e non si perde.
 
@@ -365,6 +372,8 @@ Il nucleo, con ordine 100: rotella (zoom sul cursore), tasto centrale o Spazio p
 3. Vista: `W.vista = { cx, cy, zoom, largo, alto }`, `vistaSchermo`, `vistaMondo`, `vistaRiquadro`, `vistaZooma`, `vistaSposta`, `vistaInquadra`. Chi la cambia chiama `notizia('vista')`.
 4. Costanti: `PRESA` (pixel entro cui un clic prende un oggetto), `PASSO_SNAP`, `PASSO_GRIGLIA`.
 5. Agganci (modulo 1): `aggTrova(doc, p, tolleranza, { da, modi })` dà `{ tipo, titolo, p, id }`; a schermo ha ordine 20 fra gli aggiustatori, POLARE 55; il tipo preso si legge in `#lavoro[data-aggancio]`. Un modulo aggiunge una fonte di punti notevoli con `aggFonte((doc, p, tolleranza) => [{ tipo, p }])`: lo fa il modulo 7 per i punti dei disegni collegati e i vertici dei PDF (tipo `sottofondo`). Non si registra un secondo aggiustatore per gli agganci.
+
+4. **Maniglie** (`33-maniglie.js`, ordine 30, prima dei riquadri): i quadratini degli oggetti scelti si trascinano. Dove stanno e che cosa cambiano lo dice `manDi(doc, oggetto)`; un tipo nuovo ha una maniglia per ogni campo `punto` e per ogni vertice di un campo `punti`, senza altro codice. Il gesto è il comando `maniglia` guidato: chi aggiusta i punti vale anche qui.
 
 ### F3. Aiuto: il formato dei dati
 
