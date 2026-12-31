@@ -31,12 +31,12 @@ Versione 0.1, aggiornato dopo l'unione dei moduli. Che cosa è l'app, che cosa n
 | 17 | Interfaccia modificabile: disposizione classica o a schede, barre e pannelli agganciati ai quattro lati, pulsanti da aggiungere e togliere | chi viene da altri CAD ha abitudini diverse; lo spazio cambia da schermo a schermo |
 | 18 | Clic destro: menu a riposo, Invio durante un comando | più funzioni a portata, senza perdere il gesto di chi disegna |
 | 19 | Spazio carta: foglio chiaro, più finestre per tavola ognuna con la sua scala e i suoi lucidi, modelli e cartigli da A0 ad A4, vista di più tavole insieme | la tavola si compone una volta e mostra solo ciò che serve |
-| 20 | Blocchi, porte e finestre cambiano definizione da una scala all'altra | un disegno a 1:20 e uno a 1:200 non dicono le stesse cose |
+| 20 | Blocchi, porte e finestre cambiano definizione da una scala all'altra, da 1:20 a 1:5000; in libreria anche urbanistica e spazi esterni | un disegno a 1:20 e uno a 1:200 non dicono le stesse cose |
 | 21 | Dropbox: in caso di conflitto restano tutti e due i disegni | non si perde lavoro in silenzio |
 
 ## C. Che cosa non fa, di proposito
 
-1. Tre dimensioni, modelli informativi, calcoli strutturali, computi.
+1. Tre dimensioni e calcoli strutturali. Computi, stima e modelli informativi erano in questo elenco: ora sono un obiettivo dell'autore, da studiare (piano, blocco P).
 2. Lavoro a più mani nello stesso momento sullo stesso disegno.
 3. Disegno a mano da telefono.
 4. Garanzia di fedeltà completa a un DWG: ciò che non si converte viene detto, e il lavoro prosegue su una copia.
@@ -71,11 +71,11 @@ Il lavoro è diviso in blocchi, con le scelte e l'ordine in `piano.md`. Le versi
 |---|---|---|
 | 0.1 | fondazione (guscio, nucleo, area di lavoro, contratti) e i sette moduli, uniti: disegno e modifica, selezione e proprietà, formati DXF e DWG con esportazioni e stampa, Guida, assistente, libreria edilizia, riferimenti e sottofondi. Restano le prove a mano dei punti aperti 1, 2 e 3 | - |
 | 0.2 | marchio, interfaccia modificabile, maniglie e comandi mancanti, clic destro | A, B, G, C |
-| 0.3 | spazio carta, importazione di un elenco di comandi, libreria per scala | D, E, F |
+| 0.3 | spazio carta, importazione di un elenco di comandi, studio del modello dei dati, libreria per scala con urbanistica e spazi esterni | D, E, P, F |
 | 0.4 | geometria, quote, edilizia; affidabilità e disegni grandi | L, M |
 | 0.5 | sincronizzazione con Dropbox, facoltativa | H |
 | 0.6 | revisione da tablet e telefono: misura, nuvole, note | I |
-| 0.7 | computi | N |
+| 0.7 | computi e stima | N |
 | 1.0 | dopo la prova fisica su computer, tablet e telefono e la revisione indipendente prevista dal Metodo di fabbrica | - |
 
 ## F. Punti aperti
@@ -91,7 +91,7 @@ Raccolti dai moduli dopo l'unione. I dettagli di ognuno sono nel file del modulo
 ### Da decidere con l'autore
 
 4. **Modello predefinito dell'assistente**: scelto dall'autore: Sonnet 5.6, con Opus 5.6, Haiku 5.5 e Fable 5.2 a scelta nelle Impostazioni. Restano da confermare i prezzi usati per la stima della spesa.
-5. **Marchio**: quello di adesso è provvisorio. Dieci bozze in `docs/marchio/`, da scegliere (piano, blocco A).
+5. **Marchio**: quello di adesso è provvisorio. Scelta la porta; cinque versioni più concettuali in `docs/marchio/`, da vedere con l'autore (piano, blocco A).
 6. **Indirizzo proprio**: fatto. La repo è `lucido` e il sottodominio è `lucido.nautargo.com` (file `CNAME`), da GitHub Pages, ramo main, cartella radice. L'archivio del browser vale per indirizzo: i disegni fatti su `test2.nautargo.com` vanno scaricati da lì e riaperti qui.
 7. **Allegati e copia di sicurezza**: la copia non li porta; il rimedio di oggi è "Scarica con allegati", un disegno alla volta. Deciso: la copia li include a scelta (piano, blocco M).
 8. **Peso delle librerie**: 11,5 MB di LibreDWG nella repo, caricati al primo DWG; 2,9 MB del lettore di PDF all'installazione. Deciso: anche il lettore di PDF entra al primo uso (piano, blocco M).
@@ -120,4 +120,4 @@ I blocchi di `piano.md` le riprendono, tranne la 23 (più schede), che per ora r
 26. **Comandi di un CAD che non ci sono**, dal confronto con l'uso di AutoCAD: disegno (ellisse, poligono, spline, punto, retta di costruzione), modifica (serie rettangolare e polare, stira, cima, spezza, unisci, dividi, copia proprietà, allinea, ordine di visualizzazione), annotazione (testo su più righe, direttrice con nota, tabella), appunti (copia e incolla fra disegni). Priorità proposta: serie, stira, unisci, copia proprietà, testo su più righe, direttrice.
 27. **Lettura su finestre strette**: sotto 1000 px di larghezza o 560 di altezza, o su un dispositivo solo a tocco, tavolozza e menu spariscono e lo dice solo la parola "Lettura" nella barra di stato. L'autore ha creduto che i pulsanti mancassero. Deciso: la parola diventa un pulsante che spiega perché e come riavere gli strumenti (piano, blocco B). Resta da decidere il lavoro completo su tablet con tastiera o penna.
 28. **Computi**: l'autore li vuole; come farli è da definire con lui (piano, blocco N). Superfici dei vani, conteggio dei blocchi, metri di muro, da esportare in foglio di calcolo.
-29. **Attributi dei blocchi e modello informativo**: sospesi finché non si decide se farli qui o in un'altra app (piano, sezione O).
+29. **Attributi dei blocchi e modello informativo**: l'autore vuole amalgamare disegno, computo, stima e modello informativo. Se qui o in più app si decide nel blocco P del piano; fino ad allora gli attributi sono sospesi.

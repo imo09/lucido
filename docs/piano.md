@@ -8,26 +8,27 @@ Le lettere sono nomi, non l'ordine. A ed E non dipendono da nessuno e si possono
 
 | Ordine | Blocco | Contenuto | Dipende da | Stato |
 |---|---|---|---|---|
-| 1 | A | marchio, icone, schermata di avvio | scelta della bozza | bozze pronte |
+| 1 | A | marchio, icone, schermata di avvio | scelta fra le versioni della porta | versioni pronte da vedere |
 | 2 | B | interfaccia modificabile, disposizione classica e a schede, spiegazione di "Lettura" | - | da fare |
 | 3 | G | maniglie e comandi mancanti | - | da fare |
 | 4 | C | icone in basso, clic destro, passi e tipi di aggancio | B | da fare |
 | 5 | D | spazio carta: foglio, finestre, cartigli, modelli, vista Tavolo, stampa | - | da fare |
 | 6 | E | importazione di un elenco di comandi, elenco degli oggetti di una proposta | - | da fare |
-| 7 | F | libreria: definizione per scala, famiglie, libreria personale | D | da fare |
-| 8 | L | geometria, quote, edilizia | G | da fare |
-| 9 | M | affidabilità e disegni grandi | D | da fare |
-| 10 | H | sincronizzazione con Dropbox | D, F | manca la chiave dell'app |
-| 11 | I | revisione da tablet e telefono | - | da fare |
-| 12 | N | computi | F, L | da definire |
-| - | - | attributi dei blocchi e modello informativo | - | sospeso |
+| 7 | P | studio del modello dei dati: disegno, computo, stima e modello informativo insieme [proposto] | - | da fare |
+| 8 | F | libreria: definizione per scala, urbanistica e spazi esterni, famiglie, libreria personale | D, P | da fare |
+| 9 | L | geometria, quote, edilizia | G, P | da fare |
+| 10 | M | affidabilità e disegni grandi | D | da fare |
+| 11 | H | sincronizzazione con Dropbox | D, F | manca la chiave dell'app |
+| 12 | I | revisione da tablet e telefono | - | da fare |
+| 13 | N | computi e stima | F, L, P | da definire |
+| - | - | attributi dei blocchi e modello informativo | P | sospeso |
 
 ## B. Blocco A - marchio
 
-1. **Bozze**: dieci, in `docs/marchio/` (file SVG, griglia di 64). L'autore ne sceglie una.
+1. **Scelta dell'autore**: la porta (bozza 6), ma più concettuale. Ci sono cinque versioni in `docs/marchio/`, da `porta-6a` a `porta-6e`: Quarto, Vuoto, Giro, Passaggio, Un tratto solo. L'autore deve ancora vederle: si comincia da lì.
 2. **Da rifare con quella scelta**: `icone/icona.svg`, `icone/icona-maschera.svg` e i tre PNG (192, 512, maschera 512), il segno in testata e la schermata di avvio in `src/00-pagina.html`. Il marchio si disegna in un punto solo, con le varianti su scuro, su chiaro e a un colore.
 3. **Schermata di avvio**: il marchio si disegna tratto per tratto, come oggi; ferma con "riduci movimento".
-4. **Fatto quando**: si riconosce a 16 pixel nella linguetta del browser e nella barra alta, in chiaro e in scuro; la cartella `docs/marchio/` resta solo con la bozza scelta.
+4. **Fatto quando**: si riconosce a 16 pixel nella linguetta del browser e nella barra alta, in chiaro e in scuro; la cartella `docs/marchio/` resta solo con la versione scelta.
 
 ## C. Blocco B - interfaccia modificabile
 
@@ -90,14 +91,25 @@ Le lettere sono nomi, non l'ordine. A ed E non dipendono da nessuno e si possono
 ## H. Blocco F - libreria
 
 1. **Oggi**: i blocchi hanno già tre definizioni (1:50, 1:100, 1:200), ma nessun comando cambia la scala del disegno: si vede sempre quella 1:100, anche in stampa.
-2. **Definizione per scala**: il disegno del blocco cambia davvero da una scala all'altra. Livelli: 1:20 (spessori, rubinetti, cerniere, maniglie), 1:50, 1:100, 1:200, 1:500 (solo ingombro). Soglie [proposto]: fino a 1:35, 1:70, 1:150, 1:350, oltre.
+2. **Definizione per scala**: il disegno del blocco cambia davvero da una scala all'altra. Livelli: 1:20 (spessori, rubinetti, cerniere, maniglie), 1:50, 1:100, 1:200, 1:500 (solo ingombro), 1:1000, 1:2000, 1:5000. Soglie [proposto]: fino a 1:35, 1:70, 1:150, 1:350, 1:700, 1:1500, 1:3500, oltre.
 3. **Scala del disegno**: un comando la cambia, e nel modello si vede il dettaglio di quella scala; nella tavola vale quella della finestra.
 4. **Anche porte, finestre e muri** cambiano definizione con la scala: a 1:20 telaio e battuta, a 1:200 il segno semplice.
 5. **Famiglie**: un riquadro per tipo, che si apre su misure e stili. I nomi dei blocchi di oggi restano validi, così i disegni già fatti non cambiano.
 6. **Sostituisci**: un blocco inserito cambia variante e resta al suo posto, con la sua rotazione.
 7. **Libreria personale**: un blocco dell'autore vale in tutti i disegni; si esporta e si importa in un file.
 8. **Pannello**: anteprima alle varie scale, preferiti, usati di recente.
-9. **Leggere**: contratti C1 punto 6; `docs/moduli/libreria.md`.
+9. **Urbanistica e spazi esterni**: categorie nuove, a tutte le scale fino a 1:2000 e 1:5000. Contenuto [proposto]:
+   - verde: alberi, arbusti, siepi, aiuole, prati;
+   - sosta e mezzi: stalli in linea, a pettine e a spina, stalli riservati, moto, bici, automobili, autobus;
+   - strade: marciapiedi, attraversamenti, rotatorie, piste ciclabili, fermate;
+   - arredo urbano: panchine, lampioni, cestini, fontane, pensiline, giochi;
+   - spazi privati: piscine, pergole, recinzioni, cancelli, campi sportivi;
+   - scala urbana: edifici pieni, isolati, confini, ferrovia, corsi d'acqua, curve di livello, punti quotati.
+10. **Ciò che sparisce**: a 1:5000 una panchina di 2 m è lunga 0,40 mm sulla carta. Ogni elemento dichiara oltre quale scala diventa un segno convenzionale e oltre quale non si disegna più.
+11. **Non sono tutti blocchi**: siepi, recinzioni, strade, confini e curve di livello sono linee con un loro tratto; prati e acqua sono campiture. Servono tipi di linea e motivi nuovi, anche in DXF e DWG.
+12. **Segni convenzionali**: prima di disegnarli si decide con l'autore a quale legenda riferirsi (piano urbanistico, carta tecnica regionale, catasto). Senza una fonte si dichiarano segni propri dell'app.
+13. **Coordinate grandi**: con le coordinate di una carta tecnica vanno verificati precisione, zoom e agganci.
+14. **Leggere**: contratti C1 punto 6; `docs/moduli/libreria.md`.
 
 ## I. Blocco L - geometria, quote, edilizia
 
@@ -131,10 +143,14 @@ Le lettere sono nomi, non l'ordine. A ed E non dipendono da nessuno e si possono
 ## N. Blocchi I e N
 
 1. **I, tablet e telefono**: misura, nuvole di revisione, note, come nei contratti, K punti 1 e 2.
-2. **N, computi**: superfici dei vani, conteggio dei blocchi, metri di muro, da esportare in foglio di calcolo. Si definisce con l'autore prima di cominciare.
+2. **N, computi e stima**: superfici dei vani, conteggio dei blocchi, metri di muro, poi voci e prezzi. Si definisce con l'autore prima di cominciare, sulla base del blocco P.
 
-## O. Sospeso
+## O. Blocco P - modello dei dati
 
-1. **Attributi dei blocchi**: campi di testo legati a un blocco (numero di una porta, lettera di una sezione, quota altimetrica), compilati all'inserimento. Si riprendono insieme alla scelta sul modello informativo: se farlo qui o in un'altra app.
-2. **Che cosa non aspetta**: i dati del cartiglio (blocco D) sono della tavola, non attributi di un blocco.
-3. **Cautela**: chi intanto tocca muri, porte, finestre e blocchi conserva i campi che non conosce, così un domani si potranno aggiungere dati senza cambiare i disegni già fatti.
+1. **Obiettivo dell'autore**: amalgamare disegno, computo, stima e il resto con il modello informativo. Se tutto in lucido o fra più app è ancora da decidere.
+2. **Che cos'è il blocco** [proposto]: uno studio, non codice. Produce un documento con la forma dei dati e le scelte da prendere.
+3. **Perché prima di F e L** [proposto]: le famiglie della libreria, i muri e le porte sono gli oggetti che un domani porteranno i dati. Decidere prima come si legano evita di cambiarne la forma due volte.
+4. **Domande a cui risponde**: tipo e singolo pezzo (cambio il tipo, cambiano tutti); proprietà e materiali; stratigrafia dei muri; altezze e piani, anche restando in due dimensioni; codice di ogni oggetto per legarlo a una voce di computo; prezzari; scambio con altri programmi; che cosa resta in lucido e che cosa va in un'altra app.
+5. **Attributi dei blocchi**: sospesi fino a qui. Sono campi di testo legati a un blocco (numero di una porta, lettera di una sezione, quota altimetrica), compilati all'inserimento.
+6. **Che cosa non aspetta**: i dati del cartiglio (blocco D) sono della tavola, non attributi di un blocco.
+7. **Cautela, da subito**: chi intanto tocca muri, porte, finestre e blocchi conserva i campi che non conosce, così si potranno aggiungere dati senza cambiare i disegni già fatti.

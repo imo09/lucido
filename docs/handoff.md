@@ -100,9 +100,9 @@ Nessuna modifica all'app: solo documenti e bozze.
 ### Stato
 
 1. [fatto] La repo è `lucido` e l'indirizzo è `lucido.nautargo.com`. Dove le voci precedenti dicono test2, vale questo.
-2. [fatto] Scelte dell'autore raccolte in `piano.md`: dodici blocchi con ordine, contenuto e che cosa leggere. Tappe e punti aperti di `progetto.md` sono allineati.
+2. [fatto] Scelte dell'autore raccolte in `piano.md`: tredici blocchi con ordine, contenuto e che cosa leggere. Tappe e punti aperti di `progetto.md` sono allineati.
 3. [fatto] Analisi dell'importazione di un elenco di comandi in `importazione-comandi.md`.
-4. [fatto] Dieci bozze del marchio in `marchio/`. Manca la scelta dell'autore.
+4. [fatto] Dieci bozze del marchio in `marchio/`; l'autore ha scelto la porta (6) e ne vuole una versione più concettuale. Cinque versioni pronte, da `porta-6a` a `porta-6e`: non le ha ancora viste.
 
 ### Trovato guardando il codice
 
@@ -112,5 +112,5 @@ Nessuna modifica all'app: solo documenti e bozze.
 
 ### Da dove riprendere
 
-1. Un blocco per sessione, nell'ordine di `piano.md`, sezione A. Il primo è A se la bozza è scelta, altrimenti B.
+1. Un blocco per sessione, nell'ordine di `piano.md`, sezione A. Il primo è A: mostrare le cinque versioni della porta su fondo scuro, su fondo chiaro con il nome e a 16 pixel, far scegliere, poi rifare icone, testata e schermata di avvio.
 2. Le tre prove a mano (`progetto.md`, punti aperti 1, 2 e 3) restano da fare e non bloccano nessuno.
