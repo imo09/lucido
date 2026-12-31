@@ -131,6 +131,7 @@ body[data-modo]:not([data-modo="desktop"]) :is(.targa, #disegno-esito) { display
 body[data-modo]:not([data-modo="desktop"]) .bp { height: 44px; }
 body[data-modo]:not([data-modo="desktop"]) #proposta { flex-wrap: wrap; white-space: normal; max-width: calc(100% - 16px); width: max-content; }
 body[data-modo="telefono"]:not([data-dito="no"]) #stato { display: none; }   /* con un mouse resta, per "Lettura": è una finestra piccola, non un telefono */
+body[data-modo="telefono"] #stato > :not(.cresce, #stato-lucido, #stato-lettura) { display: none; }   /* a questa larghezza ci sta solo l'essenziale */
 body[data-modo]:not([data-modo="desktop"]) #stato-lettura { height: 44px; padding: 0 12px; font-size: 13px; }
 body[data-modo="desktop"] #tutto, body[data-modo="desktop"] #apri-disegni { display: none; }
 body[data-modo]:not([data-modo="desktop"]) #laterali { z-index: 2; }

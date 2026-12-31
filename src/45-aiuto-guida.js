@@ -38,7 +38,7 @@ Object.assign(AIUTO, {
   },
   'gd-area-tavolozza': {
     titolo: 'Tavolozza degli strumenti',
-    breve: 'La tavolozza ha un pulsante per ogni comando. Parte a sinistra e si aggancia dove vuoi. Un clic avvia il comando, che poi si guida dalla riga in basso.',
+    breve: 'La tavolozza ha un pulsante per ogni comando: parte a sinistra e si aggancia dove vuoi. Un clic avvia il comando, che poi si guida dalla riga in basso.',
     come: 'Gli strumenti sono raccolti per gruppo. Quello in uso resta evidenziato finché il comando non finisce. Ogni pulsante dice nome e sigla: la sigla scritta nella riga di comando fa la stessa cosa. I comandi dei sottofondi stanno sotto un pulsante solo.',
     attenzione: 'La tavolozza nasce dal registro dei comandi: quando l\'app ne riceve di nuovi compaiono qui da soli. Aggiungere, togliere e spostare i pulsanti: vedi Personalizza.'
   },
@@ -95,7 +95,7 @@ Object.assign(AIUTO, {
   },
   'gd-ripetere': {
     titolo: 'Confermare e ripetere',
-    breve: 'Invio, la barra spaziatrice e il tasto destro confermano una risposta o chiudono il comando. A riga vuota e senza comandi in corso Invio e Spazio ripetono l\'ultimo comando; il tasto destro apre il menu, dove Ripeti è la prima voce.',
+    breve: 'Invio, la barra spaziatrice e il tasto destro confermano una risposta o chiudono il comando. A riga vuota e senza comandi in corso Invio e Spazio ripetono l\'ultimo comando; il tasto destro apre il menu, con Ripeti in cima.',
     come: 'Esc interrompe il comando e tiene ciò che ha già disegnato. Le frecce in su e in giù, nella riga di comando, richiamano le righe già scritte. Una lettera battuta mentre il fuoco è altrove finisce nella riga di comando.',
     opzioni: 'Le opzioni di una richiesta stanno fra parentesi quadre: si scrive la parola, o solo il suo inizio, oppure si tocca il suo pulsante accanto alla riga.',
     attenzione: 'Tenendo premuta la barra spaziatrice il disegno si trascina con il mouse: vale Invio solo se è premuta e lasciata senza muovere.'

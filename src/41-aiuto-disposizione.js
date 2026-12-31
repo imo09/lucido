@@ -2,7 +2,7 @@
 Object.assign(AIUTO, {
   disposizione: {
     titolo: 'Classica o a schede',
-    breve: 'Due modi di avere gli stessi strumenti. Classica: menu in alto e tavolozza a lato. A schede: il menu File e sei schede, ognuna con i suoi gruppi di pulsanti.',
+    breve: 'Due modi di avere gli stessi strumenti: Classica, con i menu in alto e la tavolozza a lato, oppure A schede, con il menu File e sei schede di pulsanti.',
     opzioni: 'Le schede sono Inizio (disegna, seleziona, modifica, lucidi), Edilizia, Annota, Inserisci (blocchi, sottofondi, file), Tavole e Vista. Compaiono solo quelle che hanno pulsanti.',
     come: 'Si sceglie da Impostazioni, dal menu Vista (Disposizione) o da Personalizza. Con le schede, le frecce passano da una all\'altra.',
     attenzione: 'I pulsanti che non ci stanno in larghezza vanno nel pulsante Altri strumenti, in fondo alla fila. La scelta vale solo su questo dispositivo.'

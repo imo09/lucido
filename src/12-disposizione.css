@@ -86,7 +86,7 @@ body[data-trascina], body[data-trascina] * { cursor: grabbing !important; user-s
 /* ---------- Personalizza ---------- */
 body:not([data-personalizza="si"]) #pannello-personalizza { display: none; }
 body[data-personalizza="si"] #tavolozza .strumento { border-style: dashed; border-color: var(--contorno); cursor: grab; touch-action: none; }
-body[data-personalizza="si"] #tavolozza .gruppo-strumenti h2 { cursor: grab; touch-action: none; text-decoration: underline dotted; }
+body[data-personalizza="si"] #tavolozza .gruppo-strumenti h2 { cursor: grab; touch-action: none; text-decoration: underline; text-decoration-style: dotted; }
 #pannello-personalizza .pannello-corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 12px; }
 #pannello-personalizza h3 { margin: 14px 0 4px; font-size: 12px; font-weight: 600; }
 .disp-segmenti { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-h7onBb6vzIAJMc0IgCiahx7UNAwjg/D7qbXAeTt3qSc=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-wLzhM+o+ev1pqjIaceLLncQGxfXkIS/NJU454jsymf0='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-YhFOWbR5DlwPvNVFZEC4A21N70JrmxpKi9jf84+MOvY=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-mQQ9IYnROJSH9binaA+tFnRusYzKXFaVhSmSIyRpRh4='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -380,6 +380,7 @@ body[data-modo]:not([data-modo="desktop"]) :is(.targa, #disegno-esito) { display
 body[data-modo]:not([data-modo="desktop"]) .bp { height: 44px; }
 body[data-modo]:not([data-modo="desktop"]) #proposta { flex-wrap: wrap; white-space: normal; max-width: calc(100% - 16px); width: max-content; }
 body[data-modo="telefono"]:not([data-dito="no"]) #stato { display: none; }   /* con un mouse resta, per "Lettura": è una finestra piccola, non un telefono */
+body[data-modo="telefono"] #stato > :not(.cresce, #stato-lucido, #stato-lettura) { display: none; }   /* a questa larghezza ci sta solo l'essenziale */
 body[data-modo]:not([data-modo="desktop"]) #stato-lettura { height: 44px; padding: 0 12px; font-size: 13px; }
 body[data-modo="desktop"] #tutto, body[data-modo="desktop"] #apri-disegni { display: none; }
 body[data-modo]:not([data-modo="desktop"]) #laterali { z-index: 2; }
@@ -473,7 +474,7 @@ body[data-trascina], body[data-trascina] * { cursor: grabbing !important; user-s
 /* ---------- Personalizza ---------- */
 body:not([data-personalizza="si"]) #pannello-personalizza { display: none; }
 body[data-personalizza="si"] #tavolozza .strumento { border-style: dashed; border-color: var(--contorno); cursor: grab; touch-action: none; }
-body[data-personalizza="si"] #tavolozza .gruppo-strumenti h2 { cursor: grab; touch-action: none; text-decoration: underline dotted; }
+body[data-personalizza="si"] #tavolozza .gruppo-strumenti h2 { cursor: grab; touch-action: none; text-decoration: underline; text-decoration-style: dotted; }
 #pannello-personalizza .pannello-corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 12px; }
 #pannello-personalizza h3 { margin: 14px 0 4px; font-size: 12px; font-weight: 600; }
 .disp-segmenti { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
@@ -5946,7 +5947,7 @@ const AIUTO = {
 Object.assign(AIUTO, {
   disposizione: {
     titolo: 'Classica o a schede',
-    breve: 'Due modi di avere gli stessi strumenti. Classica: menu in alto e tavolozza a lato. A schede: il menu File e sei schede, ognuna con i suoi gruppi di pulsanti.',
+    breve: 'Due modi di avere gli stessi strumenti: Classica, con i menu in alto e la tavolozza a lato, oppure A schede, con il menu File e sei schede di pulsanti.',
     opzioni: 'Le schede sono Inizio (disegna, seleziona, modifica, lucidi), Edilizia, Annota, Inserisci (blocchi, sottofondi, file), Tavole e Vista. Compaiono solo quelle che hanno pulsanti.',
     come: 'Si sceglie da Impostazioni, dal menu Vista (Disposizione) o da Personalizza. Con le schede, le frecce passano da una all\'altra.',
     attenzione: 'I pulsanti che non ci stanno in larghezza vanno nel pulsante Altri strumenti, in fondo alla fila. La scelta vale solo su questo dispositivo.'
@@ -6097,7 +6098,7 @@ Object.assign(AIUTO, {
   },
   'gd-area-tavolozza': {
     titolo: 'Tavolozza degli strumenti',
-    breve: 'La tavolozza ha un pulsante per ogni comando. Parte a sinistra e si aggancia dove vuoi. Un clic avvia il comando, che poi si guida dalla riga in basso.',
+    breve: 'La tavolozza ha un pulsante per ogni comando: parte a sinistra e si aggancia dove vuoi. Un clic avvia il comando, che poi si guida dalla riga in basso.',
     come: 'Gli strumenti sono raccolti per gruppo. Quello in uso resta evidenziato finché il comando non finisce. Ogni pulsante dice nome e sigla: la sigla scritta nella riga di comando fa la stessa cosa. I comandi dei sottofondi stanno sotto un pulsante solo.',
     attenzione: 'La tavolozza nasce dal registro dei comandi: quando l\'app ne riceve di nuovi compaiono qui da soli. Aggiungere, togliere e spostare i pulsanti: vedi Personalizza.'
   },
@@ -6154,7 +6155,7 @@ Object.assign(AIUTO, {
   },
   'gd-ripetere': {
     titolo: 'Confermare e ripetere',
-    breve: 'Invio, la barra spaziatrice e il tasto destro confermano una risposta o chiudono il comando. A riga vuota e senza comandi in corso Invio e Spazio ripetono l\'ultimo comando; il tasto destro apre il menu, dove Ripeti è la prima voce.',
+    breve: 'Invio, la barra spaziatrice e il tasto destro confermano una risposta o chiudono il comando. A riga vuota e senza comandi in corso Invio e Spazio ripetono l\'ultimo comando; il tasto destro apre il menu, con Ripeti in cima.',
     come: 'Esc interrompe il comando e tiene ciò che ha già disegnato. Le frecce in su e in giù, nella riga di comando, richiamano le righe già scritte. Una lettera battuta mentre il fuoco è altrove finisce nella riga di comando.',
     opzioni: 'Le opzioni di una richiesta stanno fra parentesi quadre: si scrive la parola, o solo il suo inizio, oppure si tocca il suo pulsante accanto alla riga.',
     attenzione: 'Tenendo premuta la barra spaziatrice il disegno si trascina con il mouse: vale Invio solo se è premuta e lasciata senza muovere.'
