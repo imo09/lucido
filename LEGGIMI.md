@@ -131,7 +131,7 @@ Ogni modulo elenca i suoi nel proprio file in `docs/moduli/`. I principali:
 3. **Selezione**: mentre si trascina un riquadro non c'è l'anteprima di ciò che verrà preso.
 4. **DXF e DWG**: un DWG si apre sempre in copia e si scrive solo nel formato 2000; alla prima apertura o scrittura di un DWG serve la rete, per caricare il convertitore (11,5 MB); le polilinee con archi entrano divise; muri, porte e finestre escono come il loro disegno; i sottofondi non si scrivono.
 5. **Tavole e stampa**: la stampa è quella del browser, con foglio, scala e colori scelti nell'app. I sottofondi si stampano, ma non entrano nella tavola esportata in SVG.
-6. **Edilizia**: muri solo dritti; porte a un'anta; la superficie scritta nei vani è un testo e non si aggiorna da sola.
+6. **Edilizia**: un muro curvo è un arco solo; dove parte tangente a un muro dritto la superficie del vano può sbagliare di qualche dm²; la superficie scritta nei vani è un testo e non si aggiorna da sola.
 7. **Sottofondi**: un sottofondo messo da una proposta si vede sul disegno solo dopo averla accettata; un PDF fatto da una scansione non ha tracciati da estrarre; ritaglio solo rettangolare.
 8. **Assistente**: conversazione e proposta in attesa si perdono ricaricando la pagina; la spesa mostrata è una stima.
 9. **Tablet e telefono**: sola lettura, più le proposte da accettare e l'assistente. Misura, nuvole e note di revisione non ci sono ancora.
