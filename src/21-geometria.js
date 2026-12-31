@@ -127,13 +127,12 @@ const matAngolo = (m, gradi) => pAngolo(matPunto(m, [0, 0]), matPunto(m, pPolare
 // Può portare anche colore e penna suoi (contratti, C4): servono a un oggetto che ne mostra più d'uno, come una legenda.
 // primStile(prim, { colore, tipoLinea, penna }) -> lo stile che vale: quello della primitiva, altrimenti quello dell'oggetto
 const primStile = (prim, stile) => ({ colore: prim.colore || stile.colore, tipoLinea: prim.tipoLinea || stile.tipoLinea, penna: prim.penna || stile.penna });
-const LARGHEZZA_CARATTERE = 0.6;   // larghezza media di un carattere rispetto all'altezza: basta per ingombro e selezione dei testi
 
-// testoAngoli(primitiva) -> i quattro angoli del riquadro, ruotato, che contiene il testo
+// testoAngoli(primitiva) -> i quattro angoli del riquadro, ruotato, che contiene il testo; le misure del carattere sono in 22-caratteri.js
 function testoAngoli(t) {
-  const largo = Math.max(1, String(t.testo).length) * t.h * LARGHEZZA_CARATTERE, x0 = t.all === 'centro' ? -largo / 2 : t.all === 'dx' ? -largo : 0;
+  const largo = Math.max(carLargo(t.testo, t.h), t.h * 0.3), [sopra, sotto] = carAlto(t.testo, t.h), x0 = t.all === 'centro' ? -largo / 2 : t.all === 'dx' ? -largo : 0;
   const m = matComponi(matRuota(t.angolo || 0), matTrasla(t.pos[0], t.pos[1]));
-  return [[x0, -t.h * 0.2], [x0 + largo, -t.h * 0.2], [x0 + largo, t.h], [x0, t.h]].map(p => matPunto(m, p));
+  return [[x0, -sotto], [x0 + largo, -sotto], [x0 + largo, sopra], [x0, sopra]].map(p => matPunto(m, p));
 }
 // primSpezzata(primitiva) -> i punti di una spezzata che la segue (per archi e cerchi è un'approssimazione)
 function primSpezzata(prim) {

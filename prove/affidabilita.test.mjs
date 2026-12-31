@@ -1,7 +1,10 @@
 // AFFIDABILITÀ E DISEGNI GRANDI, senza browser: l'indice delle posizioni e i conti tenuti da parte dicono sempre ciò che direbbe un disegno riletto da capo.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { banchetto, semplice, nucleo, magazzinoFinto } from './carica.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { banchetto, semplice, nucleo, magazzinoFinto, RADICE } from './carica.mjs';
+import { leggiCarattere } from '../strumenti/caratteri.mjs';
 
 // numeri a caso, ma sempre gli stessi
 const sorte = seme => () => { seme = seme + 0x6D2B79F5 | 0; let t = Math.imul(seme ^ seme >>> 15, 1 | seme); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -173,4 +176,17 @@ test('conversazione in attesa: mai la chiave, un\'immagine una volta sola, si ca
   assert.deepEqual(semplice(letta.conversazione.messaggi[1]), conversazione.messaggi[1], 'i blocchi del servizio tornano com\'erano');
   assert.equal(await m('attesaSvuota')(), true);
   assert.deepEqual([dep.mappa.size, await m('attesaLeggi')('d1')], [0, null]);
+});
+
+// ---------- ingombro dei testi sul carattere vero ----------
+test('caratteri: la tabella delle larghezze è quella del file del carattere; accenti, segni che mancano, orientali, testo vuoto', () => {
+  const m = nucleo(), veri = leggiCarattere(fs.readFileSync(path.join(RADICE, 'font', 'SpaceGrotesk-400.woff2'))), largo = t => Math.round(m('carLargo')(t, 0.72) * 1000);
+  assert.ok(veri.size > 200);
+  for (const [c, w] of veri) if (!/[\p{M}\p{C}\p{Z}]/u.test(c) || c === ' ') assert.equal(largo(c), w, 'U+' + c.charCodeAt(0).toString(16) + ': la tabella non è più quella del file, si rifà con strumenti/caratteri.mjs');
+  assert.deepEqual([largo('E\u0300'), largo('\u2265'), largo('\u4e2d'), largo('')], [563, 620, 1000, 0]);
+  const vuoto = m('primIngombro')({ p: 'testo', pos: [0, 0], testo: '', h: 1, angolo: 0, all: 'sx' });
+  assert.ok(vuoto.x2 > 0.2, 'un testo vuoto si riesce ancora a prendere');
+  // prima ogni carattere valeva 0,60 dell'altezza: una scritta stretta era troppo larga, una larga usciva dal suo riquadro
+  const riquadro = t => { const r = m('primIngombro')({ p: 'testo', pos: [0, 0], testo: t, h: 1, angolo: 0, all: 'centro' }); return [r.x1, r.y1, r.x2, r.y2].map(v => Math.round(v * 100) / 100); };
+  assert.deepEqual([riquadro('illi'), riquadro('MWMW'), riquadro('\u00c8 p')], [[-0.68, -0.2, 0.68, 1.03], [-2.42, -0.2, 2.42, 1.03], [-1.02, -0.31, 1.02, 1.33]]);
 });

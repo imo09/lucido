@@ -30,7 +30,7 @@ const copia = valore => JSON.parse(JSON.stringify(valore));   // il documento è
 //   agganci       (oggetto, doc) -> [{ tipo: 'estremo' | 'medio' | 'centro' | 'quadrante' | 'inserimento', p }]
 //   dopoSpecchio  (oggetto) -> campi da correggere dopo uno specchio (per l'arco: gli estremi si scambiano)
 //   dipende       da che cosa dipendono le primitive, oltre che dall'oggetto: un elenco (o una funzione (oggetto, doc) che lo dà) di
-//                 'scala' | 'blocchi' | 'lucidi' | 'muri' | 'caratteri'. [] = da nient'altro. Se manca: da tutto il disegno, e si rifanno a ogni passo
+//                 'scala' | 'blocchi' | 'lucidi' | 'muri'. [] = da nient'altro. Se manca: da tutto il disegno, e si rifanno a ogni passo
 //   tocca         'muri' se un cambiamento di un oggetto di questo tipo si vede anche in altri oggetti (chi ha 'muri' fra le dipendenze)
 const TIPI = {};
 function tipoOggetto(def) {
@@ -121,7 +121,7 @@ tipoOggetto({
   nome: 'testo', titolo: 'Testo',
   campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 }, altezzaCarta: CAMPO_CARTA,
     angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 }, all: { tipo: 'scelta', titolo: 'Allineamento', valori: ['sx', 'centro', 'dx'], predefinito: 'sx' } },
-  dipende: ['scala', 'caratteri'], primitive: (o, doc) => [{ p: 'testo', pos: o.pos, testo: o.testo, h: altezzaVera(o, doc), angolo: o.angolo, all: o.all }],
+  dipende: ['scala'], primitive: (o, doc) => [{ p: 'testo', pos: o.pos, testo: o.testo, h: altezzaVera(o, doc), angolo: o.angolo, all: o.all }],
   agganci: o => [{ tipo: 'inserimento', p: o.pos }],
   dopoSpecchio: o => ({ angolo: aNorma(o.angolo + 180), all: { sx: 'dx', dx: 'sx', centro: 'centro' }[o.all] })   // il testo resta leggibile
 });
@@ -215,7 +215,7 @@ function docControlla(d) {
 //   volte       { scala, blocchi, lucidi, muri }: quante volte è cambiata ognuna di queste cose
 //   voci        id -> { o, n }: l'oggetto e il suo posto nell'ordine di disegno (n cresce, con salti). Si costruisce quando serve
 //   giornale    gli id toccati, in fila: da qui l'indice delle posizioni (22-indice.js) sa che cosa rifare. epoca: sale quando ricomincia
-const NESSUNO = [], STATI_DOC = new WeakMap(), CONTI = new WeakMap(), CARATTERI = { volte: 0 };   // CARATTERI.volte sale quando si misura con un altro carattere (22-caratteri.js)
+const NESSUNO = [], STATI_DOC = new WeakMap(), CONTI = new WeakMap();
 function docStato(doc) {
   let s = STATI_DOC.get(doc);
   const elenco = doc.oggetti || NESSUNO;
@@ -305,7 +305,7 @@ function oggettoConto(doc, o) {
   const s = docStato(doc), tipo = TIPI[o.tipo], dipende = tipo && (typeof tipo.dipende === 'function' ? tipo.dipende(o, doc) : tipo.dipende);
   let chiave = 0;
   // un elenco di dipendenze può cambiare solo con i blocchi: il loro peso tiene distinte due somme fatte su elenchi diversi
-  if (!dipende) chiave = -1 - s.rev; else for (const cosa of dipende) chiave += cosa === 'caratteri' ? CARATTERI.volte : cosa === 'blocchi' ? s.volte.blocchi * 67108864 : s.volte[cosa];
+  if (!dipende) chiave = -1 - s.rev; else for (const cosa of dipende) chiave += cosa === 'blocchi' ? s.volte.blocchi * 67108864 : s.volte[cosa];
   const fatto = conti.get(o);
   if (fatto && fatto.chiave === chiave) return fatto;
   const prim = tipo ? tipo.primitive(o, doc) : [], conto = { chiave, prim, rq: prim.reduce((r, x) => rqUnisci(r, primIngombro(x)), rqVuoto()) };

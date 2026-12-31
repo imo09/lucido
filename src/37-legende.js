@@ -5,19 +5,14 @@
 // ---------- misure e testi ----------
 // legMm(doc, 2.5) -> metri nel disegno di una misura in millimetri di carta. Unico punto in cui la legenda guarda la scala.
 const legMm = (doc, mm) => mm * doc.scala / 1000;
-// larghezze dei caratteri del carattere dei disegni, dallo spazio alla tilde, in centesimi del corpo: servono ad andare a capo dove serve
-const LEG_LARGHEZZE = [26, 25, 42, 63, 61, 77, 60, 25, 38, 38, 52, 62, 25, 45, 25, 37, 64, 42, 60, 60, 62, 60, 61, 56, 62, 61, 25, 25, 62, 62, 62, 58, 103, 63, 66, 64, 66, 56, 54, 66, 66, 24, 59, 61, 55, 86, 66, 67,
-  60, 67, 63, 61, 59, 67, 62, 87, 64, 61, 58, 33, 37, 33, 62, 62, 28, 57, 64, 60, 64, 59, 44, 64, 61, 24, 25, 54, 24, 86, 61, 62, 64, 64, 38, 53, 46, 61, 54, 80, 59, 61, 52, 43, 24, 43, 62];
-// legLargo('Muri', 2.5) -> quanto è largo il testo, nella stessa unità dell'altezza (che è quella delle maiuscole: 0,72 del corpo)
-const legLargo = (testo, alto) => [...String(testo).normalize('NFD').replace(/[\u0300-\u036f]/g, '')].reduce((s, c) => s + (LEG_LARGHEZZE[c.charCodeAt(0) - 32] || 62), 0) / 100 * alto / 0.72;
 // legRighe(testo, alto, largo) -> le righe in cui si divide per stare nella larghezza; una parola troppo lunga si spezza
 function legRighe(testo, alto, largo) {
   const righe = [];
   let riga = '';
   for (let parola of String(testo).split(/\s+/).filter(Boolean)) {
-    if (riga && legLargo(riga + ' ' + parola, alto) <= largo) { riga += ' ' + parola; continue; }
+    if (riga && carLargo(riga + ' ' + parola, alto) <= largo) { riga += ' ' + parola; continue; }
     if (riga) righe.push(riga);
-    while (parola.length > 1 && legLargo(parola, alto) > largo) { let n = parola.length - 1; while (n > 1 && legLargo(parola.slice(0, n), alto) > largo) n--; righe.push(parola.slice(0, n)); parola = parola.slice(n); }
+    while (parola.length > 1 && carLargo(parola, alto) > largo) { let n = parola.length - 1; while (n > 1 && carLargo(parola.slice(0, n), alto) > largo) n--; righe.push(parola.slice(0, n)); parola = parola.slice(n); }
     riga = parola;
   }
   if (riga) righe.push(riga);
@@ -209,7 +204,7 @@ function legDisegno(doc, o) {
   const gruppi = legGruppi(doc, o), colonne = Math.max(1, Math.min(12, Math.round(o.colonne))), largo = o.larghezza, bordo = o.cornice ? h * 1.2 : 0, conTitoli = gruppi.length > 1 || gruppi.some(g => (o.titoli || {})[g.fonte]);
   // le colonne dei valori sono larghe quanto il valore più lungo; la descrizione ha ciò che resta, mai meno di un quarto della colonna
   const larghi = [];
-  for (const v of gruppi.flatMap(g => g.voci)) legValori(o, v).forEach((t, i) => { larghi[i] = Math.max(larghi[i] || 0, legLargo(t, h)); });
+  for (const v of gruppi.flatMap(g => g.voci)) legValori(o, v).forEach((t, i) => { larghi[i] = Math.max(larghi[i] || 0, carLargo(t, h)); });
   const xTesto = casella.l + stacca, valori = legSomma(larghi, l => l ? l + stacca : 0), perTesto = Math.max(largo / 4, largo - xTesto - valori);
   // pezzi che non si dividono: una voce, oppure il titolo di un gruppo con la sua prima voce
   const pezzi = gruppi.flatMap(g => g.voci.map((v, i) => {

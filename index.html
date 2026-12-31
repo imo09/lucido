@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-ARdbfLvoxTmz/J54pOLkFON5irWeeKFosl1EJqy6YFY=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-2UEn/PgFU/5fYscsvOeRQHw6xX3WXOj9HWvCHZ81f6s='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-1n7ubkcumbi3euAb9jBlzkERqbGP5528Bm0qco46JJY=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-2UEn/PgFU/5fYscsvOeRQHw6xX3WXOj9HWvCHZ81f6s='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -1050,13 +1050,12 @@ const matAngolo = (m, gradi) => pAngolo(matPunto(m, [0, 0]), matPunto(m, pPolare
 // Può portare anche colore e penna suoi (contratti, C4): servono a un oggetto che ne mostra più d'uno, come una legenda.
 // primStile(prim, { colore, tipoLinea, penna }) -> lo stile che vale: quello della primitiva, altrimenti quello dell'oggetto
 const primStile = (prim, stile) => ({ colore: prim.colore || stile.colore, tipoLinea: prim.tipoLinea || stile.tipoLinea, penna: prim.penna || stile.penna });
-const LARGHEZZA_CARATTERE = 0.6;   // larghezza media di un carattere rispetto all'altezza: basta per ingombro e selezione dei testi
 
-// testoAngoli(primitiva) -> i quattro angoli del riquadro, ruotato, che contiene il testo
+// testoAngoli(primitiva) -> i quattro angoli del riquadro, ruotato, che contiene il testo; le misure del carattere sono in 22-caratteri.js
 function testoAngoli(t) {
-  const largo = Math.max(1, String(t.testo).length) * t.h * LARGHEZZA_CARATTERE, x0 = t.all === 'centro' ? -largo / 2 : t.all === 'dx' ? -largo : 0;
+  const largo = Math.max(carLargo(t.testo, t.h), t.h * 0.3), [sopra, sotto] = carAlto(t.testo, t.h), x0 = t.all === 'centro' ? -largo / 2 : t.all === 'dx' ? -largo : 0;
   const m = matComponi(matRuota(t.angolo || 0), matTrasla(t.pos[0], t.pos[1]));
-  return [[x0, -t.h * 0.2], [x0 + largo, -t.h * 0.2], [x0 + largo, t.h], [x0, t.h]].map(p => matPunto(m, p));
+  return [[x0, -sotto], [x0 + largo, -sotto], [x0 + largo, sopra], [x0, sopra]].map(p => matPunto(m, p));
 }
 // primSpezzata(primitiva) -> i punti di una spezzata che la segue (per archi e cerchi è un'approssimazione)
 function primSpezzata(prim) {
@@ -1127,6 +1126,36 @@ function primIncroci(A, B) {
   return unici;
 }
 
+// ---- 22-caratteri.js ----
+// MISURE DEL CARATTERE dei disegni (Space Grotesk, normale). Nucleo, senza pagina: ingombri, scelta con un clic, legende ed esportazioni usano gli
+// stessi numeri dappertutto, anche nelle prove senza browser. La tabella viene dal file del carattere: node strumenti/caratteri.mjs la rifà,
+// e una prova controlla che sia quella giusta.
+
+// larghezze in millesimi del corpo: prima dallo spazio alla tilde, poi gli altri segni che il carattere ha, ognuno seguito dalla sua larghezza
+const CAR_LARGHI = [257, 253, 425, 628, 613, 772, 604, 251, 379, 377, 520, 620, 251, 455, 253, 370, 641, 418, 603, 604, 625, 599, 612, 564, 623, 612, 253, 253, 620, 620, 620, 580, 1026, 630, 661, 642, 663, 563, 540, 660, 656, 244, 594, 610, 546, 865, 664, 669, 601, 669, 631, 613, 588, 666, 619, 875, 638, 610, 577, 335, 370, 335, 620, 620, 280, 575, 644, 598, 644, 592, 442, 642, 613, 245, 247, 538, 245, 860, 613, 618, 644, 644, 377, 527, 460, 612, 539, 801, 593, 612, 521, 432, 240, 432, 620];
+const CAR_ALTRI = new Map('¡253 ¢599 £628 ¤620 ¥620 ¦240 §498 ¨415 ©704 ª420 «683 ¬620 ®531 ¯417 °381 ±620 ²366 ³376 ´280 µ621 ¶577 \u00b7187 ¸323 ¹251 º437 »683 ¼815 ½823 ¾895 ¿580 Æ831 Ð663 ×620 Ø669 Þ601 ß628 æ925 ð615 ÷620 ø618 þ642 ı245 Œ838 œ1022 ʻ251 ʼ251 ˆ453 ˚306 ˜427 \u2013607 \u2014911 ‘251 ’251 ‚251 “425 ”425 „425 •360 …679 ′202 ″365 ‹462 ›462 ⁄651 €683 ™566 ↑620 ↓620 −620 ∕386'.split(' ').map(x => [x[0], Number(x.slice(1))]));
+const CAR_MAIUSCOLE = 0.72;   // l'altezza di un testo è quella delle maiuscole: 0,72 del corpo (traccia, 56-area.js)
+
+// carLargo('Muri', 2.5) -> quanto è largo il testo, nella stessa unità dell'altezza. Un accento non allarga la sua lettera. Un segno che il carattere
+// non ha lo mette il sistema: si conta come una cifra, o come un quadrato se è di una scrittura orientale. Gli avvicinamenti fra coppie di lettere
+// (AV, To) non si contano: il testo vero può essere un po' più stretto, mai più largo di un soffio.
+function carLargo(testo, alto) {
+  let somma = 0;
+  for (const c of String(testo)) {
+    let k = c.codePointAt(0);
+    if (k > 191 && k < 7936 && !CAR_ALTRI.has(c)) k = c.normalize('NFD').codePointAt(0);
+    if (k >= 768 && k < 880) continue;   // un accento scritto a parte
+    somma += k > 31 && k < 127 ? CAR_LARGHI[k - 32] : k === 160 ? CAR_LARGHI[0] : CAR_ALTRI.get(c) || (k >= 0x2e80 ? 1000 : 620);
+  }
+  return somma / 1000 * alto / CAR_MAIUSCOLE;
+}
+// carAlto('Più', 2.5) -> [sopra, sotto]: quanto sale dalla linea di base e quanto scende. Di solito le maiuscole e un margine; di più con una lettera
+// che scende (g, p), con una parentesi, con una maiuscola accentata
+function carAlto(testo, alto) {
+  const t = String(testo);
+  return [/[\u00c0-\u00c5\u00c8-\u00cf\u00d1-\u00d6\u00d9-\u00dd]/.test(t) ? alto * 1.33 : /[$()[\]{|}\\/]/.test(t) ? alto * 1.13 : alto * 1.03, /[$()[\]{|}]/.test(t) ? alto * 0.35 : /[gjpqyQ@\\/\u00a7\u00b5\u00b8\u00c7\u00e7\u00fd-\u00ff]/.test(t) ? alto * 0.31 : alto * 0.2];
+}
+
 // ---- 22-documento.js ----
 // DOCUMENTO: la forma di un disegno, i tipi di oggetto e le domande che gli si possono fare. Nucleo, senza pagina.
 // La forma è scritta per esteso in docs/contratti.md, sezione C. Qui si legge soltanto: il documento si cambia solo
@@ -1160,7 +1189,7 @@ const copia = valore => JSON.parse(JSON.stringify(valore));   // il documento è
 //   agganci       (oggetto, doc) -> [{ tipo: 'estremo' | 'medio' | 'centro' | 'quadrante' | 'inserimento', p }]
 //   dopoSpecchio  (oggetto) -> campi da correggere dopo uno specchio (per l'arco: gli estremi si scambiano)
 //   dipende       da che cosa dipendono le primitive, oltre che dall'oggetto: un elenco (o una funzione (oggetto, doc) che lo dà) di
-//                 'scala' | 'blocchi' | 'lucidi' | 'muri' | 'caratteri'. [] = da nient'altro. Se manca: da tutto il disegno, e si rifanno a ogni passo
+//                 'scala' | 'blocchi' | 'lucidi' | 'muri'. [] = da nient'altro. Se manca: da tutto il disegno, e si rifanno a ogni passo
 //   tocca         'muri' se un cambiamento di un oggetto di questo tipo si vede anche in altri oggetti (chi ha 'muri' fra le dipendenze)
 const TIPI = {};
 function tipoOggetto(def) {
@@ -1251,7 +1280,7 @@ tipoOggetto({
   nome: 'testo', titolo: 'Testo',
   campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 }, altezzaCarta: CAMPO_CARTA,
     angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 }, all: { tipo: 'scelta', titolo: 'Allineamento', valori: ['sx', 'centro', 'dx'], predefinito: 'sx' } },
-  dipende: ['scala', 'caratteri'], primitive: (o, doc) => [{ p: 'testo', pos: o.pos, testo: o.testo, h: altezzaVera(o, doc), angolo: o.angolo, all: o.all }],
+  dipende: ['scala'], primitive: (o, doc) => [{ p: 'testo', pos: o.pos, testo: o.testo, h: altezzaVera(o, doc), angolo: o.angolo, all: o.all }],
   agganci: o => [{ tipo: 'inserimento', p: o.pos }],
   dopoSpecchio: o => ({ angolo: aNorma(o.angolo + 180), all: { sx: 'dx', dx: 'sx', centro: 'centro' }[o.all] })   // il testo resta leggibile
 });
@@ -1345,7 +1374,7 @@ function docControlla(d) {
 //   volte       { scala, blocchi, lucidi, muri }: quante volte è cambiata ognuna di queste cose
 //   voci        id -> { o, n }: l'oggetto e il suo posto nell'ordine di disegno (n cresce, con salti). Si costruisce quando serve
 //   giornale    gli id toccati, in fila: da qui l'indice delle posizioni (22-indice.js) sa che cosa rifare. epoca: sale quando ricomincia
-const NESSUNO = [], STATI_DOC = new WeakMap(), CONTI = new WeakMap(), CARATTERI = { volte: 0 };   // CARATTERI.volte sale quando si misura con un altro carattere (22-caratteri.js)
+const NESSUNO = [], STATI_DOC = new WeakMap(), CONTI = new WeakMap();
 function docStato(doc) {
   let s = STATI_DOC.get(doc);
   const elenco = doc.oggetti || NESSUNO;
@@ -1435,7 +1464,7 @@ function oggettoConto(doc, o) {
   const s = docStato(doc), tipo = TIPI[o.tipo], dipende = tipo && (typeof tipo.dipende === 'function' ? tipo.dipende(o, doc) : tipo.dipende);
   let chiave = 0;
   // un elenco di dipendenze può cambiare solo con i blocchi: il loro peso tiene distinte due somme fatte su elenchi diversi
-  if (!dipende) chiave = -1 - s.rev; else for (const cosa of dipende) chiave += cosa === 'caratteri' ? CARATTERI.volte : cosa === 'blocchi' ? s.volte.blocchi * 67108864 : s.volte[cosa];
+  if (!dipende) chiave = -1 - s.rev; else for (const cosa of dipende) chiave += cosa === 'blocchi' ? s.volte.blocchi * 67108864 : s.volte[cosa];
   const fatto = conti.get(o);
   if (fatto && fatto.chiave === chiave) return fatto;
   const prim = tipo ? tipo.primitive(o, doc) : [], conto = { chiave, prim, rq: prim.reduce((r, x) => rqUnisci(r, primIngombro(x)), rqVuoto()) };
@@ -1614,8 +1643,8 @@ function indCostruisci(doc, s) {
   for (let i = 0; i < doc.oggetti.length; i += salto) { const rq = indIngombro(doc, doc.oggetti[i]); if (rq) { lati.push(Math.max(rq.x2 - rq.x1, rq.y2 - rq.y1)); origine.x1 = Math.min(origine.x1, rq.x1); origine.y1 = Math.min(origine.y1, rq.y1); } }
   lati.sort((a, b) => a - b);
   const lato = lati.length ? Math.max(lati[lati.length >> 1] * 2, lati[Math.floor(lati.length * 0.9)] / 3) : 1;
-  const x = { s, epoca: s.epoca, rev: s.rev, letto: s.giornale.length, volte: { ...s.volte, caratteri: CARATTERI.volte }, x0: origine.x1 < Infinity ? origine.x1 : 0, y0: origine.y1 < Infinity ? origine.y1 : 0, lato: lato > 1e-6 && lato < Infinity ? lato : 1,
-    caselle: new Map(), grandi: new Set(), di: new Map(), senza: new Map(), vuoti: {}, gruppi: { scala: new Set(), blocchi: new Set(), lucidi: new Set(), muri: new Set(), caratteri: new Set(), tutto: new Set() }, giro: 0, nati: doc.oggetti.length };
+  const x = { s, epoca: s.epoca, rev: s.rev, letto: s.giornale.length, volte: { ...s.volte }, x0: origine.x1 < Infinity ? origine.x1 : 0, y0: origine.y1 < Infinity ? origine.y1 : 0, lato: lato > 1e-6 && lato < Infinity ? lato : 1,
+    caselle: new Map(), grandi: new Set(), di: new Map(), senza: new Map(), vuoti: {}, gruppi: { scala: new Set(), blocchi: new Set(), lucidi: new Set(), muri: new Set(), tutto: new Set() }, giro: 0, nati: doc.oggetti.length };
   for (const o of doc.oggetti) indMetti(doc, x, o);
   IND_DI.set(doc, x);
   return x;
@@ -1625,10 +1654,10 @@ function indPronto(doc) { IND_OCCUPATI.add(doc); try { return indAllinea(doc); }
 function indAllinea(doc) {
   const s = docStato(doc), x = IND_DI.get(doc);
   if (!x || x.s !== s || x.epoca !== s.epoca || doc.oggetti.length > x.nati * 4) return indCostruisci(doc, s);
-  if (x.rev === s.rev && x.volte.caratteri === CARATTERI.volte) return x;
+  if (x.rev === s.rev) return x;
   const daRifare = new Set(s.giornale.slice(x.letto));
   for (const g in x.gruppi) {
-    const ora = g === 'tutto' ? s.rev : g === 'caratteri' ? CARATTERI.volte : s.volte[g];
+    const ora = g === 'tutto' ? s.rev : s.volte[g];
     if (ora === (g === 'tutto' ? x.rev : x.volte[g])) continue;
     for (const id of x.gruppi[g]) daRifare.add(id);
     if (x.vuoti[g]) for (const id of x.senza.keys()) daRifare.add(id);   // ciò che non si vedeva potrebbe vedersi adesso
@@ -2985,7 +3014,7 @@ tipoOggetto({
   campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 }, altezzaCarta: CAMPO_CARTA,
     interlinea: { tipo: 'numero', titolo: 'Interlinea', predefinito: 1.6 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 },
     all: { tipo: 'scelta', titolo: 'Allineamento', valori: ['sx', 'centro', 'dx'], predefinito: 'sx' } },
-  dipende: ['scala', 'caratteri'], primitive: (o, doc) => disParagrafo(o.pos, o.testo, altezzaVera(o, doc), o.interlinea, o.angolo, o.all),
+  dipende: ['scala'], primitive: (o, doc) => disParagrafo(o.pos, o.testo, altezzaVera(o, doc), o.interlinea, o.angolo, o.all),
   agganci: o => [{ tipo: 'inserimento', p: o.pos }],
   dopoSpecchio: o => ({ angolo: aNorma(o.angolo + 180), all: { sx: 'dx', dx: 'sx', centro: 'centro' }[o.all] })   // come il testo di una riga: resta leggibile
 });
@@ -3006,7 +3035,7 @@ tipoOggetto({
   nome: 'direttrice', titolo: 'Direttrice', plurale: 'direttrici',
   campi: { punti: { tipo: 'punti', titolo: 'Punti' }, testo: { tipo: 'testo', titolo: 'Nota' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.15 }, altezzaCarta: CAMPO_CARTA,
     punta: { tipo: 'scelta', titolo: 'Punta', valori: ['freccia', 'punto', 'nessuna'], predefinito: 'freccia' } },
-  dipende: ['scala', 'caratteri'], primitive: disDirettricePrimitive,
+  dipende: ['scala'], primitive: disDirettricePrimitive,
   agganci: o => o.punti.map(p => ({ tipo: 'estremo', p }))
 });
 
@@ -3156,7 +3185,7 @@ tipoOggetto({
   campi: { da: { tipo: 'punto', titolo: 'Primo punto' }, a: { tipo: 'punto', titolo: 'Secondo punto' }, linea: { tipo: 'punto', titolo: 'Linea di quota' },
     modo: { tipo: 'scelta', titolo: 'Modo', valori: ['allineata', 'orizzontale', 'verticale'], predefinito: 'allineata' },
     altezza: { tipo: 'lunghezza', titolo: 'Altezza del testo', predefinito: 0.15 }, altezzaCarta: CAMPO_CARTA, testo: { tipo: 'testo', titolo: 'Testo', predefinito: '' } },
-  dipende: ['scala', 'caratteri'], primitive: (o, doc) => disQuotaPrimitive(o, doc),
+  dipende: ['scala'], primitive: (o, doc) => disQuotaPrimitive(o, doc),
   misure: o => [{ titolo: 'Misura', valore: disQuotaGeometria(o).valore, unita: 'm' }],
   agganci: o => { const g = disQuotaGeometria(o); return [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'estremo', p: g.q1 }, { tipo: 'estremo', p: g.q2 }]; }
 });
@@ -6656,19 +6685,14 @@ function edilDopoPasso(doc, passo, di) {
 // ---------- misure e testi ----------
 // legMm(doc, 2.5) -> metri nel disegno di una misura in millimetri di carta. Unico punto in cui la legenda guarda la scala.
 const legMm = (doc, mm) => mm * doc.scala / 1000;
-// larghezze dei caratteri del carattere dei disegni, dallo spazio alla tilde, in centesimi del corpo: servono ad andare a capo dove serve
-const LEG_LARGHEZZE = [26, 25, 42, 63, 61, 77, 60, 25, 38, 38, 52, 62, 25, 45, 25, 37, 64, 42, 60, 60, 62, 60, 61, 56, 62, 61, 25, 25, 62, 62, 62, 58, 103, 63, 66, 64, 66, 56, 54, 66, 66, 24, 59, 61, 55, 86, 66, 67,
-  60, 67, 63, 61, 59, 67, 62, 87, 64, 61, 58, 33, 37, 33, 62, 62, 28, 57, 64, 60, 64, 59, 44, 64, 61, 24, 25, 54, 24, 86, 61, 62, 64, 64, 38, 53, 46, 61, 54, 80, 59, 61, 52, 43, 24, 43, 62];
-// legLargo('Muri', 2.5) -> quanto è largo il testo, nella stessa unità dell'altezza (che è quella delle maiuscole: 0,72 del corpo)
-const legLargo = (testo, alto) => [...String(testo).normalize('NFD').replace(/[\u0300-\u036f]/g, '')].reduce((s, c) => s + (LEG_LARGHEZZE[c.charCodeAt(0) - 32] || 62), 0) / 100 * alto / 0.72;
 // legRighe(testo, alto, largo) -> le righe in cui si divide per stare nella larghezza; una parola troppo lunga si spezza
 function legRighe(testo, alto, largo) {
   const righe = [];
   let riga = '';
   for (let parola of String(testo).split(/\s+/).filter(Boolean)) {
-    if (riga && legLargo(riga + ' ' + parola, alto) <= largo) { riga += ' ' + parola; continue; }
+    if (riga && carLargo(riga + ' ' + parola, alto) <= largo) { riga += ' ' + parola; continue; }
     if (riga) righe.push(riga);
-    while (parola.length > 1 && legLargo(parola, alto) > largo) { let n = parola.length - 1; while (n > 1 && legLargo(parola.slice(0, n), alto) > largo) n--; righe.push(parola.slice(0, n)); parola = parola.slice(n); }
+    while (parola.length > 1 && carLargo(parola, alto) > largo) { let n = parola.length - 1; while (n > 1 && carLargo(parola.slice(0, n), alto) > largo) n--; righe.push(parola.slice(0, n)); parola = parola.slice(n); }
     riga = parola;
   }
   if (riga) righe.push(riga);
@@ -6860,7 +6884,7 @@ function legDisegno(doc, o) {
   const gruppi = legGruppi(doc, o), colonne = Math.max(1, Math.min(12, Math.round(o.colonne))), largo = o.larghezza, bordo = o.cornice ? h * 1.2 : 0, conTitoli = gruppi.length > 1 || gruppi.some(g => (o.titoli || {})[g.fonte]);
   // le colonne dei valori sono larghe quanto il valore più lungo; la descrizione ha ciò che resta, mai meno di un quarto della colonna
   const larghi = [];
-  for (const v of gruppi.flatMap(g => g.voci)) legValori(o, v).forEach((t, i) => { larghi[i] = Math.max(larghi[i] || 0, legLargo(t, h)); });
+  for (const v of gruppi.flatMap(g => g.voci)) legValori(o, v).forEach((t, i) => { larghi[i] = Math.max(larghi[i] || 0, carLargo(t, h)); });
   const xTesto = casella.l + stacca, valori = legSomma(larghi, l => l ? l + stacca : 0), perTesto = Math.max(largo / 4, largo - xTesto - valori);
   // pezzi che non si dividono: una voce, oppure il titolo di un gruppo con la sua prima voce
   const pezzi = gruppi.flatMap(g => g.voci.map((v, i) => {
@@ -9729,7 +9753,7 @@ function traccia(c, prim, v, stile) {
   if (prim.p === 'testo') {
     const [x, y] = vistaSchermo(v, prim.pos), alto = prim.h * v.zoom;
     c.save(); c.translate(x, y); c.rotate(-((prim.angolo || 0) + (v.giro || 0)) * Math.PI / 180);
-    if (alto < 3) { const largo = String(prim.testo).length * alto * LARGHEZZA_CARATTERE, x0 = prim.all === 'centro' ? -largo / 2 : prim.all === 'dx' ? -largo : 0; c.fillRect(x0, -alto, largo, Math.max(1, alto)); }   // troppo piccolo per leggersi: un segno al suo posto
+    if (alto < 3) { const largo = carLargo(prim.testo, alto), x0 = prim.all === 'centro' ? -largo / 2 : prim.all === 'dx' ? -largo : 0; c.fillRect(x0, -alto, largo, Math.max(1, alto)); }   // troppo piccolo per leggersi: un segno al suo posto
     else { c.font = `${alto / 0.72}px "Space Grotesk", system-ui, sans-serif`; c.textAlign = prim.all === 'centro' ? 'center' : prim.all === 'dx' ? 'right' : 'left'; c.textBaseline = 'alphabetic'; c.fillText(prim.testo, 0, 0); }
     c.restore();
     return;

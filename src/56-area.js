@@ -74,7 +74,7 @@ function traccia(c, prim, v, stile) {
   if (prim.p === 'testo') {
     const [x, y] = vistaSchermo(v, prim.pos), alto = prim.h * v.zoom;
     c.save(); c.translate(x, y); c.rotate(-((prim.angolo || 0) + (v.giro || 0)) * Math.PI / 180);
-    if (alto < 3) { const largo = String(prim.testo).length * alto * LARGHEZZA_CARATTERE, x0 = prim.all === 'centro' ? -largo / 2 : prim.all === 'dx' ? -largo : 0; c.fillRect(x0, -alto, largo, Math.max(1, alto)); }   // troppo piccolo per leggersi: un segno al suo posto
+    if (alto < 3) { const largo = carLargo(prim.testo, alto), x0 = prim.all === 'centro' ? -largo / 2 : prim.all === 'dx' ? -largo : 0; c.fillRect(x0, -alto, largo, Math.max(1, alto)); }   // troppo piccolo per leggersi: un segno al suo posto
     else { c.font = `${alto / 0.72}px "Space Grotesk", system-ui, sans-serif`; c.textAlign = prim.all === 'centro' ? 'center' : prim.all === 'dx' ? 'right' : 'left'; c.textBaseline = 'alphabetic'; c.fillText(prim.testo, 0, 0); }
     c.restore();
     return;

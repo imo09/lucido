@@ -18,7 +18,7 @@ tipoOggetto({
   campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 }, altezzaCarta: CAMPO_CARTA,
     interlinea: { tipo: 'numero', titolo: 'Interlinea', predefinito: 1.6 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 },
     all: { tipo: 'scelta', titolo: 'Allineamento', valori: ['sx', 'centro', 'dx'], predefinito: 'sx' } },
-  dipende: ['scala', 'caratteri'], primitive: (o, doc) => disParagrafo(o.pos, o.testo, altezzaVera(o, doc), o.interlinea, o.angolo, o.all),
+  dipende: ['scala'], primitive: (o, doc) => disParagrafo(o.pos, o.testo, altezzaVera(o, doc), o.interlinea, o.angolo, o.all),
   agganci: o => [{ tipo: 'inserimento', p: o.pos }],
   dopoSpecchio: o => ({ angolo: aNorma(o.angolo + 180), all: { sx: 'dx', dx: 'sx', centro: 'centro' }[o.all] })   // come il testo di una riga: resta leggibile
 });
@@ -39,7 +39,7 @@ tipoOggetto({
   nome: 'direttrice', titolo: 'Direttrice', plurale: 'direttrici',
   campi: { punti: { tipo: 'punti', titolo: 'Punti' }, testo: { tipo: 'testo', titolo: 'Nota' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.15 }, altezzaCarta: CAMPO_CARTA,
     punta: { tipo: 'scelta', titolo: 'Punta', valori: ['freccia', 'punto', 'nessuna'], predefinito: 'freccia' } },
-  dipende: ['scala', 'caratteri'], primitive: disDirettricePrimitive,
+  dipende: ['scala'], primitive: disDirettricePrimitive,
   agganci: o => o.punti.map(p => ({ tipo: 'estremo', p }))
 });
 

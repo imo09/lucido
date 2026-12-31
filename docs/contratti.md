@@ -155,7 +155,7 @@ tipoOggetto({
 });
 ```
 
-**`dipende`** dice quando le primitive di un oggetto vanno rifatte anche se l'oggetto non è cambiato: elenco di `scala` (altezza sulla carta), `blocchi`, `lucidi`, `muri` (muri, porte e finestre), `caratteri` (le misure del carattere); oppure `(oggetto, doc) => elenco`. `[]` vuol dire: da nient'altro. Se manca, si rifanno a ogni cambiamento del disegno: è sempre giusto ma lento. Dichiarare meno di ciò che si legge è un errore: l'oggetto resterebbe vecchio. Lo controlla `prove/affidabilita.test.mjs`.
+**`dipende`** dice quando le primitive di un oggetto vanno rifatte anche se l'oggetto non è cambiato: elenco di `scala` (altezza sulla carta), `blocchi`, `lucidi`, `muri` (muri, porte e finestre); oppure `(oggetto, doc) => elenco`. `[]` vuol dire: da nient'altro. Se manca, si rifanno a ogni cambiamento del disegno: è sempre giusto ma lento. Dichiarare meno di ciò che si legge è un errore: l'oggetto resterebbe vecchio. Lo controlla `prove/affidabilita.test.mjs`.
 
 Con campi e primitive un tipo ha già, senza altro codice: resa a schermo, ingombro, clic e riquadri di selezione, pannello Proprietà, `oggettoTrasformato` (sposta, ruota, scala, specchia), controllo in `docControlla`. Non serve altro per comparire nel disegno.
 

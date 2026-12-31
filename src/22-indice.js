@@ -62,8 +62,8 @@ function indCostruisci(doc, s) {
   for (let i = 0; i < doc.oggetti.length; i += salto) { const rq = indIngombro(doc, doc.oggetti[i]); if (rq) { lati.push(Math.max(rq.x2 - rq.x1, rq.y2 - rq.y1)); origine.x1 = Math.min(origine.x1, rq.x1); origine.y1 = Math.min(origine.y1, rq.y1); } }
   lati.sort((a, b) => a - b);
   const lato = lati.length ? Math.max(lati[lati.length >> 1] * 2, lati[Math.floor(lati.length * 0.9)] / 3) : 1;
-  const x = { s, epoca: s.epoca, rev: s.rev, letto: s.giornale.length, volte: { ...s.volte, caratteri: CARATTERI.volte }, x0: origine.x1 < Infinity ? origine.x1 : 0, y0: origine.y1 < Infinity ? origine.y1 : 0, lato: lato > 1e-6 && lato < Infinity ? lato : 1,
-    caselle: new Map(), grandi: new Set(), di: new Map(), senza: new Map(), vuoti: {}, gruppi: { scala: new Set(), blocchi: new Set(), lucidi: new Set(), muri: new Set(), caratteri: new Set(), tutto: new Set() }, giro: 0, nati: doc.oggetti.length };
+  const x = { s, epoca: s.epoca, rev: s.rev, letto: s.giornale.length, volte: { ...s.volte }, x0: origine.x1 < Infinity ? origine.x1 : 0, y0: origine.y1 < Infinity ? origine.y1 : 0, lato: lato > 1e-6 && lato < Infinity ? lato : 1,
+    caselle: new Map(), grandi: new Set(), di: new Map(), senza: new Map(), vuoti: {}, gruppi: { scala: new Set(), blocchi: new Set(), lucidi: new Set(), muri: new Set(), tutto: new Set() }, giro: 0, nati: doc.oggetti.length };
   for (const o of doc.oggetti) indMetti(doc, x, o);
   IND_DI.set(doc, x);
   return x;
@@ -73,10 +73,10 @@ function indPronto(doc) { IND_OCCUPATI.add(doc); try { return indAllinea(doc); }
 function indAllinea(doc) {
   const s = docStato(doc), x = IND_DI.get(doc);
   if (!x || x.s !== s || x.epoca !== s.epoca || doc.oggetti.length > x.nati * 4) return indCostruisci(doc, s);
-  if (x.rev === s.rev && x.volte.caratteri === CARATTERI.volte) return x;
+  if (x.rev === s.rev) return x;
   const daRifare = new Set(s.giornale.slice(x.letto));
   for (const g in x.gruppi) {
-    const ora = g === 'tutto' ? s.rev : g === 'caratteri' ? CARATTERI.volte : s.volte[g];
+    const ora = g === 'tutto' ? s.rev : s.volte[g];
     if (ora === (g === 'tutto' ? x.rev : x.volte[g])) continue;
     for (const id of x.gruppi[g]) daRifare.add(id);
     if (x.vuoti[g]) for (const id of x.senza.keys()) daRifare.add(id);   // ciò che non si vedeva potrebbe vedersi adesso

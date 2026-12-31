@@ -72,3 +72,10 @@ In più: la resa mette insieme i tratti di fila con lo stesso stile; un oggetto 
 1. Il lettore (`lib/pdfjs/`, 2,9 MB) non si scarica più all'installazione: arriva con il primo PDF e poi resta nella memoria dell'app, come il convertitore dei DWG.
 2. **Senza rete al primo PDF** l'avviso dice "Per il primo PDF serve la rete: riprova" e non resta nulla a metà. In un disegno che ha già un PDF la frase sta nel riquadro del sottofondo; quando la rete torna si rilegge da solo.
 3. **Aggiornamento**: il service worker nuovo copia le librerie dalla memoria vecchia prima che venga cancellata, file per file, solo se l'impronta è quella della versione nuova; se la libreria è cambiata la riscarica. Vale per tutte e due le librerie. Le impronte le scrive `build.mjs` (`LIBRERIE`): una libreria nuova si aggiunge lì, e una prova controlla che non manchi nessun file.
+
+## E. Ingombro dei testi sul carattere vero
+
+1. `src/22-caratteri.js`: `carLargo(testo, altezza)` e `carAlto(testo, altezza)` → `[sopra, sotto]`, nella stessa unità dell'altezza. Prima ogni carattere valeva 0,60 dell'altezza: "illi" era largo quasi il doppio del vero e "MWMW" usciva dal suo riquadro.
+2. Le usano `testoAngoli` (quindi ingombri, scelta con un clic e con il riquadro, zoom, stampa, esportazioni, indice), le legende per andare a capo e la resa dei testi molto piccoli.
+3. La tabella viene dal file del carattere: cambiandolo, `node strumenti/caratteri.mjs` la ristampa. Una prova la confronta con il file, un'altra con i punti disegnati nel browser.
+4. **Limiti**: gli avvicinamenti fra coppie di lettere non si contano (riquadro più largo fino al 5% circa, quasi sempre intorno all'1%); i segni che il carattere non ha li mette il sistema e si contano a stima. Nel DXF la larghezza dipende dal carattere scelto in AutoCAD.
