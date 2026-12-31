@@ -42,6 +42,10 @@ Lo zoom di uno scatto prima costava quanto un ridisegno intero. Con tutto in vis
 
 In più: la resa mette insieme i tratti di fila con lo stesso stile; un oggetto più piccolo di un punto diventa un punto, un blocco più piccolo di quattro un riquadro; sopra i 3.000 oggetti la selezione è a tratto continuo; il salvataggio non ricontrolla il disegno già scritto da questa scheda.
 
+**Con la libreria per scala e la disposizione dell'interfaccia** (misura rifatta sull'insieme, macchina più carica della prima: i tempi fissi, come aprire e salvare, sono più alti per questo): una linea in più 7,5, 5,9 e 8,0; sposta 1.000 oggetti 32, 38 e 39; tavola 21, 12 e 13; mouse con gli agganci 0,1; ridisegno di tutto 55, 149 e 376; seleziona tutto 283, 871 e 2.056. Una legenda in vista costa 19, 69 e 52 per linea aggiunta. Una legenda che legge una finestra di tavola rifaceva da capo tutto il disegno a ogni passo: 39 → 16, 155 → 25, 558 → 31. Ora tiene una copia senza legende che riceve solo le differenze (`legSenzaLegende`, `37-legende.js`).
+
+I tipi che cambiano disegno con la scala (muri, porte, finestre, blocchi, tracciati, punti quotati, superfici) lo dichiarano in `dipende`: cambiare scala rifà quelli, non le linee.
+
 **L'indice.** Una griglia di caselle quadrate, larga quanto serve agli oggetti del disegno; quelli molto grandi stanno in un elenco a parte. Non si aggiorna a ogni operazione ma alla prima domanda, leggendo dal giornale del documento gli oggetti toccati, più quelli che dipendono da ciò che è cambiato. Sotto i 400 oggetti non si usa.
 
 **Zoom e trascinamento.** Se l'ultimo ridisegno intero di un disegno con più di 4.000 oggetti è costato più di 60 ms, mentre la vista si muove si vede l'immagine di prima, spostata e ingrandita, e il disegno vero torna 0,13 secondi dopo che ci si ferma.

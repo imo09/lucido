@@ -70,6 +70,10 @@ async function giro(n) {
   comandoEsegui(W, 'legenda', { punto: [centro[0], centro[1]] });
   const legenda = doc2.oggetti.find(o => o.tipo === 'legenda'); fermo();
   if (legenda) await misura('con una legenda in vista: una linea in più', 3, async i => { comandoEsegui(W, 'linea', { punti: [[centro[0] + i, centro[1] - 3], [centro[0] + i + 1, centro[1] - 4]] }); disegnaTela(); tela(); });
+  if (legenda && legenda.tipo) {   // la stessa legenda che legge una finestra della tavola: guarda il disegno alla scala della finestra
+    comandoEsegui(W, 'zoom', { modo: 'tutto' }); W.registro.esegui('Finestra', t => t.cambia(legenda.id, { da: { tavola: doc2.tavole[0].id } })); vicino(); fermo(); disegnaTela();
+    await misura('con una legenda che legge una finestra: una linea in più', 3, async i => { comandoEsegui(W, 'linea', { punti: [[centro[0] + i, centro[1] - 3], [centro[0] + i + 1, centro[1] - 4]] }); disegnaTela(); tela(); });
+  }
   fermo(); W.selezione.svuota();
   return esiti;
 }

@@ -194,3 +194,18 @@ test('caratteri: la tabella delle larghezze è quella del file del carattere; ac
   const riquadro = t => { const r = m('primIngombro')({ p: 'testo', pos: [0, 0], testo: t, h: 1, angolo: 0, all: 'centro' }); return [r.x1, r.y1, r.x2, r.y2].map(v => Math.round(v * 100) / 100); };
   assert.deepEqual([riquadro('illi'), riquadro('MWMW'), riquadro('\u00c8 p')], [[-0.68, -0.2, 0.68, 1.03], [-2.42, -0.2, 2.42, 1.03], [-1.02, -0.31, 1.02, 1.33]]);
 });
+
+test('legende: quella che legge una finestra di tavola segue ogni passo e dà le stesse voci di un disegno letto da capo', () => {
+  const b = banchetto(), { m, lavoro, doc } = b, r = lavoro.registro, caso = sorte(99), fra = (a, z) => a + caso() * (z - a), punto = () => [fra(0, 120), fra(0, 90)], uno = () => doc.oggetti[Math.floor(caso() * doc.oggetti.length)];
+  misto(b, 250, caso);
+  b.esegui('tavola', { azione: 'nuova', nome: 'Pianta' });
+  const t0 = doc.tavole[0], id = r.esegui('Legenda', t => t.aggiungi({ tipo: 'legenda', pos: [200, 0], fonti: ['muri', 'aree', 'tracciati', 'simboli', 'linee', 'lucidi'], conteggio: true, da: { tavola: t0.id } }));
+  const legenda = d => d.oggetti.find(o => o.tipo === 'legenda'), voci = d => semplice(m('legGruppi')(d, legenda(d)).map(g => [g.titolo, g.voci.map(v => [v.descrizione, v.conteggio, v.lunghezza && v.lunghezza.toFixed(3)])]));
+  assert.ok(voci(doc).flatMap(g => g[1]).length > 5);
+  const mosse = [t => t.aggiungi(nuovo(doc, caso, punto, fra)), t => { const o = uno(); if (o.tipo !== 'legenda') t.togli(o.id); }, t => t.cambia(uno().id, { colore: 'verde' }), t => t.lucido.cambia(doc.lucidi[1].id, { visibile: !doc.lucidi[1].visibile }), t => t.documento({ scala: [50, 200][Math.floor(caso() * 2)] }),
+    t => t.tavola.cambia(t0.id, { finestre: doc.tavole[0].finestre.map(f => ({ ...f, scala: [100, 200, 1000][Math.floor(caso() * 3)] })) }), t => t.cambia(legenda(doc).id, { pos: punto() })];
+  for (let giro = 0; giro < 60; giro++) {
+    if (caso() < 0.2 && r.fatti.length > 4) r.annulla(); else r.esegui('Passo', mosse[Math.floor(caso() * mosse.length)]);
+    assert.deepEqual(voci(doc), voci(JSON.parse(JSON.stringify(doc))), 'giro ' + giro);
+  }
+});

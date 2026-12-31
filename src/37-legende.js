@@ -171,29 +171,60 @@ function legContiene(doc, nome, livello = 0) {
 }
 // legDaContare(doc, oggetti) -> quelli che una legenda può contare: niente legende, niente lucidi nascosti, niente tipi sconosciuti, niente
 // di ciò che alla scala di doc non si disegna (un comodino a 1:1000)
+const LEG_CONTATI = new WeakMap();   // elenco già passato di qui -> il documento per cui vale
 function legDaContare(doc, oggetti) {
+  if (LEG_CONTATI.get(oggetti) === doc) return oggetti;
   const visibili = new Set(doc.lucidi.filter(l => l.visibile).map(l => l.id)), blocchi = new Map();
   const conLegenda = nome => { if (!blocchi.has(nome)) blocchi.set(nome, legContiene(doc, nome)); return blocchi.get(nome); };
-  return oggetti.filter(o => o.tipo !== 'legenda' && TIPI[o.tipo] && visibili.has(o.lucido) && !(o.tipo === 'inserimento' && conLegenda(o.blocco)) && oggettoPrimitive(doc, o).length > 0);
+  // un tipo che non dipende da nulla si disegna a ogni scala: non serve chiederlo
+  const sempre = {}, siVede = o => (sempre[o.tipo] ??= Array.isArray(TIPI[o.tipo].dipende) && !TIPI[o.tipo].dipende.length) || oggettoPrimitive(doc, o).length > 0;
+  const contati = oggetti.filter(o => o.tipo !== 'legenda' && TIPI[o.tipo] && visibili.has(o.lucido) && !(o.tipo === 'inserimento' && conLegenda(o.blocco)) && siVede(o));
+  LEG_CONTATI.set(contati, doc);
+  return contati;
 }
 // legGuarda(doc, legenda) -> { doc, oggetti, manca }: il disegno come lo legge la legenda e gli oggetti fra cui sceglie. Di solito è il disegno
 // che la mostra. Se legge una finestra di tavola (da.tavola, da.finestra) sono gli oggetti che la finestra mostra, alla sua scala, ovunque si trovi
 // la legenda; senza da.finestra valgono tutte le finestre della tavola, alla scala della prima. manca: la tavola o la finestra non c'è più.
 // Le legende si tolgono prima di chiedere che cosa si vede: per saperlo si dovrebbero disegnare, e una leggerebbe se stessa senza fine.
-const LEG_FINESTRE = new WeakMap();   // disegno -> { rev, viste }: si rifà quando il disegno cambia
+const LEG_FINESTRE = new WeakMap();   // disegno -> { rev, viste, senza, uniti }: le viste si rifanno quando il disegno cambia
+// legSenzaLegende(doc, prima) -> il disegno senza le sue legende. "prima" è quello di una revisione fa: riceve solo le differenze, e così tiene
+// ingombri e indice di ciò che non è cambiato.
+function legSenzaLegende(doc, prima) {
+  const conLegenda = {}, voluti = doc.oggetti.filter(o => o.tipo !== 'legenda' && !(o.tipo === 'inserimento' && (conLegenda[o.blocco] ??= legContiene(doc, o.blocco)))), volte = { ...docStato(doc).volte };
+  if (prima) {
+    const { solo } = prima, suoi = solo.oggetti, resta = new Set(voluti.map(o => o.id));
+    Object.assign(solo, doc, { oggetti: suoi });
+    for (const cosa of ['lucidi', 'blocchi']) if (volte[cosa] !== prima.volte[cosa]) docToccato(solo, { su: cosa });
+    if (volte.scala !== prima.volte.scala) docToccato(solo, { su: 'doc', campi: { scala: doc.scala } });
+    let passi = 0;
+    for (let i = 0; i < Math.max(suoi.length, voluti.length) && passi < 2000; i++) {
+      const ora = voluti[i], era = suoi[i];
+      if (ora === era) continue;
+      passi++;
+      if (era && !resta.has(era.id)) { suoi.splice(i, 1); docToccato(solo, { su: 'oggetti', fa: 'togli' }, era); i--; }
+      else if (ora && era && ora.id === era.id) { suoi[i] = ora; docToccato(solo, { su: 'oggetti', fa: 'cambia' }, ora); }
+      else if (ora && !docOggetto(solo, ora.id)) { suoi.splice(i, 0, ora); docToccato(solo, { su: 'oggetti', fa: 'aggiungi', indice: i }, ora); }
+      else break;   // gli stessi oggetti in un altro ordine: si ricomincia
+    }
+    if (suoi.length === voluti.length && suoi.every((o, i) => o === voluti[i])) return { solo, volte };
+  }
+  return { solo: { ...doc, oggetti: voluti }, volte };
+}
 function legGuarda(doc, legenda) {
   const { tavola, finestra } = legenda.da || {};
   if (!tavola) return { doc, oggetti: doc.oggetti };
   const base = doc.modello || doc, rev = docRevisione(base), chi = tavola + '/' + (finestra || '');
   let fatte = LEG_FINESTRE.get(base);
-  if (!fatte || fatte.rev !== rev) LEG_FINESTRE.set(base, fatte = { rev, viste: new Map(), solo: null });
+  if (!fatte || fatte.rev !== rev) LEG_FINESTRE.set(base, fatte = { rev, viste: new Map(), senza: fatte && fatte.senza, pronto: false, uniti: fatte ? fatte.uniti : new Map() });
   if (fatte.viste.has(chi)) return fatte.viste.get(chi);
   const t = base.tavole.find(t => t.id === tavola), finestre = t ? t.finestre.filter(f => !finestra || f.id === finestra) : [];
   let vista = { doc: base, oggetti: [], manca: true };
   if (finestre.length) {
-    const solo = fatte.solo = fatte.solo || { ...base, oggetti: base.oggetti.filter(o => o.tipo !== 'legenda' && !(o.tipo === 'inserimento' && legContiene(base, o.blocco))) };
+    if (!fatte.pronto) { fatte.senza = legSenzaLegende(base, fatte.senza); fatte.pronto = true; }
+    const { solo } = fatte.senza;
     const copie = finestre.map(f => ({ ...f })), visti = new Set(copie.flatMap(f => tavOggettiVisibili(solo, t, f))), suo = tavDocFinestra(solo, copie[0]);
-    vista = { doc: copie.length > 1 ? { ...suo, lucidi: base.lucidi } : suo, oggetti: solo.oggetti.filter(o => visti.has(o)), manca: false };
+    if (copie.length > 1) fatte.uniti.set(chi, docVisto(suo, { lucidi: base.lucidi }, fatte.uniti.get(chi)));
+    vista = { doc: copie.length > 1 ? fatte.uniti.get(chi) : suo, oggetti: solo.oggetti.filter(o => visti.has(o)), manca: false };
   }
   fatte.viste.set(chi, vista);
   return vista;
@@ -201,7 +232,11 @@ function legGuarda(doc, legenda) {
 // legOggetti(doc, legenda) -> gli oggetti che la legenda conta: tutto il disegno o una finestra, e di questi i lucidi e la zona scelti in "da"
 function legOggetti(doc, legenda) {
   const da = legenda.da || {}, lucidi = Array.isArray(da.lucidi) && da.lucidi.length ? new Set(da.lucidi) : null, zona = Array.isArray(da.zona) && da.zona.length === 2 && da.zona.every(ePunto) ? rqDaPunti(da.zona) : null, visto = legGuarda(doc, legenda);
-  return legDaContare(visto.doc, visto.oggetti).filter(o => (!lucidi || lucidi.has(o.lucido)) && (!zona || oggettoTocca(visto.doc, o, zona)));
+  const tutti = legDaContare(visto.doc, visto.oggetti);
+  if (!lucidi && !zona) return tutti;
+  const scelti = tutti.filter(o => (!lucidi || lucidi.has(o.lucido)) && (!zona || oggettoTocca(visto.doc, o, zona)));
+  LEG_CONTATI.set(scelti, visto.doc);
+  return scelti;
 }
 const LEG_FONTI_DI_PARTENZA = ['muri', 'aree', 'tracciati', 'simboli'];
 const legFontiDi = legenda => Array.isArray(legenda.fonti) ? legenda.fonti.filter(nome => LEG_FONTI[nome]) : LEG_FONTI_DI_PARTENZA;
