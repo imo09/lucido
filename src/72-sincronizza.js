@@ -154,7 +154,7 @@ function sincRacconta(e) {
 // ---------- la sezione delle Impostazioni ----------
 const sincRiga = (testo, id) => el('li', { testo, id });
 // il titolo con la sua "i", e sotto il resto: fuori dal campo, perché un campo alto spingerebbe il riquadro di aiuto fuori dallo schermo
-const sincCampo = (titolo, aiuto, ...corpo) => el('div.sinc-pila', {}, campo(titolo, info(aiuto)), corpo);
+const sincCampo = (titolo, aiuto, ...corpo) => el('div.sinc-pila', {}, campo(titolo, aiuto), corpo);
 async function sincPremiCollega(pulsante) {
   pulsante.disabled = true;
   if (W && (disegnoDaSalvare || disegnoNonSalvato) && !await salvaDisegno()) { pulsante.disabled = false; return; }   // si lascia la pagina: prima si salva
@@ -181,23 +181,23 @@ function sincFrase() {
 function sincSezione() {
   const conto = sincConto(), dati = { corso: 'In corso', rete: 'Senza rete', attesa: 'In attesa', errore: 'Da guardare', ok: 'Allineata' };
   if (!sincPossibile()) return sezione('sincronizza', 'Sincronizzazione', 'Spenta',
-    sincCampo('Dropbox', 'sincronizza', el('ul.sinc-righe', { id: 'sinc-manca' },
+    sincCampo('Dropbox', info('sincronizza'), el('ul.sinc-righe', { id: 'sinc-manca' },
       sincRiga('Non si può ancora accendere: manca la chiave che fa riconoscere questa app a Dropbox. La aggiunge chi pubblica l\'app.'),
       sincRiga('Nel frattempo i disegni restano solo su questo dispositivo. Per portarli altrove c\'è la copia di sicurezza, qui sopra.'))));
   if (!conto) return sezione('sincronizza', 'Sincronizzazione', SINC.fase === 'errore' ? 'Da guardare' : 'Non collegata',
-    sincCampo('Dropbox', 'sincronizza',
+    sincCampo('Dropbox', info('sincronizza'),
       el('ul.sinc-righe', {}, SINC.fase === 'errore' && sincRiga(SINC.errore, 'sinc-stato'),
         sincRiga('I disegni e i loro allegati vanno nella cartella che Dropbox riserva a {{NOME}}. Il resto del tuo Dropbox l\'app non lo vede.'),
         sincRiga('Collega lo stesso Dropbox su ogni dispositivo. Ad app chiusa non parte nulla.')),
       el('div.azioni', {}, el('button.btn.principale', { type: 'button', id: 'sinc-collega', testo: 'Collega Dropbox', onclick: e => sincPremiCollega(e.currentTarget) }))));
   const e = SINC.esito, fermi = e ? [...e.problemi.map(p => p.nome + ': ' + p.testo), ...e.daChiudere.map(n => n + ': eliminato su un altro dispositivo. Sparisce quando apri un altro disegno; se lo cambi, resta'), ...e.inUso.map(n => n + ': aspetta che finisca il comando in corso')] : [];
   return sezione('sincronizza', 'Sincronizzazione', dati[SINC.fase] || 'In attesa',
-    sincCampo('Dropbox', 'sincronizza',
+    sincCampo('Dropbox', info('sincronizza'),
       el('ul.sinc-righe', {}, sincRiga('Collegato' + (conto.nome || conto.email ? ': ' + [conto.nome, conto.email].filter(Boolean).join(', ') : ''), 'sinc-conto'), sincRiga(sincFrase(), 'sinc-stato')),
       el('div.azioni', {}, el('button.btn.principale', { type: 'button', id: 'sinc-ora', disabled: SINC.fase === 'corso', testo: SINC.fase === 'errore' || SINC.fase === 'rete' ? 'Riprova' : 'Sincronizza ora', onclick: () => sincParti(true) }),
         el('button.btn', { type: 'button', id: 'sinc-scollega', testo: 'Scollega', onclick: sincPremiScollega }))),
-    fermi.length > 0 && sincCampo('Lasciati com\'erano', 'sincConflitti', el('ul.sinc-righe', { id: 'sinc-fermi' }, fermi.map(t => sincRiga(t)))),
-    SINC.notizie.length > 0 && sincCampo('Da sapere', 'sincConflitti', el('ul.sinc-righe', { id: 'sinc-notizie' }, SINC.notizie.map(t => sincRiga(t)))));
+    fermi.length > 0 && sincCampo('Lasciati com\'erano', info('sincConflitti'), el('ul.sinc-righe', { id: 'sinc-fermi' }, fermi.map(t => sincRiga(t)))),
+    SINC.notizie.length > 0 && sincCampo('Da sapere', info('sincConflitti'), el('ul.sinc-righe', { id: 'sinc-notizie' }, SINC.notizie.map(t => sincRiga(t)))));
 }
 sezioneImpostazioni({ id: 'sincronizza', ordine: 40, vista: sincSezione });
 // si rifà la sezione sola, e chi la sta usando da tastiera non perde il posto

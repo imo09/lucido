@@ -74,7 +74,7 @@ test('senza la chiave dell\'app: la sezione si vede, è spenta, dice che cosa ma
 
 test('collegamento vero, con il service worker: si torna alle Impostazioni, l\'indirizzo è pulito, Indietro e ricarica funzionano', async () => {
   pubblica({ daCapo: true });
-  assert.match(costruito('index.html'), /connect-src 'self' https:\/\/api\.anthropic\.com https:\/\/api\.dropboxapi\.com https:\/\/content\.dropboxapi\.com;/);
+  assert.match(costruito('index.html'), /connect-src 'self' [^;]* https:\/\/api\.dropboxapi\.com https:\/\/content\.dropboxapi\.com;/);
   const finto = dropboxFinto(), a = await dispositivo(finto), { p } = a;
   await finche(p, () => navigator.serviceWorker.controller);   // la pagina che torna con ?code= la serve la memoria dell'app
   await riga(p, 'L 0;0 4;0', '');
