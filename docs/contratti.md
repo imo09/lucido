@@ -493,6 +493,23 @@ Tutte promesse, nessuna lancia: `magazzinoElenco()`, `magazzinoLeggi(id)` (esito
 
 `allegatoMetti({ disegno, nome, tipo, dati })` dà l'id (`dati`: Blob o ArrayBuffer), `allegatoLeggi(id)`, `allegatoTogli(id)`, `allegatiDi(idDisegno)`, `allegatiTutti()` (tutti, senza i dati). Eliminare un disegno non toglie i suoi allegati: lo fa il modulo 7, che sa quali sono ancora in uso.
 
+### H6. Elenco di comandi
+
+Un disegno, o una sua parte, scritto come elenco di comandi in JSON: lo prepara un assistente esterno con le istruzioni date da lucido. Dettagli in `docs/moduli/elenco.md`.
+
+```json
+[
+  { "nome": "perimetro", "comando": "muro", "argomenti": { "punti": [[0, 0], [6, 0], [6, 4], [0, 4]], "chiudi": true } },
+  { "comando": "porta", "argomenti": { "muro": "$perimetro.0", "distanza": 1.5, "lato": [2, 1] } }
+]
+```
+
+1. `comando` è il nome nel registro, `argomenti` quelli dello schema. `nome` è facoltativo e serve a chi viene dopo: `$perimetro.0` è il primo oggetto creato, `$perimetro` vale per tutti nei parametri di tipo `oggetti` e per il primo in quelli di tipo `oggetto`. Gli id del disegno non si usano.
+2. Valgono i comandi che cambiano il disegno, tranne quelli dei gruppi `file`, `vista`, `tavole` e `sottofondi`, i passi del registro e quelli con `assistente: false` (`elcAmmesso`).
+3. Il punto di inserimento si somma ai parametri di tipo `punto` e `punti`. Un parametro che è una direzione o uno spostamento non deve avere quel tipo.
+4. Un lucido che c'è già resta com'è e riceve gli oggetti: `lucido` con `nuovo` o `imposta` su di lui non cambia nulla.
+5. `elcProva(doc, voci, punto)` prova tutto su una copia e dà `{ ops, oggetti, errori, note }`; `elcProponi(lavoro, prova, titolo)` ne fa una proposta con un passo solo. Le proposte, di chiunque siano, si sfoltiscono con `elcTogli(proposta, ids)` ed `elcSposta(proposta, da, a)`.
+
 ## I. Notizie e stato
 
 Chi cambia qualcosa lo dice con `notizia('nome', dato)`; chi deve ridisegnarsi ascolta con `alla('nome', fn)`.

@@ -1,0 +1,18 @@
+/* ELENCO DI COMANDI: la finestra per importarlo e il pannello con gli oggetti di una proposta. Solo ruoli dei temi, nessun colore scritto a mano. */
+.finestra.elc-finestra { width: min(620px, calc(100vw - 24px)); }
+.finestra .elc-inizio { justify-content: flex-start; }
+.elc-testo { width: 100%; padding: 8px 10px; border: 1px solid var(--contorno); border-radius: 8px; background: var(--rialzo); color: var(--testo); font: 12px/1.5 "Space Mono", ui-monospace, monospace; resize: vertical; }
+.elc-testo::placeholder { color: var(--testo-2); opacity: 1; }
+#elc-esito { display: grid; gap: 8px; justify-items: start; }
+#elc-esito:empty, #elc-detto:empty { display: none; }
+.elc-nota { color: var(--testo-2); font-size: 13px; }
+.elc-errori { width: 100%; max-height: 160px; margin: 0; padding: 8px 10px; overflow-y: auto; list-style: none; border: 1px solid var(--linea); border-radius: 8px; font-size: 13px; overflow-wrap: anywhere; }
+.elc-finestra .btn:disabled { opacity: 1; border-color: var(--linea); background: none; color: var(--testo-2); cursor: default; }
+body:not([data-proposta="si"]) #pannello-proposta { display: none; }
+.elc-riga { display: flex; align-items: center; padding: 0 8px 0 6px; }
+.elc-riga:hover, .elc-riga:focus-within { background: var(--proposta-fondo); }
+.elc-gruppo h3 { flex: 1; min-width: 0; margin: 0; padding: 0 6px; font-size: 11px; font-weight: 600; color: var(--testo-2); }
+.elc-nome { flex: 1; min-width: 0; height: 26px; padding: 0 6px; border: 0; background: none; color: var(--testo); font-size: 12px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.elc-riga .bl { display: grid; place-items: center; width: 26px; height: 26px; flex: none; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--testo-2); }
+.elc-riga .bl .ic { width: 16px; height: 16px; }
+.elc-riga .bl:hover { color: var(--testo); }

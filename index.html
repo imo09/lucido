@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-lCLPwcJgALis9oHpAhQmarxOZeyb68ne2vlecOlmXWs=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-fuEZI5tmm1hz1GIrb4sYY9L0rboeqGSKulYmQT3B5LI='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-bHXvxQRPNdjzpwjfKfQ5dLoHyGhKe4UVX+i+q4toox4=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-CrokZA5KLJZORxo97sAGAHW5OM28d3DQExM3zaF3tlQ='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -520,6 +520,25 @@ a.gd-comando:hover, a.gd-comando:focus-visible { background: var(--rialzo); }
 .sugg kbd { font-size: 12px; }
 .sugg-guida { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; justify-self: start; min-height: 28px; color: var(--accento-testo); font-weight: 600; text-underline-offset: 3px; }
 body:not([data-vista="lavoro"]) .sugg-guida, body:not([data-modo="desktop"]) .sugg-guida { min-height: 44px; }
+
+/* ELENCO DI COMANDI: la finestra per importarlo e il pannello con gli oggetti di una proposta. Solo ruoli dei temi, nessun colore scritto a mano. */
+.finestra.elc-finestra { width: min(620px, calc(100vw - 24px)); }
+.finestra .elc-inizio { justify-content: flex-start; }
+.elc-testo { width: 100%; padding: 8px 10px; border: 1px solid var(--contorno); border-radius: 8px; background: var(--rialzo); color: var(--testo); font: 12px/1.5 "Space Mono", ui-monospace, monospace; resize: vertical; }
+.elc-testo::placeholder { color: var(--testo-2); opacity: 1; }
+#elc-esito { display: grid; gap: 8px; justify-items: start; }
+#elc-esito:empty, #elc-detto:empty { display: none; }
+.elc-nota { color: var(--testo-2); font-size: 13px; }
+.elc-errori { width: 100%; max-height: 160px; margin: 0; padding: 8px 10px; overflow-y: auto; list-style: none; border: 1px solid var(--linea); border-radius: 8px; font-size: 13px; overflow-wrap: anywhere; }
+.elc-finestra .btn:disabled { opacity: 1; border-color: var(--linea); background: none; color: var(--testo-2); cursor: default; }
+body:not([data-proposta="si"]) #pannello-proposta { display: none; }
+.elc-riga { display: flex; align-items: center; padding: 0 8px 0 6px; }
+.elc-riga:hover, .elc-riga:focus-within { background: var(--proposta-fondo); }
+.elc-gruppo h3 { flex: 1; min-width: 0; margin: 0; padding: 0 6px; font-size: 11px; font-weight: 600; color: var(--testo-2); }
+.elc-nome { flex: 1; min-width: 0; height: 26px; padding: 0 6px; border: 0; background: none; color: var(--testo); font-size: 12px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.elc-riga .bl { display: grid; place-items: center; width: 26px; height: 26px; flex: none; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--testo-2); }
+.elc-riga .bl .ic { width: 16px; height: 16px; }
+.elc-riga .bl:hover { color: var(--testo); }
 
 /* ASSISTENTE: il pannello laterale, la carta della proposta, la sezione delle Impostazioni. Solo ruoli dei temi, nessun colore scritto qui. */
 
@@ -2966,6 +2985,193 @@ function modEsplodi(doc, o) {
     if (x.punti.length === 2 && !x.chiusa) return { tipo: 'linea', ...stile, da: x.punti[0], a: x.punti[1] };
     return { tipo: 'polilinea', ...stile, punti: x.punti, chiusa: !!x.chiusa };
   }).filter(x => x.tipo !== 'polilinea' || x.punti.length > 1);
+}
+
+// ---- 34-elenco.js ----
+// ELENCO DI COMANDI: un disegno scritto come elenco di comandi in JSON (contratti, H6). Nucleo, senza pagina (prove/elenco.test.mjs).
+//   elcIstruzioni(doc)          il testo da dare a un assistente esterno, generato dal registro dei comandi
+//   elcLeggi(testo)             legge l'elenco, anche con parole intorno, e controlla la forma di ogni voce
+//   elcProva(doc, voci, punto)  esegue tutto su una copia e raccoglie gli errori
+//   elcProponi(lavoro, prova)   ne fa una proposta, da accettare in un passo solo
+// In fondo, i gesti su una proposta in attesa: togliere oggetti uno per uno e spostarla tutta.
+
+const ELC_GRUPPI_FUORI = ['file', 'vista', 'tavole', 'sottofondi'], ELC_MASSIMO = 2000;
+const elcAmmesso = def => !def.solaLettura && !def.senzaPasso && def.assistente !== false && !ELC_GRUPPI_FUORI.includes(def.gruppo);
+const ELC_ESEMPIO = [
+  { nome: 'perimetro', comando: 'muro', argomenti: { punti: [[0, 0], [6, 0], [6, 4], [0, 4]], chiudi: true, spessore: 0.3 } },
+  { nome: 'ingresso', comando: 'porta', argomenti: { muro: '$perimetro.0', distanza: 1.5, larghezza: 0.9, lato: [2, 1] } },
+  { comando: 'finestra', argomenti: { muro: '$perimetro.2', distanza: 2, larghezza: 1.2 } },
+  { comando: 'quota', argomenti: { da: [0, 0], a: [6, 0], linea: [3, -1], lucido: 'QUOTE' } }
+];
+
+// ---------- istruzioni ----------
+const ELC_TIPI = { punto: 'punto [x, y]', punti: 'elenco di punti [[x, y], ...]', distanza: 'numero maggiore di zero, in metri', numero: 'numero', angolo: 'gradi', testo: 'testo', booleano: 'true o false',
+  oggetti: 'elenco di riferimenti ["$nome.0", ...] oppure "$nome" per tutti', oggetto: 'riferimento "$nome.0"', lucido: 'nome di un lucido' };
+// elcComandoTesto(comando) -> le righe che lo descrivono: a che cosa serve e i suoi argomenti
+function elcComandoTesto(def) {
+  const riga = ([chiave, p]) => `- ${chiave} (${p.tipo === 'scelta' ? 'uno fra ' + p.valori.join(', ') : ELC_TIPI[p.tipo]}${p.predefinito !== undefined ? '; se manca vale ' + JSON.stringify(p.predefinito) : p.facoltativo ? '; facoltativo' : '; obbligatorio'}): ${p.descrizione}`;
+  return [`### ${def.nome}`, def.aiuto.breve + (def.aiuto.attenzione ? ' ' + def.aiuto.attenzione : ''), ...Object.entries(def.parametri).map(riga)].join('\n');
+}
+function elcIstruzioni(doc) {
+  return ['# Istruzioni per preparare un disegno',
+    'Prepara un disegno tecnico in due dimensioni come elenco di comandi, da importare in un programma di disegno per l\'edilizia. Segui le specifiche che trovi dopo queste istruzioni. Se manca una misura necessaria, chiedila prima di scrivere l\'elenco.',
+    '## Forma della risposta',
+    ['1. Rispondi con un solo elenco JSON, senza commenti dentro.', '2. Ogni voce è { "nome", "comando", "argomenti" }. "nome" è facoltativo: serve solo se un comando successivo deve indicare ciò che questo ha creato.',
+      '3. "$perimetro.0" è il primo oggetto creato dal comando chiamato "perimetro", "$perimetro.1" il secondo. Un muro con più punti crea un oggetto per ogni tratto, nell\'ordine dei punti.', '4. I comandi si eseguono nell\'ordine in cui sono scritti: si può indicare solo ciò che viene prima.'].join('\n'),
+    '## Misure', '1. Le lunghezze sono in metri, con il punto per i decimali.\n2. L\'asse X va a destra e l\'asse Y in alto. Gli angoli sono in gradi, in senso antiorario dall\'asse X.\n3. Parti da 0, 0: il disegno si sposta poi dove serve.',
+    '## Lucidi', 'Un lucido è un foglio trasparente con un nome. Ci sono già: ' + doc.lucidi.map(l => l.nome).join(', ') + '. Per usarne un altro, crealo prima con il comando lucido, azione nuovo.',
+    '## Esempio', '```json\n[\n' + ELC_ESEMPIO.map(v => '  ' + JSON.stringify(v)).join(',\n') + '\n]\n```',
+    '## Comandi', ...comandiElenco().filter(elcAmmesso).map(elcComandoTesto),
+    '## Blocchi per il comando inserisci', LIB_CATEGORIE.map(([id, titolo]) => { const voci = libElenco(doc, { categoria: id }); return voci.length ? titolo + ': ' + voci.map(v => `${v.nome} (${v.descrizione || v.titolo})`).join('; ') + '.' : ''; }).filter(Boolean).join('\n\n')
+  ].join('\n\n') + '\n';
+}
+
+// ---------- lettura ----------
+// elcTesta(testo) -> la parte che è JSON: dentro una recinzione di codice, oppure dalla prima parentesi all'ultima
+function elcTesta(testo) {
+  const pulito = String(testo).replace(/^\uFEFF/, ''), recinto = /```[a-z]*\s*\n([\s\S]*?)```/i.exec(pulito), dentro = recinto ? recinto[1] : pulito;
+  const inizio = dentro.search(/[[{]/), fine = Math.max(dentro.lastIndexOf(']'), dentro.lastIndexOf('}'));
+  return inizio < 0 ? '' : dentro.slice(inizio, Math.max(fine + 1, inizio + 1));
+}
+// elcLeggi(testo) -> { voci: [{ n, nome, comando, argomenti }], errori: [{ n, nome, comando, testo }] }. n conta da 1, come nell'elenco.
+function elcLeggi(testo) {
+  const solo = messaggio => ({ voci: [], errori: [{ n: 0, nome: '', comando: '', testo: messaggio }], quanti: 0 }), json = elcTesta(testo);
+  if (!json) return solo('Non c\'è un elenco: deve cominciare con [ e finire con ]');
+  let dati;
+  try { dati = JSON.parse(json); } catch (e) {
+    // una virgola di troppo prima di una parentesi chiusa è lo sbaglio più comune: si perdona, purché non stia dentro un testo
+    try { dati = JSON.parse(json.replace(/"(?:[^"\\]|\\.)*"|,(?=\s*[\]}])/g, x => x === ',' ? '' : x)); }
+    catch (e2) { const posto = Number((/position (\d+)/.exec(e.message) || [])[1]); return solo('L\'elenco non è JSON valido' + (Number.isFinite(posto) ? ', riga ' + json.slice(0, posto).split('\n').length : '') + ': forse è stato tagliato, o manca una virgola o una parentesi'); }
+  }
+  const elenco = Array.isArray(dati) ? dati : dati && Array.isArray(dati.comandi) ? dati.comandi : dati && dati.comando ? [dati] : null;
+  if (!elenco) return solo('Serve un elenco di comandi: [ { "comando": "muro", "argomenti": { ... } } ]');
+  if (!elenco.length) return solo('L\'elenco è vuoto');
+  if (elenco.length > ELC_MASSIMO) return solo(`L'elenco ha ${elenco.length} comandi: al massimo ${ELC_MASSIMO} per volta`);
+  const voci = [], errori = [], nomi = new Set();
+  elenco.forEach((v, i) => {
+    const oggetto = x => !!x && typeof x === 'object' && !Array.isArray(x), voce = { n: i + 1, nome: oggetto(v) && typeof v.nome === 'string' ? v.nome : '', comando: oggetto(v) && typeof v.comando === 'string' ? v.comando : '', argomenti: oggetto(v) && v.argomenti || {} };
+    const no = cosa => errori.push({ ...voce, testo: cosa }), def = voce.comando && comandoTrova(voce.comando);
+    if (!voce.comando) no('manca "comando"');
+    else if (!def) no('il comando non esiste');
+    else if (!elcAmmesso(def)) no('questo comando non si può usare in un elenco');
+    else if (!oggetto(voce.argomenti)) no('"argomenti" deve essere un oggetto { ... }');
+    else if (v.argomenti === undefined && Object.keys(v).some(k => def.parametri[k] && k !== 'nome')) no('gli argomenti vanno dentro "argomenti"');
+    else if (v.nome !== undefined && !/^[\p{L}\d_-]+$/u.test(voce.nome)) no('"nome" può avere solo lettere, cifre, trattini');
+    else if (voce.nome && nomi.has(voce.nome)) no('il nome "' + voce.nome + '" è già usato da un comando precedente');
+    else { voci.push(voce); if (voce.nome) nomi.add(voce.nome); return; }
+    voci.push({ ...voce, rotta: true });   // resta in fila: chi la indica deve sapere che non è riuscita
+  });
+  return { voci, errori, quanti: elenco.length };
+}
+
+// ---------- prova ----------
+// elcArgomenti(doc, def, argomenti, punto, creati) -> gli argomenti veri: riferimenti tradotti in id e punti spostati nel punto di inserimento
+function elcArgomenti(doc, def, argomenti, punto, creati) {
+  const no = cosa => erroreUtente(cosa, 'argomento'), pronti = {};
+  const traduci = (v, tutti) => {
+    const r = /^\$([\p{L}\d_-]+)(?:\.(\d+))?$/u.exec(String(v));
+    if (!r) throw no(`"${v}" non è un riferimento: gli oggetti si indicano con "$nome.0", dove nome è un comando precedente`);
+    const c = creati.get(r[1]);
+    if (!c) throw no(`"${v}": nessun comando precedente si chiama "${r[1]}"`);
+    if (c.rotto) throw Object.assign(no(`"${v}": il comando "${r[1]}" non è riuscito`), { conseguenza: true });
+    if (!c.ids.length) throw no(`"${v}": il comando "${r[1]}" non ha creato oggetti`);
+    if (r[2] !== undefined && Number(r[2]) >= c.ids.length) throw no(`"${v}": il comando "${r[1]}" ha creato ${conta(c.ids.length, 'oggetto', 'oggetti')}, contati da 0`);
+    const ids = r[2] === undefined ? (tutti ? c.ids : c.ids.slice(0, 1)) : [c.ids[Number(r[2])]];
+    if (ids.some(id => !docOggetto(doc, id))) throw no(`"${v}": l'oggetto è stato tolto da un comando precedente`);
+    return ids;
+  };
+  for (const [chiave, v] of Object.entries(argomenti)) {
+    const par = def.parametri[chiave];
+    if (!par || v === null) { pronti[chiave] = v; continue; }   // un parametro che non esiste lo spiega il controllo degli argomenti
+    if (par.tipo === 'oggetto') pronti[chiave] = traduci(v, false)[0];
+    else if (par.tipo === 'oggetti') pronti[chiave] = (Array.isArray(v) ? v : [v]).flatMap(x => traduci(x, true));
+    else if (par.tipo === 'punto') pronti[chiave] = pSomma(valoreLeggi(par, v, doc, chiave), punto);
+    else if (par.tipo === 'punti') pronti[chiave] = valoreLeggi(par, v, doc, chiave).map(p => pSomma(p, punto));
+    else pronti[chiave] = v;
+  }
+  return pronti;
+}
+// elcProva(doc, voci, [x, y]) -> { ops, oggetti, quanti, errori, note }. Il disegno non cambia: si lavora su una copia.
+//   ops      le operazioni dei comandi riusciti      oggetti   ciò che nascerebbe      quanti   i comandi riusciti
+function elcProva(doc, voci, punto = [0, 0]) {
+  const prova = copia(doc), registro = registroNuovo(prova), errori = [], note = [], creati = new Map(), giaQui = new Set(doc.lucidi.map(l => l.id));
+  edilSegui(registro);
+  // un lavoro a parte, senza la selezione e la riga di comando di chi usa l'app
+  const lavoro = { doc: prova, registro, lettura: false, tavola: null, selezione: selezioneNuova(), vista: vistaNuova(), sessione: { attiva: () => null, termina() {}, scrivi() {} } };
+  let quanti = 0;
+  for (const v of voci) {
+    const segna = c => { if (v.nome && !creati.has(v.nome)) creati.set(v.nome, c); };
+    if (v.rotta) { segna({ rotto: true }); continue; }
+    try {
+      const def = comandoTrova(v.comando), lucido = def.nome === 'lucido' && typeof v.argomenti.nome === 'string' && docLucido(prova, v.argomenti.nome.trim());
+      if (def.nome === 'lucido' && String(v.argomenti.azione).toLowerCase() === 'elimina') throw erroreUtente('un elenco non elimina lucidi');
+      if (lucido && giaQui.has(lucido.id) && String(v.argomenti.azione).toLowerCase() !== 'corrente') {
+        note.push(`Il lucido ${lucido.nome} c'è già: resta com'è`);
+        if (prova.corrente !== lucido.id && String(v.argomenti.azione).toLowerCase() === 'nuovo') registro.esegui('Lucido corrente', t => t.documento({ corrente: lucido.id }));
+        segna({ ids: [] }); quanti++; continue;
+      }
+      const esito = comandoEsegui(lavoro, def.nome, elcArgomenti(prova, def, v.argomenti, punto, creati));
+      if (!esito.ok) throw erroreUtente(esito.errore);
+      segna({ ids: esito.esito.creati || [] }); quanti++;
+    } catch (e) {
+      // un guasto del comando con argomenti strani non deve fermare gli altri: si segnala come errore di quella voce
+      errori.push({ n: v.n, nome: v.nome, comando: v.comando, testo: e.utente ? e.message : 'il comando non è riuscito con questi argomenti', conseguenza: !!e.conseguenza });
+      segna({ rotto: true });
+    }
+  }
+  if (prova.corrente !== doc.corrente) registro.esegui('Lucido corrente', t => t.documento({ corrente: doc.corrente }));   // chi importa ritrova il suo lucido corrente
+  const prima = new Set(doc.oggetti.map(o => o.id));
+  return { doc: prova, ops: registro.fatti.flatMap(p => p.ops), oggetti: prova.oggetti.filter(o => !prima.has(o.id)), quanti, errori, note: [...new Set(note)] };
+}
+// elcControlla(doc, testo, punto) -> la prova di un testo intero: { ops, oggetti, quanti, totale, errori, note }, errori in ordine
+function elcControlla(doc, testo, punto = [0, 0]) {
+  const letto = elcLeggi(testo), prova = elcProva(doc, letto.voci, punto);
+  return { ...prova, totale: letto.quanti, errori: [...letto.errori, ...prova.errori].sort((a, b) => a.n - b.n) };
+}
+// elcErrori(errori, totale) -> il testo da rimandare a chi ha preparato l'elenco
+function elcErrori(errori, totale) {
+  if (!errori.length) return '';
+  const riga = e => e.n ? `${e.n}. ${e.comando || 'senza comando'}${e.nome ? ' "' + e.nome + '"' : ''}: ${e.testo}` : e.testo;
+  return `L'elenco di comandi ha ${conta(errori.length, 'errore', 'errori')}${totale ? ' su ' + conta(totale, 'comando', 'comandi') : ''}. Il numero è il posto nell'elenco, da 1.\n\n${errori.map(riga).join('\n')}\n\nCorreggi e riscrivi l'elenco intero, nella stessa forma.\n`;
+}
+// elcProponi(lavoro, prova, titolo) -> la proposta, con dentro un passo solo
+function elcProponi(lavoro, prova, titolo = 'Elenco di comandi') {
+  if (!prova.ops.length) throw erroreUtente('Nell\'elenco non c\'è nulla da inserire');
+  const p = propostaApri(lavoro.registro, { titolo, fonte: 'elenco' });
+  p.registro.esegui(titolo, t => { for (const op of prova.ops) t.op(copia(op)); }, { fonte: 'elenco' });
+  return p;
+}
+
+// ---------- gesti su una proposta in attesa ----------
+const elcDetto = (doc, o, l) => o.tipo === 'inserimento' ? datiVoce(doc, o).titolo : oggettoDescrivi(doc, o).replace(' su ' + l.nome, '') + (o.tipo === 'porta' || o.tipo === 'finestra' ? ', ' + misura(o.larghezza) + ' m' : '');
+// elcVoci(proposta) -> [{ lucido, nome, voci: [{ id, genere, oggetto, testo }] }]: ciò che la proposta tocca, per lucido, nell'ordine dei lucidi
+//   genere   'aggiunto' | 'tolto' | 'cambiato'
+function elcVoci(p) {
+  const d = p.differenze(), tutte = [...d.aggiunti.map(o => ['aggiunto', o]), ...d.cambiati.map(x => ['cambiato', x.dopo]), ...d.tolti.map(o => ['tolto', o])];
+  return p.doc.lucidi.map(l => ({ lucido: l.id, nome: l.nome, voci: tutte.filter(([, o]) => o.lucido === l.id).map(([genere, o]) => ({ id: o.id, genere, oggetto: o, testo: elcDetto(p.doc, o, l) })) })).filter(g => g.voci.length);
+}
+// elcTogli(proposta, ids) -> { tolti, seguiti }: toglie quegli oggetti dalla proposta. Uno aggiunto non nasce più, uno tolto o cambiato torna com'è nel
+// disegno. Con un muro che non nasce più se ne vanno le sue porte e finestre proposte (seguiti).
+function elcTogli(p, ids) {
+  const d = p.differenze(), aggiunti = new Map(d.aggiunti.map(o => [o.id, o])), chiesti = new Set(ids);
+  for (const id of chiesti) if (!aggiunti.has(id) && !d.tolti.some(o => o.id === id) && !d.cambiati.some(x => x.dopo.id === id)) throw erroreUtente('L\'oggetto ' + id + ' non è nella proposta', 'argomento');
+  const seguiti = d.aggiunti.filter(o => !chiesti.has(o.id) && o.muro && chiesti.has(o.muro) && aggiunti.has(o.muro)).map(o => o.id);
+  p.registro.esegui('Togli dalla proposta', t => {
+    for (const o of d.tolti) if (chiesti.has(o.id)) t.op({ su: 'oggetti', fa: 'aggiungi', voce: o });
+    for (const { prima, dopo } of d.cambiati) if (chiesti.has(dopo.id)) {
+      const campi = Object.fromEntries([...new Set([...Object.keys(dopo), ...Object.keys(prima)])].filter(k => k !== 'id' && k !== 'tipo' && JSON.stringify(prima[k]) !== JSON.stringify(dopo[k])).map(k => [k, prima[k]]));
+      t.op({ su: 'oggetti', fa: 'cambia', id: dopo.id, campi });
+    }
+    for (const id of [...seguiti, ...chiesti]) if (aggiunti.has(id)) t.op({ su: 'oggetti', fa: 'togli', id });
+  });
+  return { tolti: chiesti.size, seguiti: seguiti.length };
+}
+// elcSposta(proposta, da, a) -> quanti oggetti ha spostato: tutti quelli che la proposta aggiunge. Ciò che c'era già non si muove.
+function elcSposta(p, da, a) {
+  const m = matTrasla(a[0] - da[0], a[1] - da[1]), aggiunti = p.differenze().aggiunti;
+  if (!aggiunti.length) throw erroreUtente('La proposta non aggiunge oggetti da spostare');
+  p.registro.esegui('Sposta la proposta', t => { for (const o of aggiunti) t.cambia(o.id, modCampi(oggettoTrasformato(p.doc, o, m))); });
+  return aggiunti.length;
 }
 
 // ---- 34-filtro.js ----
@@ -6669,6 +6875,29 @@ Object.assign(AIUTO, {
   }
 });
 
+// ---- 46-aiuto-elenco.js ----
+// AIUTO dell'elenco di comandi e del pannello Proposta. I comandi portano i loro testi nella registrazione (64-elenco-comandi.js).
+Object.assign(AIUTO, {
+  'assistente-esterno': {
+    titolo: 'Assistente esterno',
+    breve: 'Un disegno può prepararlo un assistente in una chat qualsiasi: gli dai le istruzioni dell\'app e le tue specifiche, e incolli qui l\'elenco di comandi che risponde.',
+    serve: 'Avere in poco tempo una parte nuova, per esempio una pianta da un elenco di misure, fatta di muri, porte e quote veri.',
+    come: 'IS copia le istruzioni, che nascono dai comandi di questa versione. Incollale nella chat, aggiungi le specifiche e chiedi l\'elenco. Poi EC: incolla la risposta o scegli il file. Ogni comando viene provato su una copia. Se tutto va bene scegli 0;0 oppure un punto con un clic, e la proposta compare sul disegno.',
+    opzioni: 'Se ci sono errori, Copia gli errori prepara il testo da rimandare nella chat per avere l\'elenco corretto. Si possono anche inserire solo i comandi riusciti.',
+    esempio: 'IS Invio, poi nella chat: una stanza di 6 per 4 metri, porta da 90 a 1,5 m dall\'angolo, quote esterne. La risposta si importa con EC.',
+    attenzione: 'L\'assistente esterno non vede il disegno e non controlla il risultato: verifica le misure prima di accettare. I lucidi con lo stesso nome sono quelli che ci sono già.'
+  },
+  'proposta-oggetti': {
+    titolo: 'Oggetti della proposta',
+    breve: 'L\'elenco di ciò che la proposta in attesa aggiunge, cambia o toglie, lucido per lucido. Il cestino leva una voce dalla proposta, non dal disegno.',
+    serve: 'Accettare solo una parte di una proposta, o metterla in un altro punto.',
+    come: 'Passando su una riga l\'oggetto si evidenzia sul disegno; un tocco lo porta in vista. Il cestino accanto al nome del lucido leva tutto ciò che sta su quel lucido. Le frecce in alto spostano insieme tutti gli oggetti aggiunti. Poi si accetta o si rifiuta come sempre.',
+    opzioni: 'Dalla riga di comando: PT toglie, con gli id o il nome di un lucido; PS sposta tutto.',
+    esempio: 'PT ARREDI leva dalla proposta tutti gli arredi.',
+    attenzione: 'Un oggetto che la proposta cambia o cancella torna com\'era. Con un muro proposto se ne vanno le sue porte e finestre proposte. Le singole voci non si modificano qui: si accetta e poi si corregge.'
+  }
+});
+
 // ---- 47-aiuto-legende.js ----
 // AIUTO delle legende: la voce per la "i" del pannello e per la Guida. I comandi portano i loro testi nella registrazione (67-legende-comandi.js).
 Object.assign(AIUTO, {
@@ -8997,6 +9226,197 @@ comando({
   },
   *guida(ctx) { ctx.esegui({ oggetti: yield* modScelta(ctx, 'Seleziona gli oggetti da esplodere') }); }
 });
+
+// ---- 64-elenco-comandi.js ----
+// COMANDI DELL'ELENCO: elenco, istruzioni, proposta-togli, proposta-sposta. Non toccano la pagina: si provano con node (prove/elenco.test.mjs).
+// Non cambiano il disegno: preparano o correggono una proposta. Perciò sono di sola lettura e funzionano anche con una proposta in attesa.
+// Il lavoro sta in 34-elenco.js; la finestra e il pannello in 64-elenco-schermo.js, che riempie i ganci qui sotto.
+
+const ELC = { testo: '', conErrori: false, apri: null, consegna: null };   // testo: l'elenco già letto dalla finestra, in attesa del punto
+const elcProposta = ctx => { const p = ctx.proposta || ctx.registro.proposta; if (!p) throw erroreUtente('Non c\'è una proposta in attesa'); return p; };
+
+comando({
+  nome: 'elenco', sigla: 'EC', alias: ['IMPORTA-ELENCO'], titolo: 'Importa un elenco di comandi', gruppo: 'file', ordine: 12, solaLettura: true, assistente: false,
+  parametri: {
+    testo: { tipo: 'testo', facoltativo: true, descrizione: 'L\'elenco in JSON; se manca si apre la finestra in cui incollarlo o scegliere un file' },
+    punto: { tipo: 'punto', predefinito: [0, 0], descrizione: 'Il punto in cui va lo 0;0 dell\'elenco' },
+    conErrori: { tipo: 'booleano', predefinito: false, descrizione: 'true inserisce i comandi riusciti anche se altri hanno errori' }
+  },
+  aiuto: {
+    breve: 'Legge un disegno scritto come elenco di comandi, controlla ogni comando e lo mostra come proposta da accettare.',
+    passi: ['Incolla l\'elenco nella finestra, o scegli il file.', 'Se ci sono errori, copiali e rimandali a chi ha preparato l\'elenco.', 'Scegli 0;0, oppure il punto con un clic.', 'Guarda la proposta: Invio la accetta, Esc la rifiuta.'],
+    opzioni: 'Origine: mette lo 0;0 dell\'elenco nello 0;0 del disegno.',
+    esempio: 'EC Invio',
+    attenzione: 'I lucidi che ci sono già restano come sono e ricevono gli oggetti. Tutto l\'elenco è un solo passo di Annulla.'
+  },
+  esegui(ctx, { testo, punto, conErrori }) {
+    if (ctx.registro.proposta) throw erroreUtente('C\'è già una proposta in attesa: va accettata o rifiutata', 'proposta');
+    if (testo === undefined) { if (!ELC.apri) throw erroreUtente('Serve il testo dell\'elenco', 'argomento'); ELC.apri(); return { messaggio: 'Incolla l\'elenco, oppure scegli il file' }; }
+    const prova = elcControlla(ctx.doc, testo, punto);
+    if (prova.errori.length && !conErrori) throw erroreUtente(elcErrori(prova.errori, prova.totale).trim(), 'elenco');
+    elcProponi(ctx.lavoro, prova);
+    return { oggetti: prova.oggetti.map(o => o.id), errori: prova.errori, note: prova.note, messaggio: ['Proposta con ' + conta(prova.oggetti.length, 'oggetto', 'oggetti'), prova.errori.length && conta(prova.errori.length, 'comando lasciato fuori', 'comandi lasciati fuori'), ...prova.note].filter(Boolean).join('. ') };
+  },
+  *guida(ctx) {
+    const { testo, conErrori } = ELC;
+    ELC.testo = ''; ELC.conErrori = false;
+    if (!testo) return void ctx.esegui({});
+    const oggetti = elcControlla(ctx.doc, testo).oggetti;
+    const r = yield chiedi.punto('Dove va lo 0;0 dell\'elenco', { opzioni: ['Origine'], anteprima: p => { const m = matTrasla(p[0], p[1]); return oggetti.map(o => oggettoTrasformato(ctx.doc, o, m)); } });
+    ctx.esegui({ testo, conErrori, punto: r.opzione ? [0, 0] : r });
+  }
+});
+
+comando({
+  nome: 'istruzioni', sigla: 'IS', titolo: 'Istruzioni per un assistente esterno', gruppo: 'file', ordine: 13, solaLettura: true, subito: true, assistente: false,
+  aiuto: {
+    breve: 'Copia il testo che spiega a un assistente esterno come preparare un disegno per questa app.',
+    passi: ['Scrivi IS e Invio: il testo va negli appunti.', 'Incollalo in una chat con un assistente e aggiungi le specifiche del disegno.', 'Importa la risposta con EC.'],
+    esempio: 'IS Invio',
+    attenzione: 'L\'assistente esterno non vede il disegno: va bene per parti nuove. Le misure vanno controllate prima di accettare.'
+  },
+  esegui(ctx) {
+    const testo = elcIstruzioni(ctx.doc);
+    if (ELC.consegna) ELC.consegna(testo);
+    return { testo, messaggio: 'Istruzioni pronte, con ' + conta(comandiElenco().filter(elcAmmesso).length, 'comando', 'comandi') };
+  }
+});
+
+comando({
+  nome: 'proposta-togli', sigla: 'PT', titolo: 'Togli dalla proposta', gruppo: 'modifica', ordine: 200, solaLettura: true, assistente: false,
+  parametri: { oggetti: { tipo: 'testo', descrizione: 'Gli id degli oggetti da togliere, separati da virgole, oppure il nome di un lucido per toglierli tutti', invito: 'Id da togliere, separati da virgole, o nome di un lucido' } },
+  aiuto: {
+    breve: 'Toglie uno o più oggetti da una proposta in attesa, prima di accettarla.',
+    passi: ['Scrivi gli id degli oggetti, separati da virgole, oppure il nome di un lucido.', 'Invio: la proposta si aggiorna.'],
+    esempio: 'PT ARREDI',
+    attenzione: 'Un oggetto del disegno che la proposta cambia o cancella torna com\'era. Con un muro proposto se ne vanno anche le sue porte e finestre proposte.'
+  },
+  esegui(ctx, { oggetti }) {
+    const p = elcProposta(ctx), gruppo = elcVoci(p).find(g => g.nome.toLowerCase() === oggetti.trim().toLowerCase()), ids = gruppo ? gruppo.voci.map(v => v.id) : oggetti.split(/[,;\s]+/).filter(Boolean);
+    const { tolti, seguiti } = elcTogli(p, ids);
+    return { messaggio: conta(tolti, 'oggetto tolto', 'oggetti tolti') + ' dalla proposta' + (seguiti ? ', con ' + conta(seguiti, 'apertura', 'aperture') : '') };
+  }
+});
+
+comando({
+  nome: 'proposta-sposta', sigla: 'PS', titolo: 'Sposta proposta', gruppo: 'modifica', ordine: 201, solaLettura: true, assistente: false,
+  parametri: { da: { tipo: 'punto', descrizione: 'Punto di partenza' }, a: { tipo: 'punto', descrizione: 'Punto di arrivo' } },
+  aiuto: {
+    breve: 'Sposta insieme tutti gli oggetti che una proposta in attesa aggiunge.',
+    passi: ['Indica il punto di partenza.', 'Indica il punto di arrivo.'],
+    esempio: 'PS 0;0 12;3',
+    attenzione: 'Gli oggetti che c\'erano già non si muovono. Gli agganci prendono i punti del disegno, non quelli della proposta.'
+  },
+  esegui(ctx, { da, a }) { return { messaggio: conta(elcSposta(elcProposta(ctx), da, a), 'oggetto spostato', 'oggetti spostati') + ' nella proposta' }; },
+  *guida(ctx) {
+    const p = elcProposta(ctx), oggetti = p.differenze().aggiunti, da = yield chiedi.punto('Punto di partenza');
+    const a = yield chiedi.punto('Punto di arrivo', { da, anteprima: q => { const m = matTrasla(q[0] - da[0], q[1] - da[1]); return oggetti.map(o => oggettoTrasformato(p.doc, o, m)); } });
+    ctx.esegui({ da, a });
+  }
+});
+
+// ---- 64-elenco-schermo.js ----
+// ELENCO DI COMANDI A SCHERMO: la finestra in cui incollarlo, con gli errori trovati, e il pannello Proposta, che elenca gli oggetti di una
+// proposta in attesa, di chiunque sia, e permette di toglierli uno per uno. La striscia con Accetta e Rifiuta resta quella di 59-lavoro.js.
+
+Object.assign(ICONE, { elenco: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01' });
+voceMenu({ menu: 'File', comando: 'elenco', titolo: 'Importa un elenco di comandi', ordine: 72 });
+voceMenu({ menu: 'File', comando: 'istruzioni', titolo: 'Istruzioni per un assistente esterno', ordine: 74 });
+
+// elcCopia(testo, detto): negli appunti; se il browser non lo permette lo fa scaricare
+async function elcCopia(testo, detto, nomeFile) {
+  const di = frase => { const qui = document.getElementById('elc-detto'); if (qui) qui.textContent = frase; else avviso(frase); };   // con la finestra aperta gli avvisi in basso stanno sotto il velo
+  try { await navigator.clipboard.writeText(testo); di(detto); }
+  catch (e) { scarica(nomeFile, testo, 'text/plain'); di('Scaricato: ' + nomeFile); }
+}
+ELC.consegna = testo => elcCopia(testo, 'Istruzioni copiate: incollale in una chat', 'istruzioni.txt');
+ELC.apri = () => elcFinestra();
+
+function elcFinestra() {
+  const letto = { prova: null, testo: '', attesa: 0 };
+  const testo = el('textarea.elc-testo', { id: 'elc-testo', rows: 9, spellcheck: 'false', placeholder: '[ { "comando": "muro", "argomenti": { ... } } ]', oninput: () => { clearTimeout(letto.attesa); letto.attesa = setTimeout(controlla, 250); } });
+  const esito = el('div', { id: 'elc-esito', role: 'status' }), scelta = el('input', { type: 'file', id: 'elc-file', hidden: true, accept: '.json,.txt', onchange: async () => { if (scelta.files[0]) { testo.value = await scelta.files[0].text(); controlla(); } } });
+  const origine = el('button.btn', { type: 'button', id: 'elc-origine', testo: 'Metti in 0;0', onclick: () => inserisci(true) }), punto = el('button.btn.principale', { type: 'button', id: 'elc-punto', testo: 'Scegli il punto', onclick: () => inserisci(false) });
+  function controlla() {
+    clearTimeout(letto.attesa);
+    letto.testo = testo.value;
+    const r = letto.prova = testo.value.trim() ? elcControlla(W.doc, testo.value) : null;
+    origine.disabled = punto.disabled = !r || !r.oggetti.length;
+    if (!r) return void esito.replaceChildren();
+    const errori = elcErrori(r.errori, r.totale);
+    esito.replaceChildren(...[
+      r.oggetti.length > 0 && el('p', { id: 'elc-riassunto', testo: conta(r.oggetti.length, 'oggetto pronto', 'oggetti pronti') + ', da ' + conta(r.quanti, 'comando', 'comandi') + (r.errori.length ? '. I comandi con errori restano fuori.' : '') }),
+      ...r.note.map(n => el('p.elc-nota', { testo: n })),
+      r.errori.length > 0 && el('p.errore', { testo: conta(r.errori.length, 'errore', 'errori') }),
+      r.errori.length > 0 && el('ol.elc-errori', { id: 'elc-errori', tabindex: '0', 'aria-label': 'Errori' }, r.errori.map(e => el('li', { testo: (e.n ? e.n + '. ' + (e.comando || 'senza comando') + (e.nome ? ' "' + e.nome + '"' : '') + ': ' : '') + e.testo }))),
+      r.errori.length > 0 && el('button.btn', { type: 'button', id: 'elc-copia-errori', testo: 'Copia gli errori', onclick: () => elcCopia(errori, 'Errori copiati: rimandali a chi ha fatto l\'elenco', 'errori.txt') })].filter(Boolean));
+  }
+  function inserisci(inOrigine) {
+    if (letto.testo !== testo.value) controlla();
+    if (!letto.prova || !letto.prova.oggetti.length) return;
+    const conErrori = letto.prova.errori.length > 0, dati = testo.value;
+    f.close();
+    if (!inOrigine) { ELC.testo = dati; ELC.conErrori = conErrori; avviaComando('elenco', 'finestra'); return; }
+    if (faiComando('elenco', { testo: dati, conErrori }, 'finestra').ok) elcInquadra(W.registro.proposta.differenze().aggiunti);
+  }
+  const f = finestra('Importa un elenco di comandi', el('div.finestra-testa', {}, el('h2', { testo: 'Importa un elenco di comandi' }), info('assistente-esterno')),
+    el('p', { testo: 'Dai le istruzioni e le tue specifiche a un assistente esterno, poi incolla qui la sua risposta.' }),
+    el('div.azioni.elc-inizio', {}, el('button.btn', { type: 'button', id: 'elc-istruzioni', testo: 'Copia le istruzioni', onclick: () => faiComando('istruzioni', {}, 'finestra') }), el('button.btn', { type: 'button', id: 'elc-scegli', testo: 'Scegli un file', onclick: () => scelta.click() }), scelta),
+    el('p.elc-nota', { id: 'elc-detto', role: 'status' }),
+    el('label', { for: 'elc-testo', testo: 'Elenco' }), testo, esito,
+    el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Annulla', onclick: () => f.close() }), origine, punto));
+  f.classList.add('elc-finestra');
+  controlla();
+  testo.focus();
+}
+
+// elcInquadra(oggetti): se non si vedono tutti, porta la vista su di loro
+function elcInquadra(oggetti) {
+  const p = W.registro.proposta, rq = oggetti.reduce((r, o) => rqUnisci(r, oggettoIngombro(p ? p.doc : W.doc, o)), rqVuoto());
+  if (rqEVuoto(rq) || rqContiene(vistaRiquadro(W.vista), rq)) return;
+  vistaInquadra(W.vista, rq, 0.15);
+  notizia('vista');
+}
+
+// ---------- pannello Proposta ----------
+const ELC_VISTA = { evidenza: null, quanti: 200 };   // evidenza: gli id evidenziati; quanti: oltre questi l'elenco si accorcia
+const elcEvidenzia = ids => { ELC_VISTA.evidenza = ids; ridisegnaSopra(); };
+const ELC_GENERI = { aggiunto: '', tolto: 'Toglie: ', cambiato: 'Cambia: ' };
+
+pannello({
+  id: 'proposta', titolo: 'Proposta', ordine: 5, aiuto: 'proposta-oggetti', ascolta: ['proposta', 'aperto'],
+  azioni: () => W.registro.proposta && el('button.bq', { type: 'button', id: 'elc-sposta', 'aria-label': 'Sposta tutta la proposta', title: 'Sposta tutta la proposta (PS)', 'data-comando': 'proposta-sposta', onclick: () => avviaComando('proposta-sposta', 'pannello') }, icona('sposta')),
+  disegna: () => {
+    const p = W.registro.proposta;
+    document.body.dataset.proposta = p ? 'si' : 'no';
+    ELC_VISTA.evidenza = null;
+    if (!p) return [];
+    const gruppi = elcVoci(p), altro = p.differenze().altro, togli = oggetti => faiComando('proposta-togli', { oggetti });
+    const evidenzia = ids => ({ onpointerenter: () => elcEvidenzia(ids), onpointerleave: () => elcEvidenzia(null), onfocusin: () => elcEvidenzia(ids), onfocusout: () => elcEvidenzia(null) });
+    let restano = ELC_VISTA.quanti;
+    const totale = gruppi.reduce((n, g) => n + g.voci.length, 0), crea = [[altro.lucidi, 'lucido', 'lucidi'], [altro.blocchi, 'blocco', 'blocchi']].filter(([n]) => n > 0).map(([n, uno, tanti]) => conta(n, uno, tanti)).join(', ');
+    return [
+      !totale && el('p.pannello-nota', { testo: 'Nessun oggetto nella proposta' }),
+      ...gruppi.flatMap(g => {
+        const mostrate = g.voci.slice(0, restano), ids = g.voci.map(v => v.id);
+        restano -= mostrate.length;
+        return mostrate.length ? [el('div.elc-riga.elc-gruppo', { 'data-lucido': g.nome, ...evidenzia(ids) }, el('h3', { testo: g.nome + ' (' + g.voci.length + ')' }), el('button.bl', { type: 'button', id: 'elc-togli-' + g.lucido, 'aria-label': 'Togli dalla proposta tutto ciò che sta su ' + g.nome, title: 'Togli tutti', onclick: () => togli(ids.join(', ')) }, icona('cestino'))),
+          ...mostrate.map(v => el('div.elc-riga', { 'data-oggetto': v.id, 'data-genere': v.genere, ...evidenzia([v.id]) },
+            el('button.elc-nome', { type: 'button', id: 'elc-voce-' + v.id, testo: ELC_GENERI[v.genere] + v.testo, title: v.testo + ': mostra sul disegno', onclick: () => { elcInquadra([v.oggetto]); elcEvidenzia([v.id]); } }),
+            el('button.bl', { type: 'button', id: 'elc-togli-' + v.id, 'aria-label': 'Togli dalla proposta: ' + v.testo, title: v.genere === 'aggiunto' ? 'Togli dalla proposta' : 'Lascia com\'è nel disegno', onclick: () => togli(v.id) }, icona('cestino'))))] : [];
+      }),
+      totale > ELC_VISTA.quanti && el('p.pannello-nota', { testo: 'E altri ' + (totale - ELC_VISTA.quanti) }),
+      crea && el('p.pannello-nota', { testo: 'Tocca anche: ' + crea })
+    ];
+  }
+});
+// l'oggetto indicato nel pannello si vede sul disegno con il segno dell'evidenza
+sovrapposizione((c, { vista, colore: tono, lavoro }) => {
+  const p = lavoro.registro.proposta;
+  if (!ELC_VISTA.evidenza || !p) return;
+  for (const id of ELC_VISTA.evidenza) { const o = docOggetto(p.doc, id) || docOggetto(lavoro.doc, id); if (o) tracciaOggetto(c, docOggetto(p.doc, id) ? p.doc : lavoro.doc, o, vista, { colore: tono('--evidenza'), largo: 3, tratto: [] }); }
+  c.setLineDash([]); c.globalAlpha = 1;
+}, 40);
 
 // ---- 64-filtro-comandi.js ----
 // COMANDI DI SELEZIONE E PROPRIETÀ: seleziona (riquadro), filtro, seleziona-simili, proprieta. Non toccano la pagina: si provano con node.
