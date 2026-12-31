@@ -50,7 +50,5 @@ La forma dei dati è in `docs/contratti.md`, C6.
 2. **DXF e DWG**: va il Modello intero. Tavole, finestre e cartigli non si scrivono. Le altezze in millimetri di carta escono in metri alla scala del disegno.
 3. Sul foglio non si disegna: niente linee o testi liberi fuori dalle finestre, tranne il cartiglio.
 4. Le finestre sono rettangolari.
-5. `doc.scala`, da cui viene l'altezza dei testi nel Modello, non ha ancora un comando che la cambi.
-6. I sottofondi vanno in stampa a 8 punti per millimetro (meno, se la finestra è molto grande); non entrano nella tavola esportata in SVG.
-7. ETICHETTAVANI scrive ancora altezze in metri: in una finestra a un'altra scala le sue scritte cambiano grandezza.
-8. Nell'editor le caselle hanno le proporzioni vere del cartiglio e possono essere più basse di 44 punti: è una schermata da computer.
+5. I sottofondi vanno in stampa a 8 punti per millimetro (meno, se la finestra è molto grande); non entrano nella tavola esportata in SVG.
+6. Nell'editor le caselle hanno le proporzioni vere del cartiglio e possono essere più basse di 44 punti: è una schermata da computer.

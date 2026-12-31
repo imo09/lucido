@@ -14,13 +14,16 @@ function misto(b, n, caso) {
   const { lavoro } = b, fra = (a, z) => a + caso() * (z - a), punto = () => [fra(0, 120), fra(0, 90)];
   lavoro.registro.esegui('Prepara', t => {
     t.lucido.aggiungi({ nome: 'A', colore: 'blu' }); t.lucido.aggiungi({ nome: 'B', colore: 'rosso' });
-    t.blocco.aggiungi({ nome: 'SEDIA', oggetti: [{ id: 'b1', tipo: 'polilinea', lucido: 'l0', punti: [[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]], chiusa: true }] });
+    t.blocco.aggiungi({ nome: 'SEDIA', oggetti: [{ id: 'b1', tipo: 'polilinea', lucido: 'l0', punti: [[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]], chiusa: true }], dettagli: { 200: [{ tipo: 'linea', lucido: 'l0', da: [0, 0], a: [0.5, 0.2] }] } });
     t.blocco.aggiungi({ nome: 'TAVOLO', oggetti: [{ id: 'b1', tipo: 'cerchio', lucido: 'l0', centro: [0, 0], raggio: 0.6 }, { id: 'b2', tipo: 'inserimento', lucido: 'l0', blocco: 'SEDIA', pos: [1, 0] }] });
     for (let i = 0; i < n; i++) t.aggiungi(nuovo(lavoro.doc, caso, punto, fra));
   });
 }
 function nuovo(doc, caso, punto, fra) {
   const lucido = doc.lucidi[Math.floor(caso() * doc.lucidi.length)].id, p = punto(), q = [p[0] + fra(-4, 4), p[1] + fra(-4, 4)], che = caso();
+  if (che < 0.04) return { tipo: 'tracciato', lucido, segno: ['siepe', 'strada', 'curva-di-livello'][Math.floor(caso() * 3)], punti: [p, q, [q[0] + 2, q[1]]], larghezza: 1, morbida: caso() < 0.5, quota: 12 };
+  if (che < 0.06) return { tipo: 'puntoquotato', lucido, pos: p, quota: 3.5 };
+  if (che < 0.08) return { tipo: 'tratteggio', lucido, contorno: [p, [p[0] + 2, p[1]], [p[0] + 2, p[1] + 1.5]], motivo: 'linee', passo: 0.2, angolo: 45, ...(caso() < 0.7 ? { superficie: 'prato' } : {}) };
   if (che < 0.35) return { tipo: 'linea', lucido, da: p, a: q };
   if (che < 0.45) return { tipo: 'polilinea', lucido, punti: [p, q, [q[0] + 1, q[1]]], chiusa: caso() < 0.5 };
   if (che < 0.52) return { tipo: 'cerchio', lucido, centro: p, raggio: fra(0.1, 2) };
@@ -56,10 +59,11 @@ test('indice: dopo ogni operazione a caso, annulla, ripeti, proposta, scala, luc
     togli: t => { for (let i = 0; i < 3; i++) t.togli(uno(t.doc).id); },
     sposta: t => { for (let i = 0; i < 4; i++) { const o = uno(t.doc), nuovo = m('oggettoTrasformato')(t.doc, o, m('matTrasla')(fra(-9, 9), fra(-9, 9))), campi = {}; for (const k of Object.keys(m('TIPI')[o.tipo].campi)) campi[k] = nuovo[k]; t.cambia(o.id, campi); } },
     muro: t => { const muri = t.doc.oggetti.filter(o => o.tipo === 'muro'); if (muri.length) t.cambia(muri[Math.floor(caso() * muri.length)].id, { spessore: fra(0.1, 0.6) }); },
-    scala: t => t.documento({ scala: [20, 50, 100, 200][Math.floor(caso() * 4)] }),
+    scala: t => t.documento({ scala: [20, 50, 100, 200, 500, 2000][Math.floor(caso() * 6)] }),
     lucido: t => { const l = t.doc.lucidi[1 + Math.floor(caso() * 2)]; t.lucido.cambia(l.id, { visibile: !l.visibile }); },
     cambiaLucido: t => t.cambia(uno(t.doc).id, { lucido: t.doc.lucidi[1].id }),
-    blocco: t => t.op({ su: 'blocchi', fa: 'cambia', id: 'SEDIA', campi: { oggetti: [{ id: 'b1', tipo: 'cerchio', lucido: 'l0', centro: [0, 0], raggio: fra(0.2, 3) }] } })
+    blocco: t => t.op({ su: 'blocchi', fa: 'cambia', id: 'SEDIA', campi: { oggetti: [{ id: 'b1', tipo: 'cerchio', lucido: 'l0', centro: [0, 0], raggio: fra(0.2, 3) }] } }),
+    dettaglio: t => t.blocco.cambia('SEDIA', { dettagli: { 200: [{ tipo: 'linea', lucido: 'l0', da: [0, 0], a: [fra(0.2, 4), 0.2] }] } })
   };
   const nomi = Object.keys(mosse);
   for (let giro = 0; giro < 90; giro++) {

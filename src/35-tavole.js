@@ -98,7 +98,7 @@ function tavVisto(doc, f) {
   if (gia && gia.doc === doc && gia.rev === rev) return gia;
   if (!TAV_DISEGNI.has(doc)) TAV_DISEGNI.set(doc, new Map());
   const spenti = new Set(f.spenti), pronti = TAV_DISEGNI.get(doc), chiave = f.scala + '|' + [...spenti].sort().join('|'), suo = pronti.get(chiave) || { rev: -1, visto: {} };
-  if (suo.rev !== rev) { docVisto(doc, { scala: f.scala, lucidi: doc.lucidi.map(l => (spenti.has(l.id) ? { ...l, visibile: false } : l)) }, suo.visto); suo.rev = rev; }
+  if (suo.rev !== rev) { docVisto(doc, { modello: doc, scala: f.scala, lucidi: doc.lucidi.map(l => (spenti.has(l.id) ? { ...l, visibile: false } : l)) }, suo.visto); suo.rev = rev; }
   pronti.delete(chiave); pronti.set(chiave, suo);
   if (pronti.size > 12) pronti.delete(pronti.keys().next().value);   // l'ultimo usato sta in fondo
   const voce = { doc, rev, visto: suo.visto, oggetti: null };
@@ -106,7 +106,7 @@ function tavVisto(doc, f) {
   return voce;
 }
 // tavDocFinestra(doc, finestra) -> il disegno come lo vede la finestra: la sua scala (altezze sulla carta, dettaglio dei blocchi) e i suoi
-// lucidi. Serve solo a leggere: gli oggetti sono gli stessi del disegno.
+// lucidi. Serve solo a leggere: gli oggetti sono gli stessi del disegno; modello è il disegno da cui viene.
 const tavDocFinestra = (doc, f) => tavVisto(doc, f).visto;
 
 function tavPrimGira(prim, m, gradi) {

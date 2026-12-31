@@ -122,7 +122,7 @@ test('geometria: sposta, ruota, scala, specchia', () => {
 
 test('documento nuovo: lucidi di partenza, lucido corrente, forma completa', () => {
   const m = nucleo(), doc = m('docNuovo')('Pianta');
-  uguale([doc.formato, doc.versione, doc.nome, doc.unita, doc.scala], ['lucido', 1, 'Pianta', 'm', 100]);
+  uguale([doc.formato, doc.versione, doc.nome, doc.unita, doc.scala], ['lucido', 2, 'Pianta', 'm', 100]);
   assert.ok(doc.lucidi.length >= 8 && doc.lucidi[0].nome === '0' && doc.corrente === doc.lucidi[0].id);
   for (const l of doc.lucidi) assert.ok(m('INCHIOSTRI').includes(l.colore) && l.visibile && !l.bloccato && l.penna > 0, l.nome);
   uguale([doc.oggetti, doc.sottofondi, doc.tavole, doc.blocchi], [[], [], [], {}]);
@@ -578,7 +578,7 @@ test('formato proprio: andata e ritorno, riconosciuto dall\'estensione, con il s
   doc.nome = 'Palazzina B: pianta/piano 1';
   const scritto = await m('formatoScrivi')('lucido', doc);
   uguale([scritto.nomeFile, scritto.mime, typeof scritto.contenuto], ['Palazzina B pianta piano 1.lucido', 'application/json', 'string']);
-  uguale([JSON.parse(scritto.contenuto).formato, JSON.parse(scritto.contenuto).versione], ['lucido', 1], 'formato e versione stanno nel file');
+  uguale([JSON.parse(scritto.contenuto).formato, JSON.parse(scritto.contenuto).versione], ['lucido', 2], 'formato e versione stanno nel file');
   const letto = await m('formatoLeggi')('qualcosa.LUCIDO', scritto.contenuto);
   uguale(semplice([letto.doc, letto.formato, letto.copia, letto.avvisi]), semplice([doc, 'lucido', false, []]));
   assert.equal((await m('formatoLeggi')('copia.json', scritto.contenuto)).doc.id, doc.id);

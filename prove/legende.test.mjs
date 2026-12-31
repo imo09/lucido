@@ -108,7 +108,7 @@ test('da dove legge: lucidi, zona, tutto il disegno, e un insieme di oggetti dat
   assert.equal(nomi(b).length, 5);
   assert.deepEqual(semplice(b.m('legRaccogli')(b.doc, b.doc.oggetti.slice(0, 1), { fonti: ['muri', 'aree'] })).map(g => [g.fonte, g.voci.length]), [['muri', 1], ['aree', 0]]);
   assert.match(b.esegui('legenda-imposta', { lucidi: 'NIENTE' }).errore, /non esiste/);
-  assert.match(b.esegui('legenda-imposta', { fonti: 'pesci' }).errore, /Si possono elencare: muri, aree, vani, simboli, linee, lucidi/);
+  assert.match(b.esegui('legenda-imposta', { fonti: 'pesci' }).errore, /Si possono elencare: muri, aree, tracciati, vani, simboli, linee, lucidi/);
 });
 
 test('correzioni a mano: restano agli aggiornamenti e si annullano', () => {
@@ -206,4 +206,66 @@ test('campi strani arrivati da un file non rompono il disegno', () => {
   const b = pianta(), m = b.m, prova = campi => m('oggettoPrimitive')(b.doc, m('oggettoControlla')({ id: 'x', lucido: 'l1', tipo: 'legenda', pos: [0, 0], ...campi }));
   for (const campi of [{}, { colonne: -3, testo: 0, larghezza: 0, campione: 0 }, { colonne: 1e9 }, { fonti: 'aree' }, { fonti: ['boh'] }, { da: { zona: [1] } }, { da: null, correzioni: null, ordine: null, aggiunte: null, titoli: null }])
     assert.ok(prova(campi).length > 0 && prova(campi).every(x => x.p !== 'testo' || Number.isFinite(x.h)), JSON.stringify(campi));
+});
+
+test('blocchi, linee e superfici della libreria: nomi leggibili, campioni nella casella a ogni scala, niente voci per ciò che non si disegna', () => {
+  const b = banchetto({ TextDecoder, TextEncoder }), fai = (nome, argomenti) => { const e = b.esegui(nome, argomenti); assert.equal(e.ok, true, nome + ': ' + e.errore); return e; };
+  const b2 = { ...b, legenda: () => b.doc.oggetti.find(o => o.tipo === 'legenda') };
+  fai('tracciato', { segno: 'siepe', punti: [[0, 0], [10, 0]] }); fai('tracciato', { segno: 'siepe', punti: [[0, 3], [5, 3]] }); fai('tracciato', { segno: 'strada', punti: [[0, 20], [30, 20]] });
+  fai('superficie', { superficie: 'prato', punti: [[0, 5], [10, 5], [10, 10], [0, 10]] }); fai('superficie', { superficie: 'lastre', punti: [[20, 5], [30, 5], [30, 10], [20, 10]] });
+  fai('tratteggio', { punti: [[40, 5], [50, 5], [50, 10]], motivo: 'mattoni' });
+  fai('inserisci', { blocco: 'ALBERO-6', punto: [15, 8] }); fai('inserisci', { blocco: 'SEDIA', punto: [16, 1] }); fai('puntoquotato', { punto: [2, 2], quota: 101.5 });
+  fai('legenda', { punto: [60, 30], conteggio: true, lunghezza: true });
+  const tutte = voci(b2);
+  assert.deepEqual(tutte.map(v => [v.chiave, v.descrizione, v.conteggio]), [['area:l1|mattoni|100', 'Tratteggio mattoni', 1], ['superficie:prato', 'Prato', 1], ['superficie:lastre', 'Pavimento in lastre', 1],
+    ['tracciato:siepe', 'Siepe', 2], ['tracciato:strada', 'Strada', 1], ['blocco:SEDIA', 'Sedia', 1], ['blocco:ALBERO-6', 'Albero, chioma 6,00', 1], ['puntoquotato', 'Punto quotato', 1]]);
+  assert.ok(testi(b2).includes('15,00 m'), 'la lunghezza delle siepi');
+  const chiavi = () => voci(b2).map(v => v.chiave);
+  for (const scala of [20, 50, 200, 100, 500, 1000, 2000, 5000]) {
+    fai('scaladisegno', { scala: '1:' + scala });
+    const l = b2.legenda(), mm = scala / 1000, prim = semplice(b.m('oggettoPrimitive')(b.doc, l)), dopo = l.pos[0] + 10 * mm;
+    const fuori = prim.filter(x => !(x.p === 'testo' && x.pos[0] > dopo - 1e-9) && !(x.p === 'testo' && x.pos[0] === l.pos[0])).map(x => semplice(b.m('primIngombro')(x))).filter(r => r.x1 < l.pos[0] - 0.02 * mm || r.x2 > dopo + 0.02 * mm || r.y2 - r.y1 > 6.02 * mm);
+    assert.deepEqual(fuori, [], '1:' + scala);
+    // ogni voce ha un campione, e ogni voce è qualcosa che a questa scala si vede
+    for (const v of b.m('legGruppi')(b.doc, l).flatMap(g => g.voci)) assert.ok(v.campione({ x1: 0, y1: 0, x2: 10 * mm, y2: 6 * mm }, b.doc).length, v.chiave + ' a 1:' + scala);
+  }
+  assert.equal(chiavi().includes('blocco:SEDIA'), false, 'a 1:5000 una sedia non si disegna');
+  assert.equal(chiavi().includes('tracciato:siepe'), false);
+});
+
+test('la legenda di una finestra di tavola: ciò che si vede lì, con i segni della sua scala, da qualunque posto la si guardi', () => {
+  const b = pianta(); b.fai('inserisci', { blocco: 'ALBERO-6', punto: [50, 2] }); b.fai('inserisci', { blocco: 'SEDIA', punto: [51, 8] });
+  b.fai('tavola', { nome: 'Pianta', formato: 'A3' }); b.fai('finestratavola', { azione: 'nuova', tavola: 'Pianta' });
+  const t = () => b.doc.tavole[0], cambia = finestre => b.lavoro.registro.esegui('prova', x => x.tavola.cambia(t().id, { finestre: t().finestre.map((f, i) => ({ ...f, ...finestre[i] })) }));
+  assert.equal(t().finestre.length, 2);
+  cambia([{ scala: 50, centro: [3, 2], largo: 200, alto: 150 }, { scala: 1000, centro: [50, 2], largo: 60, alto: 60 }]);
+  b.fai('legenda', { punto: [100, 100], finestra: 'Pianta/1' });
+  assert.deepEqual(semplice(b.legenda().da), { tavola: t().id, finestra: t().finestre[0].id });
+  assert.deepEqual(voci(b).map(v => v.chiave), ['muro:l2|300', 'muro:l3|100', 'area:l1|linee|100', 'blocco:LAVABO', 'blocco:PRESA']);
+  b.fai('legenda-imposta', { finestra: 'Pianta/2' });
+  assert.deepEqual(voci(b).map(v => v.chiave), ['muro:l2|300', 'muro:l3|100', 'area:l1|linee|100', 'blocco:ALBERO-6'].filter(k => voci(b).some(v => v.chiave === k)));
+  assert.ok(voci(b).some(v => v.chiave === 'blocco:ALBERO-6') && !voci(b).some(v => v.chiave === 'blocco:SEDIA'), 'a 1:1000 l\'albero è un segno, la sedia sparisce');
+  // il campione è quello della finestra letta: sulla carta, dal Modello a 1:100, ha la misura che ha là
+  const segno = (doc, k) => { const o = b.doc.oggetti.find(o => o.blocco === 'ALBERO-6'), r = b.m('oggettoIngombro')(doc, o); return (r.x2 - r.x1) / k; };
+  const l = b.legenda(), voce = b.m('legGruppi')(b.doc, l).flatMap(g => g.voci).find(v => v.chiave === 'blocco:ALBERO-6'), visto = b.m('legGuarda')(b.doc, l).doc;
+  const largo = b.m('legCampione')(voce.campione, { x1: 0, y1: 0, x2: 1, y2: 0.6 }, b.doc, visto).reduce((r, x) => b.m('rqUnisci')(r, b.m('primIngombro')(x)), b.m('rqVuoto')());
+  assert.ok(Math.abs((largo.x2 - largo.x1) / 0.1 - segno(b.m('tavDocFinestra')(b.doc, t().finestre[1]), 1)) < 1e-6 * 1000, 'stessa misura sulla carta');
+  // un lucido spento e un oggetto nascosto nella finestra letta spariscono dalla legenda; quelli della finestra che la mostra no
+  b.fai('legenda-imposta', { finestra: 'Pianta/1' });
+  b.fai('lucidifinestra', { azione: 'spegni', lucidi: 'IMPIANTI', finestra: t().finestre[0].id, tavola: 'Pianta' });
+  assert.equal(voci(b).some(v => v.chiave === 'blocco:PRESA'), false);
+  const altrove = { ...t().finestre[1], id: 'f9', spenti: ['l2', 'l3', 'l6'] };
+  assert.deepEqual(semplice(b.m('legGruppi')(b.m('tavDocFinestra')(b.doc, altrove), b.legenda())).flatMap(g => g.voci).map(v => v.chiave), voci(b).map(v => v.chiave));
+  // la legenda sta dentro la finestra che legge: nessun giro senza fine
+  b.fai('sposta', { oggetti: [b.legenda().id], da: [100, 100], a: [4, 3] });
+  assert.ok(b.m('tavOggettiVisibili')(b.doc, t(), t().finestre[0]).some(o => o.tipo === 'legenda'));
+  // tutte le finestre della tavola; poi una finestra tolta lo dice; vuoto torna al disegno
+  b.fai('legenda-imposta', { finestra: 'Pianta' });
+  assert.equal(voci(b).some(v => v.chiave === 'blocco:ALBERO-6') && voci(b).some(v => v.chiave === 'blocco:LAVABO'), true);
+  b.fai('legenda-imposta', { finestra: 'Pianta/2' }); b.fai('finestratavola', { azione: 'elimina', tavola: 'Pianta', finestra: '2' });
+  assert.ok(testi(b).includes('La finestra da leggere non c\'è più'));
+  b.fai('legenda-imposta', { finestra: '' });
+  assert.equal(voci(b).some(v => v.chiave === 'blocco:SEDIA'), true);
+  assert.match(b.esegui('legenda-imposta', { finestra: 'Pianta/7' }).errore, /non ha la finestra 7/);
+  assert.match(b.esegui('legenda-imposta', { finestra: 'Boh/1' }).errore, /La tavola Boh non esiste/);
 });

@@ -91,7 +91,7 @@ comando({
 
 // ---------- ELLISSE ----------
 comando({
-  nome: 'ellisse', sigla: 'EL', alias: ['ELLIPSE'], titolo: 'Ellisse', gruppo: 'disegna', icona: 'ellisse', ordine: 45, tavolozza: false,
+  nome: 'ellisse', sigla: 'EL', alias: ['ELLIPSE'], titolo: 'Ellisse', gruppo: 'disegna', icona: 'ellisse', ordine: 45, tavolozza: 'altri',
   parametri: {
     centro: { tipo: 'punto', descrizione: 'Il centro' },
     asse: { tipo: 'punto', descrizione: 'La fine del primo semiasse: ne dà lunghezza e direzione' },
@@ -124,7 +124,7 @@ function disPoligono(centro, lati, punto, modo) {
   return Array.from({ length: lati }, (_, i) => (modo === 'lato' ? pPolare(centro, r / Math.cos(mezzo * Math.PI / 180), a + mezzo + i * mezzo * 2) : pPolare(centro, r, a + i * mezzo * 2)));
 }
 comando({
-  nome: 'poligono', sigla: 'POL', alias: ['POLYGON'], titolo: 'Poligono', gruppo: 'disegna', icona: 'poligono', ordine: 55, tavolozza: false,
+  nome: 'poligono', sigla: 'POL', alias: ['POLYGON'], titolo: 'Poligono', gruppo: 'disegna', icona: 'poligono', ordine: 55, tavolozza: 'altri',
   parametri: {
     lati: { tipo: 'numero', min: 3, descrizione: 'Quanti lati, da 3 a 120' },
     centro: { tipo: 'punto', descrizione: 'Il centro' },
@@ -158,7 +158,7 @@ comando({
 
 // ---------- PUNTO ----------
 comando({
-  nome: 'punto', sigla: 'PT', alias: ['POINT'], titolo: 'Punto', gruppo: 'disegna', icona: 'punto', ordine: 70, tavolozza: false,
+  nome: 'punto', sigla: 'PT', alias: ['POINT'], titolo: 'Punto', gruppo: 'disegna', icona: 'punto', ordine: 70, tavolozza: 'altri',
   parametri: {
     punti: { tipo: 'punti', min: 1, descrizione: 'Dove mettere i punti' },
     segno: { tipo: 'distanza', predefinito: 0.1, descrizione: 'Quanto è larga la croce con cui si vede, in metri' },
@@ -185,7 +185,7 @@ comando({
 
 // ---------- RETTA DI COSTRUZIONE ----------
 comando({
-  nome: 'retta', sigla: 'XL', alias: ['XLINE'], titolo: 'Retta di costruzione', gruppo: 'disegna', icona: 'retta', ordine: 15, tavolozza: false,
+  nome: 'retta', sigla: 'XL', alias: ['XLINE'], titolo: 'Retta di costruzione', gruppo: 'disegna', icona: 'retta', ordine: 15, tavolozza: 'altri',
   parametri: {
     punto: { tipo: 'punto', descrizione: 'Un punto per cui passa' },
     angolo: { tipo: 'angolo', predefinito: 0, descrizione: 'La direzione: 0 orizzontale, 90 verticale' },

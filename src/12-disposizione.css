@@ -1,0 +1,135 @@
+/* DISPOSIZIONE: i quattro bordi attorno al disegno, le forme della tavolozza (colonna, fila, nastro), le schede, il trascinamento,
+   il pannello Personalizza. Solo ruoli dei temi, nessun colore scritto qui. */
+
+/* ---------- i bordi ---------- */
+#bordo-alto { grid-area: 1 / 1 / 2 / 4; min-width: 0; display: flex; flex-direction: column; }
+#bordo-basso { grid-area: 3 / 1 / 4 / 4; min-width: 0; display: flex; flex-direction: column; }
+#bordo-sinistra { grid-area: 2 / 1; min-height: 0; display: flex; }
+#bordo-destra { grid-area: 2 / 3; min-height: 0; display: flex; }
+.colonna { flex: none; min-height: 0; display: flex; flex-direction: column; overflow: hidden auto; }
+.colonna > .pannello { flex: none; }
+/* un pannello che scorre da sé (Libreria, assistente) riempie l'altezza della sua colonna; se la divide con altri, ne prende quanta ne resta */
+.colonna > .pannello[data-zona="laterale"] { flex: 1 0 220px; min-height: 0; max-height: 100%; display: flex; flex-direction: column; }
+.colonna > .pannello[data-zona="laterale"]:only-child { flex: 1 1 0; }
+.colonna > .pannello:last-child { border-bottom: 0; }
+.striscia { flex: none; display: flex; overflow: hidden; border-bottom: 1px solid var(--linea); }
+#bordo-basso .striscia { border-bottom: 0; border-top: 1px solid var(--linea); }
+.striscia > .colonna { flex: 1 1 0; min-width: 0; border-left: 1px solid var(--linea); }
+.striscia > .colonna:first-child { border-left: 0; }
+
+/* il tirante: una riga sottile, con attorno qualche pixel che la fa prendere */
+.tirante { flex: none; position: relative; z-index: 3; background: var(--linea); touch-action: none; }
+.tirante:is([data-lato="sinistra"], [data-lato="destra"]) { width: 1px; cursor: col-resize; }   /* sta sul bordo della colonna: non le toglie spazio */
+.tirante[data-lato="sinistra"] { margin-left: -1px; }
+.tirante[data-lato="destra"] { margin-right: -1px; }
+.tirante:is([data-lato="alto"], [data-lato="basso"]) { height: 1px; margin-top: -1px; cursor: row-resize; }
+.tirante::after { content: ""; position: absolute; inset: 0 -4px; }
+.tirante:is([data-lato="alto"], [data-lato="basso"])::after { inset: -4px 0; }
+.tirante:is(:hover, :focus-visible, [data-preso])::before { content: ""; position: absolute; inset: 0 -1px; background: var(--accento-testo); }
+.tirante:is([data-lato="alto"], [data-lato="basso"]):is(:hover, :focus-visible, [data-preso])::before { inset: -1px 0; }
+.tirante:focus-visible { outline: none; }
+
+/* ---------- la tavolozza ---------- */
+#tavolozza { display: flex; }
+.tavolozza-presa { flex: none; cursor: grab; touch-action: none; display: grid; place-items: center; }
+.tavolozza-presa::before { content: ""; border-radius: 2px; background: var(--contorno); }
+.gruppo-strumenti h2 { font-size: 11px; line-height: 16px; font-weight: 400; color: var(--testo-2); white-space: nowrap; }
+
+#tavolozza .sigla, .disp-riga .sigla { flex: none; min-width: 18px; font: 700 10px/16px "Space Mono", ui-monospace, monospace; letter-spacing: -.04em; text-align: center; }
+
+/* in colonna, a sinistra o a destra: i gruppi piccoli stanno uno accanto all'altro */
+#tavolozza[data-forma="colonna"] { flex: 1; min-height: 0; flex-direction: column; }
+[data-forma="colonna"] .tavolozza-presa { height: 10px; }
+[data-forma="colonna"] .tavolozza-presa::before { width: 28px; height: 3px; }
+[data-forma="colonna"] .gruppi { flex: 1; min-height: 0; overflow: hidden auto; scrollbar-width: thin; padding: 0 7px 8px 8px; display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 4px; row-gap: 8px; }
+[data-forma="colonna"] .gruppo-strumenti { max-width: 100%; display: flex; flex-direction: column; gap: 4px; }
+[data-forma="colonna"] .gruppo-strumenti > div { display: flex; flex-wrap: wrap; gap: 4px; }
+
+/* in fila, in alto o in basso: una riga di pulsanti, con il titolo del gruppo sopra */
+#tavolozza[data-forma="fila"] { align-items: stretch; padding-right: 8px; border-bottom: 1px solid var(--linea); }
+#bordo-basso #tavolozza[data-forma="fila"] { border-bottom: 0; border-top: 1px solid var(--linea); }
+[data-forma="fila"] .tavolozza-presa { width: 14px; }
+[data-forma="fila"] .tavolozza-presa::before { width: 3px; height: 28px; }
+[data-forma="fila"] .gruppi { flex: 1; min-width: 0; overflow: hidden; display: flex; padding: 4px 0 6px; }
+[data-forma="fila"] .gruppo-strumenti { flex: none; padding: 0 8px; border-left: 1px solid var(--linea); }
+[data-forma="fila"] .gruppo-strumenti:first-child { padding-left: 2px; border-left: 0; }
+[data-forma="fila"] .gruppo-strumenti > div { display: flex; gap: 4px; }
+[data-forma="fila"] #strumenti-altro { align-self: flex-end; margin-bottom: 6px; }
+
+/* il nastro: la scheda scelta, con i gruppi di pulsanti a tre a tre e il titolo sotto */
+#tavolozza[data-forma="nastro"] { padding: 0 8px 0 4px; border-bottom: 1px solid var(--linea); }
+[data-forma="nastro"] .gruppi { flex: 1; min-width: 0; overflow: hidden; display: flex; padding: 6px 0 4px; }
+[data-forma="nastro"] .gruppo-strumenti { flex: none; display: flex; flex-direction: column-reverse; gap: 2px; padding: 0 8px; border-left: 1px solid var(--linea); }
+[data-forma="nastro"] .gruppo-strumenti:first-child { border-left: 0; }
+[data-forma="nastro"] .gruppo-strumenti h2 { text-align: center; }
+[data-forma="nastro"] .gruppo-strumenti > div { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, 26px); gap: 2px 4px; }
+[data-forma="nastro"] .strumento { width: auto; height: 26px; max-width: 180px; padding: 0 8px 0 4px; display: flex; align-items: center; gap: 6px; border-color: transparent; background: none; font-size: 12px; white-space: nowrap; }
+[data-forma="nastro"] .strumento .ic { width: 18px; height: 18px; flex: none; }
+[data-forma="nastro"] .strumento span { overflow: hidden; text-overflow: ellipsis; }
+[data-forma="nastro"][data-stretta] [data-minore] { width: 30px; padding: 0; justify-content: center; }
+[data-forma="nastro"][data-stretta] [data-minore] span:not(.sigla) { display: none; }
+[data-forma="nastro"] .strumento:hover { background: var(--rialzo); }
+[data-forma="nastro"] .strumento[aria-pressed="true"] { background: var(--accento-fondo); border-color: var(--accento-testo); }
+[data-forma="nastro"] .strumento:disabled { color: var(--testo-2); }
+[data-forma="nastro"] #strumenti-altro { align-self: center; padding: 0 4px; border-color: var(--contorno); }
+#schede { display: flex; }
+#schede button { border-bottom: 2px solid transparent; }
+#schede button[aria-selected="true"] { color: var(--testo); font-weight: 600; border-bottom-color: var(--accento-testo); }
+
+/* ---------- trascinare ---------- */
+body[data-modo="desktop"] #lavoro .pannello-testa { cursor: grab; touch-action: none; user-select: none; }
+body[data-modo="desktop"] #lavoro .pannello-testa :is(button, input) { cursor: pointer; }
+.pannello-azioni { display: flex; gap: 4px; }
+body[data-trascina] .tirante::before { display: none; }
+body[data-trascina], body[data-trascina] * { cursor: grabbing !important; user-select: none; }
+.disp-ombra { position: fixed; z-index: 30; pointer-events: none; padding: 4px 10px; border: 1px solid var(--contorno); border-radius: 6px; background: var(--rialzo); color: var(--testo); font-size: 12px; line-height: 18px; white-space: nowrap; }
+.disp-segno { position: fixed; z-index: 29; pointer-events: none; border: 2px solid var(--accento-testo); border-radius: 4px; }
+
+/* ---------- Personalizza ---------- */
+body:not([data-personalizza="si"]) #pannello-personalizza { display: none; }
+body[data-personalizza="si"] #tavolozza .strumento { border-style: dashed; border-color: var(--contorno); cursor: grab; touch-action: none; }
+body[data-personalizza="si"] #tavolozza .gruppo-strumenti h2 { cursor: grab; touch-action: none; text-decoration: underline; text-decoration-style: dotted; }
+#pannello-personalizza .pannello-corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 12px; }
+#pannello-personalizza h3 { margin: 14px 0 4px; font-size: 12px; font-weight: 600; }
+.disp-segmenti { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.disp-segmenti .bs { height: 28px; font-size: 12px; }
+.disp-riga { min-height: 30px; display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.disp-riga .cresce { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.disp-riga > .ic { width: 18px; height: 18px; flex: none; }
+.disp-riga label { flex: 1; min-width: 0; min-height: 28px; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.disp-riga input[type="checkbox"] { appearance: none; width: 24px; height: 24px; margin: 0 0 0 -4px; display: grid; place-items: center; border-radius: 4px; }
+.disp-riga input[type="checkbox"]::before { content: ""; width: 16px; height: 16px; border: 1px solid var(--contorno); border-radius: 4px; }
+.disp-riga input[type="checkbox"]:checked::before { border: 4px solid var(--accento-testo); background: var(--accento-fondo); }
+.disp-riga input:is([type="text"], [type="search"]) { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--contorno); border-radius: 6px; background: var(--rialzo); color: var(--testo); font-size: 12px; }
+.disp-riga input::placeholder { color: var(--testo-2); opacity: 1; }
+.disp-riga kbd { font: 11px "Space Mono", ui-monospace, monospace; color: var(--testo-2); }
+.disp-riga .bq, .disp-gruppo .bq { width: 26px; height: 26px; flex: none; border-color: transparent; }
+.disp-riga .bq:hover, .disp-gruppo .bq:hover { border-color: var(--contorno); }
+.disp-riga .bo { min-width: 78px; }
+.disp-riga[data-pulsante] { cursor: grab; touch-action: pan-y; }
+.disp-voce { flex: 1; min-width: 0; height: 26px; padding: 0 4px; border: 0; background: none; color: var(--testo); text-align: left; font-size: 12px; }
+.disp-voce span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.disp-voce:hover { background: var(--rialzo); }
+.disp-vuoto { width: 26px; flex: none; }
+.disp-gruppo { display: flex; align-items: center; min-height: 28px; margin-top: 4px; border-bottom: 1px solid var(--linea); }
+.disp-gruppo h4 { flex: 1; font-size: 11px; font-weight: 400; color: var(--testo-2); }
+.disp-fondo { margin-top: 14px; }
+
+/* ---------- barra di stato: un'icona per ogni aiuto al disegno ---------- */
+.bs:has(> .ic) { width: 30px; padding: 0; display: inline-grid; place-items: center; }
+.bs .ic { width: 18px; height: 18px; }
+
+/* ---------- menu con icone, spunte e menu successivi ---------- */
+.menu .ic { width: 18px; height: 18px; flex: none; }
+.menu-spunta { width: 16px; height: 16px; flex: none; display: grid; place-items: center; border: 1px solid var(--contorno); border-radius: 3px; }
+.menu-spunta .ic { width: 14px; height: 14px; }
+.menu [aria-checked="true"] .menu-spunta { background: var(--accento-fondo); border-color: var(--accento-testo); color: var(--accento-testo); }
+.menu [aria-haspopup] .ic:last-child { width: 14px; height: 14px; }
+
+/* ---------- strumenti a schermo in una finestra piccola, chiesti da "Lettura" ---------- */
+@media (max-width: 999px) {
+  body[data-modo="desktop"] #menu { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  body[data-modo="desktop"] :is(#titolo.nome-app, .targa, #disegno-esito) { display: none; }
+  body[data-modo="desktop"] #coordinate { width: auto; }
+  body[data-modo="desktop"] #stato { overflow-x: auto; scrollbar-width: none; }
+}

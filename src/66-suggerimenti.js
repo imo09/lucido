@@ -21,8 +21,8 @@ const SUGG_PULSANTI = 'button, a.bi, a.btn, [role="tab"], [role="button"]';   //
 const SUGG_DOVE = '.testata, #lavoro, .menu';
 const SUGG_SOSTA = 600, SUGG_PASSAGGIO = 300;   // millisecondi: prima scheda, e passando da un pulsante al vicino
 // Le zone dell'area di lavoro e la loro voce nella Guida: vale la prima che contiene il pulsante.
-const SUGG_ZONE = [['#apri-disegni', 'disegni'], ['#ingranaggio', 'cap-app'], ['#tavolozza', 'gd-area-tavolozza'], ['#linguette', 'gd-area-linguette'], ['#riga', 'riga'],
-  ['#stato', 'gd-area-stato'], ['#proposta', 'proposta'], ['#area', 'gd-area-disegno'], ['#pannelli, #laterali', 'gd-area-pannelli'], ['.testata', 'gd-area-barra']];
+const SUGG_ZONE = [['#apri-disegni', 'disegni'], ['#ingranaggio', 'cap-app'], ['#tavolozza', 'gd-area-tavolozza'], ['#schede', 'disposizione'], ['#linguette', 'gd-area-linguette'], ['#riga', 'riga'],
+  ['#stato', 'gd-area-stato'], ['#proposta', 'proposta'], ['#area', 'gd-area-disegno'], ['#bordo-sinistra, #bordo-alto, #bordo-destra, #bordo-basso, #laterali', 'gd-area-pannelli'], ['.testata', 'gd-area-barra']];
 
 // suggNome(pulsante) -> il suo nome: l'etichetta accessibile o il testo, senza la sigla fra parentesi
 function suggNome(e) {
@@ -110,7 +110,7 @@ function suggNascondi() {
 // sopra la barra di stato e la riga di comando, sotto la barra in alto. Se da quella parte non c'è posto, dall'altra.
 function suggMetti() {
   const e = SUGG.bersaglio, b = e.getBoundingClientRect(), n = SUGG.nodo.getBoundingClientRect(), bordo = 8, stacco = 6;
-  const lato = e.closest('#tavolozza, .menu') ? 'destra' : e.closest('#pannelli, #laterali') ? 'sinistra' : e.closest('#stato, #riga, #linguette, #proposta, #area') ? 'sopra' : 'sotto';
+  const lato = e.closest('.menu, #bordo-sinistra') ? 'destra' : e.closest('#bordo-destra, #laterali') ? 'sinistra' : e.closest('#stato, #riga, #linguette, #proposta, #area, #bordo-basso') ? 'sopra' : 'sotto';
   let x, y;
   if (lato === 'destra' || lato === 'sinistra') {
     const aDestra = b.right + stacco, aSinistra = b.left - stacco - n.width;

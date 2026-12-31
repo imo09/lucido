@@ -208,12 +208,11 @@ for (const nome of ['tavola', 'aperto', 'modo']) alla(nome, () => {
   if (!W || document.body.dataset.vista !== 'lavoro') return;
   document.getElementById('lavoro').dataset.foglio = !W.tavola ? '' : W.finestra ? 'finestra' : 'foglio';
   if (AREA.sopra) AREA.sopra.style.cursor = '';
-  pannelliAggiorna('tavola'); tavPannelloMostra();
+  pannelliAggiorna('tavola');
 });
 
 // ---------- pannello Tavola ----------
-// Compare solo su una tavola: il foglio in alto, sotto la finestra scelta o quella in cui si è.
-function tavPannelloMostra() { const nodo = document.getElementById('pannello-tavola'); if (nodo) nodo.hidden = !W || !W.tavola; }
+// Compare solo su una tavola (quando): il foglio in alto, sotto la finestra scelta o quella in cui si è.
 const tavImposta = campi => faiComando('tavola', { azione: 'cambia', ...campi }, 'pannello');
 const tavImpostaFinestra = campi => { const esito = faiComando('finestratavola', { azione: 'cambia', ...campi }, 'pannello'); if (!esito.ok) pannelliAggiorna('tavola'); return esito; };
 const tavRigaPannello = (titolo, ...cosa) => el('div.prop', {}, el('dt', { testo: titolo }), el('dd', {}, cosa));
@@ -249,10 +248,9 @@ function tavPannelloFinestra(t, f) {
       el('button.bl', { type: 'button', id: 'tav-lucido-' + l.id, 'aria-pressed': String(!spenti.has(l.id)), 'aria-label': l.nome + ' visibile in ' + nome, disabled: !l.visibile, onclick: () => faiComando('lucidifinestra', { azione: spenti.has(l.id) ? 'accendi' : 'spegni', lucidi: l.nome }, 'pannello') }, icona('occhio')))))];
 }
 pannello({
-  id: 'tavola', titolo: 'Tavola', ordine: 5, aiuto: 'tavola', ascolta: ['documento', 'aperto', 'tavola'],
+  id: 'tavola', titolo: 'Tavola', ordine: 5, aiuto: 'tavola', quando: () => !!W.tavola, ascolta: ['documento', 'aperto', 'tavola'],
   disegna: () => {
     const t = tavAperta(W);
-    setTimeout(tavPannelloMostra);
     if (!t) return [];
     const f = tavFinestre(W, t).find(v => v.id === (W.finestra || W.scelta)), cartigli = tavCartigli(W.doc);
     return [!W.finestra && el('dl', {},

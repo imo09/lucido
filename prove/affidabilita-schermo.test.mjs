@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { servizioFinto } from './assistente-banco.mjs';
 import { pdfMinimo } from './riferimenti-pdf.mjs';
-import { pagina, esegui, tela, finche, vai, composta, scarico, finestraAperta, avvisoIntero, quieta, senzaAvvio, svuotaAvvisi, pubblica, prossimaVersione, pausa } from './banco.mjs';
+import { pagina, esegui, tela, finche, vai, composta, scarico, finestraAperta, avvisoIntero, quieta, senzaAvvio, svuotaAvvisi, pubblica, prossimaVersione, pausa, clicDisegno } from './banco.mjs';
 
 for (const tema of ['light', 'dark']) test('resa a gruppi, ' + tema + ': gli stessi punti della resa oggetto per oggetto, con stili, muri, testi, blocchi e proposta', async () => {
   const { p, chiudi } = await pagina({ tema });
@@ -13,8 +13,9 @@ for (const tema of ['light', 'dark']) test('resa a gruppi, ' + tema + ': gli ste
   await esegui(p, 'tratteggio', { punti: [[1, 1], [2, 1], [2, 2], [1, 2]], motivo: 'linee', lucido: 'REVISIONE' });
   await esegui(p, 'inserisci', { blocco: 'LAVABO', punto: [3, 1] });
   await esegui(p, 'quota', { da: [0, 0], a: [5, 0], linea: [2, -1] });
-  await esegui(p, 'testo', { punto: [2, 3], testo: 'Soggiorno' });
+  await esegui(p, 'testo', { pos: [2, 3], testo: 'Soggiorno' });
   for (let i = 0; i < 40; i++) await esegui(p, 'linea', { punti: [[6 + i / 10, 0], [7 + i / 7, 4]] });
+  assert.deepEqual(await p.evaluate(() => ['muro', 'tratteggio', 'inserimento', 'quota', 'testo', 'linea'].filter(tipo => !W.doc.oggetti.some(o => o.tipo === tipo))), [], 'nel disegno c\'è di tutto');
   await p.evaluate(() => W.registro.esegui('Stili', t => W.doc.oggetti.filter(o => o.tipo === 'linea').forEach((o, i) => t.cambia(o.id, { colore: ['rosso', 'azzurro', null][i % 3] || undefined, tipoLinea: ['tratteggiata', undefined, 'tratto-punto'][i % 3] }))));
   await esegui(p, 'zoom', { modo: 'tutto' });
   await tela(p);
@@ -218,21 +219,21 @@ test('testi: ciò che si vede sta nel suo ingombro, e l\'ingombro non è molto p
   const righe = ['Soggiorno 24,50 m²', 'AVATAR TAVOLO', 'illi', 'MWMWM', '\u00c8 gi\u00e0 pi\u00f9 lunga (p)', '\u00c5 [Qy] {j} $', '1:100', 'Parete in laterizio, intonaco civile'];
   const esito = await p.evaluate(async righe => {
     await document.fonts.load('400 100px "Space Grotesk"');
-    const t = document.createElement('canvas'); t.width = 2600; t.height = 400;
-    const c = t.getContext('2d', { willReadFrequently: true }), v = { cx: 13, cy: 1, zoom: 100, largo: 2600, alto: 400 }, fuori = [];
+    const t = document.createElement('canvas'); t.width = 3600; t.height = 400;
+    const c = t.getContext('2d', { willReadFrequently: true }), v = { cx: 18, cy: 1, zoom: 100, largo: 3600, alto: 400 }, fuori = [];
     for (const testo of righe) for (const all of ['sx', 'centro', 'dx']) {
-      const prim = { p: 'testo', pos: [13, 1], testo, h: 0.72, angolo: 0, all }, rq = primIngombro(prim);
-      c.clearRect(0, 0, 2600, 400); traccia(c, prim, v, { colore: 'black', largo: 1 });
-      const d = c.getImageData(0, 0, 2600, 400).data; let x1 = 9999, x2 = 0, y1 = 9999, y2 = 0;
-      for (let y = 0; y < 400; y++) for (let x = 0; x < 2600; x++) if (d[(y * 2600 + x) * 4 + 3] > 60) { x1 = Math.min(x1, x); x2 = Math.max(x2, x); y1 = Math.min(y1, y); y2 = Math.max(y2, y); }
+      const prim = { p: 'testo', pos: [18, 1], testo, h: 0.72, angolo: 0, all }, rq = primIngombro(prim);
+      c.clearRect(0, 0, 3600, 400); traccia(c, prim, v, { colore: 'black', largo: 1 });
+      const d = c.getImageData(0, 0, 3600, 400).data; let x1 = 9999, x2 = 0, y1 = 9999, y2 = 0;
+      for (let y = 0; y < 400; y++) for (let x = 0; x < 3600; x++) if (d[(y * 3600 + x) * 4 + 3] > 60) { x1 = Math.min(x1, x); x2 = Math.max(x2, x); y1 = Math.min(y1, y); y2 = Math.max(y2, y); }
       const [a, b] = vistaSchermo(v, [rq.x1, rq.y2]), [e, f] = vistaSchermo(v, [rq.x2, rq.y1]);
       if (x1 < a - 2 || x2 > e + 2 || y1 < b - 2 || y2 > f + 2 || e - a > (x2 - x1) * 1.08 + 16) fuori.push([testo, all, [x1, y1, x2, y2], [a, b, e, f].map(Math.round)]);
     }
     return fuori;
   }, righe);
   assert.deepEqual(esito, []);
-  await esegui(p, 'testo', { punto: [0, 0], testo: 'illi', altezza: 1 }); await esegui(p, 'zoom', { modo: 'tutto' }); await tela(p);
-  const clic = async punto => { const [x, y] = await p.evaluate(q => { const r = document.getElementById('disegno').getBoundingClientRect(), s = vistaSchermo(W.vista, q); return [r.left + s[0], r.top + s[1]]; }, punto); await p.mouse.click(x, y); return p.evaluate(() => W.selezione.elenco().length); };
+  await esegui(p, 'testo', { pos: [0, 0], testo: 'illi', altezza: 1 }); await esegui(p, 'zoom', { modo: 'tutto' }); await tela(p);
+  const clic = async punto => { await clicDisegno(p, punto); return p.evaluate(() => W.selezione.elenco().length); };
   assert.equal(await clic([0.7, 0.5]), 1);
   await p.keyboard.press('Escape');
   assert.equal(await clic([1.9, 0.5]), 0, 'prima il riquadro arrivava a 2,40');

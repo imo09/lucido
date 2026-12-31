@@ -192,7 +192,7 @@ comando({
 
 // ---------- CHE COSA MOSTRA: lucidi e oggetti ----------
 comando({
-  nome: 'lucidifinestra', sigla: 'FTL', titolo: 'Lucidi della finestra', gruppo: 'tavole', ordine: 30,
+  nome: 'lucidifinestra', sigla: 'FTL', titolo: 'Lucidi della finestra', gruppo: 'tavole', ordine: 30, tavolozza: 'altri',
   parametri: {
     azione: { tipo: 'scelta', valori: ['spegni', 'accendi', 'solo', 'tutti'], descrizione: 'spegni: nasconde questi lucidi nella finestra; accendi: li rimostra; solo: lascia accesi solo questi; tutti: li riaccende tutti' },
     lucidi: { tipo: 'testo', facoltativo: true, descrizione: 'I nomi dei lucidi, separati da virgole' },
@@ -221,7 +221,7 @@ comando({
 });
 
 comando({
-  nome: 'oggettifinestra', sigla: 'FTO', titolo: 'Oggetti della finestra', gruppo: 'tavole', ordine: 40,
+  nome: 'oggettifinestra', sigla: 'FTO', titolo: 'Oggetti della finestra', gruppo: 'tavole', ordine: 40, tavolozza: 'altri',
   parametri: {
     azione: { tipo: 'scelta', valori: ['nascondi', 'mostra', 'tutti'], predefinito: 'nascondi', descrizione: 'nascondi: toglie questi oggetti dalla finestra; mostra: li rimette; tutti: rimette tutti quelli nascosti' },
     oggetti: { tipo: 'oggetti', facoltativo: true, descrizione: 'Gli oggetti, per id' },
@@ -253,7 +253,7 @@ comando({
 
 // ---------- DOVE SI È ----------
 comando({
-  nome: 'vai', sigla: 'VAI', alias: ['MODELLO', 'MS', 'PS'], titolo: 'Vai a una tavola', gruppo: 'tavole', ordine: 50, solaLettura: true, tocco: true,
+  nome: 'vai', sigla: 'VAI', alias: ['MODELLO', 'MS', 'PS'], titolo: 'Vai a una tavola', gruppo: 'tavole', ordine: 50, tavolozza: 'altri', solaLettura: true, tocco: true,
   parametri: {
     dove: { tipo: 'scelta', valori: ['modello', 'tavola', 'finestra', 'foglio'], predefinito: 'modello', descrizione: 'modello: il disegno; tavola: apre una tavola; finestra: entra in una finestra della tavola; foglio: esce dalla finestra' },
     tavola: TAV_PAR.tavola, finestra: TAV_PAR.finestra
@@ -286,7 +286,7 @@ comando({
 // ---------- CARTIGLIO E DATI ----------
 const TAV_DATI = Object.keys(TAV_CAMPI).filter(k => k !== 'revisioni');
 comando({
-  nome: 'datitavola', sigla: 'DT', alias: ['CARTIGLIO'], titolo: 'Dati del cartiglio', gruppo: 'tavole', ordine: 60,
+  nome: 'datitavola', sigla: 'DT', alias: ['CARTIGLIO'], titolo: 'Dati del cartiglio', gruppo: 'tavole', ordine: 60, tavolozza: 'altri',
   parametri: {
     campo: { tipo: 'scelta', valori: TAV_DATI, descrizione: 'Il dato: committente, oggetto, indirizzo, redatto, verificato e logo valgono per tutte le tavole; titolo, numero, scala e data per una sola' },
     valore: { tipo: 'testo', facoltativo: true, descrizione: 'Che cosa scrivere. Vuoto: lo toglie, e titolo, numero, scala e data tornano a compilarsi da soli. Il logo è un\'immagine come indirizzo data:' },
@@ -316,7 +316,7 @@ comando({
 });
 
 comando({
-  nome: 'revisione', sigla: 'REV', titolo: 'Revisione', gruppo: 'tavole', ordine: 70,
+  nome: 'revisione', sigla: 'REV', titolo: 'Revisione', gruppo: 'tavole', ordine: 70, tavolozza: 'altri',
   parametri: {
     testo: { tipo: 'testo', facoltativo: true, descrizione: 'Che cosa è cambiato' },
     sigla: { tipo: 'testo', facoltativo: true, descrizione: 'La sigla; se manca, la lettera che segue l\'ultima' },
@@ -352,7 +352,7 @@ comando({
 });
 
 comando({
-  nome: 'salvacartiglio', sigla: 'SCART', titolo: 'Salva cartiglio', gruppo: 'tavole', ordine: 80,
+  nome: 'salvacartiglio', sigla: 'SCART', titolo: 'Salva cartiglio', gruppo: 'tavole', ordine: 80, tavolozza: 'altri',
   parametri: {
     nome: { tipo: 'testo', descrizione: 'Il nome del cartiglio' },
     da: { tipo: 'testo', facoltativo: true, descrizione: 'Da quale cartiglio partire; se manca, quello della tavola' },
