@@ -197,7 +197,7 @@ function rifDisegna(c, s, { vista, lavoro }, opz = {}) {
     return { nitida: true };
   }
   const [x, y] = vistaSchermo(vista, s.pos), k = s.scala * vista.zoom;
-  c.translate(x, y); c.rotate(-s.angolo * Math.PI / 180);
+  c.translate(x, y); c.rotate(-(s.angolo + (vista.giro || 0)) * Math.PI / 180);
   c.globalAlpha = opacita;
   if (s.genere === 'immagine') { c.drawImage(RIF.figure.get(chiave), 0, -s.altezza * k, s.larghezza * k, s.altezza * k); return { nitida: true }; }
   const esito = rifDisegnaPdf(c, s, cont, k, opz.puntiSchermo || AREA.dpr, rifVisibile(s, vista), opz.tasselli);

@@ -26,7 +26,7 @@ const COPPIE = [
   ['testo', 'proposta-fondo', TESTO], ['testo-2', 'proposta-fondo', TESTO],
   ['su-proposta', 'proposta', TESTO],               // pulsante Accetta
   // ciò che si disegna sul tavolo: selezione, mirino, ogni inchiostro dei lucidi
-  ['evidenza', 'tavolo', SEGNO], ['mirino', 'tavolo', SEGNO],
+  ['evidenza', 'tavolo', SEGNO], ['mirino', 'tavolo', SEGNO], ['mirino', 'piano', SEGNO], ['contorno', 'piano', SEGNO],
   ...INCHIOSTRI.map(i => ['ink-' + i, 'tavolo', SEGNO])
 ];
 

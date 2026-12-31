@@ -359,7 +359,7 @@ test('tavole: il più crea una tavola, la linguetta ne mostra il foglio sul dise
   assert.deepEqual(await p.evaluate(() => [[...document.querySelectorAll('#linguette [role="tab"]')].map(b => [b.textContent, b.getAttribute('aria-selected')]), document.getElementById('etichetta-vista').textContent, W.doc.tavole.length]),
     [[['Modello', 'false'], ['Tavola 1', 'true']], 'Tavola 1: A3 orizzontale, scala 1:100', 1]);
   const v = await p.evaluate(() => ({ ...W.vista }));
-  assert.ok(Math.abs(v.cx - 5) < 0.01 && Math.abs(v.cy - 3) < 0.01 && 42 * v.zoom <= v.largo, 'tutto il foglio è a schermo');
+  assert.ok(Math.abs(v.cx - 210) < 0.01 && Math.abs(v.cy - 148.5) < 0.01 && 420 * v.zoom <= v.largo, 'tutto il foglio è a schermo, in millimetri di carta');
   await p.click('#linguetta-modello');
   assert.equal(await p.textContent('#etichetta-vista'), 'Modello, scala 1:100');
   await p.keyboard.press('Control+z');

@@ -38,7 +38,7 @@ Che cosa fa, come è fatto, che cosa devono sapere gli altri moduli, limiti e pu
 1. **Primitive piene senza contorno**. Il muro si scompone in quadrilateri con `riempi: 'campitura'` e `tipoLinea: 'nessuna'`, più i bordi come linee a parte. `'nessuna'` vuol dire: solo campitura, niente tratto. Sulla tela lo fa una voce aggiunta a `TRATTI` da `67-libreria-pannello.js`. Chi rende le primitive per conto suo (stampa, DXF) deve saltare il tratto di queste primitive, altrimenti agli angoli e nei muri con aperture compaiono linee in più.
 2. **Inserimento registrato di nuovo**. `37-libreria.js` registra di nuovo il tipo `inserimento` del nucleo, con gli stessi campi, per due cose: il livello di dettaglio e lo specchio. `specchio` è un campo facoltativo dell'oggetto (`true`: il blocco è ribaltato da destra a sinistra prima della rotazione); non è fra i campi dichiarati, quindi non compare nelle Proprietà. In DXF corrisponde a una scala X negativa: il modulo dei formati oggi non lo sa.
 3. **Blocchi della libreria nel documento**. Sono blocchi come gli altri (`doc.blocchi[nome]`), con in più `libreria: true`, `titolo`, `categoria`, `misure`, `lucido`, `muro`, `simbolo` e `dettagli: { 50: [...], 200: [...] }`. `oggetti` è il livello medio (1:100): chi non conosce `dettagli` disegna quello. Gli oggetti dentro il blocco stanno sul lucido `0`.
-4. **Livello di dettaglio**. `libLivello(scala)`: 50 fino a 1:70, 100 fino a 1:150, 200 oltre. A schermo vale la scala del disegno (`doc.scala`). Per stampare una tavola alla sua scala: `libOggettiPerScala(blocco, tavola.scala)`.
+4. **Livello di dettaglio**. `libLivello(scala)`: 50 fino a 1:70, 100 fino a 1:150, 200 oltre. A schermo vale la scala del disegno (`doc.scala`). Nelle finestre delle tavole vale la scala della finestra (`tavDocFinestra`).
 5. **Porta**. Oltre ai campi del contratto ha `anta` (`battente` o `nessuna`): con `nessuna` è il vano di APRIMURO. `mano: 'sx'` vuol dire che dal cardine il vano prosegue nella direzione `angolo`, `'dx'` nella direzione opposta. `pos` sta sulla mezzeria del muro.
 6. **Aperture che seguono il muro**. `edilSegui(registro, di)` ascolta i passi: se un passo cambia `da`, `a` o `spessore` di un muro e non tocca le sue aperture, aggiunge allo stesso passo le operazioni che le spostano (un solo Annulla). Un comando che sposta insieme muro e aperture non viene corretto una seconda volta. La pagina lo collega a ogni disegno aperto; le proposte aperte su quel registro sono seguite da sole. Chi crea un registro fuori dalla pagina lo chiama a mano.
 7. **Aiuti di geometria riusabili**: `edilQuadro(doc)` (muri con facce, capi e vani), `edilMuroVicino`, `edilAggancioMuro` (faccia di muro più vicina, con l'angolo per appoggiarci un blocco), `edilVani`, `edilVanoDi`.
@@ -54,7 +54,7 @@ Una sola, in `prove/nucleo.test.mjs`: la prova delle descrizioni elencava per es
 3. I muri dei lucidi nascosti contano ancora per angoli e incontri di quelli visibili.
 4. Cancellato un muro, le sue aperture restano tratteggiate e la riga di comando lo dice: non vengono cancellate da sole.
 5. Vani: un tramezzo che non chiude e un pilastro o un'isola in mezzo al vano non vengono tolti dalla superficie netta. Il nome è il primo testo trovato dentro il vano, esclusi quelli che finiscono con "m²". La superficie scritta da EV è un testo e non si aggiorna da sola.
-6. Il dettaglio a schermo segue la scala del disegno, non quella della tavola scelta.
+6. Il dettaglio nel Modello segue la scala del disegno; in una finestra di tavola quella della finestra.
 7. I blocchi sono fatti di linee, polilinee, cerchi, archi e testi: nessuna campitura piena (non c'è ancora un tipo che la porti dentro un blocco). I simboli elettrici seguono l'uso corrente dei disegni italiani, non sono una copia delle tavole di una norma.
 8. I blocchi non hanno attributi: il segno di sezione e la quota altimetrica non portano lettera e numero, che si scrivono a parte.
 9. Durante l'inserimento un blocco da parete si appoggia al muro anche se il punto è stato scritto: per un punto esatto si usa l'opzione Libero.
@@ -63,7 +63,7 @@ Una sola, in `prove/nucleo.test.mjs`: la prova delle descrizioni elencava per es
 ## F. Punti aperti
 
 1. Specchio degli inserimenti in DXF e DWG (C2): da verificare.
-2. Stampa: il modulo dei formati salta già il tratto delle primitive `'nessuna'`; resta da scegliere il dettaglio dei blocchi dalla scala della tavola (C4).
+2. Stampa: il modulo dei formati salta già il tratto delle primitive `'nessuna'`, e il dettaglio dei blocchi segue la scala della finestra (C6).
 3. Proprietà modificabili: `specchio` non è un campo dichiarato; `verso` della porta è un numero, 1 o -1.
 4. Porte scorrevoli, a due ante, portefinestre; muri curvi; pilastri.
 5. Pannello: è una colonna laterale larga 248 px, chiusa in partenza, che si apre dal pulsante Libreria in barra (`#azione-libreria`) o dal menu Inserisci; se è aperta lo ricordano le preferenze (`D.imp.stati.libreria`). Libreria e assistente non stanno aperti insieme: chi si apre chiude l'altro (notizia `laterale`, contratti G).

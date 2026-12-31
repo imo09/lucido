@@ -6,9 +6,9 @@
 //   lavoro.vista        la parte di disegno che si vede (28-vista.js)
 //   lavoro.sessione     il comando guidato in corso e la storia della riga di comando (25-comandi.js)
 //   lavoro.lettura      true su tablet e telefono: a mano solo i comandi "tocco", le modifiche passano dall'assistente
-//   lavoro.tavola       l'id della tavola mostrata, o null per il Modello
+//   lavoro.tavola       l'id della tavola mostrata, o null per il Modello; finestra: quella in cui si è entrati; scelta: quella scelta sul foglio (35-tavole.js)
 function lavoroNuovo(doc, { lettura = false } = {}) {
-  const lavoro = { doc, lettura, tavola: null, registro: registroNuovo(doc), selezione: selezioneNuova(), vista: Object.assign(vistaNuova(), doc.vista || {}) };
+  const lavoro = { doc, lettura, tavola: null, finestra: null, scelta: null, registro: registroNuovo(doc), selezione: selezioneNuova(), vista: Object.assign(vistaNuova(), doc.vista || {}) };
   lavoro.sessione = sessioneNuova(lavoro);
   // dopo un annulla la selezione non può tenere oggetti che non ci sono più
   lavoro.registro.ascolta(e => { if (e.tipo !== 'proposta') lavoro.selezione.pulisci(doc); });

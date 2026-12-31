@@ -57,7 +57,7 @@ Rispetto a `oggettiNelRiquadro` del nucleo cambia solo "tocca" (esatto per i ton
 ## Limiti
 
 1. I punti di una polilinea non si cambiano dal pannello (riga di sola lettura): si cambiano con `PR` e `campi`, per esempio `{"punti": [[0,0],[4,0],[4,3]]}`.
-2. Non ci sono maniglie da trascinare: i quadratini sugli oggetti scelti sono quelli del nucleo, solo da vedere.
+2. I quadratini degli oggetti scelti si trascinano: è un altro modulo, vedi `maniglie.md`.
 3. Il filtro per proprietà conosce colore, lunghezza, raggio e scritta. Altri dati (altezza di un testo, spessore di un muro, area) non hanno un criterio.
 4. Mentre si trascina non c'è l'anteprima degli oggetti che verranno presi: si vedono solo a riquadro chiuso.
 5. Un clic nel vuoto apre il riquadro a due clic, come in AutoCAD: il clic seguente lo chiude, anche se cade su un oggetto. Per selezionare quell'oggetto con un clic, prima Esc.

@@ -52,7 +52,7 @@ gdCapitolo({ id: 'file', titolo: 'File e formati', ordine: 90, intro: 'Come un d
 gdCapitolo({ id: 'sottofondi', titolo: 'Sottofondi e riferimenti esterni', ordine: 100, intro: 'Disegni collegati, immagini e pagine di PDF messi sotto il modello, da leggere o da ricalcare.',
   voci: ['gd-sottofondi', 'gd-sottofondi-collegati', 'gd-sottofondi-ricalco'], parole: ['sotto', 'rif', 'xref', 'immagin', 'ricalc'] });
 gdCapitolo({ id: 'libreria', titolo: 'Libreria edilizia', ordine: 110, intro: 'Muri, porte, finestre e blocchi pronti per impianti e arredi.',
-  voci: ['gd-libreria'], parole: ['lib', 'edil', 'blocc', 'mur', 'port', 'finestr'] });
+  voci: ['gd-libreria'], parole: ['legend', 'lib', 'edil', 'blocc', 'mur', 'port', 'finestr'] });
 gdCapitolo({ id: 'assistente', titolo: 'Assistente', ordine: 120, intro: 'Chiedere le modifiche a parole: l\'assistente le prepara come proposta e tu decidi.',
   voci: ['gd-assistente', 'proposta', 'gd-assistente-allegati', 'gd-assistente-chiave'], parole: ['ass', 'propost', 'chiave'] });
 gdCapitolo({ id: 'tablet', titolo: 'Tablet e telefono', ordine: 130, intro: 'Sugli schermi piccoli il disegno si legge e si rivede; le modifiche passano dall\'assistente.',

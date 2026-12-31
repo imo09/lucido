@@ -104,7 +104,7 @@ async function salvaDisegno() {
   clearTimeout(orologioDisegno);
   if (salvataggioInCorso) await salvataggioInCorso;
   const lavoro = W;
-  lavoro.doc.vista = { cx: lavoro.vista.cx, cy: lavoro.vista.cy, zoom: lavoro.vista.zoom };
+  lavoro.doc.vista = tavVistaModello(lavoro);   // anche mentre si guarda una tavola
   disegnoDaSalvare = false;
   salvataggioInCorso = magazzinoSalva(lavoro.doc);
   const riuscito = await salvataggioInCorso;
@@ -176,7 +176,7 @@ if (canale) canale.onmessage = async evento => {
   if (m.scheda === SCHEDA) return;
   await aggiornaIndice();
   if (!W || m.id !== W.doc.id) return;
-  const rileggi = async () => { const letto = await magazzinoLeggi(m.id); if (letto.esito === 'ok') { const vista = W.vista; lavoroApri(letto.doc); Object.assign(W.vista, vista); disegnoSalvatoAlle = letto.doc.modificato; notizia('salvataggio'); } altraScheda = false; togliStriscia(); };
+  const rileggi = async () => { const letto = await magazzinoLeggi(m.id); if (letto.esito === 'ok') { const vista = tavVistaModello(W); lavoroApri(letto.doc); Object.assign(W.vista, vista); disegnoSalvatoAlle = letto.doc.modificato; notizia('salvataggio'); } altraScheda = false; togliStriscia(); };
   if (m.tipo === 'eliminato') { altraScheda = true; return striscia('Disegno eliminato in un\'altra scheda.', [{ testo: 'Tienilo', fai: async () => { altraScheda = false; togliStriscia(); await salvaDisegno(); } }, { testo: 'Disegni', fai: () => { location.hash = '#disegni'; } }], info('salvataggio')); }
   if (!disegnoDaSalvare && !disegnoNonSalvato && !W.registro.aperta) return rileggi();
   altraScheda = true;
