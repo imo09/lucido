@@ -36,7 +36,7 @@ function assPannello() {
 }
 function assCostruisci() {
   const testo = el('textarea', { id: 'ass-testo', rows: '1', 'aria-label': 'Richiesta per l\'assistente', placeholder: 'Scrivi la richiesta', autocapitalize: 'sentences',
-    onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); assInviaModulo(); } },
+    onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); assInviaModulo(); } else if (tastiDi(e) === 'F4') { e.preventDefault(); assChiudiPannello(); } },
     oninput: () => { testo.style.height = 'auto'; testo.style.height = Math.min(120, testo.scrollHeight + 2) + 'px'; },
     onpaste: e => { const file = [...(e.clipboardData ? e.clipboardData.files : [])]; if (file.length) { e.preventDefault(); assAccogli(file); } } });
   const scelta = el('input', { type: 'file', 'data-scelta': 'ass-allegati', accept: 'image/*,application/pdf', multiple: true, hidden: true, onchange: () => { assAccogli([...scelta.files]); scelta.value = ''; } });
@@ -412,9 +412,10 @@ queueMicrotask(assInnesta);
 pannello({ id: 'assistente', titolo: 'Assistente', zona: 'laterale', larghezza: 320, ordine: 10, aiuto: 'assistente', ascolta: [], disegna: assPannello,
   visibile: () => assAperto, mostra: si => (si ? assApriPannello() : assChiudiPannello()),
   azioni: () => el('button.bq', { type: 'button', id: 'ass-chiudi', 'aria-label': 'Chiudi l\'assistente', title: 'Chiudi', onclick: assChiudiPannello }, icona('assChiudi')) });
-azioneBarra({ id: 'assistente', titolo: 'Assistente', icona: 'assistente', ordine: 30, fai: assApriChiudi, premuto: () => assAperto });
+scorciatoia({ tasti: 'F4', titolo: 'Apre e chiude l\'assistente', aiuto: 'assistente', fai: assApriChiudi });   // da dentro il campo ci pensa il campo
+azioneBarra({ id: 'assistente', titolo: 'Assistente', icona: 'assistente', ordine: 30, tasti: 'F4', fai: assApriChiudi, premuto: () => assAperto });
 voceMenu({ menu: 'Strumenti', id: 'sep-assistente', separatore: true, ordine: 90 });
-voceMenu({ menu: 'Strumenti', id: 'assistente', titolo: 'Assistente', tasti: 'ASS', ordine: 100, fai: assApriChiudi });
+voceMenu({ menu: 'Strumenti', id: 'assistente', titolo: 'Assistente', tasti: 'F4', ordine: 100, fai: assApriChiudi });
 
 // ---------- il comando ----------
 // ASSISTENTE apre il pannello e, se c'è una richiesta, la manda. Non cambia il disegno: ciò che l'assistente prepara è una proposta.
@@ -426,7 +427,7 @@ comando({
   aiuto: {
     breve: 'Apre il pannello dell\'assistente e gli passa una richiesta scritta a parole. Le modifiche che prepara arrivano come proposta, da accettare o rifiutare.',
     passi: ['Scrivi ASS e Invio: si apre il pannello.', 'Scrivi la richiesta e Invio, oppure Invio a vuoto per scriverla nel pannello.', 'Se arriva una proposta, guardala sul disegno: Invio la accetta, Esc la rifiuta.'],
-    opzioni: 'Nel pannello si possono allegare immagini e PDF da ricalcare, scegliendoli, incollandoli o trascinandoli.',
+    opzioni: 'F4 apre e chiude il pannello, anche mentre un comando è in corso. Nel pannello si possono allegare immagini e PDF da ricalcare, scegliendoli, incollandoli o trascinandoli.',
     esempio: 'ASS Invio quanto misura la parete a nord Invio',
     attenzione: 'Funziona solo con una chiave salvata e con l\'assistente acceso, nelle Impostazioni. Ogni richiesta parte verso il servizio e si paga a consumo.'
   },

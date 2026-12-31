@@ -83,3 +83,7 @@ I tipi che cambiano disegno con la scala (muri, porte, finestre, blocchi, tracci
 2. Le usano `testoAngoli` (quindi ingombri, scelta con un clic e con il riquadro, zoom, stampa, esportazioni, indice), le legende per andare a capo e la resa dei testi molto piccoli.
 3. La tabella viene dal file del carattere: cambiandolo, `node strumenti/caratteri.mjs` la ristampa. Una prova la confronta con il file, un'altra con i punti disegnati nel browser.
 4. **Limiti**: gli avvicinamenti fra coppie di lettere non si contano (riquadro più largo fino al 5% circa, quasi sempre intorno all'1%); i segni che il carattere non ha li mette il sistema e si contano a stima. Nel DXF la larghezza dipende dal carattere scelto in AutoCAD.
+
+## F. Scorciatoia dell'assistente
+
+F4 apre il pannello con il cursore nel campo della richiesta e lo richiude, anche da dentro il campo e a comando avviato; ciò che era scritto resta. Sta accanto alla voce del menu Strumenti e nella tabella delle scorciatoie. È un tasto funzione come gli altri dell'app (F1, F3, F7, F8, F9, F10): si raggiunge con una mano, non è punteggiatura e il browser non lo usa. Su Mac serve anche il tasto fn, se i tasti funzione non sono stati liberati.

@@ -61,4 +61,4 @@ Nomi degli strumenti: `gruppo_comando` (`disegna_linea`), cioè `comandoDescrizi
 8. **Controllo del computer**: far guidare l'app a un agente che usa mouse e tastiera è fuori da questo modulo. L'app resta guidabile (controlli veri, stato a schermo, tutto da tastiera).
 9. **Dettatura**: usa il riconoscimento della voce del browser, che può mandare l'audio al suo fornitore. Non c'è una prova su un telefono vero.
 10. **Titolo dell'annulla**: il passo di una proposta accettata si chiama come la prima richiesta che l'ha aperta, anche se richieste successive l'hanno corretta.
-11. **Scorciatoia**: nessun tasto apre il pannello; lo decide il modulo delle scorciatoie.
+11. **Scorciatoia**: F4 apre il pannello con il cursore nel campo, e lo richiude, anche da dentro il campo.

@@ -239,3 +239,23 @@ test('testi: ciò che si vede sta nel suo ingombro, e l\'ingombro non è molto p
   assert.equal(await clic([1.9, 0.5]), 0, 'prima il riquadro arrivava a 2,40');
   await chiudi();
 });
+
+// ---------- scorciatoia dell'assistente ----------
+test('F4 apre l\'assistente con il cursore nel campo e lo richiude, anche a comando avviato; sta nel menu e nella tabella delle scorciatoie', async () => {
+  const { p, chiudi } = await pagina();
+  await p.evaluate(([posto, chiave]) => localStorage.setItem(posto, JSON.stringify({ chiave, acceso: true })), ['lucido-assistente', CHIAVE]);
+  await p.fill('#comando', 'L'); await p.press('#comando', 'Enter');
+  await p.keyboard.press('F4');
+  assert.deepEqual(await p.evaluate(() => [assAperto, document.activeElement.id, document.getElementById('lavoro').dataset.comando]), [true, 'ass-testo', 'linea']);
+  await p.keyboard.type('una bozza');
+  await p.keyboard.press('F4');
+  assert.deepEqual(await p.evaluate(() => [assAperto, document.activeElement.id === 'ass-testo', document.getElementById('lavoro').dataset.comando]), [false, false, 'linea']);
+  await p.keyboard.press('F4');
+  assert.equal(await p.inputValue('#ass-testo'), 'una bozza', 'ciò che era scritto resta');
+  await p.keyboard.press('F4');
+  assert.ok(await p.evaluate(() => scorcTabella(SCORCIATOIE, STATI).some(g => g.righe.some(r => r.tasti === 'F4' && r.guida === 'assistente'))));
+  await p.keyboard.press('Escape');
+  await p.click('#menu-strumenti');
+  assert.match(await p.textContent('.menu'), /Assistente\s*F4/);
+  await chiudi();
+});

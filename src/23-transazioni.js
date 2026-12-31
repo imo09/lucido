@@ -259,7 +259,7 @@ function registroNuovo(doc, { limite = 200 } = {}) {
 //   p.accetta() -> passo       tutto entra nel disegno vero come UN solo passo di annulla, con il titolo della proposta
 //   p.rifiuta()                la copia si butta, il disegno non è mai cambiato
 //   p.stato                    'aperta' | 'accettata' | 'rifiutata'
-// Una proposta alla volta per disegno: registro.proposta è quella aperta, o null. Vive in memoria: ricaricando la pagina si perde.
+// Una proposta alla volta per disegno: registro.proposta è quella aperta, o null. Dopo una ricarica la rimette a posto 68-attesa.js.
 function propostaApri(r, { titolo = 'Proposta', fonte = 'assistente' } = {}) {
   if (r.proposta) throw erroreUtente('C\'è già una proposta in attesa: va accettata o rifiutata', 'proposta');
   if (r.aperta) throw new Error('transazione aperta');
