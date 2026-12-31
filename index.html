@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-EtPcZ/Mo8hDVLhh7J0IQ5E+5j75UqP37xUZeIPOViYY=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-TGNEeTPpot7KE+IiHgZAigfqjhvEoywzafRZ8AMnplM='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-5UczmSFA0XSoZrbSTqp0qpcL6pyye1SYpprYzwrMReg=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-TGNEeTPpot7KE+IiHgZAigfqjhvEoywzafRZ8AMnplM='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -11197,7 +11197,7 @@ voceMenu({ menu: 'Vista', id: 'disposizione', titolo: 'Disposizione', icona: 'sc
 voceMenu({ menu: 'Vista', id: 'personalizza', titolo: 'Personalizza', icona: 'personalizza', ordine: 830, aiuto: 'personalizza', descrizione: 'Aggiunge, toglie e sposta pulsanti, barre e pannelli.', fai: () => dispPersonalizza(true) });
 
 // ---------- Impostazioni ----------
-sezioneImpostazioni({ id: 'disposizione', ordine: 10, vista: () => sezione('disposizione', 'Disposizione', dispAttuale().aspetto === 'schede' ? 'A schede' : 'Classica',
+sezioneImpostazioni({ id: 'disposizione', ordine: 45, vista: () => sezione('disposizione', 'Disposizione', dispAttuale().aspetto === 'schede' ? 'A schede' : 'Classica',
   campo('Strumenti', info('disposizione'), segmenti('disposizione', 'Strumenti', DISP_ASPETTI, dispAttuale().aspetto, a => { dispCambia({ ...dispCopia(dispAttuale()), aspetto: a }); disegna(); })),
   dispSalvate().length > 0 && campo('Disposizioni salvate', info('personalizza'), el('div.azioni', {}, dispSalvate().map((v, i) => el('button.btn', { type: 'button', id: 'imp-disposizione-' + i, testo: v.nome, onclick: () => { dispApriSalvata(v.nome); disegna(); avviso('Disposizione: ' + v.nome); } })))),
   el('div.azioni', {}, modoDi() === 'desktop' && el('button.btn', { type: 'button', id: 'imp-personalizza', testo: 'Personalizza', onclick: () => { location.hash = '#'; setTimeout(() => dispPersonalizza(true), 60); } }),

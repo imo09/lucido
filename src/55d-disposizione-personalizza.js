@@ -89,7 +89,7 @@ voceMenu({ menu: 'Vista', id: 'disposizione', titolo: 'Disposizione', icona: 'sc
 voceMenu({ menu: 'Vista', id: 'personalizza', titolo: 'Personalizza', icona: 'personalizza', ordine: 830, aiuto: 'personalizza', descrizione: 'Aggiunge, toglie e sposta pulsanti, barre e pannelli.', fai: () => dispPersonalizza(true) });
 
 // ---------- Impostazioni ----------
-sezioneImpostazioni({ id: 'disposizione', ordine: 10, vista: () => sezione('disposizione', 'Disposizione', dispAttuale().aspetto === 'schede' ? 'A schede' : 'Classica',
+sezioneImpostazioni({ id: 'disposizione', ordine: 45, vista: () => sezione('disposizione', 'Disposizione', dispAttuale().aspetto === 'schede' ? 'A schede' : 'Classica',
   campo('Strumenti', info('disposizione'), segmenti('disposizione', 'Strumenti', DISP_ASPETTI, dispAttuale().aspetto, a => { dispCambia({ ...dispCopia(dispAttuale()), aspetto: a }); disegna(); })),
   dispSalvate().length > 0 && campo('Disposizioni salvate', info('personalizza'), el('div.azioni', {}, dispSalvate().map((v, i) => el('button.btn', { type: 'button', id: 'imp-disposizione-' + i, testo: v.nome, onclick: () => { dispApriSalvata(v.nome); disegna(); avviso('Disposizione: ' + v.nome); } })))),
   el('div.azioni', {}, modoDi() === 'desktop' && el('button.btn', { type: 'button', id: 'imp-personalizza', testo: 'Personalizza', onclick: () => { location.hash = '#'; setTimeout(() => dispPersonalizza(true), 60); } }),

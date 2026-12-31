@@ -17,10 +17,16 @@ test('a 1280 x 800 la tavolozza sta senza scorrere e i menu Modifica, Inserisci 
   for (const nome of ['spezza', 'ellisse', 'incolla', 'maniglia']) assert.equal(await p.$('#strumento-' + nome), null, nome + ' sta nel menu, non nella tavolozza');
   for (const [menu, voci] of [['modifica', ['serie', 'stira', 'allinea', 'unisci', 'cima', 'spezza', 'dividi', 'copia-appunti', 'taglia-appunti', 'incolla', 'vertice']], ['inserisci', ['ellisse', 'poligono', 'punto', 'retta', 'paragrafo', 'direttrice']], ['formato', ['copia-proprieta', 'ordine']]]) {
     await p.click('#menu-' + menu);
-    const visto = await p.evaluate(() => { const m = document.querySelector('.menu'), r = m.getBoundingClientRect(); return { fine: r.bottom, scorre: m.scrollHeight > m.clientHeight + 1, voci: [...m.querySelectorAll('[data-comando]')].map(v => v.dataset.comando) }; });
+    const leggi = () => p.evaluate(() => { const m = [...document.querySelectorAll('.menu')].at(-1), r = m.getBoundingClientRect(); return { fine: r.bottom, scorre: m.scrollHeight > m.clientHeight + 1, voci: [...m.querySelectorAll('[data-comando]')].map(v => v.dataset.comando) }; }), visto = await leggi();
+    // i comandi meno usati stanno in un sottomenu
+    for (const sotto of { modifica: ['Altre modifiche'], inserisci: ['Altre figure'] }[menu] || []) {
+      await p.locator('.menu > button', { hasText: sotto }).click();
+      const dentro = await leggi(); assert.ok(dentro.fine <= 800 && !dentro.scorre, sotto); visto.voci.push(...dentro.voci);
+      await p.keyboard.press('Escape'); if (!await p.$('.menu')) await p.click('#menu-' + menu);
+    }
     for (const v of voci) assert.ok(visto.voci.includes(v), menu + ': ' + v);
     await scatto(p, 'menu-' + menu);
-    assert.ok(visto.fine <= 800, menu + ' ' + JSON.stringify(visto));   // Modifica è più lungo dello schermo: scorre, e l'ultima voce si raggiunge
+    assert.ok(visto.fine <= 800 && !visto.scorre, menu + ' ' + JSON.stringify(visto));
     await p.locator('.menu [role="menuitem"]').last().scrollIntoViewIfNeeded(); assert.ok(await p.locator('.menu [role="menuitem"]').last().isVisible());
     await p.keyboard.press('Escape');
   }
