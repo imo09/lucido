@@ -67,6 +67,8 @@ Documenti: `docs/moduli/<modulo>.md` è del modulo (`disegno`, `selezione`, `for
 
 File comuni che un modulo può dover toccare, e come: `prove/contrasti.test.mjs` (solo aggiungere coppie), `src/00-pagina.html` (solo la riga della regola di sicurezza, per un indirizzo esterno: vedi H7), `versione.json` (solo chi chiude una versione).
 
+`dropbox.json`, accanto a `versione.json`, è il solo punto in cui sta la chiave dell'app di Dropbox (`chiaveApp`, pubblica): la legge la build. Con la chiave vuota la sincronizzazione resta spenta (K4).
+
 Le prove che attraversano più moduli stanno in `prove/insieme.test.mjs` e `prove/insieme-schermo.test.mjs`: sono comuni, come i documenti.
 
 ## C. Il documento
@@ -522,7 +524,7 @@ convertitore({
 5. **DWG** (modulo 3): con LibreDWG compilata in WebAssembly, caricata a richiesta da `carica`. Sempre `copia: true`. La licenza GPL-3.0 dell'app viene da qui.
 6. **PDF** come sottofondo (modulo 7): il lettore è una libreria di terzi caricata a richiesta, come sopra.
 7. **Librerie di terzi caricate a richiesta**: sono l'unica eccezione alla regola "nessuna libreria" (deroga in `docs/progetto.md`). Stanno in una cartella `lib/` accanto alla pagina, con licenza e provenienza scritte; non entrano in `index.html`. La regola di sicurezza della pagina oggi non le lascia eseguire: chi aggiunge la prima allarga la riga in `src/00-pagina.html` del minimo che serve (`script-src` con `'self'`, `'wasm-unsafe-eval'` per WebAssembly), lo scrive nelle deroghe e aggiorna la prova in `prove/regole.test.mjs`; i file vanno aggiunti all'elenco `FILE` del service worker perché l'app resti usabile senza rete.
-8. **La regola com'è adesso**: `script-src` con le impronte della build, `'self'` (lettore di PDF, modulo 7) e `'wasm-unsafe-eval'` (LibreDWG, modulo 3); `connect-src` con `'self'` (il file wasm dalla cartella dell'app) e l'indirizzo del servizio dell'assistente (modulo 5), l'unico esterno; `worker-src 'self'`. La controlla `prove/regole.test.mjs`. I nove file di `lib/pdfjs/` stanno in `FILE`; quelli di `lib/libredwg/` no, per il peso (11,5 MB): entrano nella memoria dell'app dopo il primo uso, e al primo DWG serve la rete.
+8. **La regola com'è adesso**: `script-src` con le impronte della build, `'self'` (lettore di PDF, modulo 7) e `'wasm-unsafe-eval'` (LibreDWG, modulo 3); `connect-src` con `'self'` (il file wasm dalla cartella dell'app) e l'indirizzo del servizio dell'assistente (modulo 5); quando in `dropbox.json` c'è la chiave, la build aggiunge a `connect-src` solo `https://api.dropboxapi.com` e `https://content.dropboxapi.com` (K4), altrimenti restano chiusi. Altri indirizzi esterni non ce ne sono; `worker-src 'self'`. La controlla `prove/regole.test.mjs`. I nove file di `lib/pdfjs/` stanno in `FILE`; quelli di `lib/libredwg/` no, per il peso (11,5 MB): entrano nella memoria dell'app dopo il primo uso, e al primo DWG serve la rete.
 9. **Chi usa i formati da un altro modulo**: `dxfLeggi`, `dxfScrivi`, `dwgLeggi`, `dwgScrivi`, `espSvg`, `espImmagine(doc, { zona, largo, alto })` (PNG in base64, la usa `guarda` dell'assistente quando non c'è una proposta), `stampaFinestra({ tavole })`, comando `stampa` con `tavole` ("tutte", oppure nomi separati da virgole: un documento solo, ogni pagina del suo formato): tabella in `docs/moduli/formati.md`, sezione E.
 
 ### H2. Dove stanno i dati
@@ -533,11 +535,12 @@ convertitore({
 | disegni | IndexedDB `lucido-magazzino`, negozi `indice` e `disegni` | `31-magazzino.js` |
 | allegati dei sottofondi | IndexedDB, negozio `allegati` | `31-magazzino.js` |
 | ultimo disegno aperto, tema, avvio | localStorage, voci `lucido-ultimo`, `lucido-tema`, `lucido-avvio` | |
-| segreti dei moduli (chiave dell'assistente, gettoni di Dropbox) | localStorage, voci proprie `lucido-assistente`, `lucido-dropbox`; mai in `D`, mai nei disegni, mai nella copia di sicurezza | del modulo |
+| segreti dei moduli (chiave dell'assistente, gettoni di Dropbox) | localStorage, voci proprie `lucido-assistente`, `lucido-dropbox` (e `lucido-dropbox-attesa` mentre si collega); mai in `D`, mai nei disegni, mai nella copia di sicurezza, mai nella cartella su Dropbox | del modulo |
+| memoria della sincronizzazione (revisioni e impronte dell'ultimo allineamento, eliminazioni da portare su Dropbox) | localStorage, voce `lucido-sincronizza`; non entra nella copia di sicurezza | `39-sincronizza.js` |
 
 ### H3. Magazzino
 
-Tutte promesse, nessuna lancia: `magazzinoElenco()`, `magazzinoLeggi(id)` (esito `ok`, `assente`, `illeggibile`, `chiuso`), `magazzinoSalva(doc, { tenere })` (vero o falso), `magazzinoElimina(id)`, `magazzinoTutti()`. Un disegno che non si legge resta dov'è e non viene mai sovrascritto. `magazzinoUsa(deposito)` cambia ciò che sta sotto (nelle prove: `magazzinoFinto()`).
+Tutte promesse, nessuna lancia: `magazzinoElenco()`, `magazzinoLeggi(id)` (esito `ok`, `assente`, `illeggibile`, `chiuso`), `magazzinoSalva(doc, { tenere, se })` (vero o falso), `magazzinoElimina(id, { se })`, `magazzinoTutti()`. `se` è il `modificato` che il disegno salvato deve avere ancora (`null`: non deve esserci): se nel frattempo è cambiato non si scrive nulla e la risposta è falso; controllo e scrittura sono un'operazione sola. Lo usa chi scrive un disegno senza averlo aperto (sincronizzazione). Un disegno che non si legge resta dov'è e non viene mai sovrascritto. `magazzinoUsa(deposito)` cambia ciò che sta sotto (nelle prove: `magazzinoFinto()`).
 
 ### H4. Salvataggio
 
@@ -548,7 +551,7 @@ Tutte promesse, nessuna lancia: `magazzinoElenco()`, `magazzinoLeggi(id)` (esito
 
 ### H5. Allegati
 
-`allegatoMetti({ disegno, nome, tipo, dati })` dà l'id (`dati`: Blob o ArrayBuffer), `allegatoLeggi(id)`, `allegatoTogli(id)`, `allegatiDi(idDisegno)`, `allegatiTutti()` (tutti, senza i dati). Eliminare un disegno non toglie i suoi allegati: lo fa il modulo 7, che sa quali sono ancora in uso.
+`allegatoMetti({ disegno, nome, tipo, dati })` dà l'id (`dati`: Blob o ArrayBuffer; con `id` e `creato` l'allegato conserva quelli che aveva su un altro dispositivo), `allegatoLeggi(id)`, `allegatoTogli(id)`, `allegatiDi(idDisegno)`, `allegatiTutti()` (tutti, senza i dati). Eliminare un disegno non toglie i suoi allegati: lo fa il modulo 7, che sa quali sono ancora in uso.
 
 ### H6. Elenco di comandi
 
@@ -584,6 +587,8 @@ Chi cambia qualcosa lo dice con `notizia('nome', dato)`; chi deve ridisegnarsi a
 | `aperto` | è stato aperto un altro disegno: `W` è nuovo |
 | `puntatore` | il mouse si è mosso sul disegno (dato: il punto) |
 | `modo` `tema` | computer, tablet o telefono; tema chiaro o scuro |
+| `eliminato` | un disegno è stato tolto dal magazzino (dato: il suo id) |
+| `sincronizza` | la sincronizzazione ha cambiato stato |
 | `laterale` | si è aperta una colonna laterale (dato: il suo id): le altre si chiudono |
 
 Globali della pagina: `D` (preferenze), `W` (il disegno aperto: `{ doc, registro, selezione, vista, sessione, lettura, tavola, finestra, scelta }`), `INDICE`, `AREA` (le due tele). `W` cambia quando si apre un altro disegno: non se ne tiene una copia, si ascolta `aperto`.
@@ -605,7 +610,24 @@ Tutti leggono le sezioni A e B, poi le proprie.
 1. **Modo**: `modoDi()` dà `desktop`, `tablet` o `telefono`; è in `body[data-modo]` e in `W.lettura`. Su tablet e telefono oggi restano barra, disegno (un dito trascina, due ingrandiscono), linguette, il pulsante `#tutto` e l'elenco dei disegni.
 2. **Revisione da tablet**: misura, nuvole di revisione e note sono comandi con `tocco: true` (tipo `nuvola`, lucido REVISIONE). La barra degli strumenti al tocco si genera da `comandiElenco().filter(c => c.tocco)`. File: 19, 49, 73.
 3. **Assistente su telefono**: la zona `#laterali` su tablet e telefono sta sopra il disegno; il modulo 5 decide come aprirla.
-4. **Sincronizzazione**: un disegno è un record con `id` e `modificato`; l'unione è per disegno intero (`novitaDisegni`, `mettiDisegni`), vince il più recente. Il modulo legge e scrive con `magazzinoTutti`, `magazzinoSalva(doc, { tenere: true })` e ascolta `salvataggio`. File: 39, 72.
+4. **Sincronizzazione** (file 19, 39, 49, 72; `docs/moduli/sincronizza.md`). Sostituisce la regola di prima, in cui vinceva il più recente:
+   - **Unità**: il disegno intero. Che cosa è cambiato si decide con la revisione di Dropbox e con l'impronta del contenuto all'ultimo allineamento, mai con l'ora dei dispositivi. `vista` e `modificato` non contano come modifiche.
+   - **Conflitto**: se lo stesso disegno è cambiato su due dispositivi restano tutti e due. Quello arrivato prima su Dropbox tiene il suo id; l'altro diventa un disegno nuovo, con un id suo e il nome `Pianta (copia del 31-12-2026 10.42)`.
+   - **Eliminazioni**: segnate su Dropbox per 90 giorni. Un disegno eliminato da una parte e cambiato dall'altra resta.
+   - **Allegati**: viaggiano con i disegni che li nominano, prima di loro. Fuori dalla cartella restano preferenze, disposizioni, chiavi e gettoni.
+   - **Scritture**: sempre condizionate, qui con `se` (H3), su Dropbox con la revisione. Ciò che non si legge, da una parte o dall'altra, non viene mai sovrascritto.
+   - **Altri dati**: un modulo che ha dati suoi da portare sugli altri dispositivi li registra dal proprio file:
+
+```js
+sincVoce({
+  nome: 'libreria',                        // minuscole, cifre e trattini: il file è voci/libreria.json
+  leggi: async () => valore,               // dati semplici (JSON); null o undefined: non c'è nulla da mandare
+  scrivi: async (valore, letto) => true,   // letto: ciò che leggi aveva dato. false se nel frattempo è cambiato o se non si riesce a scrivere: si riprova
+  unisci: (mio, altro) => valore           // chiamata solo se il valore è cambiato da tutte e due le parti
+});
+```
+
+   Chi cambia i suoi dati chiama `notizia('sincronizza-voce', nome)`: il giro parte poco dopo. Che cosa c'è nel valore lo decide il modulo.
 
 ## L. Prove
 

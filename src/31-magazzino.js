@@ -7,7 +7,8 @@
 // JSON del documento), 'allegati' (immagini, PDF e altri file messi sotto il modello). Nel browser il deposito è IndexedDB;
 // nelle prove è una mappa in memoria (prove/carica.mjs, magazzinoFinto). Un deposito sa fare tre cose:
 //   leggi(negozio, chiave) -> valore o undefined        tutti(negozio) -> [valori]
-//   scrivi([[negozio, chiave, valore], ...])            tutto o niente; valore undefined = togli
+//   scrivi([[negozio, chiave, valore], ...], se)        tutto o niente; valore undefined = togli. se = [negozio, chiave, prova] (facoltativo):
+//                                                       si scrive solo se prova(valore presente) è vera, nella stessa operazione; risponde falso se non lo è
 
 const NEGOZI = ['indice', 'disegni', 'allegati'];
 let DEPOSITO = null;
@@ -34,7 +35,12 @@ function depositoIDB(nome = '{{NOME}}-magazzino') {
   return {
     leggi: (negozio, chiave) => fai('readonly', [negozio], (tx, dai) => { const r = tx.objectStore(negozio).get(chiave); r.onsuccess = () => dai(r.result); }),
     tutti: negozio => fai('readonly', [negozio], (tx, dai) => { const r = tx.objectStore(negozio).getAll(); r.onsuccess = () => dai(r.result); }),
-    scrivi: voci => fai('readwrite', [...new Set(voci.map(v => v[0]))], tx => { for (const [n, k, v] of voci) { if (v === undefined) tx.objectStore(n).delete(k); else tx.objectStore(n).put(v, k); } })
+    scrivi: (voci, se) => fai('readwrite', [...new Set(voci.map(v => v[0]))], (tx, dai) => {
+      const metti = () => { dai(true); for (const [n, k, v] of voci) { if (v === undefined) tx.objectStore(n).delete(k); else tx.objectStore(n).put(v, k); } };
+      if (!se) return metti();
+      const r = tx.objectStore(se[0]).get(se[1]);
+      r.onsuccess = () => { if (se[2](r.result)) metti(); else dai(false); };
+    })
   };
 }
 function deposito() {
@@ -66,21 +72,24 @@ async function magazzinoLeggi(id) {
 // magazzinoSalva(doc) -> true se ha scritto, false se non ci è riuscito. Chi chiama deve guardare la risposta.
 // Segna il momento della modifica (tenere = true lo lascia com'è: serve a importare e a rimettere un disegno eliminato).
 // Non scrive mai sopra un disegno che non si legge: quello va prima scaricato o eliminato dall'elenco dei disegni.
-async function magazzinoSalva(doc, { tenere = false } = {}) {
+// se = il "modificato" che il disegno salvato deve avere ancora (null: non deve esserci): se un'altra scheda l'ha cambiato non scrive.
+const magazzinoCondizione = (id, se) => se === undefined ? undefined : ['indice', id, v => (v ? v.modificato : null) === se];
+async function magazzinoSalva(doc, { tenere = false, se } = {}) {
   try {
     const presente = await deposito().leggi('disegni', doc.id);
     if (presente !== undefined) { try { docControlla(JSON.parse(presente)); } catch (e) { return false; } }
     if (!tenere || !doc.modificato) doc.modificato = Date.now();
     const testo = JSON.stringify(doc);
-    await deposito().scrivi([['disegni', doc.id, testo],
-      ['indice', doc.id, { id: doc.id, nome: doc.nome, modificato: doc.modificato, creato: doc.creato || doc.modificato, oggetti: doc.oggetti.length, peso: testo.length }]]);
-    return true;
+    return await deposito().scrivi([['disegni', doc.id, testo],
+      ['indice', doc.id, { id: doc.id, nome: doc.nome, modificato: doc.modificato, creato: doc.creato || doc.modificato, oggetti: doc.oggetti.length, peso: testo.length }]], magazzinoCondizione(doc.id, se)) !== false;
   } catch (e) { return false; }
 }
 
-// magazzinoElimina(id) -> true o false. Toglie il disegno; i suoi allegati restano finché non li toglie chi li gestisce (allegatiDi, allegatoTogli).
-async function magazzinoElimina(id) {
-  try { await deposito().scrivi([['disegni', id, undefined], ['indice', id, undefined]]); return true; } catch (e) { return false; }
+// magazzinoElimina(id, { se }) -> true o false. Toglie il disegno e lo dice con la notizia 'eliminato'; se come sopra. I suoi allegati restano finché non li toglie chi li gestisce (allegatiDi, allegatoTogli).
+async function magazzinoElimina(id, { se } = {}) {
+  try { if (await deposito().scrivi([['disegni', id, undefined], ['indice', id, undefined]], magazzinoCondizione(id, se)) === false) return false; } catch (e) { return false; }
+  notizia('eliminato', id);
+  return true;
 }
 
 // magazzinoTutti() -> { esito, disegni: [doc], illeggibili: [{ id, testo }] }: tutto, per la copia di sicurezza
@@ -97,13 +106,14 @@ async function magazzinoTutti() {
 // Un allegato è il contenuto di un sottofondo (22-documento.js): un'immagine, un PDF, un disegno esterno. Sta fuori dal documento,
 // che ne tiene solo l'id, così il disegno resta leggero e si salva in fretta.
 //   allegatoMetti({ disegno, nome, tipo, dati }) -> id, o null se non riesce      dati: Blob o ArrayBuffer; tipo: il tipo MIME
+//                 id e creato si danno solo per un allegato che arriva da un altro dispositivo: i disegni lo nominano con quell'id
 //   allegatoLeggi(id) -> { id, disegno, nome, tipo, dati, creato, peso }, o null
 //   allegatoTogli(id) -> true o false
 //   allegatiDi(idDisegno) -> [{ id, nome, tipo, creato, peso }]   (senza i dati)
 //   allegatiTutti() -> [{ id, disegno, nome, tipo, creato, peso }]   tutti gli allegati dell'archivio, senza i dati; [] se l'archivio non risponde
-async function allegatoMetti({ disegno, nome = '', tipo = 'application/octet-stream', dati }) {
-  const id = idCasuale('a'), peso = dati && (dati.size !== undefined ? dati.size : dati.byteLength) || 0;
-  try { await deposito().scrivi([['allegati', id, { id, disegno, nome, tipo, dati, creato: Date.now(), peso }]]); return id; } catch (e) { return null; }
+async function allegatoMetti({ disegno, nome = '', tipo = 'application/octet-stream', dati, id = idCasuale('a'), creato = Date.now() }) {
+  const peso = dati && (dati.size !== undefined ? dati.size : dati.byteLength) || 0;
+  try { await deposito().scrivi([['allegati', id, { id, disegno, nome, tipo, dati, creato, peso }]]); return id; } catch (e) { return null; }
 }
 async function allegatoLeggi(id) { try { return (await deposito().leggi('allegati', id)) || null; } catch (e) { return null; } }
 async function allegatoTogli(id) { try { await deposito().scrivi([['allegati', id, undefined]]); return true; } catch (e) { return false; } }

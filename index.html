@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-CLkmBUKGO4HNGf5H3yDWNQtGadxrU+F7WaW74Cbwpjc=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-xe7+qRhh+ri21dsS8x8O37yndiKomJRVfsHnamLZc+M='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-ZOD8q+dcLcitkV4ECnqJcrE0/ROj+Iossm3oGNrWmc4=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-QcaJPk0JkO4XCqsc/IMH6NETV0VTped+oj75Lbhi6mg='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -795,6 +795,12 @@ body[data-modo]:not([data-modo="desktop"]) #laterali:not(:has(> :not(#pannello-l
 .sotto-lucido[data-visibile="no"] .nome { color: var(--testo-2); }
 .sotto-disegni { max-height: 50vh; overflow-y: auto; }
 .sotto-disegni .apri { flex: 1; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--testo); text-align: left; }
+
+/* SINCRONIZZAZIONE: la sezione delle Impostazioni. Solo ruoli dei temi, nessun colore scritto qui. */
+.sinc-pila { display: grid; min-width: 0; }
+.sinc-pila > .azioni { margin-top: 12px; }
+.sinc-righe { list-style: none; display: grid; gap: 6px; color: var(--testo-2); font-size: 14px; }
+.sinc-righe li { overflow-wrap: anywhere; }
 </style>
 <script>
 /* PRIMA DEL PRIMO DISEGNO: tema e schermata di avvio (Regole R1 e R6, scheda S2).
@@ -2563,7 +2569,8 @@ function apriPacchetto(testo) {
 // JSON del documento), 'allegati' (immagini, PDF e altri file messi sotto il modello). Nel browser il deposito è IndexedDB;
 // nelle prove è una mappa in memoria (prove/carica.mjs, magazzinoFinto). Un deposito sa fare tre cose:
 //   leggi(negozio, chiave) -> valore o undefined        tutti(negozio) -> [valori]
-//   scrivi([[negozio, chiave, valore], ...])            tutto o niente; valore undefined = togli
+//   scrivi([[negozio, chiave, valore], ...], se)        tutto o niente; valore undefined = togli. se = [negozio, chiave, prova] (facoltativo):
+//                                                       si scrive solo se prova(valore presente) è vera, nella stessa operazione; risponde falso se non lo è
 
 const NEGOZI = ['indice', 'disegni', 'allegati'];
 let DEPOSITO = null;
@@ -2590,7 +2597,12 @@ function depositoIDB(nome = 'lucido-magazzino') {
   return {
     leggi: (negozio, chiave) => fai('readonly', [negozio], (tx, dai) => { const r = tx.objectStore(negozio).get(chiave); r.onsuccess = () => dai(r.result); }),
     tutti: negozio => fai('readonly', [negozio], (tx, dai) => { const r = tx.objectStore(negozio).getAll(); r.onsuccess = () => dai(r.result); }),
-    scrivi: voci => fai('readwrite', [...new Set(voci.map(v => v[0]))], tx => { for (const [n, k, v] of voci) { if (v === undefined) tx.objectStore(n).delete(k); else tx.objectStore(n).put(v, k); } })
+    scrivi: (voci, se) => fai('readwrite', [...new Set(voci.map(v => v[0]))], (tx, dai) => {
+      const metti = () => { dai(true); for (const [n, k, v] of voci) { if (v === undefined) tx.objectStore(n).delete(k); else tx.objectStore(n).put(v, k); } };
+      if (!se) return metti();
+      const r = tx.objectStore(se[0]).get(se[1]);
+      r.onsuccess = () => { if (se[2](r.result)) metti(); else dai(false); };
+    })
   };
 }
 function deposito() {
@@ -2622,21 +2634,24 @@ async function magazzinoLeggi(id) {
 // magazzinoSalva(doc) -> true se ha scritto, false se non ci è riuscito. Chi chiama deve guardare la risposta.
 // Segna il momento della modifica (tenere = true lo lascia com'è: serve a importare e a rimettere un disegno eliminato).
 // Non scrive mai sopra un disegno che non si legge: quello va prima scaricato o eliminato dall'elenco dei disegni.
-async function magazzinoSalva(doc, { tenere = false } = {}) {
+// se = il "modificato" che il disegno salvato deve avere ancora (null: non deve esserci): se un'altra scheda l'ha cambiato non scrive.
+const magazzinoCondizione = (id, se) => se === undefined ? undefined : ['indice', id, v => (v ? v.modificato : null) === se];
+async function magazzinoSalva(doc, { tenere = false, se } = {}) {
   try {
     const presente = await deposito().leggi('disegni', doc.id);
     if (presente !== undefined) { try { docControlla(JSON.parse(presente)); } catch (e) { return false; } }
     if (!tenere || !doc.modificato) doc.modificato = Date.now();
     const testo = JSON.stringify(doc);
-    await deposito().scrivi([['disegni', doc.id, testo],
-      ['indice', doc.id, { id: doc.id, nome: doc.nome, modificato: doc.modificato, creato: doc.creato || doc.modificato, oggetti: doc.oggetti.length, peso: testo.length }]]);
-    return true;
+    return await deposito().scrivi([['disegni', doc.id, testo],
+      ['indice', doc.id, { id: doc.id, nome: doc.nome, modificato: doc.modificato, creato: doc.creato || doc.modificato, oggetti: doc.oggetti.length, peso: testo.length }]], magazzinoCondizione(doc.id, se)) !== false;
   } catch (e) { return false; }
 }
 
-// magazzinoElimina(id) -> true o false. Toglie il disegno; i suoi allegati restano finché non li toglie chi li gestisce (allegatiDi, allegatoTogli).
-async function magazzinoElimina(id) {
-  try { await deposito().scrivi([['disegni', id, undefined], ['indice', id, undefined]]); return true; } catch (e) { return false; }
+// magazzinoElimina(id, { se }) -> true o false. Toglie il disegno e lo dice con la notizia 'eliminato'; se come sopra. I suoi allegati restano finché non li toglie chi li gestisce (allegatiDi, allegatoTogli).
+async function magazzinoElimina(id, { se } = {}) {
+  try { if (await deposito().scrivi([['disegni', id, undefined], ['indice', id, undefined]], magazzinoCondizione(id, se)) === false) return false; } catch (e) { return false; }
+  notizia('eliminato', id);
+  return true;
 }
 
 // magazzinoTutti() -> { esito, disegni: [doc], illeggibili: [{ id, testo }] }: tutto, per la copia di sicurezza
@@ -2653,13 +2668,14 @@ async function magazzinoTutti() {
 // Un allegato è il contenuto di un sottofondo (22-documento.js): un'immagine, un PDF, un disegno esterno. Sta fuori dal documento,
 // che ne tiene solo l'id, così il disegno resta leggero e si salva in fretta.
 //   allegatoMetti({ disegno, nome, tipo, dati }) -> id, o null se non riesce      dati: Blob o ArrayBuffer; tipo: il tipo MIME
+//                 id e creato si danno solo per un allegato che arriva da un altro dispositivo: i disegni lo nominano con quell'id
 //   allegatoLeggi(id) -> { id, disegno, nome, tipo, dati, creato, peso }, o null
 //   allegatoTogli(id) -> true o false
 //   allegatiDi(idDisegno) -> [{ id, nome, tipo, creato, peso }]   (senza i dati)
 //   allegatiTutti() -> [{ id, disegno, nome, tipo, creato, peso }]   tutti gli allegati dell'archivio, senza i dati; [] se l'archivio non risponde
-async function allegatoMetti({ disegno, nome = '', tipo = 'application/octet-stream', dati }) {
-  const id = idCasuale('a'), peso = dati && (dati.size !== undefined ? dati.size : dati.byteLength) || 0;
-  try { await deposito().scrivi([['allegati', id, { id, disegno, nome, tipo, dati, creato: Date.now(), peso }]]); return id; } catch (e) { return null; }
+async function allegatoMetti({ disegno, nome = '', tipo = 'application/octet-stream', dati, id = idCasuale('a'), creato = Date.now() }) {
+  const peso = dati && (dati.size !== undefined ? dati.size : dati.byteLength) || 0;
+  try { await deposito().scrivi([['allegati', id, { id, disegno, nome, tipo, dati, creato, peso }]]); return id; } catch (e) { return null; }
 }
 async function allegatoLeggi(id) { try { return (await deposito().leggi('allegati', id)) || null; } catch (e) { return null; } }
 async function allegatoTogli(id) { try { await deposito().scrivi([['allegati', id, undefined]]); return true; } catch (e) { return false; } }
@@ -8077,6 +8093,593 @@ async function assChiedi(conv, testo, allegati = [], ganci = {}) {
   return chiusura();
 }
 
+// ---- 39-sincronizza-dropbox.js ----
+// SINCRONIZZAZIONE, il servizio: collegamento con PKCE, rinnovo dell'accesso, chiamate, caricamento a pezzi. Adattato dal modulo di plico.
+// L'app vede soltanto la cartella che Dropbox le riserva (Applicazioni/lucido). Che cosa ci va lo decide 39-sincronizza.js.
+//
+// La chiave dell'app è pubblica: dice a Dropbox quale app chiede il permesso. La mette la build da dropbox.json; vuota = tutto spento.
+// Il segreto dell'app non serve (PKCE) e non va scritto da nessuna parte. I gettoni di chi si collega stanno solo nella loro voce di
+// localStorage: mai nelle preferenze, nei disegni, nella copia di sicurezza, nella cartella su Dropbox.
+
+let SINC_CHIAVE = '';
+const sincPossibile = () => /^[a-z0-9]+$/.test(SINC_CHIAVE);
+const SINC_API = 'https://api.dropboxapi.com', SINC_CONTENUTI = 'https://content.dropboxapi.com', SINC_PERMESSO = 'https://www.dropbox.com/oauth2/authorize';
+let SINC_PEZZO = 8 * 1048576;                       // oltre questa misura un file sale a pezzi
+let sincAttendi = ms => new Promise(ok => setTimeout(ok, ms));
+
+// Errori: tipo dice che cosa fare, message è la frase da mostrare.
+//   rete         non si raggiunge il servizio: si riprova da soli            limite     troppe richieste: si riprova da soli
+//   scollegato   il collegamento non vale più                                permessi   all'app mancano dei permessi su Dropbox
+//   spazio       Dropbox è pieno       server   il servizio non risponde come dovrebbe
+//   conflitto    il file è cambiato nel frattempo      manca   il file non c'è      rifiutata   questa richiesta non va bene
+class SincErrore extends Error {
+  constructor(tipo, messaggio, dettaglio = '') { super(messaggio); this.tipo = tipo; this.dettaglio = dettaglio; }
+}
+const sincSenzaRete = () => new SincErrore('rete', 'Dropbox non si raggiunge');
+
+// ---------- voci di localStorage ----------
+const SINC_CONTO = 'lucido-dropbox', SINC_ATTESA = 'lucido-dropbox-attesa';
+function sincVoceLeggi(nome) { try { return JSON.parse(localStorage.getItem(nome)); } catch (e) { return null; } }
+function sincVoceScrivi(nome, valore) {
+  try { if (valore === null) localStorage.removeItem(nome); else localStorage.setItem(nome, JSON.stringify(valore)); return true; } catch (e) { return false; }
+}
+// sincConto() -> { rinnovo, accesso, scadenza, conto, nome, email } se un Dropbox è collegato, altrimenti null
+function sincConto() { const c = sincVoceLeggi(SINC_CONTO); return c && c.rinnovo ? c : null; }
+let sincAccesso = null;                             // l'accesso di adesso, in memoria: vale anche se localStorage non scrive
+
+// ---------- collegamento (PKCE) ----------
+const sincBase64 = byte => btoa(String.fromCharCode(...new Uint8Array(byte))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const sincCasuale = n => sincBase64(crypto.getRandomValues(new Uint8Array(n)));
+// L'indirizzo a cui Dropbox riporta: la cartella dell'app, senza nome del file, domande o #. Deve essere fra i Redirect URI dell'app.
+const sincIndirizzoRitorno = () => new URL('.', location.origin + location.pathname).href;
+
+// sincCollega(): porta alla pagina di Dropbox che chiede il permesso. Si torna qui con un codice nell'indirizzo (sincRitorno).
+async function sincCollega(vai = indirizzo => location.assign(indirizzo)) {
+  const verifica = sincCasuale(48), stato = sincCasuale(18), ritorno = sincIndirizzoRitorno();
+  const prova = sincBase64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifica)));
+  if (!sincVoceScrivi(SINC_ATTESA, { verifica, stato, ritorno, hash: location.hash })) throw new SincErrore('archivio', 'Il browser non lascia salvare il collegamento');
+  vai(SINC_PERMESSO + '?' + new URLSearchParams({ client_id: SINC_CHIAVE, response_type: 'code', code_challenge: prova, code_challenge_method: 'S256', token_access_type: 'offline', redirect_uri: ritorno, state: stato }));
+}
+// sincRitorno() -> { codice, verifica, ritorno } o { errore } se la pagina si è aperta tornando da Dropbox, altrimenti null.
+// Va chiamata prima dell'avvio: ripulisce subito l'indirizzo, così percorsi con #, "Indietro" e ricarica non vedono mai il codice.
+function sincRitorno() {
+  const q = new URLSearchParams(location.search), stato = q.get('state'), codice = q.get('code'), rifiuto = q.get('error');
+  if (!stato || !(codice || rifiuto)) return null;
+  const attesa = sincVoceLeggi(SINC_ATTESA), mio = !!attesa && attesa.stato === stato;
+  history.replaceState(history.state, '', location.pathname + (mio && attesa.hash || location.hash));
+  if (mio) sincVoceScrivi(SINC_ATTESA, null);
+  if (!mio) return { errore: 'Il collegamento non è partito da qui: riprova' };
+  if (rifiuto) return { errore: rifiuto === 'access_denied' ? 'Collegamento annullato' : 'Dropbox ha rifiutato il collegamento' };
+  return { codice, verifica: attesa.verifica, ritorno: attesa.ritorno };
+}
+// sincCompleta(ritorno) -> il conto collegato. Scambia il codice, che vale una volta sola, con i gettoni.
+async function sincCompleta({ errore, codice, verifica, ritorno }) {
+  if (errore) throw new SincErrore('collegamento', errore);
+  const j = await sincGettoni({ grant_type: 'authorization_code', code: codice, code_verifier: verifica, redirect_uri: ritorno });
+  if (!j.refresh_token) throw new SincErrore('server', 'Dropbox non risponde come dovrebbe');
+  sincAccesso = null;
+  const conto = { rinnovo: j.refresh_token, accesso: j.access_token, scadenza: Date.now() + (j.expires_in || 14400) * 1000, conto: j.account_id || '', nome: '', email: '' };
+  if (!sincVoceScrivi(SINC_CONTO, conto)) throw new SincErrore('archivio', 'Il browser non lascia salvare il collegamento');
+  return conto;
+}
+// sincScollega(): i disegni restano qui e su Dropbox; il permesso si restituisce, se c'è la rete.
+async function sincScollega() {
+  try { await sincChiama('auth/token/revoke'); } catch (e) { /* senza rete il permesso si toglie da dropbox.com */ }
+  sincAccesso = null;
+  return sincVoceScrivi(SINC_CONTO, null);
+}
+
+// ---------- richieste ----------
+// una richiesta che non torna non deve tenere fermo tutto: tempo massimo secondo il peso, da 60 secondi in su
+const sincTempo = peso => typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(60000 + Math.ceil(peso / 20)) : undefined;
+async function sincFetch(indirizzo, opzioni, peso = 0) {
+  try { return await fetch(indirizzo, { method: 'POST', signal: sincTempo(peso), ...opzioni }); } catch (e) { throw sincSenzaRete(); }
+}
+// leggere la risposta può fallire a metà, come la richiesta
+async function sincCorpo(leggi) { try { return await leggi(); } catch (e) { throw sincSenzaRete(); } }
+
+async function sincGettoni(corpo) {
+  const r = await sincFetch(SINC_API + '/oauth2/token', { headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: String(new URLSearchParams({ client_id: SINC_CHIAVE, ...corpo })) });
+  const j = await r.json().catch(() => ({}));
+  if (r.ok && j.access_token) return j;
+  if (j.error === 'invalid_grant') throw new SincErrore('scollegato', 'Il collegamento con Dropbox è scaduto: collega di nuovo', j.error);
+  throw new SincErrore('server', 'Dropbox non risponde come dovrebbe', j.error || String(r.status));
+}
+async function sincGettone(daCapo) {
+  const c = sincConto();
+  if (!c) throw new SincErrore('scollegato', 'Dropbox non è collegato');
+  const buono = a => !daCapo && a && a.rinnovo === c.rinnovo && a.accesso && a.scadenza > Date.now() + 60000;
+  if (buono(sincAccesso)) return sincAccesso.accesso;
+  if (buono(c)) return c.accesso;
+  const j = await sincGettoni({ grant_type: 'refresh_token', refresh_token: c.rinnovo });
+  sincAccesso = { rinnovo: c.rinnovo, accesso: j.access_token, scadenza: Date.now() + (j.expires_in || 14400) * 1000 };
+  const adesso = sincConto();                       // un'altra scheda può averlo scollegato mentre si aspettava
+  if (adesso && adesso.rinnovo === c.rinnovo) sincVoceScrivi(SINC_CONTO, { ...adesso, ...sincAccesso });
+  return j.access_token;
+}
+// Nell'intestazione Dropbox-API-Arg i caratteri fuori dall'ASCII si scrivono \uXXXX
+const sincArgomento = o => JSON.stringify(o).replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+
+async function sincRichiesta(indirizzo, opzioni = {}, peso = 0) {
+  let rinnovato = false;
+  for (let tentativo = 0; ; tentativo++) {
+    const gettone = await sincGettone(rinnovato);
+    const r = await sincFetch(indirizzo, { ...opzioni, headers: { ...opzioni.headers, Authorization: 'Bearer ' + gettone } }, peso);
+    if (r.ok) return r;
+    const testo = await sincCorpo(() => r.text());
+    let j = {};
+    try { j = JSON.parse(testo) || {}; } catch (e) { /* certi errori sono testo semplice */ }
+    const sommario = String(j.error_summary || testo).slice(0, 200);
+    if (r.status === 401 && /missing_scope/.test(sommario)) throw new SincErrore('permessi', 'All\'app su Dropbox mancano dei permessi', sommario);
+    if (r.status === 401 && !rinnovato) { rinnovato = true; sincAccesso = null; continue; }
+    if (r.status === 401) throw new SincErrore('scollegato', 'Il collegamento con Dropbox è scaduto: collega di nuovo', sommario);
+    if (r.status === 429 || r.status === 503) {     // troppe richieste: si aspetta quanto chiede, se è poco
+      const secondi = Number(r.headers.get('Retry-After')) || Number(j.error && j.error.retry_after) || 2 ** tentativo;
+      if (tentativo < 3 && secondi <= 30) { await sincAttendi(secondi * 1000); continue; }
+      throw new SincErrore('limite', 'Dropbox chiede di aspettare', String(secondi));
+    }
+    if (r.status >= 500) throw new SincErrore('server', 'Dropbox non risponde come dovrebbe', String(r.status));
+    if (/insufficient_space/.test(sommario)) throw new SincErrore('spazio', 'Lo spazio su Dropbox è finito', sommario);
+    if (/conflict/.test(sommario)) throw new SincErrore('conflitto', 'Il file su Dropbox è cambiato nel frattempo', sommario);
+    const giusto = /incorrect_offset/.test(sommario) && /"correct_offset"\s*:\s*(\d+)/.exec(testo);
+    if (giusto) throw Object.assign(new SincErrore('posto', 'Il pezzo non è nel posto giusto', sommario), { posto: Number(giusto[1]) });
+    if (/not_found/.test(sommario)) throw new SincErrore('manca', 'Il file non è più su Dropbox', sommario);
+    throw new SincErrore('rifiutata', 'Dropbox ha rifiutato la richiesta', r.status + ' ' + sommario);
+  }
+}
+async function sincChiama(rotta, argomento) {
+  const r = await sincRichiesta(SINC_API + '/2/' + rotta, argomento === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(argomento) });
+  const testo = await sincCorpo(() => r.text());
+  return testo ? JSON.parse(testo) : null;
+}
+// sincChiSono(): completa il conto con nome e indirizzo, da mostrare nelle Impostazioni. Se non riesce non importa.
+async function sincChiSono() {
+  try {
+    const a = await sincChiama('users/get_current_account'), c = sincConto();
+    if (a && c) sincVoceScrivi(SINC_CONTO, { ...c, nome: a.name && a.name.display_name || '', email: a.email || '' });
+  } catch (e) { /* si vede "collegato", senza nome */ }
+}
+
+// ---------- file della cartella ----------
+// voce = { path_lower, rev, size, server_modified }
+async function sincElenca() {
+  let j = await sincChiama('files/list_folder', { path: '', recursive: true, include_deleted: false, limit: 2000 });
+  const voci = [...j.entries];
+  while (j.has_more) { j = await sincChiama('files/list_folder/continue', { cursor: j.cursor }); voci.push(...j.entries); }
+  return voci.filter(v => v['.tag'] === 'file');
+}
+async function sincScarica(percorso, peso = 0) {
+  const r = await sincRichiesta(SINC_CONTENUTI + '/2/files/download', { headers: { 'Dropbox-API-Arg': sincArgomento({ path: percorso }) } }, peso);
+  let rev = null;
+  try { rev = JSON.parse(r.headers.get('Dropbox-API-Result')).rev || null; } catch (e) { /* vale la revisione letta nell'elenco */ }
+  return { byte: new Uint8Array(await sincCorpo(() => r.arrayBuffer())), rev };
+}
+// sincMetti(percorso, blob, rev) -> { rev, ... }. rev = la revisione che il file deve avere ancora; null = il file non deve esserci.
+// Se non è così l'errore è 'conflitto' e su Dropbox non cambia nulla. Un file a pezzi compare solo con l'ultimo: a metà non esiste.
+async function sincMetti(percorso, blob, rev) {
+  const commit = { path: percorso, mode: rev ? { '.tag': 'update', update: rev } : 'add', autorename: false, mute: true, strict_conflict: true };
+  const binario = (rotta, argomento, corpo) => sincRichiesta(SINC_CONTENUTI + '/2/' + rotta, { headers: { 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': sincArgomento(argomento) }, body: corpo }, corpo.size)
+    .then(r => sincCorpo(() => r.text())).then(t => t ? JSON.parse(t) : null);
+  if (blob.size <= SINC_PEZZO) return binario('files/upload', commit, blob);
+  // un pezzo che non arriva si riprova fino a 3 volte
+  const pezzo = async fai => { for (let i = 0; ; i++) { try { return await fai(); } catch (e) { if (!['rete', 'server'].includes(e.tipo) || i >= 2) throw e; await sincAttendi(2000 * (i + 1)); } } };
+  const { session_id } = await pezzo(() => binario('files/upload_session/start', { close: false }, blob.slice(0, SINC_PEZZO)));
+  let posto = SINC_PEZZO;
+  while (blob.size - posto > SINC_PEZZO) {
+    const fine = posto + SINC_PEZZO;
+    // se il pezzo era arrivato e si è persa solo la risposta, Dropbox dice che il posto giusto è già quello dopo
+    try { await pezzo(() => binario('files/upload_session/append_v2', { cursor: { session_id, offset: posto }, close: false }, blob.slice(posto, fine))); }
+    catch (e) { if (e.tipo !== 'posto' || e.posto !== fine) throw e.tipo === 'posto' ? sincSenzaRete() : e; }
+    posto = fine;
+  }
+  // un'ultima riga persa: il file può esserci già. Come per un conflitto, si torna a guardare che cosa c'è su Dropbox
+  try { return await pezzo(() => binario('files/upload_session/finish', { cursor: { session_id, offset: posto }, commit }, blob.slice(posto))); }
+  catch (e) { throw e.tipo === 'posto' || /lookup_failed/.test(e.dettaglio) ? new SincErrore('conflitto', 'Il caricamento va ripreso', e.dettaglio) : e; }
+}
+// sincTogli(percorso, rev): toglie il file, se ha ancora quella revisione. Se non c'è già più va bene così.
+async function sincTogli(percorso, rev) {
+  try { await sincChiama('files/delete_v2', { path: percorso, ...(rev ? { parent_rev: rev } : {}) }); } catch (e) { if (e.tipo !== 'manca') throw e; }
+}
+
+// ---- 39-sincronizza.js ----
+// SINCRONIZZAZIONE, il motore: che cosa deve andare su Dropbox, che cosa deve arrivare, che cosa fare quando le due parti non coincidono.
+// Senza pagina: ciò che serve sapere del disegno aperto arriva da SINC_GANCI, che riempie 72-sincronizza.js.
+//
+// Le regole (docs/contratti.md, K4), tutte per non perdere un disegno:
+//   1. che cosa è cambiato lo dicono la revisione di Dropbox e l'impronta del contenuto all'ultimo allineamento, mai l'ora dei dispositivi;
+//   2. ogni scrittura è condizionata: qui al "modificato" letto poco prima, su Dropbox alla revisione. Se nel frattempo è cambiato si ricomincia;
+//   3. cambiato da tutte e due le parti: restano tutti e due. Quello di qui diventa una copia, e la copia si scrive per prima;
+//   4. eliminato da una parte e cambiato dall'altra: resta;
+//   5. la memoria dell'allineamento si aggiorna solo a cose fatte. Se un giro si ferma a metà, il prossimo trova uno stato vero;
+//   6. ciò che non si legge, qui o su Dropbox, non si tocca.
+//
+// La cartella su Dropbox:
+//   disegni/<id>.lucido            il documento, nel formato proprio: si apre anche a mano con "Apri un file"
+//   allegati/<id>.allegato         una riga JSON { id, disegno, nome, tipo, creato, peso }, poi i byte. Un allegato non cambia mai
+//   eliminati/<id>-<rev>.json      il segno di un'eliminazione: vale per quella revisione del disegno, e solo per quella
+//   voci/<nome>.json               i dati degli altri moduli (sincVoce)
+
+const SINC_GIORNI = 90;                             // quanto restano i segni delle eliminazioni
+const SINC_MEMORIA = 'lucido-sincronizza';
+const SINC_FERMANO = ['rete', 'limite', 'scollegato', 'permessi', 'server'];   // con questi errori il giro si ferma; con gli altri si salta il disegno
+
+// SINC_GANCI: ciò che il motore chiede alla pagina. Nelle prove senza pagina non c'è nessun disegno aperto.
+//   prepara()                                  scrive ciò che aspetta di essere salvato
+//   aperto(id)                                 è il disegno aperto qui?
+//   sostituisci(doc, modificato) -> esito      il disegno aperto, senza modifiche sue, prende la versione arrivata
+//   copia(id, modificato, idCopia, nome) -> esito   il disegno aperto diventa la copia, con il suo id nuovo, e resta aperto
+//       esito: 'ok', 'occupato' (c'è un comando, una proposta o una modifica in corso: si riprova), 'archivio' (non si scrive)
+//   scritto(id, modificato), eliminato(id)     un disegno non aperto è stato scritto o tolto
+//   allegato(id)                               è arrivato un allegato
+const SINC_GANCI = { prepara: async () => {}, aperto: () => false, sostituisci: async () => 'occupato', copia: async () => 'occupato', scritto: () => {}, eliminato: () => {}, allegato: () => {} };
+
+// ---------- voci degli altri moduli ----------
+// sincVoce({ nome, leggi, scrivi, unisci }): contratti, K4
+const SINC_VOCI = {};
+function sincVoce(def) {
+  if (!/^[a-z0-9-]+$/.test(def.nome || '')) throw new Error('sincVoce: il nome ha solo minuscole, cifre e trattini');
+  for (const k of ['leggi', 'scrivi', 'unisci']) if (typeof def[k] !== 'function') throw new Error('sincVoce ' + def.nome + ': manca ' + k);
+  return SINC_VOCI[def.nome] = def;
+}
+
+// ---------- memoria dell'allineamento ----------
+// { v, conto, ultimo, disegni: { id: { rev, impronta, modificato, allegati, nome, inviata } }, eliminati: { id: { quando } }, voci: { nome: { rev, impronta } } }
+//   rev, impronta, modificato   il disegno com'era all'ultimo allineamento, su Dropbox e qui
+//   inviata                     l'impronta di un caricamento di cui non è arrivata la risposta
+//   eliminati                   disegni eliminati qui, da dire a Dropbox
+let sincRicordo = null;                             // la memoria che localStorage non ha voluto scrivere: vale finché l'app è aperta
+function sincStato() {
+  const s = sincRicordo || sincVoceLeggi(SINC_MEMORIA), o = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  return { ...o(s), v: 1, conto: s && s.conto || null, disegni: o(s && s.disegni), eliminati: o(s && s.eliminati), voci: o(s && s.voci) };
+}
+// si rilegge e si riscrive in un colpo solo, perché anche un'altra scheda può segnare un'eliminazione
+function sincSegnaStato(fn) {
+  const s = sincStato();
+  fn(s);
+  sincRicordo = sincVoceScrivi(SINC_MEMORIA, s) ? null : s;
+  return !sincRicordo;
+}
+const sincScorda = id => sincSegnaStato(s => { delete s.disegni[id]; delete s.eliminati[id]; });
+// Se si collega un altro Dropbox, ciò che si sapeva di quello di prima non vale più
+function sincContoNuovo(conto) { return sincSegnaStato(s => { if (s.conto !== conto) { s.disegni = {}; s.eliminati = {}; s.voci = {}; delete s.ultimo; } s.conto = conto; }); }
+// Un'eliminazione fatta qui si segna subito, anche senza rete. Anche da scollegati, se il disegno era allineato.
+alla('eliminato', id => { if (sincConto() || sincStato().disegni[id]) sincSegnaStato(s => { s.eliminati[id] = { quando: Date.now() }; }); });
+
+// ---------- impronte e nomi ----------
+// il contenuto con le chiavi in ordine: due copie uguali danno lo stesso testo anche se i campi sono stati scritti in un altro ordine
+function sincTesto(v) {
+  if (Array.isArray(v)) return '[' + v.map(x => x === undefined ? 'null' : sincTesto(x)).join(',') + ']';
+  if (v && typeof v === 'object') return '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + sincTesto(v[k])).join(',') + '}';
+  return JSON.stringify(v === undefined ? null : v);
+}
+async function sincSha(testo) { return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(testo))), b => b.toString(16).padStart(2, '0')).join('').slice(0, 40); }
+// sincImpronta(doc): del disegno. L'ultima vista e l'ora del salvataggio non sono modifiche.
+const sincImpronta = ({ vista, modificato, ...resto }) => sincSha(sincTesto(resto));
+
+// Dropbox non distingue maiuscole e minuscole e non ammette certi segni: in un nome di file tutto ciò che non è a-z o 0-9 diventa _xxxx
+const sincNomeFile = id => String(id).replace(/[^a-z0-9]/g, c => '_' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+const sincDaNomeFile = nome => nome.replace(/_([0-9a-f]{4})/g, (_, c) => String.fromCharCode(parseInt(c, 16)));
+const sincPercorso = (cartella, id) => '/' + cartella + '/' + sincNomeFile(id) + { disegni: '.lucido', allegati: '.allegato', voci: '.json' }[cartella];
+
+// sincNomeCopia('Pianta', momento) -> 'Pianta (copia del 31-12-2026 10.42)', entro gli 80 caratteri di un nome
+function sincNomeCopia(nome, momento) {
+  const d = new Date(momento), coda = ' (copia del ' + due(d.getDate()) + '-' + due(d.getMonth() + 1) + '-' + d.getFullYear() + ' ' + ora(d).replace(':', '.') + ')';
+  return nome.slice(0, 80 - coda.length).trim() + coda;
+}
+// sincVuoto(doc): un disegno appena nato, com'è quello che l'app crea alla prima apertura. Non parte finché non c'è qualcosa dentro.
+function sincVuoto(doc) {
+  const nuovo = docNuovo(doc.nome), togli = ({ id, nome, creato, modificato, vista, ...resto }) => sincTesto(resto);
+  return /^Disegno \d+$/.test(doc.nome) && togli(doc) === togli(nuovo);
+}
+
+// ---------- la cartella su Dropbox ----------
+// sincRemoto(voci) -> che cosa c'è: { disegni, allegati, voci: Map id -> { percorso, rev, peso, quando }, eliminati: Map id -> [{ rev, percorso, revSegno, quando }], adesso }
+//   adesso = la data più recente fra quelle scritte da Dropbox: serve per le scadenze, e non dipende dall'orologio di qui
+function sincRemoto(voci) {
+  const r = { disegni: new Map(), allegati: new Map(), voci: new Map(), eliminati: new Map(), adesso: 0 };
+  for (const v of voci) {
+    const quando = Date.parse(v.server_modified) || 0, dato = { percorso: v.path_lower, rev: v.rev, peso: v.size || 0, quando };
+    r.adesso = Math.max(r.adesso, quando);
+    let m;
+    if ((m = /^\/disegni\/([a-z0-9_]+)\.lucido$/.exec(v.path_lower))) r.disegni.set(sincDaNomeFile(m[1]), dato);
+    else if ((m = /^\/allegati\/([a-z0-9_]+)\.allegato$/.exec(v.path_lower))) r.allegati.set(sincDaNomeFile(m[1]), dato);
+    else if ((m = /^\/voci\/([a-z0-9_]+)\.json$/.exec(v.path_lower))) r.voci.set(sincDaNomeFile(m[1]), dato);
+    else if ((m = /^\/eliminati\/([a-z0-9_]+)-([a-z0-9]+)\.json$/.exec(v.path_lower))) {
+      const id = sincDaNomeFile(m[1]);
+      r.eliminati.set(id, [...(r.eliminati.get(id) || []), { rev: m[2], percorso: v.path_lower, revSegno: v.rev, quando }]);
+    }
+  }
+  return r;
+}
+const sincJson = valore => new Blob([JSON.stringify(valore)], { type: 'application/json' });
+
+// ---------- allegati ----------
+const sincPresenti = new Set();                     // allegati che si sa di avere: non si rileggono a ogni giro
+async function sincAllegatoQui(id) {
+  if (sincPresenti.has(id)) return true;
+  const a = await allegatoLeggi(id);
+  if (a) sincPresenti.add(id);
+  return !!a;
+}
+// un allegato può essere a sua volta un disegno tenuto in copia, con allegati suoi (36-riferimenti.js)
+async function sincDentro(a) {
+  if (!/\.(lucido|json)$/i.test(a.nome || '')) return null;
+  try { return JSON.parse(new TextDecoder().decode(await rifByte(a.dati))); } catch (e) { return null; }
+}
+// sincAllegatiDi(valore, remoto) -> gli id degli allegati che un disegno nomina, in qualunque campo: un modulo nuovo non deve fare nulla
+async function sincAllegatiDi(valore, remoto, trovati = new Set()) {
+  const testo = JSON.stringify(valore), nominati = new Set((Array.isArray(valore.sottofondi) ? valore.sottofondi : []).map(s => s && s.allegato).filter(Boolean));
+  const possibili = new Set([...nominati, ...[...testo.matchAll(/"(a[a-z0-9]{8,30})"/g)].map(m => m[1])]);
+  for (const id of possibili) {
+    if (trovati.has(id)) continue;
+    const a = await allegatoLeggi(id);
+    if (!a && !remoto.allegati.has(id) && !nominati.has(id)) continue;
+    trovati.add(id);
+    const dentro = a && await sincDentro(a);
+    if (dentro) await sincAllegatiDi(dentro, remoto, trovati);
+  }
+  return [...trovati];
+}
+async function sincAllegatiSu(ids, remoto) {
+  for (const id of ids) {
+    if (remoto.allegati.has(id)) continue;
+    const a = await allegatoLeggi(id);
+    if (!a) continue;                               // non c'è nemmeno qui: lo manderà chi ce l'ha
+    const byte = await rifByte(a.dati), testa = JSON.stringify({ id, disegno: a.disegno, nome: a.nome, tipo: a.tipo, creato: a.creato, peso: byte.byteLength });
+    let meta = {};
+    try { meta = await sincMetti(sincPercorso('allegati', id), new Blob([testa + '\n', byte]), null); } catch (e) { if (e.tipo !== 'conflitto') throw e; }   // l'ha già messo un altro
+    remoto.allegati.set(id, { percorso: sincPercorso('allegati', id), rev: meta.rev, peso: byte.byteLength, quando: remoto.adesso });
+  }
+}
+// restituisce gli id, compresi quelli che si scoprono dentro un disegno tenuto in copia
+async function sincAllegatiGiu(ids, remoto) {
+  const tutti = new Set(ids);
+  for (const id of tutti) {                         // l'insieme cresce mentre lo si percorre
+    if (await sincAllegatoQui(id) || !remoto.allegati.has(id)) continue;
+    const R = remoto.allegati.get(id), { byte } = await sincScarica(R.percorso, R.peso), fine = byte.indexOf(10);
+    let testa = null;
+    try { testa = JSON.parse(new TextDecoder().decode(byte.subarray(0, fine))); } catch (e) { /* sotto */ }
+    const dati = byte.slice(fine + 1);
+    if (!testa || testa.id !== id || testa.peso !== dati.byteLength) throw new SincErrore('illeggibile', 'Un allegato su Dropbox non si legge');
+    const a = { id, disegno: testa.disegno, nome: testa.nome, tipo: testa.tipo, creato: testa.creato, dati: new Blob([dati], { type: testa.tipo || 'application/octet-stream' }) };
+    if (!await allegatoMetti(a)) throw sincArchivio();
+    sincPresenti.add(id);
+    SINC_GANCI.allegato(id);
+    const dentro = await sincDentro(a);
+    if (dentro) for (const altro of await sincAllegatiDi(dentro, remoto)) tutti.add(altro);
+  }
+  return [...tutti];
+}
+const sincArchivio = () => new SincErrore('archivio', 'Il browser non lascia scrivere: manca spazio?');
+const sincCambiato = () => new SincErrore('cambiato', 'Il disegno è cambiato qui nel frattempo');
+
+// ---------- un disegno ----------
+// sincLocale(id, voce, base) -> il disegno di qui: { doc, impronta, modificato, cambiato } (doc è null se non è cambiato: si legge solo se serve)
+async function sincLocale(id, voce, base) {
+  if (base && voce.modificato === base.modificato) return { doc: null, impronta: base.impronta, modificato: voce.modificato, cambiato: false };
+  const doc = await sincLeggiQui(id), impronta = await sincImpronta(doc);
+  return { doc, impronta, modificato: doc.modificato, cambiato: !base || impronta !== base.impronta };
+}
+async function sincLeggiQui(id) {
+  const letto = await magazzinoLeggi(id);
+  if (letto.esito === 'ok') return letto.doc;
+  if (letto.esito === 'assente') throw sincCambiato();
+  throw letto.esito === 'chiuso' ? sincArchivio() : new SincErrore('illeggibile', 'Il disegno salvato qui non si legge');
+}
+// sincRicevi(R, id) -> il disegno su Dropbox: { doc, impronta, rev }
+async function sincRicevi(R, id) {
+  const { byte, rev } = await sincScarica(R.percorso, R.peso);
+  let doc;
+  try { doc = docControlla(JSON.parse(new TextDecoder().decode(byte))); }
+  catch (e) { throw e.piuNuovo ? new SincErrore('piuNuovo', 'Scritto da una versione più nuova: aggiorna l\'app') : new SincErrore('illeggibile', 'Su Dropbox c\'è un file che non si legge'); }
+  if (doc.id !== id) throw new SincErrore('illeggibile', 'Su Dropbox c\'è un file che non si legge');
+  return { doc, impronta: await sincImpronta(doc), rev: rev || R.rev };
+}
+// sincLega: qui e su Dropbox c'è la stessa cosa. È l'ultimo passo di ogni strada.
+function sincLega(id, { rev, impronta, modificato, nome, allegati }) { sincSegnaStato(s => { s.disegni[id] = { rev, impronta, modificato, nome, allegati }; }); }
+
+async function sincCaricaDisegno(id, L, rev, g) {
+  const doc = L.doc || await sincLeggiQui(id), allegati = await sincAllegatiDi(doc, g.remoto);
+  await sincAllegatiSu(allegati, g.remoto);         // prima gli allegati: chi riceve il disegno li trova già
+  sincSegnaStato(s => { s.disegni[id] = { ...s.disegni[id], inviata: L.impronta }; });
+  const meta = await sincMetti(sincPercorso('disegni', id), sincJson(doc), rev);
+  sincLega(id, { rev: meta.rev, impronta: L.impronta, modificato: L.modificato, nome: doc.nome, allegati });
+  g.remoto.disegni.set(id, { percorso: sincPercorso('disegni', id), rev: meta.rev, peso: 0, quando: g.remoto.adesso });
+  return doc;
+}
+// sincScriviQui(id, A, L): la versione arrivata prende il posto di quella di qui (L), o entra se qui non c'era (L = null)
+async function sincScriviQui(id, A, L, g) {
+  const nominati = await sincAllegatiDi(A.doc, g.remoto), se = L ? L.modificato : null;
+  for (const a of nominati) sincPresenti.delete(a);
+  const allegati = await sincAllegatiGiu(nominati, g.remoto);
+  if (L && SINC_GANCI.aperto(id)) {
+    const esito = await SINC_GANCI.sostituisci(A.doc, L.modificato);
+    if (esito !== 'ok') throw esito === 'archivio' ? sincArchivio() : new SincErrore('occupato', 'Il disegno aperto è in uso');
+  } else {
+    if (!await magazzinoSalva(A.doc, { tenere: true, se })) throw await sincPerche(id, se);
+    SINC_GANCI.scritto(id, A.doc.modificato);
+  }
+  sincSegnaStato(s => { delete s.eliminati[id]; });
+  sincLega(id, { rev: A.rev, impronta: A.impronta, modificato: A.doc.modificato, nome: A.doc.nome, allegati });
+}
+// una scrittura condizionata non è riuscita: perché il disegno è cambiato, o perché non si scrive?
+async function sincPerche(id, se) {
+  const adesso = await magazzinoLeggi(id);
+  if (adesso.esito === 'illeggibile') return new SincErrore('illeggibile', 'Il disegno salvato qui non si legge');
+  return (adesso.doc ? adesso.doc.modificato : null) !== se ? sincCambiato() : sincArchivio();
+}
+async function sincTogliSegni(id, g, tieni = () => false) {
+  for (const t of g.remoto.eliminati.get(id) || []) if (!tieni(t)) await sincTogli(t.percorso, t.revSegno);
+}
+
+// sincConflitto: cambiato qui e su Dropbox. La copia ha un id che dipende dal contenuto: se il giro si ferma a metà e riparte, non ne nasce un'altra.
+async function sincConflitto(id, L, A, g) {
+  const doc = L.doc || await sincLeggiQui(id), idCopia = 'd' + (await sincSha(id + '/' + L.impronta)).slice(0, 18), nome = sincNomeCopia(doc.nome, L.modificato);
+  const gia = (await magazzinoLeggi(idCopia)).esito;
+  if (gia === 'chiuso') throw sincArchivio();
+  if (gia !== 'assente') return sincScriviQui(id, A, L, g);   // la copia c'è già, da un giro interrotto
+  if (!SINC_GANCI.aperto(id)) {
+    if (!await magazzinoSalva({ ...doc, id: idCopia, nome }, { tenere: true, se: null })) throw await sincPerche(idCopia, null);
+  } else {
+    const esito = await SINC_GANCI.copia(id, L.modificato, idCopia, nome);
+    if (esito !== 'ok') throw esito === 'archivio' ? sincArchivio() : new SincErrore('occupato', 'Il disegno aperto è in uso');
+  }
+  g.esito.copie.push(nome);
+  g.esito.ancora = true;                            // la copia sale al giro dopo, come un disegno nuovo
+  await sincScriviQui(id, A, L, g);
+}
+
+async function sincDisegno(id, g) {
+  const s = sincStato(), nota = s.disegni[id], base = nota && nota.rev ? nota : null, inviata = nota && nota.inviata;
+  const R = g.remoto.disegni.get(id), segni = g.remoto.eliminati.get(id) || [], nome = (g.locali.get(id) || nota || {}).nome || id;
+  const eliminatoLa = segni.length > 0 && (!R || segni.some(t => t.rev === R.rev));
+  let voce = g.locali.get(id), eliminatoQui = !!s.eliminati[id];
+  if (eliminatoQui) {                               // rimesso con "Annulla" o da una copia? Allora non è più eliminato
+    const letto = await magazzinoLeggi(id);
+    if (letto.esito === 'chiuso') throw sincArchivio();
+    if (letto.esito !== 'assente') { sincSegnaStato(x => { delete x.eliminati[id]; }); eliminatoQui = false; voce = voce || { modificato: null, nome }; }
+    else voce = null;
+  }
+
+  if (!voce) {
+    if (!eliminatoQui) {
+      if (R && eliminatoLa) await sincTogli(R.percorso, R.rev);   // un'eliminazione rimasta a metà
+      else if (R) { const A = await sincRicevi(R, id); await sincScriviQui(id, A, null, g); g.esito.ricevuti.push(A.doc.nome); await sincTogliSegni(id, g); return; }
+      if (nota) sincScorda(id);
+      return;
+    }
+    // eliminato qui: vale solo per la versione che qui si conosceva
+    let rev = base && (!R || R.rev === base.rev) ? base.rev : null, A = null;
+    if (R && !rev) { A = await sincRicevi(R, id); if ((base && A.impronta === base.impronta) || A.impronta === inviata) rev = A.rev; }
+    if (R && !rev) { await sincScriviQui(id, A, null, g); g.esito.tornati.push(A.doc.nome); await sincTogliSegni(id, g); return; }
+    if (rev && !segni.some(t => t.rev === rev)) {
+      try { await sincMetti('/eliminati/' + sincNomeFile(id) + '-' + rev + '.json', sincJson({ id, nome, rev }), null); } catch (e) { if (e.tipo !== 'conflitto') throw e; }
+    }
+    if (R) await sincTogli(R.percorso, rev);
+    sincScorda(id);
+    if (rev) g.esito.tolti.push(nome);
+    return;
+  }
+
+  const L = await sincLocale(id, voce, base);
+  if (eliminatoLa) {
+    if (base && !L.cambiato) {                      // qui nessuno l'ha toccato: l'eliminazione vale anche qui
+      if (SINC_GANCI.aperto(id)) { g.esito.daChiudere.push(nome); return; }   // non sparisce sotto gli occhi: quando si apre un altro disegno
+      if (!await magazzinoElimina(id, { se: L.modificato })) throw await sincPerche(id, L.modificato);
+      sincScorda(id);
+      SINC_GANCI.eliminato(id);
+      if (R) await sincTogli(R.percorso, R.rev);
+      g.esito.eliminati.push(nome);
+      return;
+    }
+    await sincCaricaDisegno(id, L, R ? R.rev : null, g);
+    await sincTogliSegni(id, g);
+    g.esito.rimessi.push(nome);
+    return;
+  }
+  if (!R) {
+    if (!base && sincVuoto(L.doc || await sincLeggiQui(id))) return;
+    await sincCaricaDisegno(id, L, null, g);
+    g.esito.caricati.push(nome);
+    return;
+  }
+  if (base && R.rev === base.rev) {
+    if (L.cambiato) { await sincCaricaDisegno(id, L, R.rev, g); g.esito.caricati.push(nome); }
+    else {
+      if (L.modificato !== base.modificato) sincSegnaStato(x => { if (x.disegni[id]) x.disegni[id].modificato = L.modificato; });
+      const ids = base.allegati || [];              // un allegato che manca da una delle due parti si rimette
+      await sincAllegatiSu(ids, g.remoto);
+      await sincAllegatiGiu(ids, g.remoto);
+    }
+    return sincTogliSegni(id, g);
+  }
+  const A = await sincRicevi(R, id);
+  if (A.impronta === L.impronta) {
+    const allegati = await sincAllegatiGiu(await sincAllegatiDi(A.doc, g.remoto), g.remoto);
+    await sincAllegatiSu(allegati, g.remoto);
+    sincLega(id, { rev: A.rev, impronta: A.impronta, modificato: L.modificato, nome: A.doc.nome, allegati });
+  } else if (base && !L.cambiato) { await sincScriviQui(id, A, L, g); g.esito.ricevuti.push(A.doc.nome); }
+  else if ((base && A.impronta === base.impronta) || A.impronta === inviata) { await sincCaricaDisegno(id, L, A.rev, g); g.esito.caricati.push(nome); }
+  else await sincConflitto(id, L, A, g);
+  await sincTogliSegni(id, g);
+}
+
+// ---------- una voce di un altro modulo ----------
+async function sincUnaVoce(v, g) {
+  const base = sincStato().voci[v.nome], R = g.remoto.voci.get(v.nome), percorso = sincPercorso('voci', v.nome);
+  const mio = await v.leggi(), c = mio !== null && mio !== undefined, mia = c ? await sincSha(sincTesto(mio)) : null;
+  const manda = async (valore, impronta, rev) => {
+    const meta = await sincMetti(percorso, sincJson({ formato: 'lucido-voce', versione: 1, nome: v.nome, valore }), rev);
+    sincSegnaStato(s => { s.voci[v.nome] = { rev: meta.rev, impronta }; });
+  };
+  if (!R) { if (c) await manda(mio, mia, null); return; }
+  if (base && base.rev === R.rev) { if (c && mia !== base.impronta) await manda(mio, mia, R.rev); else if (!c) await scriviVoce(); return; }
+  await scriviVoce();
+  // prende ciò che c'è su Dropbox, unendolo a ciò che c'è qui se sono cambiati tutti e due
+  async function scriviVoce() {
+    const { byte, rev } = await sincScarica(R.percorso, R.peso);
+    let j = null;
+    try { j = JSON.parse(new TextDecoder().decode(byte)); } catch (e) { /* sotto */ }
+    if (!j || j.formato !== 'lucido-voce' || j.valore === undefined || j.valore === null) throw new SincErrore('illeggibile', 'Su Dropbox c\'è un file che non si legge');
+    if (j.versione > 1) throw new SincErrore('piuNuovo', 'Scritto da una versione più nuova: aggiorna l\'app');
+    const altra = await sincSha(sincTesto(j.valore)), qui = base && mia === base.impronta;
+    if (c && base && altra === base.impronta) return manda(mio, mia, rev || R.rev);
+    const valore = !c || qui || altra === mia ? j.valore : await v.unisci(mio, j.valore), nuova = await sincSha(sincTesto(valore));
+    if (nuova !== mia && await v.scrivi(valore, mio) !== true) throw sincCambiato();
+    if (nuova === altra) sincSegnaStato(s => { s.voci[v.nome] = { rev: rev || R.rev, impronta: altra }; });
+    else await manda(valore, nuova, rev || R.rev);
+  }
+}
+
+// ---------- un giro ----------
+// Pulizie, solo dopo un giro senza intoppi: i segni scaduti o superati, e gli allegati che nessun disegno nomina più da almeno 90 giorni.
+async function sincPulisci(g) {
+  const s = sincStato(), vecchio = quando => g.remoto.adesso - quando > SINC_GIORNI * 86400000;
+  for (const id of g.remoto.eliminati.keys()) { const R = g.remoto.disegni.get(id); await sincTogliSegni(id, g, t => !vecchio(t.quando) && !(R && R.rev !== t.rev)); }
+  const usati = new Set();
+  for (const id of g.remoto.disegni.keys()) { if (!s.disegni[id] || !s.disegni[id].rev) return; for (const a of s.disegni[id].allegati || []) usati.add(a); }
+  for (const [id, a] of g.remoto.allegati) if (!usati.has(id) && vecchio(a.quando)) await sincTogli(a.percorso, a.rev);
+}
+
+const sincEsito = () => ({ caricati: [], ricevuti: [], copie: [], eliminati: [], tolti: [], tornati: [], rimessi: [], inUso: [], daChiudere: [], problemi: [], ancora: false });
+// sincPassata(esito): confronta tutto una volta. Lancia solo gli errori che fermano (SINC_FERMANO); gli altri finiscono in esito.problemi.
+async function sincPassata(esito) {
+  await SINC_GANCI.prepara();
+  const elenco = await magazzinoElenco();
+  if (elenco.esito !== 'ok') throw sincArchivio();
+  const g = { esito, remoto: sincRemoto(await sincElenca()), locali: new Map(elenco.disegni.map(v => [v.id, v])) }, s = sincStato();
+  esito.ancora = false; esito.problemi = []; esito.inUso = []; esito.daChiudere = [];
+  const prova = async (nome, fai) => {
+    try { await fai(); }
+    catch (e) {
+      if (!(e instanceof SincErrore)) throw e;
+      if (SINC_FERMANO.includes(e.tipo)) throw e;
+      if (['conflitto', 'cambiato', 'manca', 'posto'].includes(e.tipo)) esito.ancora = true;   // qualcosa si è mosso mentre si lavorava: si riguarda
+      else if (e.tipo === 'occupato') esito.inUso.push(nome);
+      else esito.problemi.push({ nome, tipo: e.tipo, testo: e.message });
+    }
+  };
+  for (const id of new Set([...g.locali.keys(), ...g.remoto.disegni.keys(), ...g.remoto.eliminati.keys(), ...Object.keys(s.disegni), ...Object.keys(s.eliminati)]))
+    await prova((g.locali.get(id) || s.disegni[id] || {}).nome || 'Un disegno su Dropbox', () => sincDisegno(id, g));
+  for (const v of Object.values(SINC_VOCI)) await prova(v.titolo || v.nome, () => sincUnaVoce(v, g));
+  if (!esito.ancora && !esito.problemi.length && !esito.inUso.length && !esito.daChiudere.length) await prova('Pulizie', () => sincPulisci(g));
+  return esito;
+}
+// sincGiro() -> promessa dell'esito: { caricati, ricevuti, copie, eliminati, tolti, tornati, rimessi, inUso, problemi, ancora }
+//   caricati, ricevuti  nomi dei disegni andati e arrivati          copie       copie nate da un conflitto
+//   eliminati           tolti qui perché eliminati altrove          tolti       eliminazioni di qui portate su Dropbox
+//   tornati             eliminati qui ma cambiati altrove: tornano  rimessi     eliminati altrove ma cambiati qui: restano
+//   inUso               aspettano che il disegno aperto si liberi   daChiudere  eliminati altrove ma aperti qui: spariscono aprendone un altro
+//   problemi            [{ nome, tipo, testo }]: lasciati com'erano ancora      vero se qualcosa si muove ancora: serve un altro giro
+// Se il giro si ferma (senza rete, collegamento scaduto) lancia un SincErrore che porta in esito ciò che ha già fatto.
+async function sincGiro() {
+  if (!sincSegnaStato(() => {})) throw sincArchivio();   // senza memoria ogni giro prenderebbe le modifiche di qui per conflitti: meglio non cominciare
+  const esito = sincEsito();
+  try { for (let giro = 0; giro < 4; giro++) { await sincPassata(esito); if (!esito.ancora) break; } } catch (e) { e.esito = esito; throw e; }
+  if (!esito.ancora && !esito.problemi.length) sincSegnaStato(s => { s.ultimo = Date.now(); });
+  return esito;
+}
+
 // ---- 40-aiuto.js ----
 // AIUTO: l'unica fonte di testo per le "i" e per la Guida (Regole R4 e R5, scheda S10).
 // Il riquadro della "i" mostra titolo e breve; la Guida mostra la stessa voce per esteso. Scritti una volta sola, non possono divergere.
@@ -8957,6 +9560,27 @@ Object.assign(AIUTO, {
     serve: 'Spostare un disegno con i suoi sottofondi su un altro computer, o tenerne una copia completa.',
     come: 'Scarica con allegati scrive un solo file con il disegno, le immagini, i PDF e i disegni collegati. Apri un file lo riconosce e rimette tutto al suo posto. Il file scaricato con Scarica il disegno porta invece solo il disegno: aperto altrove, i sottofondi risultano "non trovati" finché non si collegano di nuovo i file.',
     attenzione: 'La copia di sicurezza delle Impostazioni non porta gli allegati. I disegni collegati che viaggiano nel file con allegati diventano copie: sul nuovo dispositivo non seguono più l\'origine. Gli allegati di un disegno eliminato vengono tolti dall\'archivio dopo un giorno, se nessun altro disegno li usa.'
+  }
+});
+
+// ---- 49-aiuto-sincronizza.js ----
+// AIUTO della sincronizzazione. Le chiavi cominciano con "sinc": la Guida le mette nel capitolo Copia di sicurezza (45b-guida-indice.js).
+Object.assign(AIUTO, {
+  sincronizza: {
+    titolo: 'Sincronizzazione',
+    breve: 'Con il tuo Dropbox gli stessi disegni si trovano su tutti i dispositivi che colleghi. È facoltativa: senza, i disegni restano solo qui.',
+    serve: 'Cominciare un disegno in studio, aprirlo sul tablet in cantiere, continuarlo a casa, senza esportare e importare file.',
+    come: 'Nelle Impostazioni, alla voce Sincronizzazione, tocca Collega Dropbox e dai il permesso nella pagina di Dropbox: si torna qui da soli. Fai lo stesso sugli altri dispositivi. I disegni partono mezzo minuto dopo l\'ultima modifica e arrivano quando apri l\'app, quando ci torni e ogni due minuti mentre la usi. Sincronizza ora, lì o nel menu File, lo fa subito.',
+    opzioni: 'Vanno su Dropbox i disegni e i file messi sotto come sottofondo. Restano su ogni dispositivo le preferenze, la chiave dell\'assistente e il permesso di Dropbox. Scollega ferma tutto senza cancellare nulla, né qui né là.',
+    attenzione: 'L\'app vede solo la cartella che Dropbox le riserva. Se la sezione dice Spenta, in questa versione dell\'app la sincronizzazione non è ancora accesa. Non è una copia di sicurezza: ciò che elimini sparisce anche altrove. Un disegno vuoto, appena creato, parte quando ci metti qualcosa.'
+  },
+  sincConflitti: {
+    titolo: 'Due versioni, eliminazioni',
+    breve: 'Se lo stesso disegno cambia su due dispositivi prima di allinearsi, restano tutti e due: il secondo diventa una copia con la data nel nome.',
+    serve: 'Non perdere lavoro quando si disegna senza rete o su due dispositivi insieme.',
+    come: 'La versione arrivata per prima su Dropbox tiene il nome; quella di questo dispositivo diventa, per esempio, "Pianta (copia del 31-12-2026 10.42)". Se era aperta resta aperta, e continui a lavorare sulla copia. Aprile, scegli che cosa tenere ed elimina l\'altra.',
+    opzioni: 'Un disegno eliminato sparisce anche dagli altri dispositivi, che lo vengono a sapere per 90 giorni. Se nel frattempo un altro dispositivo lo ha cambiato, il disegno resta. Se è aperto sparisce solo quando ne apri un altro.',
+    attenzione: 'Un disegno che non si legge, o scritto da una versione più nuova dell\'app, viene lasciato com\'è e compare fra quelli lasciati com\'erano. Un dispositivo rimasto spento più di 90 giorni può riportare un disegno eliminato.'
   }
 });
 
@@ -17118,6 +17742,7 @@ function importa() {
       el('p', { testo: novita ? `Unisci: ${novita}. Il resto non cambia.` : 'Il file non porta nulla di nuovo: non c\'è niente da unire.' }),
       el('p', { testo: soloPreferenze ? 'Sostituisci: entrano le preferenze del file, i disegni restano. Prima, in ogni caso, si esporta una copia dei dati di adesso.'
         : 'Sostituisci: resta solo il contenuto del file. Prima, in ogni caso, si esporta una copia dei dati di adesso.' }),
+      !soloPreferenze && sincConto() && el('p', { id: 'importa-avviso-sincronia', testo: 'Sincronizzazione accesa: i disegni che Sostituisci toglie da qui spariscono anche dagli altri dispositivi.' }),
       el('div.azioni', {},
         el('button.btn', { type: 'button', testo: 'Annulla', onclick: () => f.close() }),
         el('button.btn', { type: 'button', id: 'sostituisci', testo: 'Sostituisci', onclick: () => { f.close(); applicaImportazione(nuovi, true); } }),
@@ -17167,6 +17792,251 @@ async function applicaImportazione(nuovi, sostituisci) {
 }
 
 schermata({ nome: 'impostazioni', titolo: 'Impostazioni', vista: vistaImpostazioni });
+
+// ---- 72-sincronizza.js ----
+// SINCRONIZZAZIONE, la pagina: quando parte un giro, che cosa succede al disegno aperto, la sezione delle Impostazioni, gli avvisi.
+// Il motore è in 39-sincronizza.js, le chiamate in 39-sincronizza-dropbox.js. Senza la chiave dell'app (dropbox.json) resta solo la
+// sezione, che dice che cosa manca: nessun giro, nessuna richiesta.
+
+const SINC = {
+  fase: 'spenta',        // 'spenta' (non collegata) | 'attesa' | 'corso' | 'ok' | 'rete' | 'errore'
+  errore: '',            // la frase da mostrare, con fase 'errore'
+  esito: null,           // l'ultimo esito (39-sincronizza.js)
+  notizie: [],           // le ultime cose da sapere, a parole: copie, eliminazioni, ritorni
+  giro: null,            // la promessa del giro in corso
+  ancora: false,         // durante un giro ne è stato chiesto un altro
+  chiesto: false,        // lo ha chiesto chi usa l'app: l'esito si dice
+  nonPrima: 0,           // Dropbox ha chiesto di aspettare: fino a quest'ora non parte nulla da solo
+  miei: 0,               // sto aggiornando io l'elenco dei disegni: non è una modifica da mandare
+  scritti: new Map(),    // disegni scritti da poco: { modificato, quando }
+  orologio: 0, tentativi: 0, avvisato: ''
+};
+const SINC_PAUSA = 30000, SINC_OGNI = 120000;       // dopo una modifica; ad app in vista senza modifiche
+
+// ---------- il disegno aperto ----------
+// impegnato: c'è qualcosa in corso che un disegno cambiato sotto le mani farebbe perdere
+const sincImpegnato = () => !W || disegnoDaSalvare || disegnoNonSalvato || !!salvataggioInCorso || altraScheda || archivioChiuso || inCorso > 0 || !!W.registro.aperta || !!W.registro.proposta || !!W.sessione.attiva()
+  || (typeof assLavora !== 'undefined' && !!assLavora) || !!document.querySelector('dialog[open]');
+const sincDiAltreSchede = (tipo, id) => { if (canale) canale.postMessage({ tipo, id, scheda: SCHEDA }); };
+// un altro documento al posto di quello aperto, con la stessa vista
+function sincRiapri(doc) {
+  const vista = W.vista, nome = W.doc.nome;
+  lavoroApri(doc);
+  Object.assign(W.vista, vista);
+  disegnoSalvatoAlle = doc.modificato;
+  if (nome !== doc.nome && !location.hash.slice(1)) disegna();
+  notizia('salvataggio');
+}
+Object.assign(SINC_GANCI, {
+  async prepara() {
+    if (salvataggioInCorso) await salvataggioInCorso;
+    if (W && (disegnoDaSalvare || disegnoNonSalvato) && !altraScheda && !archivioChiuso) await salvaDisegno();
+  },
+  aperto: id => !!W && W.doc.id === id,
+  // Prima cambia ciò che è aperto, poi si scrive: così un salvataggio che parte in quel momento scrive già la versione nuova.
+  async sostituisci(doc, modificato) {
+    if (sincImpegnato() || W.doc.id !== doc.id || W.doc.modificato !== modificato) return 'occupato';
+    SINC.scritti.delete(doc.id);
+    sincRiapri(doc);
+    const lavoro = W, scrittura = magazzinoSalva(doc, { tenere: true, se: modificato });
+    salvataggioInCorso = scrittura;
+    const riuscito = await scrittura;
+    if (salvataggioInCorso === scrittura) salvataggioInCorso = null;
+    if (riuscito) { sincDiAltreSchede('salvato', doc.id); avviso('Aggiornato da un altro dispositivo'); return 'ok'; }
+    // non si scrive, o un'altra scheda lo ha cambiato: si torna a ciò che è salvato davvero
+    const letto = await magazzinoLeggi(doc.id);
+    if (letto.esito === 'ok' && W === lavoro && !W.registro.fatti.length) sincRiapri(letto.doc);
+    return letto.esito === 'ok' && letto.doc.modificato !== modificato ? 'occupato' : 'archivio';
+  },
+  // Il disegno aperto prende subito l'id della copia: da qui in poi ciò che si disegna si salva lì, e l'annulla continua a funzionare.
+  async copia(id, modificato, idCopia, nome) {
+    if (sincImpegnato() || W.doc.id !== id || W.doc.modificato !== modificato) return 'occupato';
+    const lavoro = W, primo = W.doc.nome, chiama = (nuovo, detto) => {
+      lavoro.doc.id = nuovo;
+      lavoro.registro.esegui('Copia per conflitto', t => t.documento({ nome: detto }));
+      if (W === lavoro) { try { localStorage.setItem('lucido-ultimo', nuovo); } catch (e) { /* si riaprirà il più recente */ } if (!location.hash.slice(1)) disegna(); }
+    };
+    chiama(idCopia, nome);
+    if (await salvaDisegno()) return 'ok';
+    if (lavoro.doc.id === idCopia && (await magazzinoLeggi(idCopia)).esito === 'assente') chiama(id, primo);
+    return 'archivio';
+  },
+  scritto(id, modificato) {
+    SINC.scritti.set(id, { modificato, quando: Date.now() });
+    sincDiAltreSchede('salvato', id);
+    sincRicontrolla();
+  },
+  eliminato: id => sincDiAltreSchede('eliminato', id),
+  allegato(id) { if (W && typeof rifPrepara === 'function') for (const s of W.doc.sottofondi) if (s.allegato === id) rifPrepara(id, s.pagina, { daCapo: true }); }
+});
+// Un disegno aperto proprio mentre arrivava la sua versione nuova può essere quella vecchia: lo si rilegge. Se è già stato toccato,
+// si scorda l'allineamento, e il prossimo giro lo tratta come un conflitto: restano tutti e due.
+async function sincRicontrolla() {
+  const id = W && W.doc.id, scritto = id && SINC.scritti.get(id);
+  if (!scritto || Date.now() - scritto.quando > 15000 || W.doc.modificato === scritto.modificato) return;
+  const letto = await magazzinoLeggi(id);
+  if (letto.esito !== 'ok' || !W || W.doc.id !== id || letto.doc.modificato === W.doc.modificato || letto.doc.modificato !== scritto.modificato) return;
+  if (sincImpegnato()) sincScorda(id); else sincRiapri(letto.doc);
+}
+
+// ---------- i giri ----------
+function sincFase(fase, errore = '') { SINC.fase = fase; SINC.errore = errore; notizia('sincronizza'); }
+// una scheda sola alla volta: due giri insieme farebbero lo stesso lavoro due volte
+const sincDaSola = fn => navigator.locks ? navigator.locks.request('lucido-sincronizza', { ifAvailable: true }, serratura => serratura ? fn() : null) : fn();
+function sincProgramma(ritardo = SINC_PAUSA) {
+  if (!sincPossibile() || !sincConto()) return;
+  clearTimeout(SINC.orologio);
+  SINC.orologio = setTimeout(() => sincParti(), ritardo);
+  if (['ok', 'spenta'].includes(SINC.fase)) sincFase('attesa');
+}
+// sincParti(chiesto) -> promessa. chiesto = true se lo ha chiesto chi usa l'app: allora l'esito si dice sempre.
+function sincParti(chiesto = false) {
+  if (!sincPossibile() || !sincConto()) return Promise.resolve();
+  if (!chiesto && Date.now() < SINC.nonPrima) return Promise.resolve();
+  if (chiesto) SINC.chiesto = true;
+  if (SINC.giro) { SINC.ancora = true; return SINC.giro; }
+  clearTimeout(SINC.orologio);
+  SINC.giro = (async () => {
+    do { const detto = SINC.chiesto; SINC.ancora = SINC.chiesto = false; await sincUnGiro(detto); } while (SINC.chiesto || (SINC.ancora && SINC.fase === 'ok'));
+  })().finally(() => { SINC.giro = null; notizia('sincronizza'); });
+  return SINC.giro;
+}
+async function sincUnGiro(chiesto) {
+  if (!navigator.onLine) { sincFase('rete'); if (chiesto) avviso('Senza rete: si riprova da soli'); return; }
+  if (inCorso > 0 && !chiesto) { sincFase('attesa'); sincProgramma(5000); return; }   // un'importazione o un'apertura in corso: dopo
+  sincFase('corso');
+  let esito = null, errore = null;
+  try { esito = await sincDaSola(sincGiro); } catch (e) { if (!(e instanceof SincErrore)) { sincFase('errore', 'Qualcosa non è andato: ricarica la pagina'); throw e; } errore = e; esito = e.esito || null; }
+  if (esito) {
+    SINC.esito = esito;
+    SINC.miei++;
+    try { await aggiornaIndice(); } finally { SINC.miei--; }
+    sincRacconta(esito);
+  }
+  const riprova = () => sincProgramma(Math.min(15 * 60000, SINC_PAUSA * 2 ** SINC.tentativi++));
+  if (errore) {
+    if (errore.tipo === 'rete') { sincFase('rete'); riprova(); if (chiesto) avviso('Dropbox non si raggiunge'); return; }
+    if (errore.tipo === 'limite') { const fra = Math.max(SINC_PAUSA, Number(errore.dettaglio) * 1000 || 0); SINC.nonPrima = Date.now() + fra - 1000; sincFase('attesa'); sincProgramma(fra); if (chiesto) avviso(errore.message); return; }
+    if (errore.tipo === 'scollegato') sincVoceScrivi(SINC_CONTO, null); else riprova();
+    sincFase('errore', errore.message);
+    if (chiesto || SINC.avvisato !== errore.message) { SINC.avvisato = errore.message; avviso(errore.tipo === 'scollegato' ? 'Dropbox va collegato di nuovo' : errore.message, { durata: 6 }); }
+    return;
+  }
+  if (!esito) { sincFase('attesa'); sincProgramma(); if (chiesto) avviso('Ci sta pensando un\'altra scheda'); return; }
+  SINC.tentativi = SINC.nonPrima = 0;
+  if (esito.problemi.length) {
+    const testo = esito.problemi[0].testo;
+    sincFase('errore', conta(esito.problemi.length, 'disegno non allineato', 'disegni non allineati'));
+    if (chiesto || SINC.avvisato !== testo) { SINC.avvisato = testo; avviso(testo, { durata: 6 }); }
+    clearTimeout(SINC.orologio); SINC.orologio = setTimeout(() => sincParti(), SINC_OGNI);
+    return;
+  }
+  SINC.avvisato = '';
+  if (esito.ancora || esito.inUso.length) { sincFase('attesa'); sincProgramma(); if (chiesto) avviso(esito.inUso.length ? 'Prima finisci il comando in corso' : 'Da finire fra poco'); return; }
+  sincFase('ok');
+  if (chiesto) avviso('Disegni allineati con Dropbox');
+}
+// ciò che chi usa l'app deve sapere: una riga nella sezione, e un avviso
+function sincRacconta(e) {
+  const righe = [...e.copie.map(n => 'Cambiato su due dispositivi, tenute le due versioni. La copia: ' + n), ...e.eliminati.map(n => 'Eliminato, come sull\'altro dispositivo: ' + n),
+    ...e.tornati.map(n => 'Tornato: eliminato qui, ma cambiato altrove: ' + n), ...e.rimessi.map(n => 'Tenuto: eliminato altrove, ma cambiato qui: ' + n)];
+  SINC.notizie = [...righe, ...SINC.notizie].slice(0, 6);
+  const mostra = { testo: 'Disegni', fai: () => { location.hash = '#disegni'; } };
+  if (e.copie.length) avviso('Due versioni: c\'è una copia', { azione: mostra, durata: 10 });
+  if (e.tornati.length + e.rimessi.length) avviso(conta(e.tornati.length + e.rimessi.length, 'disegno rimesso', 'disegni rimessi'), { azione: mostra, durata: 10 });
+  if (e.eliminati.length) avviso(conta(e.eliminati.length, 'disegno eliminato altrove', 'disegni eliminati altrove'), { durata: 6 });
+}
+
+// ---------- la sezione delle Impostazioni ----------
+const sincRiga = (testo, id) => el('li', { testo, id });
+// il titolo con la sua "i", e sotto il resto: fuori dal campo, perché un campo alto spingerebbe il riquadro di aiuto fuori dallo schermo
+const sincCampo = (titolo, aiuto, ...corpo) => el('div.sinc-pila', {}, campo(titolo, aiuto), corpo);
+async function sincPremiCollega(pulsante) {
+  pulsante.disabled = true;
+  if (W && (disegnoDaSalvare || disegnoNonSalvato) && !await salvaDisegno()) { pulsante.disabled = false; return; }   // si lascia la pagina: prima si salva
+  try { await sincCollega(); } catch (e) { pulsante.disabled = false; avviso(e instanceof SincErrore ? e.message : 'Il collegamento non riesce qui', { durata: 6 }); }
+}
+function sincPremiScollega() {
+  const f = finestra('Scollega Dropbox',
+    el('h2', { testo: 'Scollegare Dropbox?' }),
+    el('p', { testo: 'I disegni restano su questo dispositivo e su Dropbox. Da qui in poi non si allineano più.' }),
+    el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Annulla', onclick: () => f.close() }),
+      el('button.btn.principale', { type: 'button', id: 'sinc-scollega-si', testo: 'Scollega', onclick: async () => {
+        f.close(); clearTimeout(SINC.orologio);
+        if (SINC.giro) await SINC.giro.catch(() => {});
+        const riuscito = await sincScollega();
+        SINC.notizie = []; SINC.esito = null;
+        sincFase(riuscito ? 'spenta' : SINC.fase);
+        avviso(riuscito ? 'Dropbox scollegato' : 'Non si è scollegato: riprova');
+      } })));
+}
+function sincFrase() {
+  const ultimo = sincStato().ultimo;
+  return { corso: 'Allineamento in corso', rete: 'Senza rete: riparte da solo quando torna', attesa: 'Ci sono modifiche da mandare: partono da sole', errore: SINC.errore, ok: 'Tutto allineato' }[SINC.fase] + (ultimo && SINC.fase !== 'corso' ? '. Ultima volta: ' + quando(ultimo) : '');
+}
+function sincSezione() {
+  const conto = sincConto(), dati = { corso: 'In corso', rete: 'Senza rete', attesa: 'In attesa', errore: 'Da guardare', ok: 'Allineata' };
+  if (!sincPossibile()) return sezione('sincronizza', 'Sincronizzazione', 'Spenta',
+    sincCampo('Dropbox', info('sincronizza'), el('ul.sinc-righe', { id: 'sinc-manca' },
+      sincRiga('Non si può ancora accendere: manca la chiave che fa riconoscere questa app a Dropbox. La aggiunge chi pubblica l\'app.'),
+      sincRiga('Nel frattempo i disegni restano solo su questo dispositivo. Per portarli altrove c\'è la copia di sicurezza, qui sopra.'))));
+  if (!conto) return sezione('sincronizza', 'Sincronizzazione', SINC.fase === 'errore' ? 'Da guardare' : 'Non collegata',
+    sincCampo('Dropbox', info('sincronizza'),
+      el('ul.sinc-righe', {}, SINC.fase === 'errore' && sincRiga(SINC.errore, 'sinc-stato'),
+        sincRiga('I disegni e i loro allegati vanno nella cartella che Dropbox riserva a lucido. Il resto del tuo Dropbox l\'app non lo vede.'),
+        sincRiga('Collega lo stesso Dropbox su ogni dispositivo. Ad app chiusa non parte nulla.')),
+      el('div.azioni', {}, el('button.btn.principale', { type: 'button', id: 'sinc-collega', testo: 'Collega Dropbox', onclick: e => sincPremiCollega(e.currentTarget) }))));
+  const e = SINC.esito, fermi = e ? [...e.problemi.map(p => p.nome + ': ' + p.testo), ...e.daChiudere.map(n => n + ': eliminato su un altro dispositivo. Sparisce quando apri un altro disegno; se lo cambi, resta'), ...e.inUso.map(n => n + ': aspetta che finisca il comando in corso')] : [];
+  return sezione('sincronizza', 'Sincronizzazione', dati[SINC.fase] || 'In attesa',
+    sincCampo('Dropbox', info('sincronizza'),
+      el('ul.sinc-righe', {}, sincRiga('Collegato' + (conto.nome || conto.email ? ': ' + [conto.nome, conto.email].filter(Boolean).join(', ') : ''), 'sinc-conto'), sincRiga(sincFrase(), 'sinc-stato')),
+      el('div.azioni', {}, el('button.btn.principale', { type: 'button', id: 'sinc-ora', disabled: SINC.fase === 'corso', testo: SINC.fase === 'errore' || SINC.fase === 'rete' ? 'Riprova' : 'Sincronizza ora', onclick: () => sincParti(true) }),
+        el('button.btn', { type: 'button', id: 'sinc-scollega', testo: 'Scollega', onclick: sincPremiScollega }))),
+    fermi.length > 0 && sincCampo('Lasciati com\'erano', info('sincConflitti'), el('ul.sinc-righe', { id: 'sinc-fermi' }, fermi.map(t => sincRiga(t)))),
+    SINC.notizie.length > 0 && sincCampo('Da sapere', info('sincConflitti'), el('ul.sinc-righe', { id: 'sinc-notizie' }, SINC.notizie.map(t => sincRiga(t)))));
+}
+sezioneImpostazioni({ id: 'sincronizza', ordine: 40, vista: sincSezione });
+// si rifà la sezione sola, e chi la sta usando da tastiera non perde il posto
+alla('sincronizza', () => {
+  const vecchia = document.getElementById('sincronizza');
+  if (!vecchia) return;
+  const fuoco = vecchia.contains(document.activeElement) && document.activeElement.id;
+  if (vecchia.querySelector('.riquadro')) return;    // un aiuto aperto resta: la sezione si aggiorna alla prossima notizia
+  vecchia.replaceWith(sincSezione());
+  if (fuoco && document.getElementById(fuoco)) document.getElementById(fuoco).focus();
+});
+
+// ---------- avvio ----------
+// Il ritorno da Dropbox si legge subito, prima che l'app guardi l'indirizzo (90-avvio.js): poi si continua a disegno aperto.
+const SINC_RITORNO = sincPossibile() ? sincRitorno() : null;
+if (sincPossibile()) {
+  voceMenu({ menu: 'File', id: 'sincronizza', titolo: 'Sincronizza ora', ordine: 64, attiva: () => !!sincConto(), fai: () => sincParti(true) });
+  if (SINC_RITORNO) sezioniAperte.add('sincronizza');
+  let partita = false;
+  alla('aperto', async () => {
+    if (partita) { sincRicontrolla(); if (SINC.esito && SINC.esito.daChiudere.length) sincProgramma(2000); return; }
+    partita = true;
+    if (SINC_RITORNO) {
+      try { sincContoNuovo((await sincCompleta(SINC_RITORNO)).conto); avviso('Dropbox collegato'); sincFase('attesa'); await sincChiSono(); notizia('sincronizza'); }
+      catch (e) { if (!(e instanceof SincErrore)) throw e; avviso(e.message, { durata: 6 }); }
+    }
+    if (sincConto()) { sincFase('attesa'); sincProgramma(1500); }
+  });
+  // un salvataggio, un disegno nuovo, rinominato o eliminato, qui o in un'altra scheda, passano tutti dall'elenco
+  alla('indice', () => {
+    if (partita && !SINC.miei) sincProgramma();
+    const conto = document.querySelector('#dati .sezione-riassunto');   // un giro può cambiare quanti sono mentre si guardano le Impostazioni
+    if (conto) conto.textContent = riassuntoDati(D);
+  });
+  alla('sincronizza-voce', () => sincProgramma());
+  addEventListener('online', () => sincParti());
+  addEventListener('offline', () => { if (sincConto()) sincFase('rete'); });
+  // tornando sull'app si guarda che cosa è cambiato altrove; lasciandola parte ciò che aspettava, dopo il salvataggio
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' || SINC.fase === 'attesa') sincParti(); });
+  setInterval(() => { if (document.visibilityState === 'visible') sincParti(); }, SINC_OGNI);
+  // collegato o scollegato da un'altra scheda
+  addEventListener('storage', e => { if (e.key === SINC_CONTO) { if (!sincConto()) { clearTimeout(SINC.orologio); sincFase('spenta'); } else if (SINC.fase === 'spenta') sincProgramma(1500); } });
+}
 
 // ---- 80-aggiornamento.js ----
 // AGGIORNAMENTO (Regola R9): il service worker fa partire l'app senza rete; quando è pronta una versione nuova
