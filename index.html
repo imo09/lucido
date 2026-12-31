@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-YKpQz+1h8x/zpUFgSqQ4FTmLlO1ANxShbId3b/pkEp0=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-2UEn/PgFU/5fYscsvOeRQHw6xX3WXOj9HWvCHZ81f6s='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-ARdbfLvoxTmz/J54pOLkFON5irWeeKFosl1EJqy6YFY=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-2UEn/PgFU/5fYscsvOeRQHw6xX3WXOj9HWvCHZ81f6s='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -8302,7 +8302,7 @@ const AIUTO = {
     titolo: 'Versione e aggiornamenti',
     breve: 'Il numero di versione è in fondo alle Impostazioni. Quando esce una versione nuova compare un avviso con il pulsante Aggiorna.',
     come: 'L\'app controlla all\'apertura e ogni volta che torna in primo piano. L\'avviso resta 10 secondi; dopo, il pulsante per aggiornare si trova in fondo alle Impostazioni. Aggiorna salva i dati, ricarica e conferma la versione; se lo ignori, la versione nuova entra alla prossima apertura.',
-    attenzione: 'Dopo la prima apertura l\'app funziona anche senza rete.'
+    attenzione: 'Dopo la prima apertura l\'app funziona anche senza rete. Il primo PDF e il primo DWG però la chiedono: ciò che serve a leggerli si scarica allora, poi resta sul dispositivo anche dopo gli aggiornamenti.'
   }
 };
 
@@ -9073,7 +9073,7 @@ Object.assign(AIUTO, {
     come: 'La pagina entra con la misura del suo foglio. Se nel testo c\'è scritta una scala, per esempio 1:100, viene letta e usata; altrimenti vale la scala del disegno. In tutti e due i casi l\'app propone di verificarla con due punti e una misura. Ingrandendo molto, la parte che si vede viene ridisegnata alla risoluzione dello schermo dopo un attimo. Con AGGANCIO acceso, mentre un comando chiede un punto il cursore si ferma sui vertici delle linee del PDF. Estrai i vettori (SFV) crea linee e polilinee sul lucido scelto, per tutta la pagina o per una zona.',
     opzioni: 'Pagina: le frecce nel pannello passano da una pagina all\'altra. Estrai i vettori: con una zona prende solo i tracciati che vi stanno dentro per intero.',
     esempio: 'Metti sotto la pianta in PDF, la scali su una quota, accendi AGGANCIO e ridisegni i muri con il comando Linea toccando i vertici del PDF; oppure estrai tutto su un lucido di appoggio e sposti gli oggetti sui lucidi giusti.',
-    attenzione: 'Un PDF nato da una scansione non ha tracciati: non c\'è aggancio e non c\'è nulla da estrarre. Dei tracciati si leggono solo le forme: non spessori, colori, tratteggi né i livelli del PDF. Le curve diventano polilinee. Il lettore di PDF si carica la prima volta che serve.'
+    attenzione: 'Al primo PDF serve la rete: il lettore si scarica allora e poi resta sul dispositivo. Un PDF nato da una scansione non ha tracciati: non c\'è aggancio e non c\'è nulla da estrarre. Dei tracciati si leggono solo le forme: non spessori, colori, tratteggi né i livelli del PDF. Le curve diventano polilinee. Il lettore di PDF si carica la prima volta che serve.'
   },
   'sottofondi-riferimenti': {
     titolo: 'Disegni collegati',
@@ -16487,6 +16487,7 @@ Object.assign(ICONE, {
 
 const RIF = {
   libreria: null,          // la promessa del lettore di PDF, una volta chiesto
+  tentativi: 0,            // quante volte il lettore non è arrivato
   pdf: new Map(),          // chiave -> { doc, pagine: Map(numero -> pagina) } del lettore
   figure: new Map(),       // chiave -> l'immagine pronta da disegnare
   rese: new Map(),         // 'chiave/pagina' -> { base, fine, compito, orologio }: le pagine di PDF già trasformate in immagine
@@ -16507,7 +16508,7 @@ function rifPrepara(chiave, pagina = 1, opz = {}) {
   if (RIF.letture.has(nome)) return RIF.letture.get(nome);
   inCorso++;
   const lettura = rifLeggi(chiave, pagina, opz)
-    .catch(e => rifContenutoMetti(chiave, { stato: 'guasto', nome: c ? c.nome : '', genere: c ? c.genere : '', messaggio: e && e.utente ? e.message : 'Questo file non si legge' }))
+    .catch(e => rifContenutoMetti(chiave, { stato: 'guasto', nome: c ? c.nome : '', genere: c ? c.genere : '', messaggio: e && e.utente ? e.message : 'Questo file non si legge', serveRete: !!e && e.codice === 'rete' }))
     .then(esito => { inCorso--; RIF.letture.delete(nome); ridisegna(); pannelliAggiorna('sottofondi'); return esito; });
   RIF.letture.set(nome, lettura);
   return lettura;
@@ -16557,9 +16558,12 @@ async function rifLeggiAnnidati(doc) {
 // ---------- PDF ----------
 // Il lettore si carica dalla cartella lib/ la prima volta che serve; il suo lavoro pesante gira in un processo a parte.
 function rifPdfLibreria() {
-  return RIF.libreria || (RIF.libreria = import('./lib/pdfjs/pdf.min.mjs').then(lib => { lib.GlobalWorkerOptions.workerSrc = new URL('lib/pdfjs/pdf.worker.min.mjs', location.href).href; return lib; })
-    .catch(() => { RIF.libreria = null; throw erroreUtente('Il lettore di PDF non si è caricato: senza rete serve averlo già usato una volta'); }));
+  // dopo un tentativo andato male l'indirizzo cambia: certi browser non riprovano a caricare un modulo che non è arrivato
+  return RIF.libreria || (RIF.libreria = import('./lib/pdfjs/pdf.min.mjs' + (RIF.tentativi ? '?' + RIF.tentativi : '')).then(lib => { lib.GlobalWorkerOptions.workerSrc = new URL('lib/pdfjs/pdf.worker.min.mjs', location.href).href; return lib; })
+    .catch(() => { RIF.libreria = null; RIF.tentativi++; throw erroreUtente('Per il primo PDF serve la rete: riprova', 'rete'); }));
 }
+// torna la rete: i PDF che aspettavano il lettore si rileggono da soli
+addEventListener('online', () => { for (const c of [...RIF_CONTENUTI.values()]) if (c.serveRete) rifPrepara(c.chiave, 1, { daCapo: true }); });
 async function rifPaginaDelLettore(chiave, numero) {
   const aperto = RIF.pdf.get(chiave);
   if (!aperto.pagine.has(numero)) aperto.pagine.set(numero, await aperto.doc.getPage(numero));
@@ -16659,7 +16663,7 @@ function rifSegnaposto(c, s, vista, stato) {
 function rifDisegna(c, s, { vista, lavoro }, opz = {}) {
   const cont = rifContenuto(s), chiave = rifChiave(s);
   if (!cont) { rifPrepara(chiave, s.pagina); return void rifSegnaposto(c, s, vista, 'in lettura'); }
-  if (cont.stato !== 'pronto' || cont.genere !== s.genere) return void rifSegnaposto(c, s, vista, cont.stato === 'manca' ? 'non trovato' : 'non si legge');
+  if (cont.stato !== 'pronto' || cont.genere !== s.genere) return void rifSegnaposto(c, s, vista, cont.stato === 'manca' ? 'non trovato' : cont.serveRete ? 'per il primo PDF serve la rete' : 'non si legge');
   if (s.genere === 'pdf' && !cont.pagina[s.pagina]) { rifPrepara(chiave, s.pagina); return void rifSegnaposto(c, s, vista, 'in lettura'); }
   const opacita = opz.opacita || s.opacita;
   if (s.ritaglio) { c.beginPath(); rifContorno(s).forEach((p, i) => { const [x, y] = vistaSchermo(vista, p); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.closePath(); c.clip(); }

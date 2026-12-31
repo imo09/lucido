@@ -12,6 +12,7 @@ Object.assign(ICONE, {
 
 const RIF = {
   libreria: null,          // la promessa del lettore di PDF, una volta chiesto
+  tentativi: 0,            // quante volte il lettore non è arrivato
   pdf: new Map(),          // chiave -> { doc, pagine: Map(numero -> pagina) } del lettore
   figure: new Map(),       // chiave -> l'immagine pronta da disegnare
   rese: new Map(),         // 'chiave/pagina' -> { base, fine, compito, orologio }: le pagine di PDF già trasformate in immagine
@@ -32,7 +33,7 @@ function rifPrepara(chiave, pagina = 1, opz = {}) {
   if (RIF.letture.has(nome)) return RIF.letture.get(nome);
   inCorso++;
   const lettura = rifLeggi(chiave, pagina, opz)
-    .catch(e => rifContenutoMetti(chiave, { stato: 'guasto', nome: c ? c.nome : '', genere: c ? c.genere : '', messaggio: e && e.utente ? e.message : 'Questo file non si legge' }))
+    .catch(e => rifContenutoMetti(chiave, { stato: 'guasto', nome: c ? c.nome : '', genere: c ? c.genere : '', messaggio: e && e.utente ? e.message : 'Questo file non si legge', serveRete: !!e && e.codice === 'rete' }))
     .then(esito => { inCorso--; RIF.letture.delete(nome); ridisegna(); pannelliAggiorna('sottofondi'); return esito; });
   RIF.letture.set(nome, lettura);
   return lettura;
@@ -82,9 +83,12 @@ async function rifLeggiAnnidati(doc) {
 // ---------- PDF ----------
 // Il lettore si carica dalla cartella lib/ la prima volta che serve; il suo lavoro pesante gira in un processo a parte.
 function rifPdfLibreria() {
-  return RIF.libreria || (RIF.libreria = import('./lib/pdfjs/pdf.min.mjs').then(lib => { lib.GlobalWorkerOptions.workerSrc = new URL('lib/pdfjs/pdf.worker.min.mjs', location.href).href; return lib; })
-    .catch(() => { RIF.libreria = null; throw erroreUtente('Il lettore di PDF non si è caricato: senza rete serve averlo già usato una volta'); }));
+  // dopo un tentativo andato male l'indirizzo cambia: certi browser non riprovano a caricare un modulo che non è arrivato
+  return RIF.libreria || (RIF.libreria = import('./lib/pdfjs/pdf.min.mjs' + (RIF.tentativi ? '?' + RIF.tentativi : '')).then(lib => { lib.GlobalWorkerOptions.workerSrc = new URL('lib/pdfjs/pdf.worker.min.mjs', location.href).href; return lib; })
+    .catch(() => { RIF.libreria = null; RIF.tentativi++; throw erroreUtente('Per il primo PDF serve la rete: riprova', 'rete'); }));
 }
+// torna la rete: i PDF che aspettavano il lettore si rileggono da soli
+addEventListener('online', () => { for (const c of [...RIF_CONTENUTI.values()]) if (c.serveRete) rifPrepara(c.chiave, 1, { daCapo: true }); });
 async function rifPaginaDelLettore(chiave, numero) {
   const aperto = RIF.pdf.get(chiave);
   if (!aperto.pagine.has(numero)) aperto.pagine.set(numero, await aperto.doc.getPage(numero));
@@ -184,7 +188,7 @@ function rifSegnaposto(c, s, vista, stato) {
 function rifDisegna(c, s, { vista, lavoro }, opz = {}) {
   const cont = rifContenuto(s), chiave = rifChiave(s);
   if (!cont) { rifPrepara(chiave, s.pagina); return void rifSegnaposto(c, s, vista, 'in lettura'); }
-  if (cont.stato !== 'pronto' || cont.genere !== s.genere) return void rifSegnaposto(c, s, vista, cont.stato === 'manca' ? 'non trovato' : 'non si legge');
+  if (cont.stato !== 'pronto' || cont.genere !== s.genere) return void rifSegnaposto(c, s, vista, cont.stato === 'manca' ? 'non trovato' : cont.serveRete ? 'per il primo PDF serve la rete' : 'non si legge');
   if (s.genere === 'pdf' && !cont.pagina[s.pagina]) { rifPrepara(chiave, s.pagina); return void rifSegnaposto(c, s, vista, 'in lettura'); }
   const opacita = opz.opacita || s.opacita;
   if (s.ritaglio) { c.beginPath(); rifContorno(s).forEach((p, i) => { const [x, y] = vistaSchermo(vista, p); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.closePath(); c.clip(); }

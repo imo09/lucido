@@ -17,7 +17,7 @@ Object.assign(AIUTO, {
     come: 'La pagina entra con la misura del suo foglio. Se nel testo c\'è scritta una scala, per esempio 1:100, viene letta e usata; altrimenti vale la scala del disegno. In tutti e due i casi l\'app propone di verificarla con due punti e una misura. Ingrandendo molto, la parte che si vede viene ridisegnata alla risoluzione dello schermo dopo un attimo. Con AGGANCIO acceso, mentre un comando chiede un punto il cursore si ferma sui vertici delle linee del PDF. Estrai i vettori (SFV) crea linee e polilinee sul lucido scelto, per tutta la pagina o per una zona.',
     opzioni: 'Pagina: le frecce nel pannello passano da una pagina all\'altra. Estrai i vettori: con una zona prende solo i tracciati che vi stanno dentro per intero.',
     esempio: 'Metti sotto la pianta in PDF, la scali su una quota, accendi AGGANCIO e ridisegni i muri con il comando Linea toccando i vertici del PDF; oppure estrai tutto su un lucido di appoggio e sposti gli oggetti sui lucidi giusti.',
-    attenzione: 'Un PDF nato da una scansione non ha tracciati: non c\'è aggancio e non c\'è nulla da estrarre. Dei tracciati si leggono solo le forme: non spessori, colori, tratteggi né i livelli del PDF. Le curve diventano polilinee. Il lettore di PDF si carica la prima volta che serve.'
+    attenzione: 'Al primo PDF serve la rete: il lettore si scarica allora e poi resta sul dispositivo. Un PDF nato da una scansione non ha tracciati: non c\'è aggancio e non c\'è nulla da estrarre. Dei tracciati si leggono solo le forme: non spessori, colori, tratteggi né i livelli del PDF. Le curve diventano polilinee. Il lettore di PDF si carica la prima volta che serve.'
   },
   'sottofondi-riferimenti': {
     titolo: 'Disegni collegati',

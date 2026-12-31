@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { servizioFinto } from './assistente-banco.mjs';
-import { pagina, esegui, tela, finche, vai, composta, scarico, finestraAperta, avvisoIntero, quieta, senzaAvvio } from './banco.mjs';
+import { pdfMinimo } from './riferimenti-pdf.mjs';
+import { pagina, esegui, tela, finche, vai, composta, scarico, finestraAperta, avvisoIntero, quieta, senzaAvvio, svuotaAvvisi, pubblica, prossimaVersione, pausa } from './banco.mjs';
 
 for (const tema of ['light', 'dark']) test('resa a gruppi, ' + tema + ': gli stessi punti della resa oggetto per oggetto, con stili, muri, testi, blocchi e proposta', async () => {
   const { p, chiudi } = await pagina({ tema });
@@ -146,5 +147,67 @@ test('la proposta non torna se il disegno è cambiato, e lo dice; una proposta s
   await ricarica(p);
   assert.equal(await p.isVisible('#proposta'), false);
   assert.match(await p.evaluate(() => W.sessione.storia.map(r => r.testo).join(' ')), /il disegno è cambiato/);
+  await chiudi();
+});
+
+// ---------- lettore di PDF al primo uso ----------
+const metti = (p, nome, dati) => p.evaluate(async ([nome, byte]) => { await rifMettiFile(new File([new Uint8Array(byte)], nome, { type: 'application/pdf' })); return W.doc.sottofondi.map(s => s.nome); }, [nome, [...dati]]);
+const tenuti = p => p.evaluate(async () => { const esito = {}; for (const k of await caches.keys()) esito[k] = (await (await caches.open(k)).keys()).map(r => r.url.split('/lib/')[1]).filter(Boolean).sort(); return esito; });
+// senza rete il browser scrive da sé una riga in console per il file che non arriva: è l'unica ammessa, e si toglie dal conto degli errori
+const soloLaRete = errori => assert.deepEqual(errori.splice(0), ['Failed to load resource: net::ERR_FAILED']);
+
+test('PDF: il lettore non si scarica prima; senza rete al primo PDF lo dice e non lascia nulla a metà; poi resta, senza rete e dopo un aggiornamento', async () => {
+  pubblica({ daCapo: true });
+  const { p, contesto, errori, chiudi } = await pagina();
+  await finche(p, () => navigator.serviceWorker.controller);
+  assert.deepEqual(Object.values(await tenuti(p)), [[]], 'all\'installazione nessuna libreria');
+  await contesto.setOffline(true);
+  assert.deepEqual(await metti(p, 'pianta.pdf', pdfMinimo()), []);
+  await avvisoIntero(p, 'Per il primo PDF serve la rete: riprova');
+  assert.equal(await p.evaluate(async () => (await allegatiDi(W.doc.id)).length), 0, 'l\'allegato di prova non resta');
+  await svuotaAvvisi(p);
+  await contesto.setOffline(false);
+  assert.deepEqual(await metti(p, 'pianta.pdf', pdfMinimo()), ['pianta.pdf'], 'tornata la rete si riprova e riesce');
+  await finche(p, async () => { for (const k of await caches.keys()) if ((await (await caches.open(k)).keys()).filter(r => r.url.includes('/lib/pdfjs/')).length === 9) return true; return false; });
+  await p.evaluate(() => salvaDisegno());
+  // senza rete, riaprendo l'app: il PDF si vede
+  const letto = () => finche(p, () => W && W.doc.sottofondi[0] && rifContenuto(W.doc.sottofondi[0]) && rifContenuto(W.doc.sottofondi[0]).stato === 'pronto', null, 20000);
+  await contesto.setOffline(true);
+  await p.reload(); await senzaAvvio(p); await letto(); await quieta(p);
+  await contesto.setOffline(false);
+  // una versione nuova: la memoria cambia, il lettore c'è ancora e non si riscarica dalla rete
+  const richieste = [];
+  contesto.on('request', r => { if (r.url().includes('/lib/')) richieste.push(r.url()); });
+  pubblica({ versione: prossimaVersione(1440) });
+  // si torna in primo piano finché l'app se ne accorge: il primo controllo può cadere su quello che il browser fa da sé dopo la ricarica
+  for (let i = 0; i < 20 && !await p.evaluate(() => !!aggiorna); i++) { await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await pausa(1000); }
+  assert.equal(await p.evaluate(() => !!aggiorna), true, 'la versione nuova è pronta');
+  assert.deepEqual(richieste, [], 'preso dalla memoria vecchia');
+  await contesto.setOffline(true);
+  await p.evaluate(() => { aggiorna(); });
+  await finche(p, async () => { const k = await caches.keys(); return k.length === 1 && k[0].includes('-9.'); }, null, 15000);
+  await senzaAvvio(p); await letto();
+  assert.equal(Object.values(await tenuti(p))[0].length, 9);
+  await contesto.setOffline(false);
+  soloLaRete(errori);
+  await chiudi();
+  pubblica({ daCapo: true });
+});
+
+test('PDF: un disegno che ha un PDF aperto senza rete per la prima volta dice perché non si vede, e si rilegge da solo quando la rete torna', async () => {
+  const { p, contesto, errori, chiudi } = await pagina();
+  await metti(p, 'pianta.pdf', pdfMinimo());
+  await p.evaluate(async () => { await salvaDisegno(); await navigator.serviceWorker.ready; });
+  await finche(p, async () => { for (const k of await caches.keys()) if ((await (await caches.open(k)).keys()).filter(r => r.url.includes('/lib/pdfjs/')).length === 9) return true; return false; });
+  await p.evaluate(async () => { for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) if (r.url.includes('/lib/')) await c.delete(r); } });
+  const sessione = await contesto.newCDPSession(p); await sessione.send('Network.clearBrowserCache');
+  await contesto.setOffline(true);
+  await p.reload(); await senzaAvvio(p);
+  await finche(p, () => W && W.doc.sottofondi[0] && rifContenuto(W.doc.sottofondi[0]) && rifContenuto(W.doc.sottofondi[0]).serveRete);
+  assert.equal(await p.evaluate(() => rifContenuto(W.doc.sottofondi[0]).messaggio), 'Per il primo PDF serve la rete: riprova');
+  await contesto.setOffline(false);
+  await p.evaluate(() => dispatchEvent(new Event('online')));   // la rete finta delle prove, dopo una ricarica, non lo annuncia
+  await finche(p, () => rifContenuto(W.doc.sottofondi[0]).stato === 'pronto', null, 20000);
+  soloLaRete(errori);
   await chiudi();
 });

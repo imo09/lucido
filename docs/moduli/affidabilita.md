@@ -66,3 +66,9 @@ In più: la resa mette insieme i tratti di fila con lo stesso stile; un oggetto 
 3. **La conversazione torna** com'era, compresi i blocchi del servizio, che vanno rimandati identici. Se la pagina si ricarica a metà di una risposta torna quella di prima, con una nota; ciò che era già pronto resta nella proposta.
 4. **La chiave non c'è**: sta solo nell'intestazione delle richieste. Se qualcuno la incolla in un messaggio, prima di scrivere viene tolta.
 5. **Si cancella** con Nuova conversazione (quella del disegno aperto), con "Cancella le conversazioni" nelle Impostazioni (tutte) ed eliminando il disegno. Non scade da sola.
+
+## D. Lettore di PDF al primo uso
+
+1. Il lettore (`lib/pdfjs/`, 2,9 MB) non si scarica più all'installazione: arriva con il primo PDF e poi resta nella memoria dell'app, come il convertitore dei DWG.
+2. **Senza rete al primo PDF** l'avviso dice "Per il primo PDF serve la rete: riprova" e non resta nulla a metà. In un disegno che ha già un PDF la frase sta nel riquadro del sottofondo; quando la rete torna si rilegge da solo.
+3. **Aggiornamento**: il service worker nuovo copia le librerie dalla memoria vecchia prima che venga cancellata, file per file, solo se l'impronta è quella della versione nuova; se la libreria è cambiata la riscarica. Vale per tutte e due le librerie. Le impronte le scrive `build.mjs` (`LIBRERIE`): una libreria nuova si aggiunge lì, e una prova controlla che non manchi nessun file.

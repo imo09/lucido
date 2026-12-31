@@ -108,6 +108,6 @@ const AIUTO = {
     titolo: 'Versione e aggiornamenti',
     breve: 'Il numero di versione è in fondo alle Impostazioni. Quando esce una versione nuova compare un avviso con il pulsante Aggiorna.',
     come: 'L\'app controlla all\'apertura e ogni volta che torna in primo piano. L\'avviso resta 10 secondi; dopo, il pulsante per aggiornare si trova in fondo alle Impostazioni. Aggiorna salva i dati, ricarica e conferma la versione; se lo ignori, la versione nuova entra alla prossima apertura.',
-    attenzione: 'Dopo la prima apertura l\'app funziona anche senza rete.'
+    attenzione: 'Dopo la prima apertura l\'app funziona anche senza rete. Il primo PDF e il primo DWG però la chiedono: ciò che serve a leggerli si scarica allora, poi resta sul dispositivo anche dopo gli aggiornamenti.'
   }
 };

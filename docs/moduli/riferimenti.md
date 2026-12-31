@@ -125,7 +125,7 @@ Note per chi scrive il modulo dell'assistente:
 ## E. Modifiche a file comuni
 
 1. `src/00-pagina.html`, riga della regola di sicurezza: a `script-src` è stato aggiunto `'self'`, per caricare `lib/pdfjs/pdf.min.mjs` quando serve. Non è servito altro: il lettore prende caratteri e decodificatori dal suo processo a parte (`useWorkerFetch`), che non dipende dalla regola della pagina.
-2. `src/servizio/sw.js`, elenco `FILE`: aggiunti i nove file di `lib/pdfjs/` che servono senza rete.
+2. `build.mjs`, elenco `LIBRERIE`: i nove file di `lib/pdfjs/` che servono senza rete, tenuti dal service worker dopo il primo PDF.
 3. `prove/banco.mjs`: il banco copia anche la cartella `lib/` e serve `.mjs` e `.wasm` con il loro tipo.
 4. `prove/nucleo.test.mjs`: la prova sugli strumenti di sola lettura ora controlla che `vista_zoom` ci sia, non che sia l'unico.
 5. `prove/lavoro-schermo.test.mjs`: la prova dei registri guarda solo i pannelli Lucidi, Proprietà e Prova, non tutto l'elenco, perché ora c'è anche il pannello Sottofondi.
@@ -150,4 +150,4 @@ Note per chi scrive il modulo dell'assistente:
 2. Mostrare i sottofondi di una proposta in attesa.
 3. Riconoscere archi e cerchi fra i tracciati di un PDF, e offrire l'estrazione per colore o spessore.
 4. (chiuso) La copia di sicurezza può includere gli allegati.
-5. Precaricare o no il lettore di PDF nel service worker: oggi i suoi file (circa 2,9 MB) entrano nella memoria dell'app all'installazione, come chiede il contratto H7.
+5. (chiuso) Il lettore di PDF non si scarica all'installazione: entra nella memoria al primo PDF (`docs/moduli/affidabilita.md`, D).

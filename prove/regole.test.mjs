@@ -108,7 +108,15 @@ test('pagina in italiano, con le icone dichiarate presenti', () => {
   for (const i of manifest.icons) assert.ok(fs.existsSync(path.join(RADICE, i.src)), i.src);
   // l'icona "maskable" è un file a parte, a tutto campo (errore E16)
   assert.equal(manifest.icons.filter(i => i.purpose === 'maskable').length, 1);
-  for (const f of leggi('sw.js').match(/const FILE = \[([^\]]+)\]/)[1].split(',').map(s => s.trim().slice(1, -1)).filter(f => f !== './')) assert.ok(fs.existsSync(path.join(RADICE, f)), f);
+  for (const f of leggi('sw.js').match(/const FILE = \[([^\]]+)\]/)[1].split(',').map(s => s.trim().slice(1, -1)).filter(f => f !== './')) { assert.ok(fs.existsSync(path.join(RADICE, f)), f); assert.ok(!f.startsWith('lib/'), 'le librerie non si scaricano all\'installazione: ' + f); }
+  // le librerie a richiesta: ogni file c'è, con l'impronta di quello vero; e nella cartella non c'è altro che licenze e note
+  const librerie = JSON.parse(leggi('sw.js').match(/const LIBRERIE = (\{[\s\S]*?\n\});/)[1]);
+  assert.deepEqual(Object.keys(librerie), ['lib/pdfjs/', 'lib/libredwg/']);
+  for (const [cartella, file] of Object.entries(librerie)) {
+    for (const [f, impronta] of Object.entries(file)) assert.ok(createHash('sha256').update(fs.readFileSync(path.join(RADICE, cartella, f))).digest('hex').startsWith(impronta) && impronta.length === 20, cartella + f);
+    const altri = fs.readdirSync(path.join(RADICE, cartella), { recursive: true, withFileTypes: true }).filter(v => v.isFile()).map(v => path.relative(path.join(RADICE, cartella), path.join(v.parentPath, v.name))).filter(f => !file[f]);
+    for (const f of altri) assert.match(f, /LICENSE|COPYING|PROVENIENZA|LEGGIMI/, 'manca in LIBRERIE: ' + cartella + f);
+  }
 });
 
 test('nessun nome globale dichiarato in due file di src/', () => {
