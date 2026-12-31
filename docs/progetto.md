@@ -91,7 +91,7 @@ Raccolti dai moduli dopo l'unione. I dettagli di ognuno sono nel file del modulo
 ### Da decidere con l'autore
 
 4. **Modello predefinito dell'assistente**: scelto dall'autore: Sonnet 5.6, con Opus 5.6, Haiku 5.5 e Fable 5.2 a scelta nelle Impostazioni. Restano da confermare i prezzi usati per la stima della spesa.
-5. **Marchio**: quello di adesso è provvisorio. Scelta la porta; cinque versioni più concettuali in `docs/marchio/`, da vedere con l'autore (piano, blocco A).
+5. **Marchio**: quello di adesso è provvisorio. Scelta la 6a, Quarto, con una L come base; sei varianti in `docs/marchio/`, da scegliere (piano, blocco A).
 6. **Indirizzo proprio**: fatto. La repo è `lucido` e il sottodominio è `lucido.nautargo.com` (file `CNAME`), da GitHub Pages, ramo main, cartella radice. L'archivio del browser vale per indirizzo: i disegni fatti su `test2.nautargo.com` vanno scaricati da lì e riaperti qui.
 7. **Allegati e copia di sicurezza**: la copia non li porta; il rimedio di oggi è "Scarica con allegati", un disegno alla volta. Deciso: la copia li include a scelta (piano, blocco M).
 8. **Peso delle librerie**: 11,5 MB di LibreDWG nella repo, caricati al primo DWG; 2,9 MB del lettore di PDF all'installazione. Deciso: anche il lettore di PDF entra al primo uso (piano, blocco M).
@@ -102,14 +102,14 @@ Raccolti dai moduli dopo l'unione. I dettagli di ognuno sono nel file del modulo
 
 I blocchi di `piano.md` le riprendono, tranne la 23 (più schede), che per ora resta com'è.
 
-11. **Maniglie**: sugli oggetti scelti si vedono, ma non si trascinano.
+11. **Maniglie**: fatto (`moduli/maniglie.md`).
 12. **Polilinee con archi**: il tipo `polilinea` ha solo tratti dritti; quelle di un DXF entrano divise in tratti e archi.
 13. **Quote**: solo lineari e allineate, senza stili; niente quote in serie, angolari, di raggio.
 14. **Tratteggi**: niente isole, niente scelta con un clic dentro l'area, non seguono il contorno.
 15. **Agganci**: un interruttore solo, senza scelta dei singoli tipi dalla pagina; niente tangente, parallela, prolungamento.
 16. **Edilizia**: muri curvi, pilastri, porte scorrevoli e a due ante, portefinestre; attributi dei blocchi; lo specchio di un inserimento non è fra le proprietà modificabili e in DXF e DWG il blocco specchiato va verificato.
 17. **Sottofondi**: quelli di una proposta in attesa non si vedono sul disegno finché non la si accetta; archi e cerchi dei PDF diventano spezzate; un sottofondo non si sceglie con un clic sul disegno.
-18. **Tavole**: cartiglio e finestre di impaginazione (versione 0.2). La stampa usa foglio, orientamento e scala della tavola aperta.
+18. **Tavole**: fatto, con cartigli e finestre (`moduli/tavole.md`).
 19. **Tablet e telefono**: misura, nuvole di revisione e note (versione 0.3). I comandi MISURA e AREA sono già ammessi al tocco, manca la barra che li avvia.
 20. **Proposta e conversazione in attesa**: vivono in memoria, si perdono ricaricando la pagina.
 21. **Disegni grandi**: non c'è un indice spaziale; ogni ridisegno passa tutti gli oggetti visibili. Da misurare con un disegno vero di qualche decina di migliaia di oggetti.
@@ -117,7 +117,7 @@ I blocchi di `piano.md` le riprendono, tranne la 23 (più schede), che per ora r
 23. **Più schede**: lo stesso disegno aperto in due schede è protetto dal sovrascriversi in silenzio; non c'è un'unione delle modifiche.
 24. **Testi nel disegno**: l'ingombro di un testo è stimato dal numero di caratteri, non misurato sul carattere vero.
 25. **Scorciatoia dell'assistente**: nessun tasto apre il pannello.
-26. **Comandi di un CAD che non ci sono**, dal confronto con l'uso di AutoCAD: disegno (ellisse, poligono, spline, punto, retta di costruzione), modifica (serie rettangolare e polare, stira, cima, spezza, unisci, dividi, copia proprietà, allinea, ordine di visualizzazione), annotazione (testo su più righe, direttrice con nota, tabella), appunti (copia e incolla fra disegni). Priorità proposta: serie, stira, unisci, copia proprietà, testo su più righe, direttrice.
+26. **Comandi di un CAD**: fatti quelli del blocco G (`moduli/maniglie.md`, con ciò che resta fuori).
 27. **Lettura su finestre strette**: sotto 1000 px di larghezza o 560 di altezza, o su un dispositivo solo a tocco, tavolozza e menu spariscono e lo dice solo la parola "Lettura" nella barra di stato. L'autore ha creduto che i pulsanti mancassero. Deciso: la parola diventa un pulsante che spiega perché e come riavere gli strumenti (piano, blocco B). Resta da decidere il lavoro completo su tablet con tastiera o penna.
 28. **Computi**: l'autore li vuole; come farli è da definire con lui (piano, blocco N). Superfici dei vani, conteggio dei blocchi, metri di muro, da esportare in foglio di calcolo.
 29. **Attributi dei blocchi e modello informativo**: l'autore vuole amalgamare disegno, computo, stima e modello informativo. Se qui o in più app si decide nel blocco P del piano; fino ad allora gli attributi sono sospesi.

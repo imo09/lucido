@@ -15,7 +15,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 |---|---|
 | `docs/progetto.md` | perimetro, scelte, deroghe a fabbrica, tappe, punti aperti |
 | `docs/contratti.md` | il patto fra i pezzi: forma del documento, comandi, transazioni e proposte, registri dell'interfaccia, formati, intervalli dei file per ogni modulo |
-| `docs/moduli/*.md` | un file per modulo: che cosa fa, come è fatto, limiti e punti aperti (`disegno`, `selezione`, `formati`, `guida`, `assistente`, `libreria`, `riferimenti`) |
+| `docs/moduli/*.md` | un file per modulo: che cosa fa, come è fatto, limiti e punti aperti (`disegno`, `selezione`, `formati`, `guida`, `assistente`, `libreria`, `riferimenti`, `maniglie`, `legende`, `elenco`, `tavole`, `sincronizza`) |
 | `docs/piano.md` | i blocchi di lavoro, in ordine, con le scelte già prese per ognuno |
 | `docs/importazione-comandi.md` | analisi e scelte per importare un elenco di comandi (blocco E) |
 | `docs/marchio/` | le bozze del marchio e le versioni di quella scelta |
@@ -128,9 +128,9 @@ Ogni modulo elenca i suoi nel proprio file in `docs/moduli/`. I principali:
 
 1. **Mai provato fuori dalle prove automatiche**: l'assistente non ha mai fatto una richiesta al servizio vero; nessun DXF o DWG scritto dall'app è stato aperto in AutoCAD; nessuna prova fisica su tablet e telefono.
 2. **Disegno**: polilinee solo a tratti dritti; raccordo solo fra due linee; quote solo lineari e allineate; tratteggi senza isole e non legati al contorno; un interruttore solo per tutti gli agganci.
-3. **Selezione**: le maniglie sugli oggetti scelti si vedono ma non si trascinano; mentre si trascina un riquadro non c'è l'anteprima di ciò che verrà preso.
+3. **Selezione**: mentre si trascina un riquadro non c'è l'anteprima di ciò che verrà preso.
 4. **DXF e DWG**: un DWG si apre sempre in copia e si scrive solo nel formato 2000; alla prima apertura o scrittura di un DWG serve la rete, per caricare il convertitore (11,5 MB); le polilinee con archi entrano divise; muri, porte e finestre escono come il loro disegno; i sottofondi non si scrivono.
-5. **Tavole e stampa**: la stampa è quella del browser, con foglio, scala e colori scelti nell'app; cartiglio e finestre di impaginazione non ci sono. I sottofondi non si stampano.
+5. **Tavole e stampa**: la stampa è quella del browser, con foglio, scala e colori scelti nell'app. I sottofondi si stampano, ma non entrano nella tavola esportata in SVG.
 6. **Edilizia**: muri solo dritti; porte a un'anta; la superficie scritta nei vani è un testo e non si aggiorna da sola.
 7. **Sottofondi**: un sottofondo messo da una proposta si vede sul disegno solo dopo averla accettata; un PDF fatto da una scansione non ha tracciati da estrarre; ritaglio solo rettangolare.
 8. **Assistente**: conversazione e proposta in attesa si perdono ricaricando la pagina; la spesa mostrata è una stima.
