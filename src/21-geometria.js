@@ -124,6 +124,9 @@ const matAngolo = (m, gradi) => pAngolo(matPunto(m, [0, 0]), matPunto(m, pPolare
 //   { p: 'cerchio', c: [x,y], r }
 //   { p: 'testo',   pos: [x,y], testo, h, angolo: 0, all: 'sx' | 'centro' | 'dx' }     h = altezza delle maiuscole, in metri
 // Una primitiva può portare tipoLinea ('continua', 'tratteggiata', ...) e tenue: true (linee di costruzione, più leggere).
+// Può portare anche colore e penna suoi (contratti, C4): servono a un oggetto che ne mostra più d'uno, come una legenda.
+// primStile(prim, { colore, tipoLinea, penna }) -> lo stile che vale: quello della primitiva, altrimenti quello dell'oggetto
+const primStile = (prim, stile) => ({ colore: prim.colore || stile.colore, tipoLinea: prim.tipoLinea || stile.tipoLinea, penna: prim.penna || stile.penna });
 const LARGHEZZA_CARATTERE = 0.6;   // larghezza media di un carattere rispetto all'altezza: basta per ingombro e selezione dei testi
 
 // testoAngoli(primitiva) -> i quattro angoli del riquadro, ruotato, che contiene il testo

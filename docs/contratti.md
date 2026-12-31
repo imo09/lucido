@@ -92,6 +92,7 @@ doc = {
 ```
 
 1. `docNuovo(nome)` crea un disegno con i lucidi di partenza (`LUCIDI_DI_PARTENZA`: 0, MURI, MURI-TRAMEZZI, APERTURE, QUOTE, ARREDI, IMPIANTI, TESTI, REVISIONE). `docControlla(dati)` completa e rifiuta; conserva i campi e i tipi che non conosce; lancia un errore con `piuNuovo: true` se il file è di una versione più nuova.
+   Un lucido può avere anche `descrizione` (testo, facoltativo): il nome da mostrare per esteso, per esempio in una legenda.
 2. **Id**: oggetti `o<n>`, lucidi `l<n>`, tavole `t<n>`, sottofondi `s<n>`, tutti dallo stesso contatore `doc.prossimo`. Sono corti apposta: si scrivono nella riga di comando e l'assistente li usa nei suoi argomenti.
 3. **Stile di un oggetto**: `colore`, `tipoLinea`, `penna` sono facoltativi sull'oggetto; se mancano o sono `null` vale il lucido. `oggettoStile(doc, o)` dà quelli che valgono.
 4. **Inchiostri** (`INCHIOSTRI`): `nero grigio piombo rosso arancio giallo verde acqua azzurro blu magenta marrone`. Sono nomi, non valori: ogni tema ha il suo valore (`--ink-nome`). `nero` è l'inchiostro di base, chiaro sul tavolo scuro e scuro sul foglio chiaro. Un colore `#rrggbb` è ammesso solo come dato arrivato da un file: la tela lo usa com'è, salvo quando sul tavolo non si vedrebbe.
@@ -117,6 +118,7 @@ Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli 
 | `porta` | `pos` (cardine), `larghezza`, `angolo` (direzione del muro), `mano` (`sx`, `dx`), `verso` (1 o -1: da che parte apre), `muro` (id o `null`) | modulo 6 |
 | `finestra` | `pos`, `larghezza`, `angolo`, `spessore`, `muro` (id o `null`) | modulo 6 |
 | `nuvola` | `punti` (contorno), `nota` | tablet e telefono |
+| `legenda` | `pos` (angolo in alto a sinistra), `titolo`, `colonne` (1), `larghezza` (di una colonna), `testo` (altezza delle maiuscole), `campione` (larghezza della casella), tutte e tre in millimetri di carta; `conteggio`, `superficie`, `lunghezza`, `cornice` (booleani). Fuori dai campi dichiarati: `fonti` (nomi, nell'ordine dei gruppi), `simboli` (`blocco` o `categoria`), `da` (`{ lucidi, zona }`), `titoli`, `correzioni`, `ordine`, `aggiunte`. Le voci non si salvano: si leggono dal disegno (C6) | legende |
 
 Un oggetto di un tipo non registrato resta nel documento, non si disegna e non si perde.
 
@@ -149,6 +151,8 @@ Le primitive sono i quattro pezzi in cui si scompone ogni oggetto (`21-geometria
 { p: 'cerchio', c: [x,y], r }
 { p: 'testo',   pos: [x,y], testo, h, angolo, all }
 // su ognuna, facoltativi: tipoLinea ('tratteggiata', ...) e tenue: true (linee di costruzione)
+// e lo stile suo, quando un oggetto solo deve mostrarne più d'uno (i campioni di una legenda): colore (inchiostro o '#rrggbb'), penna (mm sulla carta).
+// Se mancano vale lo stile dell'oggetto. Chi rende usa primStile(prim, stile), che dà { colore, tipoLinea, penna }: lo fanno tela, SVG, stampa, DXF, DWG e disegni collegati
 // tipoLinea: 'nessuna' su una primitiva riempita vuol dire solo campitura, niente tratto (i corpi dei muri): chi rende per conto suo
 // (stampa, SVG, DXF) salta il tratto di queste primitive
 ```
@@ -190,6 +194,26 @@ sottofondo = {
 3. Un sottofondo `bloccato` non si sposta con i comandi di modifica; uno non bloccato si seleziona solo con i gesti che il modulo 7 gli dedica.
 4. La copia di sicurezza non porta gli allegati (limite dichiarato): il modulo 7 li esporta con il formato `lucidopacco` ("Scarica con allegati"), un disegno alla volta.
 5. Aggiunte del modulo 7. Sui sottofondi di genere `disegno`: `origine` (il punto del disegno esterno che finisce su `pos`) e `spenti` (nomi dei lucidi del riferimento spenti da qui). I sottofondi nascono sul lucido `SOTTOFONDI`, creato la prima volta, e non bloccati. Il modulo registra la resa di tutti e tre i generi, anche di `immagine`. I contenuti letti stanno in `RIF_CONTENUTI`; un comando che trova un contenuto non ancora letto risponde con il codice `non-pronto` e avvia la lettura. Per chi ha un file fra le mani: `rifAllegatoPronto({ nome, tipo, dati })`, `rifPrepara(chiave, pagina, { vettori })`, `rifImmagineZona({ sottofondo, da, a, lato, disegno })` (dettagli in `docs/moduli/riferimenti.md`).
+
+### C6. Legende
+
+L'oggetto `legenda` tiene solo le impostazioni e le correzioni fatte a mano. Le voci nascono a ogni cambiamento del disegno dalle fonti registrate; una legenda non conta mai se stessa né altre legende. Dettagli in `docs/moduli/legende.md`.
+
+```js
+legFonte({
+  nome: 'aree', titolo: 'Aree', ordine: 10,
+  raccogli: (doc, oggetti, legenda) => [{ // oggetti: l'insieme da guardare, senza legende. Può essere tutto il disegno, una zona, ciò che si vede in una finestra
+    chiave: 'area:l3|linee|100',          // stabile, con il genere davanti ('blocco:LAVABO'): a lei si legano le correzioni, mai alla posizione né al testo
+    nome: 'Muri', dettagli: ['linee'],    // la descrizione; i dettagli si aggiungono solo se due voci avrebbero lo stesso nome
+    conteggio: 2, superficie: 12.5, lunghezza: 8,             // facoltativi
+    stile: { colore, tipoLinea, penna },                      // vale per il campione
+    campione: (casella, doc) => [primitive]                   // dentro { x1, y1, x2, y2 }, in metri
+  }]
+});
+datiVoce(doc, oggetto)   // -> { chiave, codice, titolo, descrizione, categoria }: l'unica funzione che dice con quale voce si elenca un oggetto
+legRaccogli(doc, oggetti, legenda)   // -> [{ fonte, titolo, voci }]: il motore, su un insieme di oggetti dato
+legGruppi(doc, legenda, { nascoste })   // -> gli stessi gruppi per un oggetto legenda, con le correzioni già applicate
+```
 
 ## D. Comandi
 
@@ -468,6 +492,23 @@ Tutte promesse, nessuna lancia: `magazzinoElenco()`, `magazzinoLeggi(id)` (esito
 ### H5. Allegati
 
 `allegatoMetti({ disegno, nome, tipo, dati })` dà l'id (`dati`: Blob o ArrayBuffer), `allegatoLeggi(id)`, `allegatoTogli(id)`, `allegatiDi(idDisegno)`, `allegatiTutti()` (tutti, senza i dati). Eliminare un disegno non toglie i suoi allegati: lo fa il modulo 7, che sa quali sono ancora in uso.
+
+### H6. Elenco di comandi
+
+Un disegno, o una sua parte, scritto come elenco di comandi in JSON: lo prepara un assistente esterno con le istruzioni date da lucido. Dettagli in `docs/moduli/elenco.md`.
+
+```json
+[
+  { "nome": "perimetro", "comando": "muro", "argomenti": { "punti": [[0, 0], [6, 0], [6, 4], [0, 4]], "chiudi": true } },
+  { "comando": "porta", "argomenti": { "muro": "$perimetro.0", "distanza": 1.5, "lato": [2, 1] } }
+]
+```
+
+1. `comando` è il nome nel registro, `argomenti` quelli dello schema. `nome` è facoltativo e serve a chi viene dopo: `$perimetro.0` è il primo oggetto creato, `$perimetro` vale per tutti nei parametri di tipo `oggetti` e per il primo in quelli di tipo `oggetto`. Gli id del disegno non si usano.
+2. Valgono i comandi che cambiano il disegno, tranne quelli dei gruppi `file`, `vista`, `tavole` e `sottofondi`, i passi del registro e quelli con `assistente: false` (`elcAmmesso`).
+3. Il punto di inserimento si somma ai parametri di tipo `punto` e `punti`. Un parametro che è una direzione o uno spostamento non deve avere quel tipo.
+4. Un lucido che c'è già resta com'è e riceve gli oggetti: `lucido` con `nuovo` o `imposta` su di lui non cambia nulla.
+5. `elcProva(doc, voci, punto)` prova tutto su una copia e dà `{ ops, oggetti, errori, note }`; `elcProponi(lavoro, prova, titolo)` ne fa una proposta con un passo solo. Le proposte, di chiunque siano, si sfoltiscono con `elcTogli(proposta, ids)` ed `elcSposta(proposta, da, a)`.
 
 ## I. Notizie e stato
 

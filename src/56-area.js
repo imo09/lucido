@@ -92,8 +92,8 @@ function traccia(c, prim, v, stile) {
 }
 // tracciaOggetto(c, doc, oggetto, vista, stile): tutte le primitive di un oggetto. Senza stile vale quello dell'oggetto e del suo lucido.
 function tracciaOggetto(c, doc, o, v, stile) {
-  const suo = stile || (() => { const s = oggettoStile(doc, o); return { colore: inchiostro(s.colore), tratto: TRATTI[s.tipoLinea], largo: statoAcceso('penne') ? Math.max(1, s.penna / 1000 * doc.scala * v.zoom) : 1 }; })();
-  for (const prim of oggettoPrimitive(doc, o)) traccia(c, prim, v, prim.tipoLinea && !stile ? { ...suo, tratto: TRATTI[prim.tipoLinea] } : suo);
+  const diOggetto = oggettoStile(doc, o), resa = s => ({ colore: inchiostro(s.colore), tratto: TRATTI[s.tipoLinea], largo: statoAcceso('penne') ? Math.max(1, s.penna / 1000 * doc.scala * v.zoom) : 1 }), suo = stile || resa(diOggetto);
+  for (const prim of oggettoPrimitive(doc, o)) traccia(c, prim, v, !stile && (prim.tipoLinea || prim.colore || prim.penna) ? resa(primStile(prim, diOggetto)) : suo);
 }
 
 function disegnaTela() {

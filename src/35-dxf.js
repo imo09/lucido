@@ -565,7 +565,7 @@ function dxfScrivi(doc, opzioni = {}) {
         const tipo = TIPI[o.tipo], primitive = tipo ? tipo.primitive(o, doc) : [];
         if (!primitive.length) { nonScritti[o.tipo] = (nonScritti[o.tipo] || 0) + 1; return; }
         if (!primitive.some(prim => prim.tipoLinea !== 'nessuna' || prim.riempi === 'pieno')) { nonScritti[o.tipo] = (nonScritti[o.tipo] || 0) + 1; return; }
-        for (const prim of primitive) primitiva(prim, prim.tipoLinea && DXF_TIPI_LINEA[prim.tipoLinea] ? { ...o, tipoLinea: prim.tipoLinea } : o, proprietario);
+        for (const prim of primitive) { const s = primStile(prim, o); primitiva(prim, DXF_TIPI_LINEA[prim.tipoLinea] || prim.colore || prim.penna ? { ...o, ...s, tipoLinea: DXF_TIPI_LINEA[s.tipoLinea] ? s.tipoLinea : o.tipoLinea } : o, proprietario); }
       }
     }
   };
