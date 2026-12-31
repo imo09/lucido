@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-hEQOQBZySC7g/iBLFnnRAFDnHz8k7B6fHRbiWuEYhmI=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-ZhchjIgCS6MQBWe46O8C2tN1JGZRfyOSlxEOuRTy4K4='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-cpt8JNW6bd4GOTEKUAE8DAxjBb2qdiDfXz2YPhkNM7o=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-ZhchjIgCS6MQBWe46O8C2tN1JGZRfyOSlxEOuRTy4K4='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -3798,8 +3798,11 @@ function disAreaDaOggetti(doc, vecchia, contorno, isole) {
 
 const DIS_DIPENDE_QUOTA = ['scala', 'stili'];   // l'altezza sulla carta e lo stile (contratti, C3); ciò che misura è scritto nella quota
 const DIS_CAMPI_QUOTA = { altezza: { tipo: 'lunghezza', titolo: 'Altezza del testo', predefinito: 0.15 }, altezzaCarta: CAMPO_CARTA, testo: { tipo: 'testo', titolo: 'Testo', predefinito: '' },
-  stile: { tipo: 'testo', titolo: 'Stile', facoltativo: true }, segue: { tipo: 'legami', titolo: 'Segue', facoltativo: true } };
+  stile: { tipo: 'testo', titolo: 'Stile', facoltativo: true }, segue: { tipo: 'legami', titolo: 'Segue', facoltativo: true }, testoIn: { tipo: 'punto', titolo: 'Centro del testo', facoltativo: true, nascosto: true } };
+// dove va il testo di una quota fra due punti quando non ci sta: vedi "il posto del testo"
+const DIS_CAMPI_POSTO = { lato: { tipo: 'numero', titolo: 'Lato del testo', facoltativo: true, nascosto: true }, riga: { tipo: 'numero', titolo: 'Riga del testo', facoltativo: true, nascosto: true } };
 const DIS_MISURATI = { quota: ['da', 'a'], 'quota-angolare': ['vertice', 'da', 'a'], 'quota-raggiale': ['centro'] };   // i punti misurati di ogni tipo di quota
+const disEQuota = o => !!o && !!DIS_MISURATI[o.tipo];
 const DIS_SEGNI = ['tratto', 'freccia', 'punto', 'nessuno'], DIS_UNITA = { m: 1, cm: 100, mm: 1000 };
 
 // ---------- stili ----------
@@ -3820,6 +3823,128 @@ function disSegno(segno, q, verso, h) {
   return [{ p: 'linea', punti: [q, pPolare(coda, h * 0.2, verso + 90), pPolare(coda, h * 0.2, verso - 90)], chiusa: true, riempi: 'pieno' }];
 }
 const disSegnoTondo = stile => (!stile.segno || stile.segno === 'tratto' ? 'freccia' : stile.segno);   // su archi e raggi un tratto a 45 gradi non si legge
+
+// ---------- il posto del testo ----------
+// Un testo che ci sta va a metà, sopra la linea di quota. Uno che non ci sta va dove dicono due numeri della quota, scritti quando nasce la
+// fila di quote (disPosti): valgono a ogni scala, e finché il testo ci sta non contano.
+//   riga   0: di fianco, oltre un capo, con la linea di quota che prosegue sotto; 1, 2, ...: fuori dalle linee di riferimento, dalla parte opposta
+//          a ciò che si misura, una riga più in là dell'altra, con un filo che parte da metà della linea di quota. Se manca vale 1
+//   lato   -1: dalla parte del primo punto; 1: del secondo; 0: a cavallo del filo. Se manca vale 0
+// testoIn, il centro del testo, vince su tutto: è il posto scelto a mano.
+const DIS_STA = 0.4, DIS_ARIA = 0.25, DIS_RIGA1 = 1.9, DIS_RIGA = 1.5;   // in altezze di testo: l'aria per lato di un testo che ci sta, quella fra testo e filo, la prima riga fuori, il passo fra le righe
+// disTelaio(quota) -> { medio, u, n, angolo, lungo, fuori, verso }: il sistema in cui si mette il testo. u è la direzione di lettura, n il
+// suo alto; lungo la linea di quota; fuori +1 se ciò che si misura sta sotto (o sulla linea), -1 se sta sopra; verso +1 se u va dal primo punto al secondo
+function disTelaio(o) {
+  const { u: retta, q1, q2 } = disQuotaGeometria(o), dir = pUguali(q1, q2) ? retta : disVersore(q1, q2), angolo = disLeggibile(pAngolo([0, 0], dir)), u = pPolare([0, 0], 1, angolo), n = [-u[1], u[0]];
+  const sopra = disScalare(pMeno(q1, o.da), n) + disScalare(pMeno(q2, o.a), n);
+  return { medio: pMedio(q1, q2), u, n, angolo, lungo: pDist(q1, q2), fuori: sopra < -1e-9 ? -1 : 1, verso: disScalare(dir, u) < 0 ? -1 : 1 };
+}
+// disCiSta(quota, doc) -> { largo, h, testo, sta }: quanto è largo il testo e se sta fra le due linee di riferimento
+function disCiSta(o, doc) {
+  const h = altezzaVera(o, doc), testo = disQuotaTesto(o, doc), largo = carLargo(testo, h), { q1, q2 } = disQuotaGeometria(o);
+  return { largo, h, testo, sta: largo + 2 * DIS_STA * h <= pDist(q1, q2) };
+}
+// disTestoPosto(telaio, quota, doc) -> { x, y, filo }: il punto di mezzo della linea di base nel telaio, e la linea in più che serve ([[x, y], ...] o null)
+function disTestoPosto(t, o, doc) {
+  const { largo, h, sta } = disCiSta(o, doc), aria = DIS_ARIA * h, mezzo = largo / 2;
+  if (ePunto(o.testoIn)) return disTestoLibero(t, o.testoIn, largo, h, true);
+  if (sta) return { x: 0, y: h * 0.35, filo: null, casa: true };
+  const lato = Math.sign(o.lato || 0) * t.verso, riga = o.riga === 0 && lato ? 0 : Math.max(1, Math.round(o.riga || 1));
+  if (!riga) return { x: lato * (t.lungo / 2 + h * 0.6 + mezzo), y: h * 0.35, filo: [[lato * t.lungo / 2, 0], [lato * (t.lungo / 2 + h * 0.6 + largo), 0]] };
+  const y = t.fuori * h * (DIS_RIGA1 + (riga - 1) * DIS_RIGA);
+  return { x: lato * (mezzo + aria), y, filo: [[0, 0], [0, y + h * (lato ? (t.fuori > 0 ? 1 : -0.1) : t.fuori > 0 ? -0.25 : 1.1)]] };
+}
+// disTestoLibero(telaio, centro, largo, h, prosegue) -> lo stesso, per un testo messo a mano. Vicino alla linea di quota ma oltre un capo la linea prosegue
+// fin sotto il testo; lontano lo raggiunge un filo.
+function disTestoLibero(t, centro, largo, h, prosegue) {
+  const d = pMeno(centro, t.medio), x = disScalare(d, t.u), y = disScalare(d, t.n), capo = t.lungo / 2, lato = x < 0 ? -1 : 1, dentro = (v, a, b) => Math.max(a, Math.min(b, v));
+  const posto = filo => ({ x, y: y - h / 2, filo });
+  if (Math.abs(y) < h * 1.6) {
+    if (Math.abs(x) + largo / 2 <= capo + 1e-9) return posto(null);
+    if (prosegue) return posto([[lato * capo, 0], [lato * (Math.abs(x) + largo / 2), 0]]);
+  }
+  const arrivo = dentro(0, x - largo / 2, x + largo / 2), parte = prosegue ? dentro(arrivo, -capo, capo) : 0, fianco = Math.abs(y) < h * 1.6;
+  return posto([[parte, 0], fianco ? [x - lato * (largo / 2 + h * DIS_ARIA), y] : [arrivo, y - Math.sign(y) * h * 0.75]]);
+}
+// disTestoMesso(telaio, quota, doc) -> le primitive: il filo, se c'è, e il testo
+function disTestoMesso(t, o, doc) {
+  const { h, testo } = disCiSta(o, doc), { x, y, filo } = disTestoPosto(t, o, doc), qui = ([a, b]) => pSomma(t.medio, pSomma(pPer(t.u, a), pPer(t.n, b)));
+  return [...(filo ? [{ p: 'linea', punti: filo.map(qui) }] : []), { p: 'testo', pos: qui([x, y]), testo, h, angolo: t.angolo, all: 'centro' }];
+}
+// disTestoCentro(quota, doc) -> il centro del testo com'è disegnato: serve alla maniglia e ai file DXF
+function disTestoCentro(o, doc) { const x = TIPI[o.tipo].primitive(o, doc).find(p => p.p === 'testo'); return x ? pPolare(x.pos, x.h / 2, x.angolo + 90) : null; }
+// disConTesto(quota, campi) -> i campi che cambiano, con il testo messo a mano che resta allo stesso posto rispetto alla linea di quota
+function disConTesto(o, campi) {
+  if (!ePunto(o.testoIn)) return campi;
+  const nuova = { ...o, ...campi };
+  if (o.tipo === 'quota-angolare') {
+    const v = disAngolare(o), w = disAngolare(nuova), gira = pAngolo(v.c, o.testoIn) - v.da - v.valore / 2;
+    return { ...campi, testoIn: pPolare(w.c, Math.max(0, w.r + pDist(v.c, o.testoIn) - v.r), w.da + w.valore / 2 + gira) };
+  }
+  if (o.tipo !== 'quota' || pUguali(nuova.da, nuova.a)) return campi;
+  const v = disQuotaGeometria(o), w = disQuotaGeometria(nuova), d = pMeno(o.testoIn, pMedio(v.q1, v.q2));
+  return { ...campi, testoIn: pSomma(pMedio(w.q1, w.q2), pSomma(pPer(w.u, disScalare(d, v.u)), pPer(w.n, disScalare(d, v.n)))) };
+}
+// disPosti(doc, fila) -> [{ lato, riga }, ...]: dove va il testo di ogni quota di una fila che sta sulla stessa linea, una attaccata all'altra, se non ci
+// sta. fila è in ordine lungo la linea. Si guarda chi è stretta a una scala molto piccola (1:200, o la metà di quella del disegno): in un gruppo di
+// strette chi sta in fondo alla fila scrive di fianco, fuori; le altre fanno una piramide (o, in una o due accanto a un capo, una scala verso l'interno), metà verso sinistra e metà verso destra, più in alto verso il
+// centro. Così nessun filo passa su un testo e nessun testo su un altro, a qualunque scala e anche se alcune intanto ci stanno. Due gruppi divisi da un
+// vano piccolo usano righe diverse.
+function disPosti(doc, fila) {
+  const lontano = { ...doc, scala: Math.max(200, (doc.scala || 100) * 2) }, n = fila.length, posti = fila.map(() => ({ lato: 0, riga: 1 }));
+  if (n < 2) return posti;
+  const conti = fila.map(q => disCiSta(q, lontano)), geo = fila.map(disQuotaGeometria), lungo = pMeno(pMedio(geo[n - 1].q1, geo[n - 1].q2), pMedio(geo[0].q1, geo[0].q2)), versi = geo.map(g => (disScalare(pMeno(g.q2, g.q1), lungo) < 0 ? -1 : 1));
+  const stretta = i => !conti[i].sta && !ePunto(fila[i].testoIn);
+  let prima = null;   // il gruppo di prima: { fine, min, max, largo }
+  for (let i = 0; i < n; i++) {
+    if (!stretta(i)) continue;
+    let j = i;
+    while (j + 1 < n && stretta(j + 1)) j++;
+    let da = i, a = j;
+    if (i === 0) posti[da++] = { lato: -1, riga: 0 };
+    if (j === n - 1 && a >= da) posti[a--] = { lato: 1, riga: 0 };
+    const quante = a - da + 1, inizio = i === 0, capo = quante > 0 && quante < 3 && inizio !== (j === n - 1);
+    // accanto a un capo della fila passa la linea di riferimento della quota totale: se la piramide la toccherebbe, una o due strette scrivono verso l'interno
+    const mezzi = k => (inizio ? fila.slice(0, k) : fila.slice(k + 1)).reduce((s, q) => s + disQuotaGeometria(q).valore, disQuotaGeometria(fila[k]).valore / 2), sporge = k => conti[k].largo * (quante === 1 ? 0.5 : 1) + conti[k].h * DIS_STA;
+    const verso1 = capo && mezzi(inizio ? da : a) < sporge(inizio ? da : a) ? (inizio ? 1 : -1) : 0, righe = verso1 ? quante : Math.ceil(quante / 2);
+    if (quante > 0) {
+      const largo = Math.max(...conti.slice(da, a + 1).map(c => c.largo + c.h)) * (quante === 1 && !verso1 ? 0.5 : 1);   // quanto può sporgere oltre il gruppo
+      const spazio = prima ? fila.slice(prima.fine + 1, da).reduce((s, q) => s + disQuotaGeometria(q).valore, 0) : Infinity, salto = !prima || spazio > largo + prima.largo || righe < prima.min ? 0 : prima.max;
+      for (let k = da; k <= a; k++) { const s = k - da, d = a - k; posti[k] = verso1 ? { lato: verso1, riga: salto + (inizio ? d : s) + 1 } : { lato: Math.sign(s - d), riga: salto + Math.min(s, d) + 1 }; }
+      prima = { fine: a, min: salto + 1, max: salto + righe, largo };
+    }
+    i = j;
+  }
+  return posti.map((p, i) => ({ lato: p.lato * versi[i] || 0, riga: p.riga }));
+}
+// disFilaDi(doc, quota) -> le quote sulla stessa linea attaccate a quella, una dopo l'altra, lei compresa, in ordine lungo la linea
+function disFilaDi(doc, q) {
+  const { u, q1, q2 } = disQuotaGeometria(q), s = p => disScalare(pMeno(p, q1), u), capi = o => { const g = disQuotaGeometria(o), x = [g.q1, g.q2].sort((a, b) => s(a) - s(b)); return { u: g.u, da: x[0], a: x[1] }; }, viste = new Set([q.id]);
+  const oltre = (punto, dopo) => indVicini(doc, rqAllarga(rqDaPunti([punto]), 1e-6)).find(o => o.tipo === 'quota' && !viste.has(o.id) && lucidoUsabile(doc, o, true) && Math.abs(disVettore(disQuotaGeometria(o).u, u)) < 1e-6 && pUguali(capi(o)[dopo ? 'da' : 'a'], punto, 1e-6));
+  const fila = [q], mio = capi(q);
+  for (const dopo of [true, false]) for (let qui = dopo ? mio.a : mio.da, o; fila.length < 500 && (o = oltre(qui, dopo));) { viste.add(o.id); if (dopo) fila.push(o); else fila.unshift(o); qui = capi(o)[dopo ? 'a' : 'da']; }
+  return fila;
+}
+// disOrdinaFile(doc, quali) -> [[posto in doc.oggetti, { lato, riga }], ...]: il posto dei testi di quote appena lette, solo per quelle che ne hanno uno loro
+function disOrdinaFile(doc, quali) {
+  const attesa = new Map(quali.map(i => [doc.oggetti[i].id, i])), esito = [];
+  for (const id of [...attesa.keys()]) {
+    if (!attesa.has(id)) continue;
+    const fila = disFilaDi(doc, docOggetto(doc, id)), posti = disPosti(doc, fila);
+    fila.forEach((o, k) => { const i = attesa.get(o.id), campi = Object.fromEntries(Object.entries(disPostoSuo(posti[k])).filter(([, x]) => x !== undefined)); if (i !== undefined && Object.keys(campi).length) esito.push([i, campi]); attesa.delete(o.id); });
+  }
+  return esito;
+}
+// disPostoLetto(quota, centro, testo) -> i campi del posto per un testo che un file mette in quel punto: quelli automatici se è uno dei loro posti (con
+// il testo com'era scritto nel file), altrimenti testoIn
+function disPostoLetto(o, centro, testo) {
+  const scritta = { ...o, ...(testo ? { testo } : {}) }, h = altezzaVera(o), vale = campi => { const c = disTestoCentro({ ...scritta, ...campi }); return !!c && pUguali(c, centro, h * 0.12); };
+  if (vale({})) return {};
+  if (o.tipo === 'quota') for (let riga = 0; riga < 9; riga++) for (const lato of [0, -1, 1]) if (vale({ lato, riga })) return disPostoSuo({ lato, riga });
+  return { testoIn: centro };
+}
+// disPostoSuo({ lato, riga }) -> i campi da scrivere: ciò che vale quando mancano non si scrive
+const disPostoSuo = ({ lato, riga }) => ({ lato: lato || undefined, riga: riga === 1 ? undefined : riga });
 
 // ---------- quota angolare ----------
 // disAngolare(quota) -> { c, r, da, a, valore, dritto }: l'arco di quota, da "da" ad "a" in senso antiorario, e i gradi misurati. Fra i due
@@ -3854,8 +3979,14 @@ tipoOggetto({
     prim.push({ p: 'arco', c, r, da: aNorma(da), a: aNorma(a) });
     const freccia = disGradi(h * 1.1 / r), strette = segno === 'freccia' && freccia * 2.6 > valore, piega = Math.min(freccia / 2, 40);   // la freccia segue la corda dell'arco, non la tangente
     prim.push(...disSegno(segno, pPolare(c, r, da), strette ? da + 90 - piega : da - 90 + piega, h), ...disSegno(segno, pPolare(c, r, a), strette ? a - 90 + piega : a + 90 - piega, h));
-    const mezzo = da + valore / 2, angolo = disLeggibile(mezzo - 90), fuori = Math.cos(disRad(mezzo - 90 - angolo)) > 0;   // il testo sta sopra l'arco, visto da chi legge
-    prim.push({ p: 'testo', pos: pPolare(c, fuori ? r + h * 0.35 : r - h * 0.35, mezzo), testo: o.testo || gradi(valore, stile.decimali), h, angolo, all: 'centro' });
+    const mezzo = da + valore / 2, angolo = disLeggibile(mezzo - 90), fuori = Math.cos(disRad(mezzo - 90 - angolo)) > 0, testo = o.testo || gradi(valore, stile.decimali), largo = carLargo(testo, h), lungo = disRad(valore) * r;
+    const u = pPolare([0, 0], 1, angolo), n = [-u[1], u[0]], medio = pPolare(c, r, mezzo), metti = (x, y) => prim.push({ p: 'testo', pos: pSomma(medio, pSomma(pPer(u, x), pPer(n, y))), testo, h, angolo, all: 'centro' });
+    if (ePunto(o.testoIn)) {
+      const { x, y, filo } = disTestoLibero({ medio, u, n, lungo }, o.testoIn, largo, h, false);
+      if (filo) prim.push({ p: 'linea', punti: filo.map(([a, b]) => pSomma(medio, pSomma(pPer(u, a), pPer(n, b)))) });
+      metti(x, y);
+    } else if (largo + 2 * DIS_STA * h <= lungo) metti(0, h * 0.35);   // sopra l'arco, visto da chi legge
+    else metti(0, fuori ? h * 0.8 : -h * 1.85);   // non ci sta: fuori dall'arco, oltre la fine delle linee di riferimento
     return prim;
   },
   misure: o => [{ titolo: 'Angolo', valore: disAngolare(o).valore, unita: '°' }],
@@ -3871,7 +4002,8 @@ function disRaggiale(o) {
 // disRaggialeTesto(quota, doc) -> { testo, largo, fine, medio }: la scritta e quanto è lunga all'incirca, dove finisce la linea, il punto della
 // linea sotto il centro del testo. Fuori la linea prosegue sotto il testo; dentro il testo sta a metà della linea.
 function disRaggialeTesto(o, doc) {
-  const { g, fuori, bordo, opposto, valore } = disRaggiale(o), h = altezzaVera(o, doc), testo = o.testo || (o.diametro ? '⌀ ' : 'R ') + disValore(valore, disStile(doc, o)), largo = h * 0.75 * testo.length;
+  const { g, fuori: oltre, bordo, opposto, valore } = disRaggiale(o), h = altezzaVera(o, doc), testo = o.testo || (o.diametro ? '⌀ ' : 'R ') + disValore(valore, disStile(doc, o)), largo = carLargo(testo, h);
+  const fuori = oltre || largo + h * (o.diametro ? 2.8 : 1.6) > valore;   // dentro ci devono stare anche le frecce: se no va fuori
   const fine = fuori ? pPolare(o.centro, Math.max(pDist(o.centro, o.linea), o.raggio + h * 1.6 + largo), g) : bordo;
   return { testo, largo, fine, medio: fuori ? pPolare(fine, largo / 2, g + 180) : pMedio(o.diametro ? opposto : o.centro, bordo) };
 }
@@ -4007,8 +4139,10 @@ SEGUE.quota = (cx, o) => {
     if (o.modo === 'allineata') { if (!pUguali(nuova.da, nuova.a)) campi.linea = pSomma(pMedio(nuova.da, nuova.a), pPer(disQuotaGeometria(nuova).n, disScalare(pMeno(vecchia.linea, vecchia.da), n))); }
     else { const s1 = disScalare(pMeno(nuova.da, vecchia.da), n), s2 = disScalare(pMeno(nuova.a, vecchia.a), n); if (Math.abs(s1 - s2) < 1e-9 && Math.abs(s1) > 1e-9) campi.linea = pSomma(o.linea, pPer(n, s1)); }
   }
-  return disEsito(o, campi, segue, persi);
+  return disEsito(o, disTestoSegue(o, vecchia, campi), segue, persi);
 };
+// disTestoSegue: un testo messo a mano va con la sua quota, se nello stesso passo non l'ha spostato chi disegna
+const disTestoSegue = (o, vecchia, campi) => (Object.keys(campi).length && ePunto(o.testoIn) && ePunto(vecchia.testoIn) && pUguali(o.testoIn, vecchia.testoIn, 1e-9) ? disConTesto(vecchia, { ...campi }) : campi);
 // disLatiDritti(doc, oggetto) -> i lati dritti con cui si disegna, sempre nello stesso ordine: [[a, b], ...]
 const disLatiDritti = (doc, o) => (!o || !TIPI[o.tipo] ? [] : oggettoPrimitive(doc, o).filter(x => x.p === 'linea' && x.tipoLinea !== 'nessuna' && !x.tenue).flatMap(primLati).filter(x => x.p === 'linea').map(x => x.punti));
 const disSullaRetta = ([a, b], p) => Math.abs(disVettore(disVersore(a, b), pMeno(p, a))) < 1e-6;
@@ -4039,7 +4173,7 @@ SEGUE['quota-angolare'] = (cx, o) => {
   } else ({ vecchia, punti, segue, persi } = disLegami(cx, o, DIS_MISURATI['quota-angolare']));
   const campi = { ...punti };
   if (Object.keys(punti).length && pUguali(o.linea, vecchia.linea, 1e-9)) campi.linea = disPosaArco(vecchia, { ...o, ...punti });
-  return disEsito(o, campi, segue, persi);
+  return disEsito(o, disTestoSegue(o, vecchia, campi), segue, persi);
 };
 SEGUE['quota-raggiale'] = (cx, o) => {
   const id = (o.segue.oggetto || [])[0], vecchia = cx.prima(o.id) || o, vecchio = cx.prima(id), nuovo = docOggetto(cx.doc, id), i = vecchio ? disTondoDi(cx.docPrima(), vecchio, vecchia) : -1;
@@ -4320,9 +4454,7 @@ function disQuotaPrimitive(o, doc) {
     prim.push(...disSegno(segno, q1, strette ? verso : verso + 180, h), ...disSegno(segno, q2, strette ? verso + 180 : verso, h));
     if (strette) prim.push({ p: 'linea', punti: [pSomma(q1, pPer(dir, -h * 2)), q1] }, { p: 'linea', punti: [q2, pSomma(q2, pPer(dir, h * 2))] });
   }
-  const angolo = disLeggibile(verso);
-  prim.push({ p: 'testo', pos: pPolare(pMedio(q1, q2), h * 0.35, angolo + 90), testo: disQuotaTesto(o, doc), h, angolo, all: 'centro' });
-  return prim;
+  return [...prim, ...disTestoMesso(disTelaio(o), o, doc)];
 }
 // disQuotaModo(da, a, p) -> 'orizzontale' o 'verticale': quale delle due misure indica il cursore in p (quota lineare)
 function disQuotaModo(da, a, p) {
@@ -4336,7 +4468,7 @@ tipoOggetto({
   nome: 'quota', titolo: 'Quota',
   campi: { da: { tipo: 'punto', titolo: 'Primo punto' }, a: { tipo: 'punto', titolo: 'Secondo punto' }, linea: { tipo: 'punto', titolo: 'Linea di quota' },
     modo: { tipo: 'scelta', titolo: 'Modo', valori: ['allineata', 'orizzontale', 'verticale'], predefinito: 'allineata' },
-    ...DIS_CAMPI_QUOTA },
+    ...DIS_CAMPI_QUOTA, ...DIS_CAMPI_POSTO },
   dipende: DIS_DIPENDE_QUOTA, primitive: (o, doc) => disQuotaPrimitive(o, doc),
   misure: o => [{ titolo: 'Misura', valore: disQuotaGeometria(o).valore, unita: 'm' }],
   agganci: o => { const g = disQuotaGeometria(o); return [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'estremo', p: g.q1 }, { tipo: 'estremo', p: g.q2 }]; }
@@ -4626,6 +4758,9 @@ function manApertura(doc, o) {
   return [{ nome: 'pos', titolo: 'Posizione', p: a, muovi: sposta(a) }, { nome: 'larghezza', titolo: 'Larghezza', p: b, muovi: allarga }, { nome: 'medio', titolo: 'Punto medio', p: pMedio(a, b), muovi: sposta(pMedio(a, b)) }];
 }
 
+// manQuota(doc, quota, maniglie) -> le stesse, con il testo messo a mano che le segue, e quella del testo
+const manQuota = (doc, o, maniglie) => [...maniglie.map(m => ({ ...m, muovi: q => disConTesto(o, m.muovi(q)) })), { nome: 'testo', titolo: 'Testo', p: disTestoCentro(o, doc), muovi: q => ({ testoIn: q }) }].filter(m => m.p);
+
 function manDi(doc, o, braccio = 0) {
   const tipo = TIPI[o.tipo];
   if (!tipo) return [];
@@ -4652,8 +4787,8 @@ function manDi(doc, o, braccio = 0) {
       const quale = g % 180 ? 'semiasse2' : 'semiasse1', p = disEllissePunto(o, g), u = disVersore(o.centro, p);
       return { nome: quale, titolo: 'Semiasse', p, muovi: q => { const lungo = Math.abs(disScalare(pMeno(q, o.centro), u)); return lungo > MAN_TOLL ? { [quale]: lungo } : manNiente('Il semiasse deve essere maggiore di zero'); } };
     }), ...gira(o.centro)];
-    case 'quota': { const g = disQuotaGeometria(o); return [campo('da', 'Punto misurato'), campo('a', 'Punto misurato'), ...[g.q1, g.q2].map(p => ({ nome: 'linea', titolo: 'Linea di quota', p, muovi: q => ({ linea: q }) }))]; }
-    case 'quota-angolare': { const g = disAngolare(o); return [campo('vertice', 'Vertice'), campo('da', 'Primo lato'), campo('a', 'Secondo lato'), { nome: 'linea', titolo: 'Arco di quota', p: pPolare(g.c, g.r, g.da + g.valore / 2), muovi: q => (pUguali(q, o.vertice) ? manNiente('L\'arco non può stare sul vertice') : { linea: q }) }]; }
+    case 'quota': { const g = disQuotaGeometria(o); return manQuota(doc, o, [campo('da', 'Punto misurato'), campo('a', 'Punto misurato'), ...[g.q1, g.q2].map(p => ({ nome: 'linea', titolo: 'Linea di quota', p, muovi: q => ({ linea: q }) }))]); }
+    case 'quota-angolare': { const g = disAngolare(o); return manQuota(doc, o, [campo('vertice', 'Vertice'), campo('da', 'Primo lato'), campo('a', 'Secondo lato'), { nome: 'linea', titolo: 'Arco di quota', p: pPolare(g.c, g.r, g.da + g.valore / 2), muovi: q => (pUguali(q, o.vertice) ? manNiente('L\'arco non può stare sul vertice') : { linea: q }) }]); }
     case 'quota-raggiale': return [campo('linea', 'Posizione del testo')];
     case 'porta': case 'finestra': return manApertura(doc, o);
     case 'testo': case 'paragrafo': case 'inserimento': case 'retta': return [tutto('pos', o.tipo === 'inserimento' ? 'Punto di inserimento' : 'Posizione', o.pos), ...gira(o.pos)];
@@ -4892,7 +5027,8 @@ function modStira(o, rq, d) {
     else if (campo.tipo === 'isole' && Array.isArray(o[k]) && o[k].some(x => x.punti.some(dentro))) campi[k] = o[k].map(x => ({ ...x, punti: x.punti.map(porta) }));
   }
   if (DIS_MISURATI[o.tipo] && DIS_MISURATI[o.tipo].every(k => campi[k])) campi.linea = pSomma(o.linea, d);   // una quota spostata tutta: anche la sua linea
-  return Object.keys(campi).length ? campi : null;
+  if (campi.testoIn && disEQuota(o)) delete campi.testoIn;   // il testo messo a mano va con la sua quota
+  return Object.keys(campi).length ? (disEQuota(o) ? disConTesto(o, campi) : campi) : null;
 }
 
 // ---------- unisci ----------
@@ -6051,8 +6187,8 @@ function dxfMuovi(o, m) {
       }, fuori = giro(o.contorno, archi);
       return [{ ...resto, contorno: fuori.punti, ...(fuori.archi ? { archi: fuori.archi } : {}), ...(isole ? { isole: isole.map(x => giro(x.punti, x.archi)) } : {}), passo: o.passo * k, angolo: ang(o.angolo) }];
     }
-    case 'quota': return [{ ...o, da: p(o.da), a: p(o.a), linea: p(o.linea), altezza: o.altezza * k, modo: uniforme && !specchio && Math.abs(m[1]) < 1e-9 && m[0] > 0 ? o.modo : 'allineata' }];
-    case 'quota-angolare': return [{ ...o, vertice: p(o.vertice), da: p(o.da), a: p(o.a), linea: p(o.linea), altezza: o.altezza * k }];
+    case 'quota': return [{ ...o, da: p(o.da), a: p(o.a), linea: p(o.linea), ...(o.testoIn ? { testoIn: p(o.testoIn) } : {}), altezza: o.altezza * k, modo: uniforme && !specchio && Math.abs(m[1]) < 1e-9 && m[0] > 0 ? o.modo : 'allineata' }];
+    case 'quota-angolare': return [{ ...o, vertice: p(o.vertice), da: p(o.da), a: p(o.a), linea: p(o.linea), ...(o.testoIn ? { testoIn: p(o.testoIn) } : {}), altezza: o.altezza * k }];
     case 'quota-raggiale': return uniforme ? [{ ...o, centro: p(o.centro), raggio: o.raggio * sx, linea: p(o.linea), altezza: o.altezza * k }] : [];   // con due scale diverse il cerchio non c'è più
     case 'cerchio': return uniforme ? [{ ...o, centro: p(o.centro), raggio: o.raggio * sx }] : [{ tipo: 'polilinea', lucido: o.lucido, ...dxfSuo(o), chiusa: true, punti: arcoSpezzata(o.centro, o.raggio, 0, 360, DXF_PASSO_ARCO).slice(0, -1).map(p) }];
     case 'arco': {
@@ -6079,7 +6215,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
   const variabile = (nome, codice, senza) => s.testata[nome] ? (codice >= 10 && codice < 60 || codice === 70 || codice === 40 ? dxfN(s.testata[nome], codice, senza) : dxfS(s.testata[nome], codice, senza)) : senza;
   const sigla = variabile('$ACADVER', 1, ''), dichiarata = variabile('$INSUNITS', 70, 0);
   const [k, nomeUnita] = DXF_UNITA_SCELTE[opzioni.unita] || DXF_UNITA[dichiarata] || [1, ''];
-  const cx = { k, lucidi: new Map(), elenco: [], prossimo: 1, nonLetti: {}, conti: {}, xref: new Set(), tipiLinea: new Set(), sorgenti: new Map(), pronti: new Map(), inCorso: new Set(), usati: new Set(),
+  const cx = { k, lucidi: new Map(), elenco: [], prossimo: 1, nonLetti: {}, conti: {}, xref: new Set(), tipiLinea: new Set(), sorgenti: new Map(), quoteLibere: new Set(), pronti: new Map(), inCorso: new Set(), usati: new Set(),
     dimtxt: variabile('$DIMTXT', 40, 0) * (variabile('$DIMSCALE', 40, 1) || 1) * k };
   const conta1 = (dove, chiave, n = 1) => { dove[chiave] = (dove[chiave] || 0) + n; };
 
@@ -6235,11 +6371,13 @@ function dxfLeggi(contenuto, opzioni = {}) {
     const testoBlocco = sorgente && sorgente.oggetti.find(x => x.tipo === 'MTEXT' || x.tipo === 'TEXT'), altezza = (testoBlocco && dxfN(testoBlocco, 40) * k) || cx.dimtxt || 0.2;
     // il testo scritto a mano: <> sta per la misura; da solo è la misura e basta
     const scritto = valore => dxfRighe(dxfS(v, 1).replace(/<>/g, (_, dove, intero) => (intero.trim() === '<>' ? '' : valore()))).join(' ');
+    // 11 è il centro del testo; il segno 128 dice che qualcuno l'ha messo lì. Senza, decide lucido: le file si mettono in ordine alla fine
+    const conPosto = o => { if (dxfN(v, 70, 0) & 128 && v.c.some(x => x[0] === 11)) return Object.fromEntries(Object.entries({ ...o, ...disPostoLetto(o, P(v, 11), testoBlocco && testoBlocco.tipo === 'TEXT' ? dxfRighe(dxfS(testoBlocco, 1)).join(' ') : '') }).filter(([, x]) => x !== undefined)); if (o.tipo === 'quota') cx.quoteLibere.add(o); return o; };
     if ((genere === 2 || genere === 5) && TIPI['quota-angolare']) {   // fra due lati (13 e 14, 15 e 10, l'arco in 16) o da tre punti (13, 14, il vertice in 15, l'arco in 10)
       const arco = genere === 5 ? P(v) : P(v, 16), punti = genere === 5 ? { vertice: P(v, 15), da, a } : pUguali(da, a) || pUguali(P(v, 15), P(v)) ? null : disLatiAngolo([da, a], [P(v, 15), P(v)], arco);
       if (!punti || pUguali(punti.vertice, punti.da) || pUguali(punti.vertice, punti.a) || pUguali(punti.vertice, arco)) return disegno();
       const o = { ...punti, linea: arco };
-      return [{ tipo: 'quota-angolare', ...base, ...o, altezza, testo: scritto(() => gradi(disAngolare(o).valore)) }];
+      return [conPosto({ tipo: 'quota-angolare', ...base, ...o, altezza, testo: scritto(() => gradi(disAngolare(o).valore)) })];
     }
     if ((genere === 3 || genere === 4) && TIPI['quota-raggiale']) {   // diametro: 10 e 15 sono i due estremi; raggio: 10 è il centro
       const bordo = P(v, 15), centro = genere === 4 ? P(v) : pMedio(P(v), bordo), raggio = pDist(centro, bordo), sta = P(v, 11);
@@ -6253,7 +6391,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
     const ang = aNorma(dxfN(v, 50, 0)), lungo = pAngolo(da, a), para = (x, y) => Math.abs(Math.sin((x - y) * Math.PI / 180)) < 1e-6;
     const modo = genere === 1 || para(ang, lungo) && !para(ang, 0) && !para(ang, 90) ? 'allineata' : para(ang, 0) ? 'orizzontale' : para(ang, 90) ? 'verticale' : null;
     if (!modo) return disegno();
-    return [{ tipo: 'quota', ...base, da, a, linea, modo, altezza, testo: scritto(() => misura(dxfQuotaDisegno({ da, a, linea, modo, altezza: 1, testo: '' }).valore / k)) }];
+    return [conPosto({ tipo: 'quota', ...base, da, a, linea, modo, altezza, testo: scritto(() => misura(dxfQuotaDisegno({ da, a, linea, modo, altezza: 1, testo: '' }).valore / k)) })];
   };
 
   // converti(voci, inBlocco) -> gli oggetti del documento (senza id)
@@ -6308,7 +6446,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
     return fuori;
   }
 
-  const oggetti = converti(s.oggetti, false).map(o => ({ id: 'o' + cx.prossimo++, ...o }));
+  const grezzi = converti(s.oggetti, false), oggetti = grezzi.map(o => ({ id: 'o' + cx.prossimo++, ...o }));
   // i blocchi: quelli con un nome vero ci sono tutti (sono la libreria del file), quelli senza nome solo se qualcuno li usa
   for (const b of s.blocchi) if (!/^\*/.test(b.nome) && b.nome) blocco(b.nome);
   const blocchi = {};
@@ -6317,6 +6455,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
 
   // ---------- il rapporto: che cosa è entrato, che cosa no ----------
   const doc = { oggetti, lucidi: cx.elenco, blocchi, corrente: lucido(variabile('$CLAYER', 8, '0')).id, prossimo: cx.prossimo };
+  if (TIPI.quota) for (const [i, campi] of disOrdinaFile({ ...doc }, grezzi.map((o, i) => (cx.quoteLibere.has(o) ? i : -1)).filter(i => i >= 0))) oggetti[i] = { ...oggetti[i], ...campi };
   if (!cx.lucidi.get(String(variabile('$CLAYER', 8, '0')).toLowerCase()).visibile) doc.corrente = (cx.elenco.find(l => l.visibile && !l.bloccato) || cx.elenco[0]).id;
   const avvisi = [], origine = opzioni.origine || 'DXF', nomiBlocchi = Object.keys(blocchi).length;
   const forzata = !!DXF_UNITA_SCELTE[opzioni.unita];
@@ -6431,6 +6570,8 @@ function dxfScrivi(doc, opzioni = {}) {
     if (!coppie.length) return;
     w(1001, 'ACAD'); w(1000, 'DSTYLE'); w(1002, '{'); for (const [variabile, codice, valore] of coppie) { w(1070, variabile); w(codice, valore); } w(1002, '}');
   };
+  // il centro del testo com'è disegnato, e se non sta al suo posto di sempre, a metà sopra la linea: allora il file deve dire che è messo a mano (128)
+  const centroTesto = primitive => { const x = primitive.find(p => p.p === 'testo'); return x ? pPolare(x.pos, x.h / 2, x.angolo + 90) : null; }, fuoriPosto = o => !!o.testoIn || !disCiSta(o, doc).sta;
   // una primitiva (21-geometria.js) come oggetto del file: serve ai tipi che il DXF non conosce (muri, porte, finestre) e al disegno delle quote
   const primitiva = (prim, o, proprietario) => {
     const senzaTratto = prim.tipoLinea === 'nessuna';   // la primitiva è solo campitura (i muri): il contorno non si scrive
@@ -6486,7 +6627,7 @@ function dxfScrivi(doc, opzioni = {}) {
         const d = dxfQuotaDisegno({ testo: '', modo: 'allineata', ...o, altezza: altezzaVera(o, doc) || 0.2 }), nome = '*D' + (++quote), record = nuova();
         const primitive = TIPI.quota ? TIPI.quota.primitive(o, doc) : d.primitive;
         disegnoQuota(nome, record, o, primitive);
-        w(0, 'DIMENSION'); stile(o, proprietario, 'AcDbDimension'); w(2, nome); xyz(o.linea); xyz(d.medio, 11); w(70, o.modo === 'allineata' ? 33 : 32); w(71, 5); w(1, dxfSemplice(o.testo || '')); w(3, 'Standard');
+        w(0, 'DIMENSION'); stile(o, proprietario, 'AcDbDimension'); w(2, nome); xyz(o.linea); xyz(centroTesto(primitive) || d.medio, 11); w(70, (o.modo === 'allineata' ? 33 : 32) + (TIPI.quota && fuoriPosto(o) ? 128 : 0)); w(71, 5); w(1, dxfSemplice(o.testo || '')); w(3, 'Standard');
         w(100, 'AcDbAlignedDimension'); xyz(o.da, 13); xyz(o.a, 14);
         // l'angolo sta prima del segno della quota ruotata; LibreDWG lo capisce solo se viene dopo
         if (o.modo !== 'allineata') { if (!opzioni.perLibreDWG) w(50, o.modo === 'verticale' ? 90 : 0); w(100, 'AcDbRotatedDimension'); if (opzioni.perLibreDWG) w(50, o.modo === 'verticale' ? 90 : 0); }
@@ -6497,7 +6638,7 @@ function dxfScrivi(doc, opzioni = {}) {
         if (!TIPI[o.tipo]) { nonScritti[o.tipo] = (nonScritti[o.tipo] || 0) + 1; return; }
         const nome = '*D' + (++quote), primitive = TIPI[o.tipo].primitive(o, doc), testata = (def, medio, genere) => { w(0, 'DIMENSION'); stile(o, proprietario, 'AcDbDimension'); w(2, nome); xyz(def); xyz(medio, 11); w(70, genere); w(71, 5); w(1, dxfSemplice(o.testo || '')); w(3, 'Standard'); };
         disegnoQuota(nome, nuova(), o, primitive);
-        if (o.tipo === 'quota-angolare') { const q = disAngolare(o); testata(o.linea, pPolare(q.c, q.r, q.da + q.valore / 2), 37); w(100, 'AcDb3PointAngularDimension'); xyz(o.da, 13); xyz(o.a, 14); xyz(o.vertice, 15); }
+        if (o.tipo === 'quota-angolare') { const q = disAngolare(o); testata(o.linea, centroTesto(primitive) || pPolare(q.c, q.r, q.da + q.valore / 2), o.testoIn ? 165 : 37); w(100, 'AcDb3PointAngularDimension'); xyz(o.da, 13); xyz(o.a, 14); xyz(o.vertice, 15); }
         else { const q = disRaggiale(o), { medio } = disRaggialeTesto(o, doc); testata(o.diametro ? q.opposto : o.centro, medio, o.diametro ? 163 : 164); w(100, o.diametro ? 'AcDbDiametricDimension' : 'AcDbRadialDimension'); xyz(q.bordo, 15); w(40, 0); }
         aspettoQuota(o);
         return;
@@ -15131,6 +15272,23 @@ function disAspetto(doc, { altezza, carta, stile } = {}) {
   return { ...(altezza || carta ? disAltezza(doc, { altezza, carta }, 1.5) : { altezza: disAltezza(doc, {}, suo.altezzaCarta).altezza }), stile: suo.nome };
 }
 const disConLegami = (doc, quota, segui) => { const segue = segui === false ? undefined : disLega(doc, quota); return segue ? { ...quota, segue } : quota; };
+// disSistema(ctx, ids) -> gli id cambiati: il posto dei testi nelle file di quote a cui queste appartengono, perché nessuno finisca su quello vicino.
+// Le quote già disegnate della stessa fila si aggiustano nello stesso passo, tranne quelle con il testo messo a mano o su un lucido bloccato.
+function disSistema(ctx, ids) {
+  const viste = new Set(), cambiati = [];
+  for (const id of ids) {
+    const q = docOggetto(ctx.doc, id);
+    if (!q || q.tipo !== 'quota' || viste.has(id)) continue;
+    const fila = disFilaDi(ctx.doc, q), posti = disPosti(ctx.doc, fila);
+    fila.forEach((o, i) => {
+      const suo = disPostoSuo(posti[i]);
+      viste.add(o.id);
+      if (ePunto(o.testoIn) || (o.lato === suo.lato && o.riga === suo.riga) || !lucidoUsabile(ctx.doc, o)) return;
+      ctx.t.cambia(o.id, suo); cambiati.push(o.id);
+    });
+  }
+  return cambiati;
+}
 comando({
   nome: 'quota', sigla: 'DIM', alias: ['QUOTE'], titolo: 'Quota', gruppo: 'annota', icona: 'quota', ordine: 20,
   parametri: {
@@ -15154,8 +15312,8 @@ comando({
     if (pUguali(da, a)) throw erroreUtente('Quota: i due punti coincidono');
     const quota = { tipo: 'quota', da, a, linea, modo, ...disAspetto(ctx.doc, { altezza, carta, stile }), testo: (testo || '').trim(), ...disSu(lucido) }, valore = disQuotaGeometria(quota).valore;
     if (valore < 1e-7) throw erroreUtente('Quota: in ' + (modo === 'orizzontale' ? 'orizzontale' : 'verticale') + ' fra questi due punti la misura è zero');
-    const id = ctx.t.aggiungi(disConLegami(ctx.doc, quota, segui));
-    return { creati: [id], valore, messaggio: 'Quota ' + modo + ' di ' + misura(valore) + ' m' };
+    const id = ctx.t.aggiungi(disConLegami(ctx.doc, quota, segui)), cambiati = disSistema(ctx, [id]).filter(x => x !== id);
+    return { creati: [id], ...(cambiati.length ? { cambiati } : {}), valore, messaggio: 'Quota ' + modo + ' di ' + misura(valore) + ' m' };
   },
   *guida(ctx) {
     const da = yield chiedi.punto('Primo punto da misurare');
@@ -15415,11 +15573,12 @@ Object.assign(ICONE, {
   quoteserie: 'M3 6v12M12 6v12M21 6v12M3 12h18',
   quotebase: 'M4 4v16M21 4v8M13 12v8M4 7h17M4 16h9',
   legaquote: 'M4 3v7M20 3v7M4 6.5h16M10 14h-2a3 3 0 0 0 0 6h2M14 14h2a3 3 0 0 1 0 6h-2M9.5 17h5',
+  testoquota: 'M4 14v6M20 14v6M4 17h16M9 4h6M12 4v7M17 8h4M19 6l2 2-2 2',
   stilequota: 'M4 3v8M20 3v8M4 7h16M8.5 21l3.5-8 3.5 8M9.8 18.2h4.4'
 });
 
 voceMenu({ menu: 'Inserisci', id: 'quote', titolo: 'Quote', raccoglie: true, ordine: 80 });
-['quota', 'quotaangolo', 'quotaraggio', 'quotadiametro', 'quoteserie', 'quotebase', 'legaquote', 'stilequota'].forEach((nome, i) => voceMenu({ menu: 'Inserisci', comando: nome, dentro: 'quote', ordine: 10 + i * 10 }));
+['quota', 'quotaangolo', 'quotaraggio', 'quotadiametro', 'quoteserie', 'quotebase', 'legaquote', 'testoquota', 'stilequota'].forEach((nome, i) => voceMenu({ menu: 'Inserisci', comando: nome, dentro: 'quote', ordine: 10 + i * 10 }));
 
 // ---------- clic destro su una quota ----------
 const disSoloQuote = ids => ids.length > 0 && ids.every(id => disEQuota(docOggetto(W.doc, id)));
@@ -15428,6 +15587,7 @@ voceContesto({ dove: 'selezione', comando: 'quoteserie', titolo: 'Continua in se
 voceContesto({ dove: 'selezione', comando: 'quotebase', titolo: 'Continua dalla linea di base', ordine: 31, quando: disUnaQuota });
 voceContesto({ dove: 'selezione', id: 'quota-lega', comando: 'legaquote', titolo: 'Segui ciò che misura', ordine: 32, quando: ({ ids }) => disSoloQuote(ids) && ids.some(id => !docOggetto(W.doc, id).segue), argomenti: ({ ids }) => ({ oggetti: ids, azione: 'lega' }) });
 voceContesto({ dove: 'selezione', id: 'quota-sciogli', comando: 'legaquote', titolo: 'Non seguire più', ordine: 33, quando: ({ ids }) => disSoloQuote(ids) && ids.some(id => docOggetto(W.doc, id).segue), argomenti: ({ ids }) => ({ oggetti: ids, azione: 'sciogli' }) });
+voceContesto({ dove: 'selezione', id: 'quota-testo', comando: 'testoquota', titolo: 'Testo al posto automatico', ordine: 33.5, quando: ({ ids }) => disSoloQuote(ids) && (ids.length > 1 || !!docOggetto(W.doc, ids[0]).testoIn), argomenti: ({ ids }) => ({ oggetti: ids }) });
 voceContesto({ dove: 'selezione', id: 'quota-stile', titolo: 'Stile di quota', icona: 'stilequota', ordine: 34, quando: ({ ids }) => disSoloQuote(ids) && disStili(W.doc).length > 0,
   sotto: ({ ids }) => [null, ...disStili(W.doc).map(s => s.nome)].map(nome => ({ titolo: nome || 'Aspetto di sempre', segno: ids.every(id => (docOggetto(W.doc, id).stile || null) === nome), fai: () => faiComando('stilequota', { azione: 'applica', oggetti: ids, ...(nome ? { nome } : {}) }) })) });
 
@@ -15436,7 +15596,6 @@ voceContesto({ dove: 'selezione', id: 'quota-stile', titolo: 'Stile di quota', i
 // si provano con node (prove/disegno-quote.test.mjs). Tipi e conti stanno in 32-disegno-quote.js, il comando QUOTA in 62-disegno.js.
 
 const DIS_PASSO_BASE = 7;   // millimetri sulla carta fra una linea di quota e la successiva, nelle quote da una linea di base
-const disEQuota = o => !!o && !!DIS_MISURATI[o.tipo];
 // i parametri comuni sono pochi apposta: altezza, segni e unità si danno con lo stile, o dopo da Proprietà
 const DIS_PAR_TESTO = { testo: { tipo: 'testo', facoltativo: true, descrizione: 'Un testo al posto della misura' }, stile: DIS_PAR_QUOTA.stile, lucido: DIS_LUCIDO };
 const disTestoSuo = testo => ({ testo: (testo || '').trim() });
@@ -15573,13 +15732,17 @@ function disFila(doc, { quota, punti, linea, modo, passo }, base) {
     if (!fila.length) throw erroreUtente(titolo + ': fra questi punti la misura è zero');
     const aspetto = prima && !stile ? Object.fromEntries(['altezza', 'altezzaCarta', 'stile', 'colore', 'penna'].filter(k => prima[k] !== undefined).map(k => [k, prima[k]])) : disAspetto(ctx.doc, { stile });
     const creati = fila.map(q => ctx.t.aggiungi(disConLegami(ctx.doc, { tipo: 'quota', ...q, testo: '', ...aspetto, ...disSu(lucido || (prima && prima.lucido)) })));
+    // da una linea di base una misura stretta scrive di fianco, dalla parte libera: più in là ci sono le linee di riferimento delle altre
+    const lontano = { ...ctx.doc, scala: Math.max(200, ctx.doc.scala * 2) }, fianco = id => { const q = docOggetto(ctx.doc, id); if (!disCiSta(q, lontano).sta && disFilaDi(ctx.doc, q).length < 2 && !ePunto(q.testoIn)) ctx.t.cambia(id, { lato: -1, riga: 0 }); };
+    if (base) [...(prima && lucidoUsabile(ctx.doc, prima) ? [prima.id] : []), ...creati].forEach(fianco); else disSistema(ctx, creati);
     const somma = fila.reduce((s, q) => s + disQuotaGeometria(q).valore, 0);
     return { creati, messaggio: conta(creati.length, 'quota', 'quote') + (base ? '' : ', in tutto ' + misura(somma) + ' m') };
   },
   *guida(ctx) {
     const ultimo = ctx.doc.oggetti[ctx.doc.oggetti.length - 1], sola = ctx.selezione.quanti() === 1 ? docOggetto(ctx.doc, ctx.selezione.elenco()[0]) : null, punti = [];
     let quota = [sola, ultimo].find(o => o && o.tipo === 'quota') || null, passo = DIS_PASSO_BASE;
-    const vedi = altri => { const p = [...punti, ...altri]; return quota ? disFila(ctx.doc, { quota, punti: p, passo }, base).map(q => ({ tipo: 'quota', ...q, ...disAspetto(ctx.doc) })) : p.length > 1 ? [{ tipo: 'polilinea', chiusa: false, punti: p }] : []; };
+    const mostra = fila => { const quote = fila.map(q => ({ tipo: 'quota', testo: '', ...q, ...disAspetto(ctx.doc) })), posti = base ? quote.map(() => ({ lato: -1, riga: 0 })) : disPosti(ctx.doc, quote); return quote.map((q, i) => ({ ...q, ...posti[i] })); };
+    const vedi = altri => { const p = [...punti, ...altri]; return quota ? mostra(disFila(ctx.doc, { quota, punti: p, passo }, base)) : p.length > 1 ? [{ tipo: 'polilinea', chiusa: false, punti: p }] : []; };
     for (;;) {
       const r = yield chiedi.punto(quota ? 'Punto successivo, si continua da una quota di ' + misura(disQuotaGeometria(quota).valore) + ' m' : punti.length ? 'Punto successivo' : 'Primo punto da misurare',
         { facoltativo: punti.length >= (quota ? 1 : 2), opzioni: [...(punti.length ? ['Indietro'] : quota ? ['Altra', 'Nuova'] : ['Altra']), ...(base ? ['Passo'] : [])], anteprima: p => vedi([p]) });
@@ -15592,7 +15755,7 @@ function disFila(doc, { quota, punti, linea, modo, passo }, base) {
     }
     const altro = base && passo !== DIS_PASSO_BASE ? { passo } : {};
     if (quota) return void ctx.esegui({ quota: quota.id, punti, ...altro });
-    const linea = yield chiedi.punto('Posizione della linea di quota', { anteprima: p => disFila(ctx.doc, { punti, linea: p, modo: disModoFila(punti, p), passo }, base).map(q => ({ tipo: 'quota', ...q, ...disAspetto(ctx.doc) })) });
+    const linea = yield chiedi.punto('Posizione della linea di quota', { anteprima: p => mostra(disFila(ctx.doc, { punti, linea: p, modo: disModoFila(punti, p), passo }, base)) });
     ctx.esegui({ punti, linea, ...altro });
   }
 }));
@@ -15620,6 +15783,40 @@ comando({
   *guida(ctx) {
     const oggetti = ctx.selezione.quanti() ? ctx.selezione.elenco() : yield chiedi.selezione('Seleziona le quote');
     ctx.esegui({ oggetti, azione: (yield chiedi.opzione('Che cosa fare', ['Lega', 'Sciogli'], { predefinito: 'Lega' })).toLowerCase() });
+  }
+});
+
+// ---------- IL TESTO DI UNA QUOTA ----------
+comando({
+  nome: 'testoquota', sigla: 'DTE', alias: ['DIMTEDIT'], titolo: 'Testo delle quote', gruppo: 'annota', icona: 'testoquota', ordine: 26.5, tavolozza: 'altri', assistente: false,
+  parametri: {
+    oggetti: { tipo: 'oggetti', descrizione: 'Le quote; gli altri oggetti non contano' },
+    punto: { tipo: 'punto', facoltativo: true, descrizione: 'Dove mettere il centro del testo, con una quota sola; se manca, i testi tornano al loro posto automatico' }
+  },
+  aiuto: {
+    breve: 'Rimette al posto automatico i testi delle quote scelte, oppure sposta quello di una sola.',
+    passi: ['Seleziona le quote, poi Invio.', 'Automatico, oppure con una quota sola il punto dove mettere il testo.'],
+    esempio: 'DTE tutto Invio Automatico',
+    attenzione: 'Il testo si sposta anche con la sua maniglia. Automatico guarda tutta la fila: le misure strette, una accanto all\'altra, scrivono di fianco o su righe diverse. Serve anche per le quote dei disegni di prima. Il testo di un raggio sta dove finisce la sua linea.'
+  },
+  esegui(ctx, { oggetti, punto }) {
+    const quote = oggetti.map(id => docOggetto(ctx.doc, id)).filter(o => disEQuota(o) && o.tipo !== 'quota-raggiale');
+    if (!quote.length) throw erroreUtente('Testo delle quote: servono quote fra due punti o di angoli');
+    if (punto) {
+      if (quote.length > 1) throw erroreUtente('Testo delle quote: si sposta un testo alla volta', 'argomento');
+      ctx.t.cambia(quote[0].id, { testoIn: punto });
+      return { cambiati: [quote[0].id], messaggio: 'Testo della quota spostato' };
+    }
+    const mossi = quote.filter(o => o.testoIn);
+    for (const o of mossi) ctx.t.cambia(o.id, { testoIn: undefined });
+    const cambiati = [...new Set([...mossi.map(o => o.id), ...disSistema(ctx, quote.map(o => o.id))])];
+    return { cambiati, messaggio: cambiati.length ? conta(cambiati.length, 'testo rimesso', 'testi rimessi') + ' al posto automatico' : 'I testi sono già al loro posto' };
+  },
+  *guida(ctx) {
+    const oggetti = ctx.selezione.quanti() ? ctx.selezione.elenco() : yield chiedi.selezione('Seleziona le quote'), quote = oggetti.map(id => docOggetto(ctx.doc, id)).filter(o => disEQuota(o) && o.tipo !== 'quota-raggiale');
+    if (quote.length !== 1) return void ctx.esegui({ oggetti });
+    const r = yield chiedi.punto('Dove mettere il testo', { opzioni: ['Automatico'], anteprima: p => [{ ...quote[0], testoIn: p }] });
+    ctx.esegui({ oggetti: [quote[0].id], ...(r.opzione ? {} : { punto: r }) });
   }
 });
 

@@ -74,9 +74,7 @@ function disQuotaPrimitive(o, doc) {
     prim.push(...disSegno(segno, q1, strette ? verso : verso + 180, h), ...disSegno(segno, q2, strette ? verso + 180 : verso, h));
     if (strette) prim.push({ p: 'linea', punti: [pSomma(q1, pPer(dir, -h * 2)), q1] }, { p: 'linea', punti: [q2, pSomma(q2, pPer(dir, h * 2))] });
   }
-  const angolo = disLeggibile(verso);
-  prim.push({ p: 'testo', pos: pPolare(pMedio(q1, q2), h * 0.35, angolo + 90), testo: disQuotaTesto(o, doc), h, angolo, all: 'centro' });
-  return prim;
+  return [...prim, ...disTestoMesso(disTelaio(o), o, doc)];
 }
 // disQuotaModo(da, a, p) -> 'orizzontale' o 'verticale': quale delle due misure indica il cursore in p (quota lineare)
 function disQuotaModo(da, a, p) {
@@ -90,7 +88,7 @@ tipoOggetto({
   nome: 'quota', titolo: 'Quota',
   campi: { da: { tipo: 'punto', titolo: 'Primo punto' }, a: { tipo: 'punto', titolo: 'Secondo punto' }, linea: { tipo: 'punto', titolo: 'Linea di quota' },
     modo: { tipo: 'scelta', titolo: 'Modo', valori: ['allineata', 'orizzontale', 'verticale'], predefinito: 'allineata' },
-    ...DIS_CAMPI_QUOTA },
+    ...DIS_CAMPI_QUOTA, ...DIS_CAMPI_POSTO },
   dipende: DIS_DIPENDE_QUOTA, primitive: (o, doc) => disQuotaPrimitive(o, doc),
   misure: o => [{ titolo: 'Misura', valore: disQuotaGeometria(o).valore, unita: 'm' }],
   agganci: o => { const g = disQuotaGeometria(o); return [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'estremo', p: g.q1 }, { tipo: 'estremo', p: g.q2 }]; }

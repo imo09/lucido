@@ -272,6 +272,14 @@ test('DWG: angoli, raggi e diametri passano come quote', async () => {
   assert.deepEqual(tondo(semplice(letto)).map(o => [o.tipo, o.vertice || o.centro, o.da || o.raggio, o.a || o.diametro, o.linea]), [['quota-angolare', [0, 0], [4, 0], [0, 3], [1, 1]], ['quota-raggiale', [3, 4], 2.5, false, [7, 7]], ['quota-raggiale', [3, 4], 2.5, true, [0, 0]]]);
 });
 
+test('DWG: il testo di una quota stretta o spostata a mano torna dov\'era', async () => {
+  const m = await conDwg(conTipi(ambiente())), doc = m('docNuovo')('Quote'), q = (id, da, a, altro) => ({ id, tipo: 'quota', lucido: 'l1', da: [da, 0], a: [a, 0], linea: [0, 1], modo: 'allineata', altezza: 0.15, testo: '', ...altro });
+  doc.oggetti = [q('o20', 0, 0.3, { lato: -1, riga: 0 }), q('o21', 0.3, 0.4, { lato: 1 }), q('o22', 0.4, 3.4, {}), q('o23', 5, 8, { testoIn: [7, 2] })];
+  const pronto = m('docControlla')(doc), letto = (await m('dwgLeggi')((await m('dwgScrivi')(pronto)).dati)).doc, centri = d => tondo(d.oggetti.map(o => m('disTestoCentro')(o, d).map(v => Math.round(v * 1e4) / 1e4)));
+  assert.deepEqual(centri(letto), centri(pronto));
+  assert.deepEqual(tondo(semplice(letto.oggetti)).map(o => [o.lato, o.riga, o.testoIn]), [[-1, 0, undefined], [1, undefined, undefined], [undefined, undefined, undefined], [undefined, undefined, [7, 2]]]);
+});
+
 test('DWG: un file che non lo è, un file rovinato e un convertitore che non si carica danno un messaggio chiaro', async () => {
   const m = await conDwg(ambiente());
   await assert.rejects(m('dwgLeggi')(new Uint8Array(Buffer.from('non sono un disegno'))), e => e.utente && e.message === 'Questo file non è un DWG');

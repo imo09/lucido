@@ -42,7 +42,8 @@ function modStira(o, rq, d) {
     else if (campo.tipo === 'isole' && Array.isArray(o[k]) && o[k].some(x => x.punti.some(dentro))) campi[k] = o[k].map(x => ({ ...x, punti: x.punti.map(porta) }));
   }
   if (DIS_MISURATI[o.tipo] && DIS_MISURATI[o.tipo].every(k => campi[k])) campi.linea = pSomma(o.linea, d);   // una quota spostata tutta: anche la sua linea
-  return Object.keys(campi).length ? campi : null;
+  if (campi.testoIn && disEQuota(o)) delete campi.testoIn;   // il testo messo a mano va con la sua quota
+  return Object.keys(campi).length ? (disEQuota(o) ? disConTesto(o, campi) : campi) : null;
 }
 
 // ---------- unisci ----------

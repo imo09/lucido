@@ -80,6 +80,9 @@ function manApertura(doc, o) {
   return [{ nome: 'pos', titolo: 'Posizione', p: a, muovi: sposta(a) }, { nome: 'larghezza', titolo: 'Larghezza', p: b, muovi: allarga }, { nome: 'medio', titolo: 'Punto medio', p: pMedio(a, b), muovi: sposta(pMedio(a, b)) }];
 }
 
+// manQuota(doc, quota, maniglie) -> le stesse, con il testo messo a mano che le segue, e quella del testo
+const manQuota = (doc, o, maniglie) => [...maniglie.map(m => ({ ...m, muovi: q => disConTesto(o, m.muovi(q)) })), { nome: 'testo', titolo: 'Testo', p: disTestoCentro(o, doc), muovi: q => ({ testoIn: q }) }].filter(m => m.p);
+
 function manDi(doc, o, braccio = 0) {
   const tipo = TIPI[o.tipo];
   if (!tipo) return [];
@@ -106,8 +109,8 @@ function manDi(doc, o, braccio = 0) {
       const quale = g % 180 ? 'semiasse2' : 'semiasse1', p = disEllissePunto(o, g), u = disVersore(o.centro, p);
       return { nome: quale, titolo: 'Semiasse', p, muovi: q => { const lungo = Math.abs(disScalare(pMeno(q, o.centro), u)); return lungo > MAN_TOLL ? { [quale]: lungo } : manNiente('Il semiasse deve essere maggiore di zero'); } };
     }), ...gira(o.centro)];
-    case 'quota': { const g = disQuotaGeometria(o); return [campo('da', 'Punto misurato'), campo('a', 'Punto misurato'), ...[g.q1, g.q2].map(p => ({ nome: 'linea', titolo: 'Linea di quota', p, muovi: q => ({ linea: q }) }))]; }
-    case 'quota-angolare': { const g = disAngolare(o); return [campo('vertice', 'Vertice'), campo('da', 'Primo lato'), campo('a', 'Secondo lato'), { nome: 'linea', titolo: 'Arco di quota', p: pPolare(g.c, g.r, g.da + g.valore / 2), muovi: q => (pUguali(q, o.vertice) ? manNiente('L\'arco non può stare sul vertice') : { linea: q }) }]; }
+    case 'quota': { const g = disQuotaGeometria(o); return manQuota(doc, o, [campo('da', 'Punto misurato'), campo('a', 'Punto misurato'), ...[g.q1, g.q2].map(p => ({ nome: 'linea', titolo: 'Linea di quota', p, muovi: q => ({ linea: q }) }))]); }
+    case 'quota-angolare': { const g = disAngolare(o); return manQuota(doc, o, [campo('vertice', 'Vertice'), campo('da', 'Primo lato'), campo('a', 'Secondo lato'), { nome: 'linea', titolo: 'Arco di quota', p: pPolare(g.c, g.r, g.da + g.valore / 2), muovi: q => (pUguali(q, o.vertice) ? manNiente('L\'arco non può stare sul vertice') : { linea: q }) }]); }
     case 'quota-raggiale': return [campo('linea', 'Posizione del testo')];
     case 'porta': case 'finestra': return manApertura(doc, o);
     case 'testo': case 'paragrafo': case 'inserimento': case 'retta': return [tutto('pos', o.tipo === 'inserimento' ? 'Punto di inserimento' : 'Posizione', o.pos), ...gira(o.pos)];

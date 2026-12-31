@@ -189,6 +189,23 @@ function disAspetto(doc, { altezza, carta, stile } = {}) {
   return { ...(altezza || carta ? disAltezza(doc, { altezza, carta }, 1.5) : { altezza: disAltezza(doc, {}, suo.altezzaCarta).altezza }), stile: suo.nome };
 }
 const disConLegami = (doc, quota, segui) => { const segue = segui === false ? undefined : disLega(doc, quota); return segue ? { ...quota, segue } : quota; };
+// disSistema(ctx, ids) -> gli id cambiati: il posto dei testi nelle file di quote a cui queste appartengono, perché nessuno finisca su quello vicino.
+// Le quote già disegnate della stessa fila si aggiustano nello stesso passo, tranne quelle con il testo messo a mano o su un lucido bloccato.
+function disSistema(ctx, ids) {
+  const viste = new Set(), cambiati = [];
+  for (const id of ids) {
+    const q = docOggetto(ctx.doc, id);
+    if (!q || q.tipo !== 'quota' || viste.has(id)) continue;
+    const fila = disFilaDi(ctx.doc, q), posti = disPosti(ctx.doc, fila);
+    fila.forEach((o, i) => {
+      const suo = disPostoSuo(posti[i]);
+      viste.add(o.id);
+      if (ePunto(o.testoIn) || (o.lato === suo.lato && o.riga === suo.riga) || !lucidoUsabile(ctx.doc, o)) return;
+      ctx.t.cambia(o.id, suo); cambiati.push(o.id);
+    });
+  }
+  return cambiati;
+}
 comando({
   nome: 'quota', sigla: 'DIM', alias: ['QUOTE'], titolo: 'Quota', gruppo: 'annota', icona: 'quota', ordine: 20,
   parametri: {
@@ -212,8 +229,8 @@ comando({
     if (pUguali(da, a)) throw erroreUtente('Quota: i due punti coincidono');
     const quota = { tipo: 'quota', da, a, linea, modo, ...disAspetto(ctx.doc, { altezza, carta, stile }), testo: (testo || '').trim(), ...disSu(lucido) }, valore = disQuotaGeometria(quota).valore;
     if (valore < 1e-7) throw erroreUtente('Quota: in ' + (modo === 'orizzontale' ? 'orizzontale' : 'verticale') + ' fra questi due punti la misura è zero');
-    const id = ctx.t.aggiungi(disConLegami(ctx.doc, quota, segui));
-    return { creati: [id], valore, messaggio: 'Quota ' + modo + ' di ' + misura(valore) + ' m' };
+    const id = ctx.t.aggiungi(disConLegami(ctx.doc, quota, segui)), cambiati = disSistema(ctx, [id]).filter(x => x !== id);
+    return { creati: [id], ...(cambiati.length ? { cambiati } : {}), valore, messaggio: 'Quota ' + modo + ' di ' + misura(valore) + ' m' };
   },
   *guida(ctx) {
     const da = yield chiedi.punto('Primo punto da misurare');

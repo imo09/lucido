@@ -20,7 +20,7 @@ Note del modulo: che cosa fa, dove sta, che cosa non fa. Il patto fra i pezzi re
 
 1. I quadratini degli oggetti scelti si trascinano, oppure si prendono con un clic e si posano con un altro. Valgono agganci, ORTO, POLARE e misure scritte. Esc lascia tutto com'era.
 2. Ogni spostamento è il comando `maniglia` (`MG`): un solo passo di Annulla, aperture dei muri comprese (le porta `edilSegui`).
-3. Estremi, vertici, medi, centri, quadranti, punti di mezzo degli archi, linea di quota, larghezza e posizione di porte e finestre, semiassi. Un tondino ruota testi, blocchi, ellissi e rette.
+3. Estremi, vertici, medi, centri, quadranti, punti di mezzo degli archi, linea di quota, testo delle quote, larghezza e posizione di porte e finestre, semiassi. Un tondino ruota testi, blocchi, ellissi e rette.
 4. Ctrl e trascinamento di un punto medio aggiunge un vertice; Ctrl e clic su un vertice lo toglie. Lo stesso con `VE`.
 5. Oggetti scelti con una maniglia nello stesso punto si muovono insieme. Una maniglia passa davanti ai riquadri di selezione solo se il cursore ci è sopra.
 

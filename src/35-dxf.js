@@ -151,8 +151,8 @@ function dxfMuovi(o, m) {
       }, fuori = giro(o.contorno, archi);
       return [{ ...resto, contorno: fuori.punti, ...(fuori.archi ? { archi: fuori.archi } : {}), ...(isole ? { isole: isole.map(x => giro(x.punti, x.archi)) } : {}), passo: o.passo * k, angolo: ang(o.angolo) }];
     }
-    case 'quota': return [{ ...o, da: p(o.da), a: p(o.a), linea: p(o.linea), altezza: o.altezza * k, modo: uniforme && !specchio && Math.abs(m[1]) < 1e-9 && m[0] > 0 ? o.modo : 'allineata' }];
-    case 'quota-angolare': return [{ ...o, vertice: p(o.vertice), da: p(o.da), a: p(o.a), linea: p(o.linea), altezza: o.altezza * k }];
+    case 'quota': return [{ ...o, da: p(o.da), a: p(o.a), linea: p(o.linea), ...(o.testoIn ? { testoIn: p(o.testoIn) } : {}), altezza: o.altezza * k, modo: uniforme && !specchio && Math.abs(m[1]) < 1e-9 && m[0] > 0 ? o.modo : 'allineata' }];
+    case 'quota-angolare': return [{ ...o, vertice: p(o.vertice), da: p(o.da), a: p(o.a), linea: p(o.linea), ...(o.testoIn ? { testoIn: p(o.testoIn) } : {}), altezza: o.altezza * k }];
     case 'quota-raggiale': return uniforme ? [{ ...o, centro: p(o.centro), raggio: o.raggio * sx, linea: p(o.linea), altezza: o.altezza * k }] : [];   // con due scale diverse il cerchio non c'è più
     case 'cerchio': return uniforme ? [{ ...o, centro: p(o.centro), raggio: o.raggio * sx }] : [{ tipo: 'polilinea', lucido: o.lucido, ...dxfSuo(o), chiusa: true, punti: arcoSpezzata(o.centro, o.raggio, 0, 360, DXF_PASSO_ARCO).slice(0, -1).map(p) }];
     case 'arco': {
@@ -179,7 +179,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
   const variabile = (nome, codice, senza) => s.testata[nome] ? (codice >= 10 && codice < 60 || codice === 70 || codice === 40 ? dxfN(s.testata[nome], codice, senza) : dxfS(s.testata[nome], codice, senza)) : senza;
   const sigla = variabile('$ACADVER', 1, ''), dichiarata = variabile('$INSUNITS', 70, 0);
   const [k, nomeUnita] = DXF_UNITA_SCELTE[opzioni.unita] || DXF_UNITA[dichiarata] || [1, ''];
-  const cx = { k, lucidi: new Map(), elenco: [], prossimo: 1, nonLetti: {}, conti: {}, xref: new Set(), tipiLinea: new Set(), sorgenti: new Map(), pronti: new Map(), inCorso: new Set(), usati: new Set(),
+  const cx = { k, lucidi: new Map(), elenco: [], prossimo: 1, nonLetti: {}, conti: {}, xref: new Set(), tipiLinea: new Set(), sorgenti: new Map(), quoteLibere: new Set(), pronti: new Map(), inCorso: new Set(), usati: new Set(),
     dimtxt: variabile('$DIMTXT', 40, 0) * (variabile('$DIMSCALE', 40, 1) || 1) * k };
   const conta1 = (dove, chiave, n = 1) => { dove[chiave] = (dove[chiave] || 0) + n; };
 
@@ -335,11 +335,13 @@ function dxfLeggi(contenuto, opzioni = {}) {
     const testoBlocco = sorgente && sorgente.oggetti.find(x => x.tipo === 'MTEXT' || x.tipo === 'TEXT'), altezza = (testoBlocco && dxfN(testoBlocco, 40) * k) || cx.dimtxt || 0.2;
     // il testo scritto a mano: <> sta per la misura; da solo è la misura e basta
     const scritto = valore => dxfRighe(dxfS(v, 1).replace(/<>/g, (_, dove, intero) => (intero.trim() === '<>' ? '' : valore()))).join(' ');
+    // 11 è il centro del testo; il segno 128 dice che qualcuno l'ha messo lì. Senza, decide lucido: le file si mettono in ordine alla fine
+    const conPosto = o => { if (dxfN(v, 70, 0) & 128 && v.c.some(x => x[0] === 11)) return Object.fromEntries(Object.entries({ ...o, ...disPostoLetto(o, P(v, 11), testoBlocco && testoBlocco.tipo === 'TEXT' ? dxfRighe(dxfS(testoBlocco, 1)).join(' ') : '') }).filter(([, x]) => x !== undefined)); if (o.tipo === 'quota') cx.quoteLibere.add(o); return o; };
     if ((genere === 2 || genere === 5) && TIPI['quota-angolare']) {   // fra due lati (13 e 14, 15 e 10, l'arco in 16) o da tre punti (13, 14, il vertice in 15, l'arco in 10)
       const arco = genere === 5 ? P(v) : P(v, 16), punti = genere === 5 ? { vertice: P(v, 15), da, a } : pUguali(da, a) || pUguali(P(v, 15), P(v)) ? null : disLatiAngolo([da, a], [P(v, 15), P(v)], arco);
       if (!punti || pUguali(punti.vertice, punti.da) || pUguali(punti.vertice, punti.a) || pUguali(punti.vertice, arco)) return disegno();
       const o = { ...punti, linea: arco };
-      return [{ tipo: 'quota-angolare', ...base, ...o, altezza, testo: scritto(() => gradi(disAngolare(o).valore)) }];
+      return [conPosto({ tipo: 'quota-angolare', ...base, ...o, altezza, testo: scritto(() => gradi(disAngolare(o).valore)) })];
     }
     if ((genere === 3 || genere === 4) && TIPI['quota-raggiale']) {   // diametro: 10 e 15 sono i due estremi; raggio: 10 è il centro
       const bordo = P(v, 15), centro = genere === 4 ? P(v) : pMedio(P(v), bordo), raggio = pDist(centro, bordo), sta = P(v, 11);
@@ -353,7 +355,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
     const ang = aNorma(dxfN(v, 50, 0)), lungo = pAngolo(da, a), para = (x, y) => Math.abs(Math.sin((x - y) * Math.PI / 180)) < 1e-6;
     const modo = genere === 1 || para(ang, lungo) && !para(ang, 0) && !para(ang, 90) ? 'allineata' : para(ang, 0) ? 'orizzontale' : para(ang, 90) ? 'verticale' : null;
     if (!modo) return disegno();
-    return [{ tipo: 'quota', ...base, da, a, linea, modo, altezza, testo: scritto(() => misura(dxfQuotaDisegno({ da, a, linea, modo, altezza: 1, testo: '' }).valore / k)) }];
+    return [conPosto({ tipo: 'quota', ...base, da, a, linea, modo, altezza, testo: scritto(() => misura(dxfQuotaDisegno({ da, a, linea, modo, altezza: 1, testo: '' }).valore / k)) })];
   };
 
   // converti(voci, inBlocco) -> gli oggetti del documento (senza id)
@@ -408,7 +410,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
     return fuori;
   }
 
-  const oggetti = converti(s.oggetti, false).map(o => ({ id: 'o' + cx.prossimo++, ...o }));
+  const grezzi = converti(s.oggetti, false), oggetti = grezzi.map(o => ({ id: 'o' + cx.prossimo++, ...o }));
   // i blocchi: quelli con un nome vero ci sono tutti (sono la libreria del file), quelli senza nome solo se qualcuno li usa
   for (const b of s.blocchi) if (!/^\*/.test(b.nome) && b.nome) blocco(b.nome);
   const blocchi = {};
@@ -417,6 +419,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
 
   // ---------- il rapporto: che cosa è entrato, che cosa no ----------
   const doc = { oggetti, lucidi: cx.elenco, blocchi, corrente: lucido(variabile('$CLAYER', 8, '0')).id, prossimo: cx.prossimo };
+  if (TIPI.quota) for (const [i, campi] of disOrdinaFile({ ...doc }, grezzi.map((o, i) => (cx.quoteLibere.has(o) ? i : -1)).filter(i => i >= 0))) oggetti[i] = { ...oggetti[i], ...campi };
   if (!cx.lucidi.get(String(variabile('$CLAYER', 8, '0')).toLowerCase()).visibile) doc.corrente = (cx.elenco.find(l => l.visibile && !l.bloccato) || cx.elenco[0]).id;
   const avvisi = [], origine = opzioni.origine || 'DXF', nomiBlocchi = Object.keys(blocchi).length;
   const forzata = !!DXF_UNITA_SCELTE[opzioni.unita];
@@ -531,6 +534,8 @@ function dxfScrivi(doc, opzioni = {}) {
     if (!coppie.length) return;
     w(1001, 'ACAD'); w(1000, 'DSTYLE'); w(1002, '{'); for (const [variabile, codice, valore] of coppie) { w(1070, variabile); w(codice, valore); } w(1002, '}');
   };
+  // il centro del testo com'è disegnato, e se non sta al suo posto di sempre, a metà sopra la linea: allora il file deve dire che è messo a mano (128)
+  const centroTesto = primitive => { const x = primitive.find(p => p.p === 'testo'); return x ? pPolare(x.pos, x.h / 2, x.angolo + 90) : null; }, fuoriPosto = o => !!o.testoIn || !disCiSta(o, doc).sta;
   // una primitiva (21-geometria.js) come oggetto del file: serve ai tipi che il DXF non conosce (muri, porte, finestre) e al disegno delle quote
   const primitiva = (prim, o, proprietario) => {
     const senzaTratto = prim.tipoLinea === 'nessuna';   // la primitiva è solo campitura (i muri): il contorno non si scrive
@@ -586,7 +591,7 @@ function dxfScrivi(doc, opzioni = {}) {
         const d = dxfQuotaDisegno({ testo: '', modo: 'allineata', ...o, altezza: altezzaVera(o, doc) || 0.2 }), nome = '*D' + (++quote), record = nuova();
         const primitive = TIPI.quota ? TIPI.quota.primitive(o, doc) : d.primitive;
         disegnoQuota(nome, record, o, primitive);
-        w(0, 'DIMENSION'); stile(o, proprietario, 'AcDbDimension'); w(2, nome); xyz(o.linea); xyz(d.medio, 11); w(70, o.modo === 'allineata' ? 33 : 32); w(71, 5); w(1, dxfSemplice(o.testo || '')); w(3, 'Standard');
+        w(0, 'DIMENSION'); stile(o, proprietario, 'AcDbDimension'); w(2, nome); xyz(o.linea); xyz(centroTesto(primitive) || d.medio, 11); w(70, (o.modo === 'allineata' ? 33 : 32) + (TIPI.quota && fuoriPosto(o) ? 128 : 0)); w(71, 5); w(1, dxfSemplice(o.testo || '')); w(3, 'Standard');
         w(100, 'AcDbAlignedDimension'); xyz(o.da, 13); xyz(o.a, 14);
         // l'angolo sta prima del segno della quota ruotata; LibreDWG lo capisce solo se viene dopo
         if (o.modo !== 'allineata') { if (!opzioni.perLibreDWG) w(50, o.modo === 'verticale' ? 90 : 0); w(100, 'AcDbRotatedDimension'); if (opzioni.perLibreDWG) w(50, o.modo === 'verticale' ? 90 : 0); }
@@ -597,7 +602,7 @@ function dxfScrivi(doc, opzioni = {}) {
         if (!TIPI[o.tipo]) { nonScritti[o.tipo] = (nonScritti[o.tipo] || 0) + 1; return; }
         const nome = '*D' + (++quote), primitive = TIPI[o.tipo].primitive(o, doc), testata = (def, medio, genere) => { w(0, 'DIMENSION'); stile(o, proprietario, 'AcDbDimension'); w(2, nome); xyz(def); xyz(medio, 11); w(70, genere); w(71, 5); w(1, dxfSemplice(o.testo || '')); w(3, 'Standard'); };
         disegnoQuota(nome, nuova(), o, primitive);
-        if (o.tipo === 'quota-angolare') { const q = disAngolare(o); testata(o.linea, pPolare(q.c, q.r, q.da + q.valore / 2), 37); w(100, 'AcDb3PointAngularDimension'); xyz(o.da, 13); xyz(o.a, 14); xyz(o.vertice, 15); }
+        if (o.tipo === 'quota-angolare') { const q = disAngolare(o); testata(o.linea, centroTesto(primitive) || pPolare(q.c, q.r, q.da + q.valore / 2), o.testoIn ? 165 : 37); w(100, 'AcDb3PointAngularDimension'); xyz(o.da, 13); xyz(o.a, 14); xyz(o.vertice, 15); }
         else { const q = disRaggiale(o), { medio } = disRaggialeTesto(o, doc); testata(o.diametro ? q.opposto : o.centro, medio, o.diametro ? 163 : 164); w(100, o.diametro ? 'AcDbDiametricDimension' : 'AcDbRadialDimension'); xyz(q.bordo, 15); w(40, 0); }
         aspettoQuota(o);
         return;
