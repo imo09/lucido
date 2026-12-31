@@ -16,6 +16,8 @@ const ambiente = () => nucleo({ TextDecoder });
 const senzaDisegno = () => carica(NUCLEO.filter(f => !/^(32|33|62|63)-/.test(f)), { console, TextDecoder });
 const tondo = v => JSON.parse(JSON.stringify(v, (k, x) => typeof x === 'number' ? Math.round(x * 1e6) / 1e6 : x));
 const vicino = (a, b, perche = '') => assert.ok(Math.abs(a - b) <= 1e-6, `${a} non è ${b} ${perche}`);
+// i blocchi letti da un file prendono un titolo e una descrizione: qui si confronta il loro disegno
+const soloDisegno = blocchi => semplice(Object.fromEntries(Object.entries(blocchi).map(([k, b]) => [k, { nome: b.nome, base: b.base, oggetti: b.oggetti }])));
 const senzaId = o => { const { id, ...resto } = o; return resto; };
 const ordinato = o => Object.fromEntries(Object.entries(o).sort((a, b) => a[0].localeCompare(b[0])));
 const perTipo = oggetti => oggetti.reduce((c, o) => { c[o.tipo] = (c[o.tipo] || 0) + 1; return c; }, {});
@@ -80,12 +82,11 @@ test('testi: segni speciali, codici di formato dei testi lunghi, caratteri fuori
 test('stanza-r12.dxf: R12 senza unità; polilinea con arco, blocco, testi allineati, lucidi; ciò che non si legge si conta', () => {
   const m = ambiente(), letto = m('dxfLeggi')(new Uint8Array(esempio('stanza-r12.dxf'))), doc = m('docControlla')({ ...letto.doc }), o = semplice(doc.oggetti);
   assert.deepEqual(semplice(letto.avvisi), [
-    'File DXF di AutoCAD R12: 12 oggetti letti, 4 lucidi, 1 blocco.',
+    'File DXF di AutoCAD R12: 11 oggetti letti, 4 lucidi, 1 blocco.',
     'Il file non dichiara le unità: lette come metri. Se le misure non tornano, importalo di nuovo scegliendo centimetri o millimetri.',
     'Il disegno misura 440,00 x 350,00 m.',
     '4 oggetti non letti: 2 POINT, 1 INSERT senza blocco, 1 3DFACE.',
-    '1 polilinea con archi divisa in tratti dritti e archi.',
-    '1 blocco specchiato o con scale diverse sui due assi: letto come oggetti sciolti.']);
+    '1 polilinea con archi divisa in tratti dritti e archi.']);
   assert.deepEqual(semplice(letto.rapporto.nonLetti), { POINT: 2, 'INSERT senza blocco': 1, '3DFACE': 1 });
   // i lucidi: colore, tipo di linea, bloccato, spento
   assert.deepEqual(semplice(doc.lucidi).map(l => [l.nome, l.colore, l.tipoLinea, l.visibile, l.bloccato]), [['0', 'nero', 'continua', true, false], ['MURI', 'rosso', 'continua', true, false], ['ARREDI', 'verde', 'tratteggiata', true, true], ['NASCOSTO', 'blu', 'continua', false, false]]);
@@ -105,12 +106,11 @@ test('stanza-r12.dxf: R12 senza unità; polilinea con arco, blocco, testi alline
   // i testi: il segno speciale, e quello centrato prende il punto di allineamento
   const testi = c.filter(x => x.tipo === 'testo');
   assert.deepEqual(tondo(testi.map(senzaId)), [{ tipo: 'testo', lucido: 'l1', pos: [0.2, 2.7], testo: 'CAMERA 13,20 m²', altezza: 0.15, angolo: 0, all: 'sx' }, { tipo: 'testo', lucido: 'l1', pos: [3.2, 1.5], testo: 'Bagno', altezza: 0.12, angolo: 90, all: 'centro' }]);
-  // il blocco inserito dritto resta un blocco; quello specchiato diventa una linea e un arco, specchiati e sul lucido di chi lo inserisce
-  assert.deepEqual(tondo(c.filter(x => x.tipo === 'inserimento').map(senzaId)), [{ tipo: 'inserimento', lucido: 'l2', blocco: 'PORTA', pos: [1.2, 0], angolo: 90, scala: 1 }]);
+  // il blocco inserito dritto resta un blocco, e anche quello specchiato (scala X negativa): si disegna ribaltato
+  assert.deepEqual(tondo(c.filter(x => x.tipo === 'inserimento').map(senzaId)), [{ tipo: 'inserimento', lucido: 'l2', blocco: 'PORTA', pos: [1.2, 0], angolo: 90, scala: 1 }, { tipo: 'inserimento', lucido: 'l2', blocco: 'PORTA', pos: [3, 0], angolo: 0, scala: 1, specchio: true }]);
   assert.deepEqual(tondo(semplice(cm.blocchi.PORTA.oggetti)), [{ tipo: 'linea', lucido: 'l1', da: [0, 0], a: [0.8, 0] }, { tipo: 'arco', lucido: 'l1', centro: [0, 0], raggio: 0.8, da: 0, a: 90 }]);
-  const sciolti = c.slice(-3, -1).map(senzaId);
-  assert.deepEqual(tondo(sciolti), [{ tipo: 'linea', lucido: 'l2', da: [3, 0], a: [2.2, 0] }, { tipo: 'arco', lucido: 'l2', centro: [3, 0], raggio: 0.8, da: 90, a: 180 }]);
-  assert.equal(o.length, 12);
+  assert.deepEqual(tondo(semplice(m('oggettoPrimitive')(cm, cm.oggetti.find(x => x.specchio)))), [{ p: 'linea', punti: [[3, 0], [2.2, 0]] }, { p: 'arco', c: [3, 0], r: 0.8, da: 90, a: 180 }]);
+  assert.equal(o.length, 11);
 });
 
 test('dettagli-2010.dxf con i tipi quota e tratteggio: millimetri in metri, testi lunghi, quote, tratteggi, curve, colore vero, xref', () => {
@@ -122,7 +122,7 @@ test('dettagli-2010.dxf con i tipi quota e tratteggio: millimetri in metri, test
     '3 oggetti non letti: 2 MULTILEADER, 1 IMAGE.',
     '1 polilinea con archi divisa in tratti dritti e archi.',
     '2 curve (ellissi o spline) lette come polilinee approssimate.',
-    '1 blocco specchiato o con scale diverse sui due assi: letto come oggetti sciolti.',
+    '1 blocco con scale diverse sui due assi: letto come oggetti sciolti.',
     '1 quota letta come disegno (linee e testo): non si aggiorna da sola.',
     '1 isola dentro un tratteggio non letta: il tratteggio copre anche il vuoto.',
     '1 oggetto dello spazio carta non letto: si legge solo il modello.',
@@ -181,7 +181,7 @@ test('andata e ritorno: ciò che si scrive in DXF si rilegge uguale, oggetto per
   assert.deepEqual(semplice(scritto.avvisi), []);
   confronta(doc, riletto, 'gli oggetti');
   assert.deepEqual(tondo(semplice(riletto.lucidi)).map(ordinato), tondo(semplice(doc.lucidi)).map(ordinato), 'i lucidi: nome, colore, tipo di linea, penna, visibile, bloccato');
-  assert.deepEqual(tondo(semplice(riletto.blocchi)), tondo(semplice(doc.blocchi)), 'i blocchi');
+  assert.deepEqual(tondo(soloDisegno(riletto.blocchi)), tondo(soloDisegno(doc.blocchi)), 'i blocchi');
   assert.equal(riletto.corrente, doc.corrente);
   assert.deepEqual(semplice(dietro.avvisi), ['File DXF di AutoCAD 2004: 15 oggetti letti, 9 lucidi, 1 blocco.', 'Unità del file: metri.', 'Il disegno misura 6,60 x 3,60 m.']);
   // il file ha ciò che AutoCAD pretende: versione, unità in metri, sezioni e tabelle, maniglie uniche, e solo caratteri semplici
@@ -217,7 +217,7 @@ test('oggetti di altri moduli: un tipo che l\'app sa disegnare esce come linee e
 
 test('lo strato dei formati: un .dxf si apre come disegno nuovo e si scrive; un file che non è un DXF lo dice', async () => {
   const m = ambiente(), letto = await m('formatoLeggi')('Stanza R12.DXF', esempio('stanza-r12.dxf').buffer.slice(esempio('stanza-r12.dxf').byteOffset, esempio('stanza-r12.dxf').byteOffset + esempio('stanza-r12.dxf').length));
-  assert.deepEqual([letto.formato, letto.copia, letto.doc.nome, letto.doc.oggetti.length, letto.avvisi.length], ['dxf', false, 'Stanza R12', 12, 6]);
+  assert.deepEqual([letto.formato, letto.copia, letto.doc.nome, letto.doc.oggetti.length, letto.avvisi.length], ['dxf', false, 'Stanza R12', 11, 5]);
   assert.match(letto.doc.id, /^d/);
   assert.ok(m('estensioniLeggibili')().includes('.dxf') && m('estensioniLeggibili')().includes('.dwg'));
   assert.ok(m('formatiScrivibili')().some(c => c.nome === 'dxf') && m('formatiScrivibili')().some(c => c.nome === 'dwg'));
@@ -261,7 +261,7 @@ test('DWG: si scrive in formato 2000, si rilegge uguale, e lo si dice; il conver
   assert.match(riletto.oggetti[3].colore, /^#[0-9a-f]{6}$/); assert.notEqual(riletto.oggetti[3].colore, doc.oggetti[3].colore);
   confronta(atteso, riletto, 'gli oggetti passati dal DWG');
   assert.deepEqual(tondo(semplice(riletto.lucidi)).map(ordinato), tondo(atteso.lucidi).map(ordinato), 'i lucidi passati dal DWG');
-  assert.deepEqual(tondo(semplice(riletto.blocchi)), tondo(atteso.blocchi));
+  assert.deepEqual(tondo(soloDisegno(riletto.blocchi)), tondo(soloDisegno(atteso.blocchi)));
   // attraverso lo strato dei formati: in copia, con un id nuovo, e con gli avvisi
   const daFile = await m('formatoLeggi')('Pianta.dwg', scritto.dati.buffer.slice(scritto.dati.byteOffset, scritto.dati.byteOffset + scritto.dati.byteLength));
   assert.deepEqual([daFile.formato, daFile.copia, daFile.doc.nome, daFile.doc.oggetti.length], ['dwg', true, 'Pianta', 15]);

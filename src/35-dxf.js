@@ -130,7 +130,7 @@ function dxfRighe(t) {
 
 // ---------- spostare ciò che si è letto ----------
 // dxfMuovi(oggetto, matrice) -> elenco di oggetti: l'oggetto portato dalla matrice. Serve ai blocchi inseriti con scale diverse sui due
-// assi o specchiati e agli oggetti disegnati "da sotto" (asse Z rovesciato). Conosce i tipi che questo file produce, anche se nell'app
+// assi e agli oggetti disegnati "da sotto" (asse Z rovesciato). Conosce i tipi che questo file produce, anche se nell'app
 // non sono registrati; con una scala diversa sui due assi cerchi e archi diventano polilinee.
 function dxfMuovi(o, m) {
   const sx = Math.hypot(m[0], m[1]), sy = Math.hypot(m[2], m[3]), uniforme = Math.abs(sx - sy) <= 1e-9 * Math.max(sx, sy, 1) && Math.abs(m[0] * m[2] + m[1] * m[3]) <= 1e-9 * Math.max(sx * sy, 1e-12);
@@ -150,7 +150,8 @@ function dxfMuovi(o, m) {
       const angolo = ang(o.angolo);
       return [{ ...o, pos: p(o.pos), altezza: o.altezza * sy, ...(specchio ? { angolo: aNorma(angolo + 180), all: { sx: 'dx', dx: 'sx', centro: 'centro' }[o.all] } : { angolo }) }];
     }
-    case 'inserimento': return uniforme && !specchio ? [{ ...o, pos: p(o.pos), angolo: ang(o.angolo), scala: o.scala * sx }] : null;   // null: va aperto da chi chiama
+    // l'asse Y del blocco dà la rotazione, con lo specchio e senza; null: va aperto da chi chiama
+    case 'inserimento': { if (!uniforme) return null; const { specchio: suo, ...resto } = o; return [{ ...resto, pos: p(o.pos), angolo: aNorma(ang(o.angolo + 90) - 90), scala: o.scala * sx, ...(!!suo !== specchio ? { specchio: true } : {}) }]; }
     default: return [o];
   }
 }
@@ -307,7 +308,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
     return b.oggetti.flatMap(o => {
       const suo = o.lucido === zero && idLucido ? { ...o, lucido: idLucido } : o, mosso = dxfMuovi(suo, mb);
       if (mosso) { if (suo.tipo === 'inserimento') cx.usati.add(suo.blocco); return mosso; }
-      const interno = matComponi(matScala(suo.scala), matRuota(suo.angolo), matTrasla(suo.pos[0], suo.pos[1]), mb);   // un blocco dentro il blocco: si apre anche lui
+      const interno = matComponi(matScala(suo.scala), suo.specchio ? [-1, 0, 0, 1, 0, 0] : matIdentita(), matRuota(suo.angolo), matTrasla(suo.pos[0], suo.pos[1]), mb);   // un blocco dentro il blocco: si apre anche lui
       return aperto(suo.blocco, interno, suo.lucido, livello + 1);
     });
   };
@@ -320,7 +321,8 @@ function dxfLeggi(contenuto, opzioni = {}) {
     const fuori = [];
     for (const sposta of copie) {
       const pos = pSomma(P(v), sposta);
-      if (sx > 0 && Math.abs(sx - sy) <= 1e-9 * Math.abs(sx)) { cx.usati.add(b.nome); fuori.push({ tipo: 'inserimento', ...base, blocco: b.nome, pos, angolo: aNorma(angolo), scala: sx }); }
+      // scale uguali ma di segno contrario: il blocco è specchiato. Con la Y negativa è anche girato di 180 gradi.
+      if (sx && Math.abs(Math.abs(sx) - Math.abs(sy)) <= 1e-9 * Math.abs(sx)) { cx.usati.add(b.nome); fuori.push({ tipo: 'inserimento', ...base, blocco: b.nome, pos, angolo: aNorma(angolo + (sy < 0 ? 180 : 0)), scala: Math.abs(sx), ...(sx * sy < 0 ? { specchio: true } : {}) }); }
       else { conta1(cx.conti, 'blocchiAperti'); fuori.push(...aperto(nome, matComponi([sx, 0, 0, sy, 0, 0], matRuota(angolo), matTrasla(pos[0], pos[1])), base.lucido)); }
     }
     return [...fuori, ...attributi];
@@ -392,7 +394,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
   // i blocchi: quelli con un nome vero ci sono tutti (sono la libreria del file), quelli senza nome solo se qualcuno li usa
   for (const b of s.blocchi) if (!/^\*/.test(b.nome) && b.nome) blocco(b.nome);
   const blocchi = {};
-  const tieni = nome => { const b = cx.pronti.get(nome.toLowerCase()); if (!b || blocchi[b.nome]) return; blocchi[b.nome] = { nome: b.nome, base: b.base, oggetti: b.oggetti, descrizione: '', categoria: '' }; for (const o of b.oggetti) if (o.tipo === 'inserimento') tieni(o.blocco); };
+  const tieni = nome => { const b = cx.pronti.get(nome.toLowerCase()); if (!b || blocchi[b.nome]) return; blocchi[b.nome] = { nome: b.nome, base: b.base, oggetti: b.oggetti, titolo: b.nome, descrizione: 'Blocco letto da un file ' + (opzioni.origine || 'DXF') + ', ' + conta(b.oggetti.length, 'oggetto', 'oggetti'), categoria: 'disegno' }; for (const o of b.oggetti) if (o.tipo === 'inserimento') tieni(o.blocco); };
   for (const [, b] of cx.pronti) if (b && (!/^\*/.test(b.nome) || cx.usati.has(b.nome))) tieni(b.nome);
 
   // ---------- il rapporto: che cosa è entrato, che cosa no ----------
@@ -411,7 +413,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
   const c = cx.conti;
   if (c.polilineeConArchi) avvisi.push(conta(c.polilineeConArchi, 'polilinea con archi divisa', 'polilinee con archi divise') + ' in tratti dritti e archi.');
   if (c.curve) avvisi.push(conta(c.curve, 'curva (ellisse o spline) letta come polilinea approssimata', 'curve (ellissi o spline) lette come polilinee approssimate') + '.');
-  if (c.blocchiAperti) avvisi.push(conta(c.blocchiAperti, 'blocco specchiato o con scale diverse sui due assi: letto come oggetti sciolti', 'blocchi specchiati o con scale diverse sui due assi: letti come oggetti sciolti') + '.');
+  if (c.blocchiAperti) avvisi.push(conta(c.blocchiAperti, 'blocco con scale diverse sui due assi: letto come oggetti sciolti', 'blocchi con scale diverse sui due assi: letti come oggetti sciolti') + '.');
   if (c.quoteAperte) avvisi.push(conta(c.quoteAperte, 'quota letta come disegno (linee e testo): non si aggiorna da sola.', 'quote lette come disegno (linee e testo): non si aggiornano da sole.'));
   if (c.tratteggiSemplici) avvisi.push(conta(c.tratteggiSemplici, 'tratteggio letto come solo contorno', 'tratteggi letti come solo contorno') + '.');
   if (c.isole) avvisi.push(conta(c.isole, 'isola dentro un tratteggio non letta', 'isole dentro i tratteggi non lette') + ': il tratteggio copre anche il vuoto.');
@@ -547,7 +549,7 @@ function dxfScrivi(doc, opzioni = {}) {
       case 'testo': scritta(o, o, proprietario); return;
       case 'inserimento':
         if (!nomiBlocco.has(o.blocco)) { nonScritti['inserimento senza blocco'] = (nonScritti['inserimento senza blocco'] || 0) + 1; return; }
-        w(0, 'INSERT'); stile(o, proprietario, 'AcDbBlockReference'); w(2, nomiBlocco.get(o.blocco)); xyz(o.pos); w(41, o.scala); w(42, o.scala); w(43, o.scala); w(50, aNorma(o.angolo || 0)); return;
+        w(0, 'INSERT'); stile(o, proprietario, 'AcDbBlockReference'); w(2, nomiBlocco.get(o.blocco)); xyz(o.pos); w(41, o.specchio ? -o.scala : o.scala); w(42, o.scala); w(43, o.scala); w(50, aNorma(o.angolo || 0)); return;
       case 'tratteggio': if (Array.isArray(o.contorno) && o.contorno.length > 2) campitura(o, o, proprietario); else nonScritti.tratteggio = (nonScritti.tratteggio || 0) + 1; return;
       case 'quota': {
         if (!ePunto(o.da) || !ePunto(o.a) || !ePunto(o.linea)) { nonScritti.quota = (nonScritti.quota || 0) + 1; return; }
@@ -571,7 +573,7 @@ function dxfScrivi(doc, opzioni = {}) {
   };
 
   // Gli oggetti si scrivono per primi in una fila a parte: così si sa quali blocchi delle quote servono prima di scrivere le tabelle.
-  for (const [nome, b] of Object.entries(doc.blocchi)) { const record = nuova(); blocchiFile.push({ nome: nomiBlocco.get(nome), record, base: b.base || [0, 0], scrivi: () => { for (const o of b.oggetti) oggetto(o, record); } }); }
+  for (const [nome, b] of Object.entries(doc.blocchi)) { const record = nuova(); blocchiFile.push({ nome: nomiBlocco.get(nome), record, base: b.base || [0, 0], scrivi: () => { for (const o of libOggettiPerScala(b, doc.scala)) oggetto(o, record); } }); }
   for (const o of doc.oggetti) oggetto(o, modello);
   const entita = r.splice(0);
   // i blocchi: scrivendo il loro contenuto possono nascerne altri (le quote dentro un blocco)

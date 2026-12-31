@@ -96,7 +96,13 @@ doc = {
 3. **Stile di un oggetto**: `colore`, `tipoLinea`, `penna` sono facoltativi sull'oggetto; se mancano o sono `null` vale il lucido. `oggettoStile(doc, o)` dà quelli che valgono.
 4. **Inchiostri** (`INCHIOSTRI`): `nero grigio piombo rosso arancio giallo verde acqua azzurro blu magenta marrone`. Sono nomi, non valori: ogni tema ha il suo valore (`--ink-nome`). `nero` è l'inchiostro di base, chiaro sul tavolo scuro e scuro sul foglio chiaro. Un colore `#rrggbb` è ammesso solo come dato arrivato da un file: la tela lo usa com'è, salvo quando sul tavolo non si vedrebbe.
 5. **Tipi di linea** (`TIPI_LINEA`): `continua tratteggiata puntinata tratto-punto`. **Penne** (`PENNE`): millimetri sulla carta.
-6. **Blocchi**: gli oggetti dentro un blocco hanno la stessa forma degli altri, in coordinate proprie del blocco; `base` è il punto che finisce sulla posizione dell'inserimento.
+6. **Blocchi**: gli oggetti dentro un blocco hanno la stessa forma degli altri, in coordinate proprie del blocco; `base` è il punto che finisce sulla posizione dell'inserimento. Campi facoltativi, del modulo 6 (`docs/moduli/libreria.md`, D):
+   - `titolo`, `descrizione`, `categoria`: parole per chi legge; ogni blocco creato dall'app li ha. `categoria` è uno degli id di `LIB_CATEGORIE`, `disegno` per i blocchi di questo disegno.
+   - `dettagli: { 20, 50, 200, 500, 1000, 2000, 5000 }`: gli oggetti agli altri livelli di scala; `oggetti` è il livello 1:100. Se un livello manca vale il primo meno dettagliato, poi il primo più dettagliato.
+   - `finoA: { misura: 500, segno: 2000 }`: oltre 1:`misura` il blocco è un segno in millimetri di carta, oltre 1:`segno` non si disegna. Chi manca non ha soglie.
+   - `famiglia: 'letto'`, `variante: { larghezza: 1.6 }`: per scegliere un'altra misura dello stesso oggetto. `origine: { libreria, nome, edizione }`: da dove viene.
+   - Nomi riservati, da conservare se si incontrano: `tipologia`, `dati`, `materiale`, `altezza`, `davanzale`.
+   Chi disegna o scrive un blocco prende gli oggetti con `libOggettiPerScala(blocco, scala)`, mai da `oggetti` da soli.
 7. **Tavole**: per ora solo la forma qui sopra e il contorno del foglio sul disegno (`tavolaRiquadro(doc, tavola)`, `FOGLI`). Finestre, cartiglio e stampa li aggiunge il modulo 3 come campi nuovi della tavola: `docControlla` li conserva.
 
 ### C2. Tipi di oggetto
@@ -110,7 +116,7 @@ Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli 
 | `cerchio` | `centro`, `raggio` | nucleo |
 | `arco` | `centro`, `raggio`, `da`, `a` (angoli; va da `da` ad `a` in senso antiorario) | nucleo |
 | `testo` | `pos`, `testo`, `altezza` (0,20 m: altezza delle maiuscole nel disegno), `angolo` (0), `all` (`sx`, `centro`, `dx`) | nucleo |
-| `inserimento` | `blocco` (nome), `pos`, `angolo` (0), `scala` (1), `specchio` (facoltativo, fuori dai campi dichiarati: `true` ribalta il blocco da destra a sinistra prima della rotazione) | nucleo; il modulo 6 lo registra di nuovo, con gli stessi campi, per lo specchio e per il livello di dettaglio dei blocchi della libreria |
+| `inserimento` | `blocco` (nome), `pos`, `angolo` (0), `scala` (1), `specchio` (facoltativo: `true` ribalta il blocco da destra a sinistra prima della rotazione) | nucleo; il modulo 6 lo registra di nuovo, con gli stessi campi, per lo specchio e per il livello di dettaglio dei blocchi della libreria |
 | `quota` | `da`, `a` (i due punti misurati), `linea` (punto per cui passa la linea di quota), `modo` (`allineata`, `orizzontale`, `verticale`), `altezza` (del testo), `testo` (`''` = la misura calcolata) | modulo 1 |
 | `tratteggio` | `contorno` (punti, chiuso), `motivo` (`linee`, `incrociato`, `pieno`), `passo`, `angolo` | modulo 1 |
 | `muro` | `da`, `a`, `spessore`, `filo` (`asse`, `sinistra`, `destra`) | modulo 6 |
@@ -127,7 +133,7 @@ tipoOggetto({
   nome: 'muro', titolo: 'Muro',
   campi: {                                   // tipo: punto | punti | lunghezza | angolo | numero | testo | booleano | scelta | rif | blocco
     da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' },
-    spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 },            // senza predefinito il campo è dovuto
+    spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 },            // senza predefinito il campo è dovuto, salvo facoltativo: true
     filo: { tipo: 'scelta', titolo: 'Filo', valori: ['asse', 'sinistra', 'destra'], predefinito: 'asse' }
   },
   primitive: (o, doc) => [{ p: 'linea', chiusa: true, riempi: 'campitura', punti: edilContorno(o) }],
@@ -300,7 +306,7 @@ t.aggiungi({ tipo: 'linea', da, a, lucido })   // -> id. Senza lucido, quello co
 t.cambia(id, { a: [4, 0], colore: 'rosso' })   // id e tipo non si cambiano; un campo a undefined viene tolto
 t.togli(id)
 t.lucido.aggiungi({ nome, colore })  -> id      t.lucido.cambia(id, campi)      t.lucido.togli(id)
-t.blocco.aggiungi({ nome, base, oggetti })      t.blocco.togli(nome)
+t.blocco.aggiungi({ nome, base, oggetti })      t.blocco.cambia(nome, { oggetti, descrizione })      t.blocco.togli(nome)
 t.tavola.aggiungi(dati) -> id        t.tavola.cambia(id, campi)      t.tavola.togli(id)
 t.sottofondo.aggiungi(dati) -> id    t.sottofondo.cambia(id, campi)  t.sottofondo.togli(id)
 t.documento({ corrente, nome, scala })

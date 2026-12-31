@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-IcbYpMxFZrAXPLRP3OA49spKjvxbJpnAkncI47g/znc=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-JgJkfBykAtg3z/YCvNHciWaKOG4o4uP4AzMsayiLqGQ='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-+Bcp5RswaryFw7qmXdef+2ln1LnlzieX3praJV/Kj9I=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-JgJkfBykAtg3z/YCvNHciWaKOG4o4uP4AzMsayiLqGQ='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -1012,7 +1012,8 @@ const copia = valore => JSON.parse(JSON.stringify(valore));   // il documento è
 // tipoOggetto({ nome, titolo, campi, primitive, misure, agganci, dopoSpecchio }) registra un tipo. Chi aggiunge un tipo lo fa dal
 // proprio file: resa a schermo, ingombro, selezione, proprietà, sposta e ruota funzionano da subito, perché lavorano su campi e primitive.
 //   campi         { chiave: { tipo, titolo, predefinito, valori } }   tipo: punto | punti | lunghezza | angolo | numero | testo |
-//                 booleano | scelta (con valori) | rif (id di un altro oggetto) | blocco (nome di un blocco). Senza predefinito il campo è dovuto.
+//                 booleano | scelta (con valori) | rif (id di un altro oggetto) | blocco (nome di un blocco). Senza predefinito il campo è dovuto,
+//                 salvo facoltativo: true (può mancare o valere null).
 //   primitive     (oggetto, doc) -> elenco di primitive (21-geometria.js)
 //   misure        (oggetto, doc) -> [{ titolo, valore, unita: 'm' | 'm²' | '°' }]   valori calcolati, per Proprietà e assistente
 //   agganci       (oggetto, doc) -> [{ tipo: 'estremo' | 'medio' | 'centro' | 'quadrante' | 'inserimento', p }]
@@ -1045,6 +1046,7 @@ function oggettoControlla(o) {
   if (!tipo) return o;
   const pronto = { ...o };
   for (const [chiave, campo] of Object.entries(tipo.campi)) {
+    if (campo.facoltativo && (pronto[chiave] === undefined || pronto[chiave] === null)) continue;
     if (pronto[chiave] === undefined && campo.predefinito !== undefined) pronto[chiave] = copia(campo.predefinito);
     if (!CONTROLLI_CAMPO[campo.tipo](pronto[chiave], campo)) throw new Error(`${o.tipo}: "${chiave}" manca o non è valido`);
   }
@@ -1138,6 +1140,14 @@ const sottofondoMatrice = s => matComponi(matScala(s.scala), matRuota(s.angolo),
 // sottofondoAngoli(s) -> i quattro angoli del contenuto nel disegno (larghezza e altezza sono le sue misure a scala 1, in metri)
 const sottofondoAngoli = s => [[0, 0], [s.larghezza, 0], [s.larghezza, s.altezza], [0, s.altezza]].map(p => matPunto(sottofondoMatrice(s), p));
 
+// ---------- blocchi ----------
+// bloccoControlla(blocco) -> lo stesso blocco, con gli oggetti di ogni livello di dettaglio completi (docs/contratti.md, C1 punto 6)
+function bloccoControlla(b) {
+  const pronto = { ...b, oggetti: b.oggetti.map(oggettoControlla) };
+  if (b.dettagli && typeof b.dettagli === 'object') pronto.dettagli = Object.fromEntries(Object.entries(b.dettagli).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map(oggettoControlla)]));
+  return pronto;
+}
+
 // ---------- documento ----------
 
 // docNuovo('Pianta piano primo') -> un disegno vuoto, con i lucidi di partenza e il lucido "0" corrente
@@ -1173,7 +1183,7 @@ function docControlla(d) {
   doc.blocchi = {};
   for (const [nome, b] of Object.entries(d.blocchi && typeof d.blocchi === 'object' ? d.blocchi : {})) {
     if (!b || !Array.isArray(b.oggetti)) throw new Error('blocco ' + nome + ' non valido');
-    doc.blocchi[nome] = { ...b, nome, base: ePunto(b.base) ? b.base : [0, 0], oggetti: b.oggetti.map(oggettoControlla) };
+    doc.blocchi[nome] = bloccoControlla({ ...b, nome, base: ePunto(b.base) ? b.base : [0, 0] });
   }
   doc.tavole = (Array.isArray(d.tavole) ? d.tavole : []).filter(t => t && typeof t.id === 'string' && typeof t.nome === 'string');
   doc.sottofondi = (Array.isArray(d.sottofondi) ? d.sottofondi : []).map(sottofondoControlla);
@@ -1366,7 +1376,7 @@ function opApplica(doc, op) {
 //   t.aggiungi({ tipo: 'linea', da, a })    -> id     (sul lucido corrente, se non ne indica uno)
 //   t.cambia(id, { a: [4, 0] })      t.togli(id)
 //   t.lucido.aggiungi({ nome })  -> id       t.lucido.cambia(id, campi)       t.lucido.togli(id)
-//   t.blocco.aggiungi({ nome, base, oggetti })      t.blocco.togli(nome)
+//   t.blocco.aggiungi({ nome, base, oggetti })      t.blocco.cambia(nome, { oggetti })      t.blocco.togli(nome)
 //   t.tavola.aggiungi({ nome, formato, scala }) -> id     t.tavola.cambia(id, campi)     t.tavola.togli(id)
 //   t.sottofondo.aggiungi({ genere, allegato, pos }) -> id     t.sottofondo.cambia(id, campi)     t.sottofondo.togli(id)
 //   t.documento({ corrente: idLucido })      nome, corrente, scala
@@ -1378,6 +1388,7 @@ function transazione(doc, nome) {
     return l;
   };
   const oggetto = id => { const o = docOggetto(doc, id); if (!o) throw erroreUtente('L\'oggetto ' + id + ' non esiste'); scrivibile(o.lucido); return o; };
+  const blocco = b => { try { return bloccoControlla(b); } catch (e) { throw erroreUtente(e.message); } };
   const valido = o => { try { return oggettoControlla(o); } catch (e) { throw erroreUtente(e.message); } };
   const lucido = id => { const l = doc.lucidi.find(v => v.id === id); if (!l) throw erroreUtente('Il lucido ' + id + ' non esiste'); return l; };
   const nomeLibero = (nome, tranne) => {
@@ -1435,8 +1446,15 @@ function transazione(doc, nome) {
       aggiungi(dati) {
         if (typeof dati.nome !== 'string' || !dati.nome.trim()) throw erroreUtente('Il blocco deve avere un nome');
         if (doc.blocchi[dati.nome]) throw erroreUtente('Esiste già un blocco ' + dati.nome);
-        t.op({ su: 'blocchi', fa: 'aggiungi', voce: { base: [0, 0], ...dati, oggetti: (dati.oggetti || []).map(valido) } });
+        t.op({ su: 'blocchi', fa: 'aggiungi', voce: blocco({ base: [0, 0], ...dati, oggetti: dati.oggetti || [] }) });
         return dati.nome;
+      },
+      cambia(nome, campi) {   // un campo undefined si toglie; gli inserimenti restano dove sono e prendono il disegno nuovo
+        const vecchio = doc.blocchi[nome];
+        if (!vecchio) throw erroreUtente('Il blocco ' + nome + ' non esiste');
+        if ('nome' in campi && campi.nome !== nome) throw new Error('il nome di un blocco non si cambia');
+        const nuovo = blocco({ ...vecchio, ...campi });
+        t.op({ su: 'blocchi', fa: 'cambia', id: nome, campi: Object.fromEntries(Object.keys(campi).map(k => [k, nuovo[k]])) });
       },
       togli(nome) {
         if (!doc.blocchi[nome]) throw erroreUtente('Il blocco ' + nome + ' non esiste');
@@ -3461,7 +3479,7 @@ function dxfRighe(t) {
 
 // ---------- spostare ciò che si è letto ----------
 // dxfMuovi(oggetto, matrice) -> elenco di oggetti: l'oggetto portato dalla matrice. Serve ai blocchi inseriti con scale diverse sui due
-// assi o specchiati e agli oggetti disegnati "da sotto" (asse Z rovesciato). Conosce i tipi che questo file produce, anche se nell'app
+// assi e agli oggetti disegnati "da sotto" (asse Z rovesciato). Conosce i tipi che questo file produce, anche se nell'app
 // non sono registrati; con una scala diversa sui due assi cerchi e archi diventano polilinee.
 function dxfMuovi(o, m) {
   const sx = Math.hypot(m[0], m[1]), sy = Math.hypot(m[2], m[3]), uniforme = Math.abs(sx - sy) <= 1e-9 * Math.max(sx, sy, 1) && Math.abs(m[0] * m[2] + m[1] * m[3]) <= 1e-9 * Math.max(sx * sy, 1e-12);
@@ -3481,7 +3499,8 @@ function dxfMuovi(o, m) {
       const angolo = ang(o.angolo);
       return [{ ...o, pos: p(o.pos), altezza: o.altezza * sy, ...(specchio ? { angolo: aNorma(angolo + 180), all: { sx: 'dx', dx: 'sx', centro: 'centro' }[o.all] } : { angolo }) }];
     }
-    case 'inserimento': return uniforme && !specchio ? [{ ...o, pos: p(o.pos), angolo: ang(o.angolo), scala: o.scala * sx }] : null;   // null: va aperto da chi chiama
+    // l'asse Y del blocco dà la rotazione, con lo specchio e senza; null: va aperto da chi chiama
+    case 'inserimento': { if (!uniforme) return null; const { specchio: suo, ...resto } = o; return [{ ...resto, pos: p(o.pos), angolo: aNorma(ang(o.angolo + 90) - 90), scala: o.scala * sx, ...(!!suo !== specchio ? { specchio: true } : {}) }]; }
     default: return [o];
   }
 }
@@ -3638,7 +3657,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
     return b.oggetti.flatMap(o => {
       const suo = o.lucido === zero && idLucido ? { ...o, lucido: idLucido } : o, mosso = dxfMuovi(suo, mb);
       if (mosso) { if (suo.tipo === 'inserimento') cx.usati.add(suo.blocco); return mosso; }
-      const interno = matComponi(matScala(suo.scala), matRuota(suo.angolo), matTrasla(suo.pos[0], suo.pos[1]), mb);   // un blocco dentro il blocco: si apre anche lui
+      const interno = matComponi(matScala(suo.scala), suo.specchio ? [-1, 0, 0, 1, 0, 0] : matIdentita(), matRuota(suo.angolo), matTrasla(suo.pos[0], suo.pos[1]), mb);   // un blocco dentro il blocco: si apre anche lui
       return aperto(suo.blocco, interno, suo.lucido, livello + 1);
     });
   };
@@ -3651,7 +3670,8 @@ function dxfLeggi(contenuto, opzioni = {}) {
     const fuori = [];
     for (const sposta of copie) {
       const pos = pSomma(P(v), sposta);
-      if (sx > 0 && Math.abs(sx - sy) <= 1e-9 * Math.abs(sx)) { cx.usati.add(b.nome); fuori.push({ tipo: 'inserimento', ...base, blocco: b.nome, pos, angolo: aNorma(angolo), scala: sx }); }
+      // scale uguali ma di segno contrario: il blocco è specchiato. Con la Y negativa è anche girato di 180 gradi.
+      if (sx && Math.abs(Math.abs(sx) - Math.abs(sy)) <= 1e-9 * Math.abs(sx)) { cx.usati.add(b.nome); fuori.push({ tipo: 'inserimento', ...base, blocco: b.nome, pos, angolo: aNorma(angolo + (sy < 0 ? 180 : 0)), scala: Math.abs(sx), ...(sx * sy < 0 ? { specchio: true } : {}) }); }
       else { conta1(cx.conti, 'blocchiAperti'); fuori.push(...aperto(nome, matComponi([sx, 0, 0, sy, 0, 0], matRuota(angolo), matTrasla(pos[0], pos[1])), base.lucido)); }
     }
     return [...fuori, ...attributi];
@@ -3723,7 +3743,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
   // i blocchi: quelli con un nome vero ci sono tutti (sono la libreria del file), quelli senza nome solo se qualcuno li usa
   for (const b of s.blocchi) if (!/^\*/.test(b.nome) && b.nome) blocco(b.nome);
   const blocchi = {};
-  const tieni = nome => { const b = cx.pronti.get(nome.toLowerCase()); if (!b || blocchi[b.nome]) return; blocchi[b.nome] = { nome: b.nome, base: b.base, oggetti: b.oggetti, descrizione: '', categoria: '' }; for (const o of b.oggetti) if (o.tipo === 'inserimento') tieni(o.blocco); };
+  const tieni = nome => { const b = cx.pronti.get(nome.toLowerCase()); if (!b || blocchi[b.nome]) return; blocchi[b.nome] = { nome: b.nome, base: b.base, oggetti: b.oggetti, titolo: b.nome, descrizione: 'Blocco letto da un file ' + (opzioni.origine || 'DXF') + ', ' + conta(b.oggetti.length, 'oggetto', 'oggetti'), categoria: 'disegno' }; for (const o of b.oggetti) if (o.tipo === 'inserimento') tieni(o.blocco); };
   for (const [, b] of cx.pronti) if (b && (!/^\*/.test(b.nome) || cx.usati.has(b.nome))) tieni(b.nome);
 
   // ---------- il rapporto: che cosa è entrato, che cosa no ----------
@@ -3742,7 +3762,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
   const c = cx.conti;
   if (c.polilineeConArchi) avvisi.push(conta(c.polilineeConArchi, 'polilinea con archi divisa', 'polilinee con archi divise') + ' in tratti dritti e archi.');
   if (c.curve) avvisi.push(conta(c.curve, 'curva (ellisse o spline) letta come polilinea approssimata', 'curve (ellissi o spline) lette come polilinee approssimate') + '.');
-  if (c.blocchiAperti) avvisi.push(conta(c.blocchiAperti, 'blocco specchiato o con scale diverse sui due assi: letto come oggetti sciolti', 'blocchi specchiati o con scale diverse sui due assi: letti come oggetti sciolti') + '.');
+  if (c.blocchiAperti) avvisi.push(conta(c.blocchiAperti, 'blocco con scale diverse sui due assi: letto come oggetti sciolti', 'blocchi con scale diverse sui due assi: letti come oggetti sciolti') + '.');
   if (c.quoteAperte) avvisi.push(conta(c.quoteAperte, 'quota letta come disegno (linee e testo): non si aggiorna da sola.', 'quote lette come disegno (linee e testo): non si aggiornano da sole.'));
   if (c.tratteggiSemplici) avvisi.push(conta(c.tratteggiSemplici, 'tratteggio letto come solo contorno', 'tratteggi letti come solo contorno') + '.');
   if (c.isole) avvisi.push(conta(c.isole, 'isola dentro un tratteggio non letta', 'isole dentro i tratteggi non lette') + ': il tratteggio copre anche il vuoto.');
@@ -3878,7 +3898,7 @@ function dxfScrivi(doc, opzioni = {}) {
       case 'testo': scritta(o, o, proprietario); return;
       case 'inserimento':
         if (!nomiBlocco.has(o.blocco)) { nonScritti['inserimento senza blocco'] = (nonScritti['inserimento senza blocco'] || 0) + 1; return; }
-        w(0, 'INSERT'); stile(o, proprietario, 'AcDbBlockReference'); w(2, nomiBlocco.get(o.blocco)); xyz(o.pos); w(41, o.scala); w(42, o.scala); w(43, o.scala); w(50, aNorma(o.angolo || 0)); return;
+        w(0, 'INSERT'); stile(o, proprietario, 'AcDbBlockReference'); w(2, nomiBlocco.get(o.blocco)); xyz(o.pos); w(41, o.specchio ? -o.scala : o.scala); w(42, o.scala); w(43, o.scala); w(50, aNorma(o.angolo || 0)); return;
       case 'tratteggio': if (Array.isArray(o.contorno) && o.contorno.length > 2) campitura(o, o, proprietario); else nonScritti.tratteggio = (nonScritti.tratteggio || 0) + 1; return;
       case 'quota': {
         if (!ePunto(o.da) || !ePunto(o.a) || !ePunto(o.linea)) { nonScritti.quota = (nonScritti.quota || 0) + 1; return; }
@@ -3902,7 +3922,7 @@ function dxfScrivi(doc, opzioni = {}) {
   };
 
   // Gli oggetti si scrivono per primi in una fila a parte: così si sa quali blocchi delle quote servono prima di scrivere le tabelle.
-  for (const [nome, b] of Object.entries(doc.blocchi)) { const record = nuova(); blocchiFile.push({ nome: nomiBlocco.get(nome), record, base: b.base || [0, 0], scrivi: () => { for (const o of b.oggetti) oggetto(o, record); } }); }
+  for (const [nome, b] of Object.entries(doc.blocchi)) { const record = nuova(); blocchiFile.push({ nome: nomiBlocco.get(nome), record, base: b.base || [0, 0], scrivi: () => { for (const o of libOggettiPerScala(b, doc.scala)) oggetto(o, record); } }); }
   for (const o of doc.oggetti) oggetto(o, modello);
   const entita = r.splice(0);
   // i blocchi: scrivendo il loro contenuto possono nascerne altri (le quote dentro un blocco)
@@ -4349,16 +4369,23 @@ function rifUnisci(t, doc, s, modo = 'prefisso') {
     let nuovo = radice + '$' + nome;
     for (let n = 2; doc.blocchi[nuovo]; n++) nuovo = radice + '$' + nome + '-' + n;
     blocchi.set(chiave, nuovo);
-    const dentro = b.oggetti.map(o => o.tipo === 'inserimento' ? { ...o, blocco: bloccoPer(suo, o.blocco) || o.blocco } : o).map(({ id, lucido, ...resto }) => resto);
-    t.blocco.aggiungi({ ...b, nome: nuovo, oggetti: dentro });
+    const dentro = oggetti => oggetti.map(o => o.tipo === 'inserimento' ? { ...o, blocco: bloccoPer(suo, o.blocco) || o.blocco } : o).map(({ id, lucido, ...resto }) => resto);
+    t.blocco.aggiungi({ ...b, nome: nuovo, titolo: b.titolo || nome, descrizione: b.descrizione || 'Blocco del riferimento ' + rifSenzaEstensione(s.nome), categoria: b.categoria || 'disegno', oggetti: dentro(b.oggetti),
+      ...(b.dettagli ? { dettagli: Object.fromEntries(Object.entries(b.dettagli).map(([k, v]) => [k, dentro(v)])) } : {}) });
     return nuovo;
   };
+  // un oggetto che ne indica un altro (la porta il suo muro) segue la traduzione degli id; se l'altro non è entrato resta senza
+  const nuovi = new Map(), legati = [], chiave = (via, id) => via.join('\n') + '\n\n' + id;
   for (const { o, doc: suo, lucido, via } of voci) {
-    const { id, ...dati } = o;
+    const { id, ...dati } = o, rif = Object.entries(TIPI[o.tipo] ? TIPI[o.tipo].campi : {}).filter(([k, c]) => c.tipo === 'rif' && o[k]).map(([k]) => k);
+    for (const k of rif) dati[k] = null;
     if (!TIPI[o.tipo]) { saltati++; continue; }
     if (o.tipo === 'inserimento') { const nome = bloccoPer(suo, o.blocco); if (!nome) { saltati++; continue; } dati.blocco = nome; }
-    creati.push(t.aggiungi({ ...dati, lucido: lucidoPer(lucido, via) }));
+    const nuovo = t.aggiungi({ ...dati, lucido: lucidoPer(lucido, via) });
+    creati.push(nuovo); nuovi.set(chiave(via, id), nuovo);
+    for (const k of rif) legati.push([nuovo, k, chiave(via, o[k])]);
   }
+  for (const [id, campo, suo] of legati) if (nuovi.has(suo)) t.cambia(id, { [campo]: nuovi.get(suo) });
   t.sottofondo.togli(s.id);
   return { creati, lucidi: [...lucidi.keys()], blocchi: [...blocchi.values()], saltati, avvisi };
 }
@@ -5158,6 +5185,7 @@ function libTrova(doc, testo) {
 // Un blocco della libreria non ancora nel disegno si vede lo stesso: serve all'anteprima mentre lo si inserisce.
 tipoOggetto({
   ...TIPI.inserimento,
+  campi: { ...TIPI.inserimento.campi, specchio: { tipo: 'booleano', titolo: 'Specchio', facoltativo: true } },
   primitive: (o, doc, livello = 0) => {
     const blocco = (doc && doc.blocchi[o.blocco]) || libBlocco(o.blocco);
     if (!blocco || livello > 8) return [];
@@ -10133,7 +10161,8 @@ comando({
     if (scelti.some(o => o.tipo === 'inserimento' && o.blocco === pulito)) throw erroreUtente('Un blocco non può contenere se stesso');
     const rq = scelti.reduce((r, o) => rqUnisci(r, oggettoIngombro(doc, o)), rqVuoto()), punto = base || (rqEVuoto(rq) ? [0, 0] : [rq.x1, rq.y1]);
     const dentro = scelti.map(({ id, ...resto }) => EDIL_APERTURE.includes(resto.tipo) ? { ...resto, muro: null } : resto);
-    ctx.t.blocco.aggiungi({ nome: pulito, base: punto, oggetti: copia(dentro), descrizione: descrizione || '', categoria: 'disegno', ...(rqEVuoto(rq) ? {} : { misure: [edilTondo(rq.x2 - rq.x1), edilTondo(rq.y2 - rq.y1)] }) });
+    ctx.t.blocco.aggiungi({ nome: pulito, base: punto, oggetti: copia(dentro), titolo: pulito, categoria: 'disegno', ...(rqEVuoto(rq) ? {} : { misure: [edilTondo(rq.x2 - rq.x1), edilTondo(rq.y2 - rq.y1)] }),
+      descrizione: descrizione || 'Blocco del disegno, ' + conta(scelti.length, 'oggetto', 'oggetti') + (rqEVuoto(rq) ? '' : ', ' + misura(rq.x2 - rq.x1) + ' x ' + misura(rq.y2 - rq.y1) + ' m') });
     const esito = { blocco: pulito, base: punto, messaggio: 'Blocco ' + pulito + ' creato con ' + conta(scelti.length, 'oggetto', 'oggetti') };
     if (!sostituisci) return esito;
     for (const id of oggetti) ctx.t.togli(id);

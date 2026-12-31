@@ -23,7 +23,8 @@ const copia = valore => JSON.parse(JSON.stringify(valore));   // il documento è
 // tipoOggetto({ nome, titolo, campi, primitive, misure, agganci, dopoSpecchio }) registra un tipo. Chi aggiunge un tipo lo fa dal
 // proprio file: resa a schermo, ingombro, selezione, proprietà, sposta e ruota funzionano da subito, perché lavorano su campi e primitive.
 //   campi         { chiave: { tipo, titolo, predefinito, valori } }   tipo: punto | punti | lunghezza | angolo | numero | testo |
-//                 booleano | scelta (con valori) | rif (id di un altro oggetto) | blocco (nome di un blocco). Senza predefinito il campo è dovuto.
+//                 booleano | scelta (con valori) | rif (id di un altro oggetto) | blocco (nome di un blocco). Senza predefinito il campo è dovuto,
+//                 salvo facoltativo: true (può mancare o valere null).
 //   primitive     (oggetto, doc) -> elenco di primitive (21-geometria.js)
 //   misure        (oggetto, doc) -> [{ titolo, valore, unita: 'm' | 'm²' | '°' }]   valori calcolati, per Proprietà e assistente
 //   agganci       (oggetto, doc) -> [{ tipo: 'estremo' | 'medio' | 'centro' | 'quadrante' | 'inserimento', p }]
@@ -56,6 +57,7 @@ function oggettoControlla(o) {
   if (!tipo) return o;
   const pronto = { ...o };
   for (const [chiave, campo] of Object.entries(tipo.campi)) {
+    if (campo.facoltativo && (pronto[chiave] === undefined || pronto[chiave] === null)) continue;
     if (pronto[chiave] === undefined && campo.predefinito !== undefined) pronto[chiave] = copia(campo.predefinito);
     if (!CONTROLLI_CAMPO[campo.tipo](pronto[chiave], campo)) throw new Error(`${o.tipo}: "${chiave}" manca o non è valido`);
   }
@@ -149,6 +151,14 @@ const sottofondoMatrice = s => matComponi(matScala(s.scala), matRuota(s.angolo),
 // sottofondoAngoli(s) -> i quattro angoli del contenuto nel disegno (larghezza e altezza sono le sue misure a scala 1, in metri)
 const sottofondoAngoli = s => [[0, 0], [s.larghezza, 0], [s.larghezza, s.altezza], [0, s.altezza]].map(p => matPunto(sottofondoMatrice(s), p));
 
+// ---------- blocchi ----------
+// bloccoControlla(blocco) -> lo stesso blocco, con gli oggetti di ogni livello di dettaglio completi (docs/contratti.md, C1 punto 6)
+function bloccoControlla(b) {
+  const pronto = { ...b, oggetti: b.oggetti.map(oggettoControlla) };
+  if (b.dettagli && typeof b.dettagli === 'object') pronto.dettagli = Object.fromEntries(Object.entries(b.dettagli).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, v.map(oggettoControlla)]));
+  return pronto;
+}
+
 // ---------- documento ----------
 
 // docNuovo('Pianta piano primo') -> un disegno vuoto, con i lucidi di partenza e il lucido "0" corrente
@@ -184,7 +194,7 @@ function docControlla(d) {
   doc.blocchi = {};
   for (const [nome, b] of Object.entries(d.blocchi && typeof d.blocchi === 'object' ? d.blocchi : {})) {
     if (!b || !Array.isArray(b.oggetti)) throw new Error('blocco ' + nome + ' non valido');
-    doc.blocchi[nome] = { ...b, nome, base: ePunto(b.base) ? b.base : [0, 0], oggetti: b.oggetti.map(oggettoControlla) };
+    doc.blocchi[nome] = bloccoControlla({ ...b, nome, base: ePunto(b.base) ? b.base : [0, 0] });
   }
   doc.tavole = (Array.isArray(d.tavole) ? d.tavole : []).filter(t => t && typeof t.id === 'string' && typeof t.nome === 'string');
   doc.sottofondi = (Array.isArray(d.sottofondi) ? d.sottofondi : []).map(sottofondoControlla);

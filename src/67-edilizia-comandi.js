@@ -341,7 +341,8 @@ comando({
     if (scelti.some(o => o.tipo === 'inserimento' && o.blocco === pulito)) throw erroreUtente('Un blocco non può contenere se stesso');
     const rq = scelti.reduce((r, o) => rqUnisci(r, oggettoIngombro(doc, o)), rqVuoto()), punto = base || (rqEVuoto(rq) ? [0, 0] : [rq.x1, rq.y1]);
     const dentro = scelti.map(({ id, ...resto }) => EDIL_APERTURE.includes(resto.tipo) ? { ...resto, muro: null } : resto);
-    ctx.t.blocco.aggiungi({ nome: pulito, base: punto, oggetti: copia(dentro), descrizione: descrizione || '', categoria: 'disegno', ...(rqEVuoto(rq) ? {} : { misure: [edilTondo(rq.x2 - rq.x1), edilTondo(rq.y2 - rq.y1)] }) });
+    ctx.t.blocco.aggiungi({ nome: pulito, base: punto, oggetti: copia(dentro), titolo: pulito, categoria: 'disegno', ...(rqEVuoto(rq) ? {} : { misure: [edilTondo(rq.x2 - rq.x1), edilTondo(rq.y2 - rq.y1)] }),
+      descrizione: descrizione || 'Blocco del disegno, ' + conta(scelti.length, 'oggetto', 'oggetti') + (rqEVuoto(rq) ? '' : ', ' + misura(rq.x2 - rq.x1) + ' x ' + misura(rq.y2 - rq.y1) + ' m') });
     const esito = { blocco: pulito, base: punto, messaggio: 'Blocco ' + pulito + ' creato con ' + conta(scelti.length, 'oggetto', 'oggetti') };
     if (!sostituisci) return esito;
     for (const id of oggetti) ctx.t.togli(id);

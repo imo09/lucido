@@ -202,6 +202,7 @@ function libTrova(doc, testo) {
 // Un blocco della libreria non ancora nel disegno si vede lo stesso: serve all'anteprima mentre lo si inserisce.
 tipoOggetto({
   ...TIPI.inserimento,
+  campi: { ...TIPI.inserimento.campi, specchio: { tipo: 'booleano', titolo: 'Specchio', facoltativo: true } },
   primitive: (o, doc, livello = 0) => {
     const blocco = (doc && doc.blocchi[o.blocco]) || libBlocco(o.blocco);
     if (!blocco || livello > 8) return [];
