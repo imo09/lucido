@@ -157,7 +157,7 @@ comando({
 
 // ---------- COPIA PROPRIETÀ ----------
 comando({
-  nome: 'copia-proprieta', sigla: 'MA', alias: ['MATCHPROP'], titolo: 'Copia proprietà', gruppo: 'modifica', icona: 'copiaproprieta', ordine: 82, tavolozza: false,
+  nome: 'copia-proprieta', sigla: 'MA', alias: ['MATCHPROP'], titolo: 'Copia proprietà', gruppo: 'modifica', icona: 'copiaproprieta', ordine: 82, tavolozza: 'altri',
   parametri: {
     da: { tipo: 'oggetto', descrizione: 'L\'oggetto da cui prendere le proprietà' },
     oggetti: { tipo: 'oggetti', descrizione: 'Gli oggetti che devono somigliargli', invito: 'Seleziona gli oggetti a cui darle' }
@@ -183,7 +183,7 @@ comando({
 
 // ---------- SPEZZA ----------
 comando({
-  nome: 'spezza', sigla: 'BR', alias: ['BREAK'], titolo: 'Spezza', gruppo: 'modifica', icona: 'spezza', ordine: 84, tavolozza: false,
+  nome: 'spezza', sigla: 'BR', alias: ['BREAK'], titolo: 'Spezza', gruppo: 'modifica', icona: 'spezza', ordine: 84, tavolozza: 'altri',
   parametri: {
     oggetto: { tipo: 'oggetto', descrizione: 'L\'oggetto da spezzare: linea, polilinea, cerchio o arco' },
     da: { tipo: 'punto', descrizione: 'Dove comincia il tratto da togliere' },
@@ -208,7 +208,7 @@ comando({
 
 // ---------- DIVIDI ----------
 comando({
-  nome: 'dividi', sigla: 'DIV', alias: ['DIVIDE', 'MEASURE'], titolo: 'Dividi', gruppo: 'modifica', icona: 'dividi', ordine: 86, tavolozza: false,
+  nome: 'dividi', sigla: 'DIV', alias: ['DIVIDE', 'MEASURE'], titolo: 'Dividi', gruppo: 'modifica', icona: 'dividi', ordine: 86, tavolozza: 'altri',
   parametri: {
     oggetto: { tipo: 'oggetto', descrizione: 'L\'oggetto da dividere: linea, polilinea, cerchio, arco, ellisse' },
     parti: { tipo: 'numero', facoltativo: true, min: 2, descrizione: 'In quante parti uguali' },
@@ -249,7 +249,7 @@ comando({
 
 // ---------- CIMA ----------
 comando({
-  nome: 'cima', sigla: 'CHA', alias: ['CHAMFER'], titolo: 'Cima', gruppo: 'modifica', icona: 'cima', ordine: 91, tavolozza: false,
+  nome: 'cima', sigla: 'CHA', alias: ['CHAMFER'], titolo: 'Cima', gruppo: 'modifica', icona: 'cima', ordine: 91, tavolozza: 'altri',
   parametri: {
     primo: { tipo: 'oggetto', descrizione: 'La prima linea, oppure una polilinea' },
     secondo: { tipo: 'oggetto', descrizione: 'La seconda linea; per il vertice di una polilinea, di nuovo la polilinea, con i due punti sui due lati' },
@@ -291,7 +291,7 @@ comando({
 
 // ---------- ALLINEA ----------
 comando({
-  nome: 'allinea', sigla: 'AL', alias: ['ALIGN'], titolo: 'Allinea', gruppo: 'modifica', icona: 'allinea', ordine: 56, tavolozza: false,
+  nome: 'allinea', sigla: 'AL', alias: ['ALIGN'], titolo: 'Allinea', gruppo: 'modifica', icona: 'allinea', ordine: 56, tavolozza: 'altri',
   parametri: {
     oggetti: { tipo: 'oggetti', descrizione: 'Gli oggetti da allineare', invito: 'Seleziona gli oggetti da allineare' },
     da1: { tipo: 'punto', descrizione: 'Un punto degli oggetti' },
@@ -325,7 +325,7 @@ comando({
 
 // ---------- ORDINE DI VISUALIZZAZIONE ----------
 comando({
-  nome: 'ordine', sigla: 'DR', alias: ['DRAWORDER'], titolo: 'Ordine di visualizzazione', gruppo: 'modifica', icona: 'ordine', ordine: 88, tavolozza: false,
+  nome: 'ordine', sigla: 'DR', alias: ['DRAWORDER'], titolo: 'Ordine di visualizzazione', gruppo: 'modifica', icona: 'ordine', ordine: 88, tavolozza: 'altri',
   parametri: {
     oggetti: { tipo: 'oggetti', descrizione: 'Gli oggetti da portare davanti o dietro', invito: 'Seleziona gli oggetti' },
     dove: { tipo: 'scelta', valori: ['davanti', 'fondo', 'sopra', 'sotto'], predefinito: 'davanti', descrizione: 'davanti a tutto, in fondo a tutto, appena sopra o appena sotto l\'oggetto di riferimento' },

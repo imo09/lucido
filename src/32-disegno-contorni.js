@@ -7,7 +7,7 @@
 // Un'area è { contorno, archi, isole, chi, chiIsole }, nella forma dei campi del tratteggio.
 
 const DIS_PASSI = 20000;          // oltre, il contorno è un disegno troppo fitto per essere un'area da riempire
-const DIS_NON_CONTORNO = ['testo', 'paragrafo', 'direttrice', 'quota', 'tratteggio', 'legenda', 'nuvola', 'punto', 'retta'];   // ciò che spiega il disegno non lo delimita
+const DIS_NON_CONTORNO = ['testo', 'paragrafo', 'direttrice', 'quota', 'tratteggio', 'legenda', 'nuvola', 'punto', 'puntoquotato', 'retta'];   // ciò che spiega il disegno non lo delimita
 const disApertura = o => ['muro', 'porta', 'finestra'].includes(o.tipo);
 
 // disGiriDi(doc, oggetto) -> i giri con cui si disegna, aperti e chiusi

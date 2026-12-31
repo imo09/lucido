@@ -33,7 +33,7 @@ test('strumenti del modulo: tavolozza, menu, interruttori attivi; un rettangolo 
   await composta(p, 'area di lavoro con gli strumenti del modulo');
   // gli interruttori non sono più "non ancora attivi"
   const titoli = await p.evaluate(() => ['aggancio', 'polare'].map(id => [document.getElementById('stato-' + id).title, document.getElementById('stato-' + id).getAttribute('aria-pressed')]));
-  assert.deepEqual(titoli, [['Aggancia il punto a estremi, punti medi, centri, intersezioni, perpendicolari, punti vicini e punti dei sottofondi (F3)', 'true'], ['Guida il punto lungo le direzioni a multipli di 45 gradi (F10)', 'false']]);
+  assert.deepEqual(titoli, [['Aggancia il punto a estremi, punti medi, centri, quadranti, punti di inserimento, intersezioni, perpendicolari, tangenti, punti vicini e punti dei sottofondi (F3)', 'true'], ['Guida il punto lungo le direzioni a multipli di 45 gradi (F10)', 'false']]);
   // i menu portano ai comandi
   for (const [menu, comando] of [['Inserisci', 'quota'], ['Modifica', 'raccorda'], ['Strumenti', 'misura']]) {
     await p.click(`#menu button:has-text("${menu}")`);

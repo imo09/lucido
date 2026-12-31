@@ -162,3 +162,18 @@ test('DXF: contorno curvo e isole vanno e tornano esatti; un file con archi nei 
   circa(b.m('disAreaNetta')(o), 2 * Math.PI - Math.PI / 4);
   assert.ok(b.m('disContiene')(b.m('disGiroDi')(o), [0, 1.8]), 'il semicerchio sta sopra la corda');
 });
+
+test('SUPERFICIE: un clic dentro, isole vuote anche con i motivi della libreria, segue il contorno; DXF con il suo nome', () => {
+  const b = banchetto(), r = rett(b, 0, 0, 10, 6), c = crea(b, 'cerchio', { centro: [5, 3], raggio: 2 });
+  b.riga('SUP', 'Autobloccanti', 'Interno', '0,5;0,5', '');
+  const t = ultimo(b);
+  uguale([t.tipo, t.superficie, t.segue, t.isole.length], ['tratteggio', 'autobloccanti', { contorno: [r], isole: [c] }, 1]);
+  const tratti = b.m('oggettoPrimitive')(b.doc, t);
+  assert.ok(tratti.length > 50);
+  for (const x of tratti) { const m = [(x.punti[0][0] + x.punti[1][0]) / 2, (x.punti[0][1] + x.punti[1][1]) / 2]; assert.ok(Math.hypot(m[0] - 5, m[1] - 3) > 2 - 1e-9, 'nessun tratto sull\'isola'); }
+  fai(b, 'sposta', { oggetti: [r, c], da: [0, 0], a: [3, 0] });
+  uguale(Math.min(...prendi(b, t.id).contorno.map(p => p[0])), 3);
+  fai(b, 'tratteggio', { dentro: [[3.5, 0.5]], motivo: 'mattoni', passo: 0.5, angolo: 0 });
+  const dietro = b.m('dxfLeggi')(b.m('dxfScrivi')(b.doc).testo).doc.oggetti.filter(o => o.tipo === 'tratteggio');
+  uguale(dietro.map(o => [o.motivo, o.isole.length]), [['mattoni', 1], ['mattoni', 1]]);
+});

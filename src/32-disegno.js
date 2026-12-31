@@ -33,8 +33,8 @@ function disArcoCentro(centro, inizio, fine) {
 // ---------- misure ----------
 // disArea([[0,0],[4,0],[4,3],[0,3]]) -> 12     Area di un poligono, senza segno.
 function disArea(punti) {
-  let somma = 0;   // dal primo punto: con coordinate grandi (quelle di una mappa) partire dall'origine costerebbe i decimali
-  for (let i = 1; i + 1 < punti.length; i++) somma += disVettore(pMeno(punti[i], punti[0]), pMeno(punti[i + 1], punti[0]));
+  let somma = 0;
+  for (let i = 1; i + 1 < punti.length; i++) somma += disVettore(pMeno(punti[i], punti[0]), pMeno(punti[i + 1], punti[0]));   // dal primo vertice: vale anche lontano dall'origine
   return Math.abs(somma) / 2;
 }
 // disPerimetro(punti, chiusa) -> la lunghezza della spezzata; con chiusa = true conta anche il lato che torna al primo punto
@@ -110,11 +110,12 @@ function disTratteggioLinee(contorno, passo, angolo, massimo = 1200, { archi = n
 // disTratteggioPrimitive(tratteggio) -> pieno: il contorno riempito, con le isole vuote; linee e incrociato: i tratti (per l'incrociato anche a
 // 90 gradi dai primi). Se il contorno è così piccolo che non ci sta nemmeno un tratto si disegna il contorno, perché l'oggetto si veda e si possa scegliere.
 function disTratteggioPrimitive(o) {
-  const altro = { ...(disArchi(o.contorno, o.archi) ? { archi: o.archi } : {}), ...(o.isole && o.isole.length ? { isole: o.isole } : {}) };
-  if (o.motivo === 'pieno') return [{ p: 'linea', punti: o.contorno, ...altro, chiusa: true, riempi: 'pieno' }];
+  const altro = { archi: o.archi, isole: o.isole || [] };
+  if (o.motivo === 'pieno') return disTratteggioBordo(o, { riempi: 'pieno' });
   const linee = [...disTratteggioLinee(o.contorno, o.passo, o.angolo, undefined, altro), ...(o.motivo === 'incrociato' ? disTratteggioLinee(o.contorno, o.passo, o.angolo + 90, undefined, altro) : [])];
-  return linee.length ? linee.map(punti => ({ p: 'linea', punti })) : [{ p: 'linea', punti: o.contorno, ...altro, chiusa: true }];
+  return linee.length ? linee.map(punti => ({ p: 'linea', punti })) : disTratteggioBordo(o);
 }
+const disTratteggioBordo = (o, altro = {}) => [{ p: 'linea', punti: o.contorno, ...(disArchi(o.contorno, o.archi) ? { archi: o.archi } : {}), ...(o.isole && o.isole.length ? { isole: o.isole } : {}), chiusa: true, ...altro }];
 
 tipoOggetto({
   nome: 'tratteggio', titolo: 'Tratteggio',

@@ -225,6 +225,31 @@ function disPuntoInterno(doc, p) {
   const { giri } = disGiriChiusi(doc, oggettiNelPunto(doc, p, 1e-3, { ancheBloccati: true })), su = giri.find(g => disPosto(g, p).d < 1e-3);
   return su ? disInterno(su) : p;
 }
+// disAree(doc, { dentro, oggetti, punti, isole }) -> { aree, aperti }: i campi contorno, archi, isole, seme e segue dei tratteggi da creare, in uno
+// dei tre modi. La usano TRATTEGGIO e SUPERFICIE; errore per chi usa l'app se non viene fuori nessuna area.
+function disAree(doc, { dentro, oggetti, punti, isole = true }) {
+  if ([dentro, oggetti, punti].filter(Boolean).length !== 1) throw erroreUtente('Tratteggio: servono i punti dentro le aree, oppure gli oggetti del contorno, oppure i suoi punti', 'argomento');
+  let aree, aperti = 0;
+  if (dentro) {
+    aree = [];
+    for (const p of dentro) if (!aree.some(a => disContiene(disGiroDi(a), p) && !(a.isole || []).some(x => disContiene(disGiro(x.punti, x.archi, true), p)))) aree.push({ ...disAreaNelPunto(doc, p, isole), seme: p });
+  } else if (punti) aree = [{ contorno: modSenzaDoppi(punti) }];
+  else { const trovati = disGiriChiusi(doc, oggetti); aperti = trovati.aperti; aree = disRegioni(trovati.giri, isole); }
+  aree = aree.filter(a => a.contorno.length >= (a.archi ? 2 : 3) && disAreaNetta(a) > 1e-9);
+  if (!aree.length) throw erroreUtente('Tratteggio: gli oggetti scelti non formano un contorno chiuso. Linee e archi devono toccarsi agli estremi');
+  return { aree: aree.map(({ chi, chiIsole, ...area }) => ({ ...area, ...(chi ? { segue: disSegueArea(chi, chiIsole) } : {}) })), aperti };
+}
+// yield* disChiediAree(ctx, { altri, isole }) -> { dentro, isole }, oppure { opzione, isole } se si sceglie una delle opzioni in "altri"
+function* disChiediAree(ctx, { altri = [], isole = true } = {}) {
+  const dentro = [], scelte = [];
+  for (;;) {
+    const r = yield chiedi.punto(dentro.length ? 'Un\'altra area, oppure Invio' : 'Un punto dentro l\'area da riempire', { facoltativo: dentro.length > 0, opzioni: [...(dentro.length ? [] : altri), isole ? 'Isole piene' : 'Isole vuote'], agganci: false, anteprima: disAnteprimaArea(ctx.doc, isole, scelte) });
+    if (r === null) return { dentro, isole };
+    if (r.opzione && altri.includes(r.opzione)) return { opzione: r.opzione, isole };
+    if (r.opzione) { isole = !isole; continue; }
+    try { const p = disPuntoInterno(ctx.doc, r); scelte.push(...disBordi(disAreaNelPunto(ctx.doc, p, isole))); dentro.push(p); } catch (e) { if (!e.utente) throw e; ctx.di(e.message.replace(/^Tratteggio: ./, x => x.slice(-1).toUpperCase())); }
+  }
+}
 const disBordi = a => [{ tipo: 'polilinea', punti: a.contorno, ...(a.archi ? { archi: a.archi } : {}), chiusa: true }, ...(a.isole || []).map(x => ({ tipo: 'polilinea', ...x, chiusa: true }))];
 comando({
   nome: 'tratteggio', sigla: 'H', alias: ['HATCH'], titolo: 'Tratteggio', gruppo: 'disegna', icona: 'tratteggio', ordine: 60,
@@ -232,7 +257,7 @@ comando({
     dentro: { tipo: 'punti', min: 1, facoltativo: true, descrizione: 'Uno o più punti, ognuno dentro un\'area da riempire: il contorno è la figura chiusa più stretta intorno al punto, anche se le linee si incrociano soltanto' },
     oggetti: { tipo: 'oggetti', facoltativo: true, descrizione: 'In alternativa: gli oggetti che fanno da contorno, cioè una polilinea chiusa, un cerchio, oppure linee e archi che si toccano agli estremi fino a chiudere il giro' },
     punti: { tipo: 'punti', min: 3, facoltativo: true, descrizione: 'In alternativa: i vertici del contorno' },
-    motivo: { tipo: 'scelta', valori: ['linee', 'incrociato', 'pieno'], predefinito: 'linee', descrizione: 'linee: tratti paralleli; incrociato: due serie a 90 gradi; pieno: campitura piena' },
+    motivo: { tipo: 'scelta', valori: TIPI.tratteggio.campi.motivo.valori, predefinito: 'linee', descrizione: 'linee: tratti paralleli; incrociato: due serie a 90 gradi; pieno: campitura piena; gli altri: ' + Object.keys(LIB_MOTIVI).join(', ') },
     passo: { tipo: 'distanza', predefinito: 0.1, descrizione: 'La distanza fra i tratti' },
     angolo: { tipo: 'angolo', predefinito: 45, descrizione: 'L\'inclinazione dei tratti' },
     isole: { tipo: 'booleano', predefinito: true, descrizione: 'true lascia vuote le figure chiuse che stanno dentro l\'area; false riempie tutto' },
@@ -246,27 +271,18 @@ comando({
     attenzione: 'Il contorno deve chiudersi. In un vano il contorno è quello netto dei muri, porte comprese. Il tratteggio segue gli oggetti del contorno e delle isole quando si spostano o si cambiano; se il giro non si chiude più resta com\'era e lo si legge nella riga di comando. Spostato o ritoccato da solo, non segue più. Quello fatto con Punti non segue nulla.'
   },
   esegui(ctx, { dentro, oggetti, punti, motivo, passo, angolo, isole, lucido }) {
-    if ([dentro, oggetti, punti].filter(Boolean).length !== 1) throw erroreUtente('Tratteggio: servono i punti dentro le aree, oppure gli oggetti del contorno, oppure i suoi punti', 'argomento');
-    let aree, aperti = 0;
-    if (dentro) {
-      aree = [];
-      for (const p of dentro) if (!aree.some(a => disContiene(disGiroDi(a), p) && !(a.isole || []).some(x => disContiene(disGiro(x.punti, x.archi, true), p)))) aree.push({ ...disAreaNelPunto(ctx.doc, p, isole), seme: p });
-    } else if (punti) aree = [{ contorno: modSenzaDoppi(punti) }];
-    else { const trovati = disGiriChiusi(ctx.doc, oggetti); aperti = trovati.aperti; aree = disRegioni(trovati.giri, isole); }
-    aree = aree.filter(a => a.contorno.length >= (a.archi ? 2 : 3) && disAreaNetta(a) > 1e-9);
-    if (!aree.length) throw erroreUtente('Tratteggio: gli oggetti scelti non formano un contorno chiuso. Linee e archi devono toccarsi agli estremi');
-    const creati = aree.map(({ chi, chiIsole, ...area }) => ctx.t.aggiungi({ tipo: 'tratteggio', ...area, ...(chi ? { segue: disSegueArea(chi, chiIsole) } : {}), motivo, passo, angolo, ...disSu(lucido) }));
+    const { aree, aperti } = disAree(ctx.doc, { dentro, oggetti, punti, isole });
+    const creati = aree.map(area => ctx.t.aggiungi({ tipo: 'tratteggio', ...area, motivo, passo, angolo, ...disSu(lucido) }));
     const area = aree.reduce((somma, a) => somma + disAreaNetta(a), 0), vuote = aree.reduce((n, a) => n + (a.isole || []).length, 0);
     return { creati, area, messaggio: conta(creati.length, 'tratteggio', 'tratteggi') + ', ' + misura(area) + ' m²' + (vuote ? ', ' + conta(vuote, 'isola vuota', 'isole vuote') : '') + (aperti ? '. ' + conta(aperti, 'giro non chiuso lasciato', 'giri non chiusi lasciati') + ' fuori' : '') };
   },
   *guida(ctx) {
     let come = ctx.selezione.quanti() ? { oggetti: ctx.selezione.elenco() } : null, isole = true;
-    const dentro = [], scelte = [];
-    while (!come) {
-      const r = yield chiedi.punto(dentro.length ? 'Un\'altra area, oppure Invio' : 'Un punto dentro l\'area da riempire', { facoltativo: dentro.length > 0, opzioni: [...(dentro.length ? [] : ['Oggetti', 'Punti']), isole ? 'Isole piene' : 'Isole vuote'], agganci: false, anteprima: disAnteprimaArea(ctx.doc, isole, scelte) });
-      if (r === null) come = { dentro };
-      else if (r.opzione === 'Oggetti') come = { oggetti: yield chiedi.selezione('Seleziona il contorno') };
-      else if (r.opzione === 'Punti') {
+    if (!come) {
+      const { opzione, isole: vuote, dentro } = yield* disChiediAree(ctx, { altri: ['Oggetti', 'Punti'] });
+      isole = vuote;
+      if (opzione === 'Oggetti') come = { oggetti: yield chiedi.selezione('Seleziona il contorno') };
+      else if (opzione === 'Punti') {
         const punti = [yield chiedi.punto('Primo punto del contorno')];
         for (;;) {
           const p = yield chiedi.punto('Punto successivo del contorno', { da: punti[punti.length - 1], facoltativo: punti.length >= 3, anteprima: q => [{ tipo: 'polilinea', chiusa: true, punti: [...punti, q] }] });
@@ -274,8 +290,7 @@ comando({
           punti.push(p);
         }
         come = { punti };
-      } else if (r.opzione) isole = !isole;
-      else { try { const p = disPuntoInterno(ctx.doc, r); scelte.push(...disBordi(disAreaNelPunto(ctx.doc, p, isole))); dentro.push(p); } catch (e) { if (!e.utente) throw e; ctx.di(e.message.replace(/^Tratteggio: ./, x => x.slice(-1).toUpperCase())); } }
+      } else come = { dentro };
     }
     const motivo = (yield chiedi.opzione('Motivo', ['Linee', 'Incrociato', 'Pieno'], { predefinito: DIS_ULTIMI.motivo[0].toUpperCase() + DIS_ULTIMI.motivo.slice(1) })).toLowerCase();
     const argomenti = { ...come, motivo, ...(isole ? {} : { isole }) };

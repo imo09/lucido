@@ -5,10 +5,9 @@
 function lavoroCostruisci() {
   const area = el('div', { id: 'area' });
   document.getElementById('lavoro').replaceChildren(
-    el('aside', { id: 'tavolozza', 'aria-label': 'Strumenti' }),
+    el('div', { id: 'bordo-alto' }), el('div', { id: 'bordo-sinistra' }, el('aside', { id: 'tavolozza', 'aria-label': 'Strumenti' })),
     el('section', { id: 'centro', 'aria-label': 'Disegno' }, area, el('div', { id: 'linguette', role: 'tablist', 'aria-label': 'Modello e tavole' })),
-    el('aside', { id: 'pannelli', 'aria-label': 'Lucidi e proprietà' }),
-    el('div', { id: 'laterali' }),
+    el('div', { id: 'bordo-destra' }), el('div', { id: 'bordo-basso' }), el('div', { id: 'laterali' }),   // ci mette tutto la disposizione (55b-disposizione-bordi.js)
     rigaCostruisci(),
     el('footer', { id: 'stato', 'aria-label': 'Barra di stato' }));
   areaCostruisci(area);
@@ -16,7 +15,7 @@ function lavoroCostruisci() {
     el('button.btn.sopra-area', { type: 'button', id: 'tutto', 'aria-label': 'Mostra tutto il disegno', onclick: () => faiComando('zoom', { modo: 'estensioni' }, 'tocco') }, icona('tutto')));
   document.getElementById('disegno').replaceChildren(el('span', { id: 'disegno-nome' }), el('span.targa', { testo: FORMATO_DOC.toUpperCase() }), el('span', { id: 'disegno-esito' }));
   document.getElementById('ingranaggio').before(el('a.bi', { id: 'apri-disegni', href: '#disegni', 'aria-label': 'Disegni' }, icona('cartella')));
-  tavolozzaCostruisci(); pannelliCostruisci(); barraCostruisci();
+  pannelliCostruisci(); barraCostruisci(); tavolozzaCostruisci();
   const parti = { aperto: [barraAggiorna, tavolozzaAggiorna, linguetteAggiorna, statoAggiorna, propostaAggiorna], documento: [barraAggiorna, linguetteAggiorna, statoAggiorna], comando: [tavolozzaAggiorna, barraAggiorna],
     proposta: [propostaAggiorna, barraAggiorna], selezione: [statoAggiorna], stato: [statoAggiorna], salvataggio: [barraAggiorna], modo: [statoAggiorna, linguetteAggiorna], puntatore: [coordinateAggiorna], tavola: [linguetteAggiorna, statoAggiorna] };
   for (const [nome, funzioni] of Object.entries(parti)) for (const fn of funzioni) alla(nome, dato => { if (W && document.body.dataset.vista === 'lavoro') fn(dato); });
@@ -24,21 +23,28 @@ function lavoroCostruisci() {
 // lavoroAggiorna(): rifà tutte le parti. Serve quando si torna all'area di lavoro da un'altra schermata.
 function lavoroAggiorna() {
   if (!W) return;
-  barraAggiorna(); tavolozzaAggiorna(); linguetteAggiorna(); statoAggiorna(); propostaAggiorna(); rigaAggiorna(); pannelliAggiorna();
+  dispRifai(); linguetteAggiorna(); statoAggiorna(); propostaAggiorna(); rigaAggiorna(); pannelliAggiorna();
   areaMisura();
 }
 
+// vociMenu('Modifica') -> le voci di quel menu, come le vuole menuApri; vociMenu('Modifica', 'altre') -> quelle raccolte dentro la voce "altre"
+function vociMenu(menu, dentro) {
+  return perOrdine(VOCI_MENU).filter(v => v.menu === menu && v.dentro === dentro).map(v => {
+    if (v.separatore) return v;
+    const def = v.comando && comandoTrova(v.comando);
+    return def ? { titolo: v.titolo || def.titolo, comando: def.nome, tasti: scorciatoieDi(def.nome)[0] || def.sigla, spenta: !!comandoAmmesso(W, def, { fonte: 'menu' }), fai: () => avviaComando(def.nome, 'menu') }
+      : { titolo: v.titolo, tasti: v.tasti, spenta: v.attiva ? !v.attiva() : false, fai: v.fai, sotto: v.raccoglie ? () => vociMenu(menu, v.id) : v.sotto };
+  });
+}
+
 // ---------- barra alta: menu, nome del disegno con l'esito del salvataggio, pulsanti ----------
+// Nella disposizione a schede resta il menu File, e al posto degli altri ci sono le linguette delle schede (dispSchede, 55c-disposizione-pulsanti.js).
 function barraCostruisci() {
-  document.getElementById('menu').replaceChildren(...MENU.filter(m => Object.values(VOCI_MENU).some(v => v.menu === m)).map(m => {
-    const b = el('button', { type: 'button', id: 'menu-' + m.toLowerCase(), testo: m, 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => menuApri(b, perOrdine(VOCI_MENU).filter(v => v.menu === m).map(v => {
-      if (v.separatore) return v;
-      const def = v.comando && comandoTrova(v.comando);
-      return def ? { titolo: v.titolo || def.titolo, comando: def.nome, tasti: scorciatoieDi(def.nome)[0] || def.sigla, spenta: !!comandoAmmesso(W, def, { fonte: 'menu' }), fai: () => avviaComando(def.nome, 'menu') }
-        : { titolo: v.titolo, tasti: v.tasti, spenta: v.attiva ? !v.attiva() : false, fai: v.fai };
-    })) });
+  const schede = dispASchede();
+  document.getElementById('menu').replaceChildren(...MENU.filter(m => (!schede || m === 'File') && Object.values(VOCI_MENU).some(v => v.menu === m)).map(m => {
+    const b = el('button', { type: 'button', id: 'menu-' + m.toLowerCase(), testo: m, 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => menuApri(b, () => vociMenu(m)) });
     return b;
-  }));
+  }), ...(schede ? [el('div', { id: 'schede', role: 'tablist', 'aria-label': 'Schede degli strumenti' })] : []));
   document.getElementById('barra-azioni').replaceChildren(...perOrdine(AZIONI_BARRA).map(a => {
     const def = a.comando && comandoTrova(a.comando), titolo = a.titolo || def.titolo, tasti = def && (scorciatoieDi(def.nome)[0] || def.sigla);
     return el('button.bq', { type: 'button', id: 'azione-' + a.id, 'aria-label': titolo, title: titolo + (tasti ? ' (' + tasti + ')' : ''), 'data-comando': def ? def.nome : false, onclick: () => (def ? avviaComando(def.nome, 'barra') : a.fai()) }, icona(a.icona));
@@ -58,44 +64,31 @@ function barraAggiorna() {
 azioneBarra({ id: 'annulla', comando: 'annulla', icona: 'annulla', ordine: 10, attiva: () => W.registro.fatti.length > 0 && !W.registro.proposta });
 azioneBarra({ id: 'ripeti', comando: 'ripeti', icona: 'ripeti', ordine: 20, attiva: () => W.registro.rifare.length > 0 && !W.registro.proposta });
 
-// ---------- tavolozza: un pulsante per ogni comando con un'icona, nei gruppi che la prevedono ----------
-// Ogni pulsante dice nome e sigla (aria-label e title) e porta data-comando: da lì suggerimenti e Guida leggono il resto nel registro.
-function tavolozzaCostruisci() {
-  const tutti = comandiElenco().filter(c => c.icona && c.tavolozza !== false);
-  document.getElementById('tavolozza').replaceChildren(...perOrdine(GRUPPI).filter(g => g.tavolozza && tutti.some(c => c.gruppo === g.id)).map(g =>
-    el('div.gruppo-strumenti', {}, el('h2', { testo: g.titolo }), el('div', { role: 'group', 'aria-label': g.titolo }, tutti.filter(c => c.gruppo === g.id).map(c => {
-      const nome = c.titolo + (c.sigla ? ' (' + c.sigla + ')' : '');
-      return el('button.strumento', { type: 'button', id: 'strumento-' + c.nome, 'aria-label': nome, title: nome, 'data-comando': c.nome, 'aria-pressed': 'false', onclick: () => avviaComando(c.nome, 'tavolozza') }, icona(c.icona));
-    })))));
-}
-function tavolozzaAggiorna() {
-  const attiva = W.sessione.attiva();
-  for (const b of document.querySelectorAll('.strumento')) b.setAttribute('aria-pressed', String(!!attiva && attiva.comando.nome === b.dataset.comando));
-}
-
 // ---------- linguette: il Modello e le tavole ----------
 function linguetteAggiorna() {
   const scegli = id => tavApri(id);   // 65-tavole-schermo.js
   if (W.tavola && !tavAperta(W)) return tavAllinea(W);   // la tavola aperta non c'è più: si torna al Modello, e la notizia riporta qui
   document.getElementById('linguette').replaceChildren(
     el('button', { type: 'button', role: 'tab', id: 'linguetta-modello', 'aria-selected': String(!W.tavola), testo: 'Modello', onclick: () => scegli(null) }),
-    ...W.doc.tavole.map(t => el('button', { type: 'button', role: 'tab', id: 'linguetta-' + t.id, 'aria-selected': String(W.tavola === t.id), testo: t.nome, onclick: () => scegli(t.id) })),
+    ...W.doc.tavole.map(t => el('button', { type: 'button', role: 'tab', id: 'linguetta-' + t.id, 'data-tavola': t.id, 'aria-selected': String(W.tavola === t.id), testo: t.nome, onclick: () => scegli(t.id) })),
     el('button.nuova', { type: 'button', id: 'tavola-nuova', 'aria-label': 'Nuova tavola', title: 'Nuova tavola (TV)', 'data-comando': 'tavola', onclick: () => { const esito = faiComando('tavola', { azione: 'nuova' }, 'linguette'); if (esito.ok) scegli(esito.esito.tavola); } }, icona('aggiungi')),
     W.doc.tavole.length > 0 && el('button.tavolo', { type: 'button', id: 'apri-tavolo', 'aria-pressed': String(TAVOLO.aperto), title: 'Tutte le tavole (TAVOLO)', 'data-comando': 'tavolo', onclick: () => faiComando('tavolo', {}, 'linguette') }, icona('tavolo'), 'Tavolo') || '');
   document.getElementById('etichetta-vista').textContent = tavEtichetta(W) || 'Modello, scala 1:' + W.doc.scala;
 }
 
 // ---------- barra di stato: coordinate vive, interruttori, lucido corrente ----------
-function statoAggiorna() {
+function statoAggiorna() { dispConFuoco(statoRifai); }
+function statoRifai() {
   const corrente = docLucido(W.doc, W.doc.corrente), scelti = W.selezione.quanti();
   document.getElementById('stato').replaceChildren(...[
     el('span', { id: 'coordinate', 'aria-label': 'Coordinate del puntatore', testo: 'X 0,00  Y 0,00  m' }),
-    ...perOrdine(STATI).map(s => el('button.bs', { type: 'button', id: 'stato-' + s.id, 'aria-pressed': String(statoAcceso(s.id)), testo: s.titolo,
-      title: s.descrizione + (s.tasto ? ' (' + s.tasto + ')' : '') + (s.daCollegare ? '. Non ancora attivo in questa versione' : ''), onclick: () => statoCambia(s.id) })),
+    ...perOrdine(STATI).map(s => { const segno = s.icona || (ICONE[s.id] ? s.id : null); return el('button.bs', { type: 'button', id: 'stato-' + s.id, 'aria-pressed': String(statoAcceso(s.id)), 'aria-label': segno ? s.titolo : false,
+      title: s.descrizione + (s.tasto ? ' (' + s.tasto + ')' : '') + (s.daCollegare ? '. Non ancora attivo in questa versione' : ''), onclick: () => statoCambia(s.id) }, segno ? icona(segno) : s.titolo); }),
     el('span.cresce'),
     scelti > 0 && el('span', { id: 'stato-selezione', testo: conta(scelti, 'selezionato', 'selezionati') }), scelti > 0 && el('span.sep'),
     el('span', { id: 'stato-lucido', testo: 'Lucido corrente ' + (corrente ? corrente.nome : '') }), el('span.sep'), el('span', { testo: 'Unità m' }),
-    W.lettura && el('span.sep'), W.lettura && el('span', { id: 'stato-lettura', testo: 'Lettura' })].filter(Boolean));
+    (W.lettura || dispForzati() && dispPiccola()) && el('span.sep'), (W.lettura || dispForzati() && dispPiccola()) && el('button.bs', { type: 'button', id: 'stato-lettura', testo: W.lettura ? 'Lettura' : 'Finestra piccola',
+      title: W.lettura ? 'Perché mancano gli strumenti, e come riaverli' : 'Gli strumenti restano a schermo anche in una finestra piccola', onclick: dispLettura })].filter(Boolean));
   coordinateAggiorna(AREA.punto);
 }
 function coordinateAggiorna(p) { const c = document.getElementById('coordinate'); if (c && p) c.textContent = `X ${misura(p[0])}  Y ${misura(p[1])}  ${W.tavola && !W.finestra ? 'mm' : 'm'}`; }
@@ -136,7 +129,14 @@ voceMenu({ menu: 'Modifica', comando: 'annulla', ordine: 10 });
 voceMenu({ menu: 'Modifica', comando: 'ripeti', ordine: 20 });
 voceMenu({ menu: 'Modifica', id: 'sep-1', separatore: true, ordine: 30 });
 voceMenu({ menu: 'Modifica', comando: 'cancella', ordine: 40 });
-voceMenu({ menu: 'Modifica', id: 'tutto', titolo: 'Seleziona tutto', tasti: 'Ctrl+A', ordine: 50, fai: () => SCORCIATOIE['Ctrl+A'].fai() });
+voceMenu({ menu: 'Modifica', id: 'sep-scelta', separatore: true, ordine: 60 });
+voceMenu({ menu: 'Modifica', id: 'selezione', titolo: 'Selezione', raccoglie: true, ordine: 62 });
+voceMenu({ menu: 'Modifica', id: 'altre', titolo: 'Altre modifiche', raccoglie: true, ordine: 290 });
+voceMenu({ menu: 'Inserisci', id: 'figure', titolo: 'Altre figure', raccoglie: true, ordine: 55 });
+voceMenu({ menu: 'Inserisci', id: 'edilizia', titolo: 'Edilizia', raccoglie: true, ordine: 110 });
+voceMenu({ menu: 'Inserisci', id: 'esterni', titolo: 'Esterni', raccoglie: true, ordine: 112 });
+voceMenu({ menu: 'Inserisci', id: 'gestione-blocchi', titolo: 'Gestione dei blocchi', raccoglie: true, ordine: 221 });
+voceMenu({ menu: 'Modifica', id: 'tutto', titolo: 'Seleziona tutto', tasti: 'Ctrl+A', dentro: 'selezione', ordine: 50, fai: () => SCORCIATOIE['Ctrl+A'].fai() });
 voceMenu({ menu: 'Vista', id: 'estensioni', titolo: 'Tutto il disegno', tasti: 'Z E', ordine: 10, fai: () => faiComando('zoom', { modo: 'estensioni' }, 'menu') });
 voceMenu({ menu: 'Vista', comando: 'zoom', titolo: 'Zoom a finestra', ordine: 20 });
 voceMenu({ menu: 'Formato', comando: 'lucido', ordine: 10 });

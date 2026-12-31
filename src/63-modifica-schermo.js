@@ -22,9 +22,11 @@ Object.assign(ICONE, {
 });
 
 // ---------- menu ----------
-[['retta', 12], ['ellisse', 35], ['poligono', 45], ['punto', 55], ['paragrafo', 72], ['direttrice', 85]].forEach(([nome, ordine]) => voceMenu({ menu: 'Inserisci', comando: nome, ordine }));
-[['taglia-appunti', 32], ['copia-appunti', 34], ['incolla', 36], ['serie', 152], ['stira', 154], ['allinea', 156], ['unisci', 242], ['cima', 244], ['spezza', 246], ['dividi', 248]]
-  .forEach(([nome, ordine]) => voceMenu({ menu: 'Modifica', comando: nome, ordine }));
+[['retta', 12], ['ellisse', 35], ['poligono', 45], ['punto', 55]].forEach(([nome, ordine]) => voceMenu({ menu: 'Inserisci', comando: nome, dentro: 'figure', ordine }));
+[['paragrafo', 72], ['direttrice', 85]].forEach(([nome, ordine]) => voceMenu({ menu: 'Inserisci', comando: nome, ordine }));
+[['taglia-appunti', 32], ['copia-appunti', 34], ['incolla', 36]].forEach(([nome, ordine]) => voceMenu({ menu: 'Modifica', comando: nome, ordine }));
+[['serie', 152], ['stira', 154], ['allinea', 156], ['unisci', 242], ['cima', 244], ['spezza', 246], ['dividi', 248]]
+  .forEach(([nome, ordine]) => voceMenu({ menu: 'Modifica', comando: nome, dentro: 'altre', ordine }));
 
 [['copia-proprieta', 40], ['ordine', 50]].forEach(([nome, ordine]) => voceMenu({ menu: 'Formato', comando: nome, ordine }));
 

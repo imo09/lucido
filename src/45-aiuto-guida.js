@@ -32,20 +32,20 @@ Object.assign(AIUTO, {
   'gd-area-barra': {
     titolo: 'Barra in alto e menu',
     breve: 'La barra in alto porta i menu, il nome del disegno con l\'esito del salvataggio e i pulsanti Annulla, Ripeti, Disegni e Impostazioni.',
-    come: 'I menu sono File, Modifica, Vista, Inserisci, Formato, Strumenti e Aiuto: ne compare uno solo se ha almeno una voce. Accanto a ogni voce c\'è la sigla o la scorciatoia. Un menu si apre con un clic, si scorre con le frecce e si chiude con Esc.',
+    come: 'I menu sono File, Modifica, Vista, Inserisci, Formato, Strumenti e Aiuto: ne compare uno solo se ha almeno una voce. Accanto a ogni voce c\'è la sigla o la scorciatoia. Un menu si apre con un clic, si scorre con le frecce e si chiude con Esc. Nella disposizione a schede resta il menu File, e gli altri diventano schede con i pulsanti.',
     opzioni: 'Accanto al nome del disegno si legge l\'esito: Salvato con l\'ora, Da salvare, Non salvato. La cartella apre l\'elenco dei disegni, l\'ingranaggio le Impostazioni.',
     attenzione: 'Le voci spente non si possono usare in quel momento: per esempio Annulla quando non c\'è nulla da annullare.'
   },
   'gd-area-tavolozza': {
     titolo: 'Tavolozza degli strumenti',
-    breve: 'La colonna a sinistra ha un pulsante per i comandi di disegno, edilizia, modifica, annotazione e misura. Un clic avvia il comando, che poi si guida dalla riga in basso.',
-    come: 'Gli strumenti sono raccolti per gruppo. Quello in uso resta evidenziato finché il comando non finisce. Ogni pulsante dice nome e sigla: la sigla scritta nella riga di comando fa la stessa cosa.',
-    attenzione: 'La tavolozza nasce dal registro dei comandi: quando l\'app ne riceve di nuovi compaiono qui da soli. Non tutti i comandi hanno un pulsante: l\'elenco completo è nel Catalogo dei comandi.'
+    breve: 'La tavolozza ha un pulsante per ogni comando: parte a sinistra e si aggancia dove vuoi. Un clic avvia il comando, che poi si guida dalla riga in basso.',
+    come: 'Gli strumenti sono raccolti per gruppo. Quello in uso resta evidenziato finché il comando non finisce. Ogni pulsante dice nome e sigla: la sigla scritta nella riga di comando fa la stessa cosa. I comandi dei sottofondi stanno sotto un pulsante solo.',
+    attenzione: 'La tavolozza nasce dal registro dei comandi: quando l\'app ne riceve di nuovi compaiono qui da soli. Aggiungere, togliere e spostare i pulsanti: vedi Personalizza.'
   },
   'gd-area-disegno': {
     titolo: 'Area di disegno',
     breve: 'Il disegno sta al centro, in metri, con la griglia a puntini e il mirino che segue il mouse. Si naviga con la rotella e con il tasto centrale.',
-    come: 'La rotella ingrandisce e riduce sul punto sotto il cursore. Con il tasto centrale premuto, o tenendo la barra spaziatrice, il disegno si trascina. Un clic indica un punto al comando in corso oppure seleziona un oggetto. Il tasto destro vale Invio.',
+    come: 'La rotella ingrandisce e riduce sul punto sotto il cursore. Con il tasto centrale premuto, o tenendo la barra spaziatrice, il disegno si trascina. Un clic indica un punto al comando in corso oppure seleziona un oggetto. Il tasto destro apre un menu; durante un comando vale Invio.',
     opzioni: 'In alto a sinistra un\'etichetta dice che cosa stai guardando e a quale scala. Il pulsante in basso a destra, quando c\'è, mostra tutto il disegno.',
     esempio: 'Z E Invio mostra tutto il disegno; Z seguito da due clic inquadra un riquadro.',
     attenzione: 'Zoom e spostamenti non sono passi di Annulla: la vista si ricorda da sola fra una sessione e l\'altra.'
@@ -59,14 +59,14 @@ Object.assign(AIUTO, {
   },
   'gd-area-pannelli': {
     titolo: 'Pannelli',
-    breve: 'A destra del disegno stanno i pannelli Lucidi, Proprietà e Sottofondi. Ogni pannello ha una "i" nella testata che lo spiega.',
+    breve: 'Lucidi, Proprietà, Sottofondi, Libreria e assistente partono a destra del disegno e si agganciano da ogni lato. Ogni pannello ha una "i" nella testata che lo spiega.',
     come: 'I pannelli si aggiornano da soli quando cambiano il disegno o la selezione. Ogni gesto fatto in un pannello è un comando come gli altri: si ritrova nella storia e si annulla.',
-    attenzione: 'L\'assistente e la Libreria hanno una colonna loro, a destra di tutto, che si apre e si chiude dalla barra in alto. Ne resta aperta una alla volta, perché al disegno resti spazio.'
+    attenzione: 'L\'assistente e la Libreria si aprono e si chiudono dalla barra in alto, e possono restare aperti insieme. Gli altri pannelli si mostrano e si nascondono dal menu Vista, Pannelli.'
   },
   'gd-area-stato': {
     titolo: 'Barra di stato',
     breve: 'L\'ultima riga in basso mostra le coordinate del cursore, gli interruttori degli aiuti al disegno e il lucido corrente.',
-    come: 'Le coordinate sono in metri e seguono il mouse. Gli interruttori, come GRIGLIA, SNAP e ORTO, si accendono e si spengono con un clic o con il loro tasto funzione: quello acceso è evidenziato. A destra si legge quanti oggetti sono selezionati e su quale lucido si sta disegnando.',
+    come: 'Le coordinate sono in metri e seguono il mouse. Gli interruttori sono icone: griglia, snap, orto, polare, aggancio e penne. Si accendono e si spengono con un clic o con il loro tasto funzione, e quello acceso è evidenziato; il clic destro ne sceglie il passo o i tipi. A destra si legge quanti oggetti sono selezionati e su quale lucido si sta disegnando.',
     attenzione: 'Lo stato degli interruttori resta fra una sessione e l\'altra, su questo dispositivo. L\'elenco completo è nel capitolo Agganci e aiuti al disegno.'
   },
   'gd-suggerimenti': {
@@ -95,7 +95,7 @@ Object.assign(AIUTO, {
   },
   'gd-ripetere': {
     titolo: 'Confermare e ripetere',
-    breve: 'Invio, la barra spaziatrice e il tasto destro confermano una risposta o chiudono il comando. A riga vuota e senza comandi in corso ripetono l\'ultimo comando.',
+    breve: 'Invio, la barra spaziatrice e il tasto destro confermano una risposta o chiudono il comando. A riga vuota e senza comandi in corso Invio e Spazio ripetono l\'ultimo comando; il tasto destro apre il menu, con Ripeti in cima.',
     come: 'Esc interrompe il comando e tiene ciò che ha già disegnato. Le frecce in su e in giù, nella riga di comando, richiamano le righe già scritte. Una lettera battuta mentre il fuoco è altrove finisce nella riga di comando.',
     opzioni: 'Le opzioni di una richiesta stanno fra parentesi quadre: si scrive la parola, o solo il suo inizio, oppure si tocca il suo pulsante accanto alla riga.',
     attenzione: 'Tenendo premuta la barra spaziatrice il disegno si trascina con il mouse: vale Invio solo se è premuta e lasciata senza muovere.'
@@ -128,7 +128,7 @@ Object.assign(AIUTO, {
   'gd-lucidi-stile': {
     titolo: 'Inchiostri, linee e penne',
     breve: 'Ogni lucido ha un inchiostro, un tipo di linea e una penna, e gli oggetti li prendono da lui. Un oggetto può averne di suoi, che vincono su quelli del lucido.',
-    come: 'Gli inchiostri sono dodici e hanno un nome: nero, grigio, piombo, rosso, arancio, giallo, verde, acqua, azzurro, blu, magenta, marrone. I tipi di linea sono continua, tratteggiata, puntinata e tratto-punto. Le penne sono spessori in millimetri sulla carta: 0,13, 0,18, 0,25, 0,35, 0,50, 0,70 e 1,00.',
+    come: 'Gli inchiostri sono dodici e hanno un nome: nero, grigio, piombo, rosso, arancio, giallo, verde, acqua, azzurro, blu, magenta, marrone. I tipi di linea sono continua, tratteggiata, puntinata, tratto-punto, tratto-due-punti, tratti-lunghi e tratti-fitti. Le penne sono spessori in millimetri sulla carta: 0,13, 0,18, 0,25, 0,35, 0,50, 0,70 e 1,00.',
     opzioni: 'L\'interruttore PENNE, nella barra di stato, mostra gli spessori alla scala del disegno.',
     attenzione: 'Un inchiostro è un nome, non una tinta fissa: il nero è chiaro sul tavolo scuro e scuro sul foglio chiaro.'
   },
@@ -168,15 +168,15 @@ Object.assign(AIUTO, {
   'gd-agganci': {
     titolo: 'Griglia, snap e orto',
     breve: 'Tre aiuti per mettere i punti con precisione usando il mouse. Si accendono dalla barra di stato o con il loro tasto: F7, F9 e F8.',
-    come: 'GRIGLIA mostra i puntini di riferimento, che si diradano da soli riducendo. SNAP porta il punto ai multipli di 5 cm. ORTO, dal punto di partenza, lascia muovere solo in orizzontale o in verticale.',
-    esempio: 'Con ORTO acceso: L, un clic, poi sposta il mouse verso destra e scrivi 4,40 Invio. La linea è orizzontale e lunga 4,40 m.',
+    come: 'GRIGLIA mostra i puntini di riferimento, che si diradano da soli riducendo. SNAP porta il punto ai multipli di un passo, 5 cm in partenza. ORTO, dal punto di partenza, lascia muovere solo in orizzontale o in verticale.',
+    esempio: 'I passi di GRIGLIA e SNAP si cambiano con il clic destro sulla loro icona. Con ORTO acceso: L, un clic, poi sposta il mouse verso destra e scrivi 4,40 Invio. La linea è orizzontale e lunga 4,40 m.',
     attenzione: 'Le coordinate scritte nella riga di comando valgono sempre come sono, qualunque aiuto sia acceso.'
   },
   'gd-agganci-oggetti': {
     titolo: 'Agganci agli oggetti e polare',
-    breve: 'AGGANCIO porta il punto sui punti notevoli degli oggetti già disegnati. POLARE guida il punto lungo gli angoli di 45 gradi.',
-    come: 'I punti notevoli sono estremi, punti medi, centri, quadranti, punti di inserimento e intersezioni; se non ce n\'è uno a portata valgono il piede della perpendicolare e il punto più vicino sull\'oggetto. Avvicinando il cursore compare un segno con il nome dell\'aggancio, e il clic prende quel punto esatto. Valgono anche i punti dei disegni collegati e i vertici dei PDF messi come sottofondo. Un aggancio vince su ORTO e su SNAP. I tasti sono F3 per AGGANCIO e F10 per POLARE.',
-    attenzione: 'L\'aggancio vale mentre un comando chiede un punto, una distanza o un angolo. C\'è un interruttore solo per tutti i tipi di aggancio. POLARE e ORTO non stanno accesi insieme. Dettagli nelle voci Agganci agli oggetti e Guida polare.'
+    breve: 'AGGANCIO porta il punto sui punti notevoli degli oggetti già disegnati. POLARE guida il punto lungo gli angoli di 45 gradi, o di un altro passo.',
+    come: 'I punti notevoli sono estremi, punti medi, centri, quadranti, punti di inserimento e intersezioni; se non ce n\'è uno a portata valgono il piede della perpendicolare, il punto di tangenza e il punto più vicino sull\'oggetto. Avvicinando il cursore compare un segno con il nome dell\'aggancio, e il clic prende quel punto esatto. Valgono anche i punti dei disegni collegati e i vertici dei PDF messi come sottofondo. Un aggancio vince su ORTO e su SNAP. I tasti sono F3 per AGGANCIO e F10 per POLARE.',
+    attenzione: 'L\'aggancio vale mentre un comando chiede un punto, una distanza o un angolo. I tipi di aggancio si scelgono con il clic destro sull\'icona AGGANCIO. POLARE e ORTO non stanno accesi insieme. Dettagli nelle voci Agganci agli oggetti e Guida polare.'
   },
 
   // ----- File e formati -----
@@ -235,7 +235,7 @@ Object.assign(AIUTO, {
     breve: 'La libreria raccoglie gli elementi più usati già pronti da inserire: muri, porte, finestre e blocchi per impianti, arredi fissi, arredi mobili e sanitari.',
     serve: 'Non ridisegnare ogni volta ciò che è sempre uguale, e avere elementi coerenti fra un disegno e l\'altro.',
     come: 'Muro (MU), porta (PO), finestra (FIN) e apri muro (AM) sono oggetti veri, con le loro misure: spessore e filo per il muro, larghezza, mano e verso per la porta. Porte e finestre aprono da sole il vano nel muro e lo seguono se il muro si sposta. Gli altri elementi sono blocchi raccolti per categoria: si scelgono dal pannello Libreria, che si apre dal pulsante in barra o dal menu Inserisci, oppure con INSERISCI (I). VANI (VA) elenca le stanze chiuse dai muri con la loro superficie, ed EV la scrive nel disegno.',
-    attenzione: 'I blocchi hanno tre livelli di dettaglio, scelti dalla scala del disegno: 1:50, 1:100 e 1:200. Un blocco inserito resta nel disegno anche se lo apri altrove. BLOCCO (B) salva la selezione come blocco del disegno. Vedi le voci Libreria e Muri, porte e finestre.'
+    attenzione: 'I blocchi cambiano disegno con la scala, da 1:20 a 1:5000: la scala si cambia con SCALADISEGNO (SD). Un blocco inserito resta nel disegno anche se lo apri altrove. BLOCCO (B) salva la selezione come blocco del disegno. Vedi le voci Libreria e Muri, porte e finestre.'
   },
 
   // ----- Assistente -----

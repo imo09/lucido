@@ -165,17 +165,19 @@ comando({
     bloccato: { tipo: 'booleano', facoltativo: true, descrizione: 'true impedisce di cambiare i suoi oggetti' },
     tipoLinea: { tipo: 'scelta', valori: TIPI_LINEA, facoltativo: true, descrizione: 'Il tipo di linea' },
     penna: { tipo: 'numero', facoltativo: true, descrizione: 'Lo spessore della penna sulla carta, in millimetri' },
-    rinomina: { tipo: 'testo', facoltativo: true, descrizione: 'Con imposta: il nuovo nome' }
+    rinomina: { tipo: 'testo', facoltativo: true, descrizione: 'Con imposta: il nuovo nome' },
+    descrizione: { tipo: 'testo', facoltativo: true, descrizione: 'Il nome per esteso, che compare nelle legende: Muratura portante. Vuoto per toglierlo' }
   },
   aiuto: {
     breve: 'Crea un lucido, lo rende corrente, ne cambia nome, colore, visibilità e blocco, oppure lo elimina.',
     passi: ['Scegli l\'azione: Corrente, Nuovo, Imposta, Elimina.', 'Scrivi il nome del lucido.', 'Con Imposta scegli che cosa cambiare e il nuovo valore.'],
-    opzioni: 'Corrente: da ora si disegna lì. Nuovo: crea il lucido e lo rende corrente. Imposta: colore, visibile, bloccato, nome. Elimina: solo se il lucido è vuoto e non è quello corrente.',
+    opzioni: 'Corrente: da ora si disegna lì. Nuovo: crea il lucido e lo rende corrente. Imposta: colore, visibile, bloccato, nome, descrizione per le legende. Elimina: solo se il lucido è vuoto e non è quello corrente.',
     esempio: 'LA N IMPIANTI-ELETTRICI Invio',
     attenzione: 'Su un lucido bloccato non si disegna e non si cancella. Un lucido nascosto non si vede e i suoi oggetti non si selezionano.'
   },
   esegui(ctx, { azione, nome, rinomina, ...stile }) {
     const t = ctx.t, doc = ctx.doc, campi = Object.fromEntries(Object.entries(stile).filter(([, v]) => v !== undefined));
+    if (campi.descrizione !== undefined) campi.descrizione = campi.descrizione.trim() || undefined;
     if (azione === 'nuovo') {
       const id = t.lucido.aggiungi({ nome, ...campi });
       t.documento({ corrente: id });
@@ -186,17 +188,18 @@ comando({
     if (azione === 'corrente') { if (doc.corrente !== l.id) t.documento({ corrente: l.id }); return { lucido: l.id, messaggio: 'Lucido corrente: ' + l.nome }; }
     if (azione === 'elimina') { t.lucido.togli(l.id); return { messaggio: 'Lucido ' + l.nome + ' eliminato' }; }
     if (rinomina !== undefined) campi.nome = rinomina;
-    if (!Object.keys(campi).length) throw erroreUtente('Lucido: manca che cosa cambiare (colore, visibile, bloccato, rinomina, tipoLinea, penna)');
+    if (!Object.keys(campi).length) throw erroreUtente('Lucido: manca che cosa cambiare (colore, visibile, bloccato, rinomina, descrizione, tipoLinea, penna)');
     t.lucido.cambia(l.id, campi);
-    return { lucido: l.id, messaggio: 'Lucido ' + l.nome + ': ' + Object.entries(campi).map(([k, v]) => ({ nome: 'ora si chiama ' + v, colore: 'colore ' + v, visibile: v ? 'visibile' : 'nascosto', bloccato: v ? 'bloccato' : 'sbloccato', tipoLinea: 'linea ' + v, penna: 'penna ' + misura(v) + ' mm' }[k])).join(', ') };
+    return { lucido: l.id, messaggio: 'Lucido ' + l.nome + ': ' + Object.entries(campi).map(([k, v]) => ({ nome: 'ora si chiama ' + v, colore: 'colore ' + v, visibile: v ? 'visibile' : 'nascosto', bloccato: v ? 'bloccato' : 'sbloccato', tipoLinea: 'linea ' + v, penna: 'penna ' + misura(v || 0) + ' mm', descrizione: v ? 'nelle legende "' + v + '"' : 'senza descrizione' }[k])).join(', ') };
   },
   *guida(ctx) {
     const azione = (yield chiedi.opzione('Azione', ['Corrente', 'Nuovo', 'Imposta', 'Elimina'], { predefinito: 'Corrente' })).toLowerCase();
     const nome = yield chiedi.testo(azione === 'nuovo' ? 'Nome del nuovo lucido' : 'Nome del lucido');
     if (azione !== 'imposta') return void ctx.esegui({ azione, nome });
-    const cosa = yield chiedi.opzione('Che cosa cambiare', ['Colore', 'Visibile', 'Bloccato', 'Rinomina']);
+    const cosa = yield chiedi.opzione('Che cosa cambiare', ['Colore', 'Visibile', 'Bloccato', 'Rinomina', 'Descrizione']);
     if (cosa === 'Colore') ctx.esegui({ azione, nome, colore: yield chiedi.opzione('Colore', INCHIOSTRI) });
     else if (cosa === 'Rinomina') ctx.esegui({ azione, nome, rinomina: yield chiedi.testo('Nuovo nome') });
+    else if (cosa === 'Descrizione') ctx.esegui({ azione, nome, descrizione: (yield chiedi.testo('Descrizione per le legende; Invio per toglierla', { facoltativo: true })) || '' });
     else ctx.esegui({ azione, nome, [cosa.toLowerCase()]: (yield chiedi.opzione(cosa, ['Sì', 'No'])) === 'Sì' });
   }
 });

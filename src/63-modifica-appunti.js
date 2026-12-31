@@ -16,7 +16,7 @@ function modCopiaAppunti(ctx, ids, base) {
 const MOD_BASE = { tipo: 'punto', facoltativo: true, descrizione: 'Il punto che poi andrà sul punto di inserimento; se manca, l\'angolo in basso a sinistra' };
 
 comando({
-  nome: 'copia-appunti', sigla: 'CAP', alias: ['COPYCLIP', 'COPYBASE'], titolo: 'Copia negli appunti', gruppo: 'modifica', icona: 'copiaappunti', ordine: 70, tavolozza: false, solaLettura: true, assistente: false,
+  nome: 'copia-appunti', sigla: 'CAP', alias: ['COPYCLIP', 'COPYBASE'], titolo: 'Copia negli appunti', gruppo: 'modifica', icona: 'copiaappunti', ordine: 70, tavolozza: 'altri', solaLettura: true, assistente: false,
   parametri: { oggetti: { tipo: 'oggetti', descrizione: 'Gli oggetti da copiare', invito: 'Seleziona gli oggetti da copiare' }, base: MOD_BASE },
   aiuto: {
     breve: 'Copia gli oggetti selezionati per incollarli altrove, anche in un altro disegno.',
@@ -35,7 +35,7 @@ comando({
 });
 
 comando({
-  nome: 'taglia-appunti', sigla: 'TAP', alias: ['CUTCLIP'], titolo: 'Taglia negli appunti', gruppo: 'modifica', icona: 'tagliaappunti', ordine: 71, tavolozza: false, assistente: false,
+  nome: 'taglia-appunti', sigla: 'TAP', alias: ['CUTCLIP'], titolo: 'Taglia negli appunti', gruppo: 'modifica', icona: 'tagliaappunti', ordine: 71, tavolozza: 'altri', assistente: false,
   parametri: { oggetti: { tipo: 'oggetti', descrizione: 'Gli oggetti da portare via', invito: 'Seleziona gli oggetti da portare via' }, base: MOD_BASE },
   aiuto: {
     breve: 'Toglie gli oggetti selezionati dal disegno e li tiene pronti da incollare, anche in un altro disegno.',
@@ -52,7 +52,7 @@ comando({
 });
 
 comando({
-  nome: 'incolla', sigla: 'INC', alias: ['PASTECLIP'], titolo: 'Incolla', gruppo: 'modifica', icona: 'incolla', ordine: 72, tavolozza: false, assistente: false,
+  nome: 'incolla', sigla: 'INC', alias: ['PASTECLIP'], titolo: 'Incolla', gruppo: 'modifica', icona: 'incolla', ordine: 72, tavolozza: 'altri', assistente: false,
   parametri: { punto: { tipo: 'punto', facoltativo: true, descrizione: 'Dove va il punto base; se manca, nello stesso posto che gli oggetti avevano nel disegno da cui vengono' } },
   aiuto: {
     breve: 'Mette nel disegno gli oggetti copiati, anche da un altro disegno, con i lucidi e i blocchi che servono.',

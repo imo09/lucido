@@ -9,7 +9,7 @@ const manMetri = (vista, pixel) => pixel / (vista && vista.zoom > 0 ? vista.zoom
 const manFantasmi = (ctx, ids, da, modo) => p => { try { return manCambi(ctx.doc, ids, da, p, modo).map(({ id, campi }) => ({ ...docOggetto(ctx.doc, id), ...campi })); } catch (e) { return []; } };
 
 comando({
-  nome: 'maniglia', sigla: 'MG', alias: ['GRIP'], titolo: 'Maniglia', gruppo: 'modifica', icona: 'maniglia', ordine: 5, tavolozza: false,
+  nome: 'maniglia', sigla: 'MG', alias: ['GRIP'], titolo: 'Maniglia', gruppo: 'modifica', icona: 'maniglia', ordine: 5, tavolozza: 'altri',
   parametri: {
     oggetti: { tipo: 'oggetti', descrizione: 'Gli oggetti di cui si muove la maniglia', invito: 'Seleziona gli oggetti' },
     da: { tipo: 'punto', descrizione: 'Dove sta la maniglia: estremo, vertice, punto medio, centro, quadrante, punto di inserimento. Con modo ruota: il punto di inserimento o il centro' },
@@ -55,7 +55,7 @@ comando({
 });
 
 comando({
-  nome: 'vertice', sigla: 'VE', titolo: 'Vertice', gruppo: 'modifica', icona: 'vertice', ordine: 97, tavolozza: false,
+  nome: 'vertice', sigla: 'VE', titolo: 'Vertice', gruppo: 'modifica', icona: 'vertice', ordine: 97, tavolozza: 'altri',
   parametri: {
     oggetto: { tipo: 'oggetto', descrizione: 'La polilinea, il tratteggio o la direttrice da cambiare' },
     azione: { tipo: 'scelta', valori: ['aggiungi', 'togli'], predefinito: 'aggiungi', descrizione: 'aggiungi: un vertice sul lato più vicino al punto; togli: il vertice più vicino al punto' },

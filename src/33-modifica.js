@@ -202,7 +202,8 @@ function modEsplodi(doc, o) {
     const blocco = doc.blocchi[o.blocco];
     if (!blocco) return null;
     const base = blocco.base || [0, 0], m = matComponi(matTrasla(-base[0], -base[1]), matScala(o.scala), o.specchio ? [-1, 0, 0, 1, 0, 0] : matIdentita(), matRuota(o.angolo), matTrasla(o.pos[0], o.pos[1]));   // la stessa matrice con cui si disegna
-    return blocco.oggetti.map(dentro => {
+    const visti = libOggettiPerScala(blocco, doc.scala);   // il disegno che si vede a questa scala, non sempre quello a 1:100
+    return !visti.length ? null : visti.map(dentro => {
       const { id, ...messo } = oggettoTrasformato(doc, dentro, m), suo = dentro.lucido !== undefined && docLucido(doc, dentro.lucido);
       return { ...stile, ...senzaLegami(messo), lucido: suo ? suo.id : o.lucido };
     });

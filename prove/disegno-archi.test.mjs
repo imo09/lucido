@@ -58,7 +58,7 @@ test('un disegno di prima non cambia, e un elenco di archi che non torna con i p
   // una versione che non conosce gli archi ha aggiunto un vertice: la figura si vede con i lati dritti
   const rotta = b.metti({ ...STADIO, punti: [...STADIO.punti, [-1, 1]] }); assert.equal('archi' in b.prim(rotta)[0], false); vicino(b.mis(b.vera(rotta)).Area, 9);
   assert.throws(() => b.metti({ ...STADIO, archi: ['a', 0, 0, 0] }), /archi/i);
-  const doc = b.m('docControlla')(JSON.parse(JSON.stringify(semplice(b.doc)))); uguale(doc.oggetti.length, 2); uguale(doc.versione, 1, 'la versione del documento non sale');
+  const doc = b.m('docControlla')(JSON.parse(JSON.stringify(semplice(b.doc)))); uguale(doc.oggetti.length, 2); uguale(doc.versione, b.m('VERSIONE_DOC'));
 });
 
 test('ingombro, clic, riquadri e agganci seguono la curva, non la corda', () => {

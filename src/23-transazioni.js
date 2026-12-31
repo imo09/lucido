@@ -52,7 +52,7 @@ function opApplica(doc, op) {
 //   t.aggiungi({ tipo: 'linea', da, a })    -> id     (sul lucido corrente, se non ne indica uno)
 //   t.cambia(id, { a: [4, 0] })      t.togli(id)
 //   t.lucido.aggiungi({ nome })  -> id       t.lucido.cambia(id, campi)       t.lucido.togli(id)
-//   t.blocco.aggiungi({ nome, base, oggetti })      t.blocco.togli(nome)
+//   t.blocco.aggiungi({ nome, base, oggetti })      t.blocco.cambia(nome, { oggetti })      t.blocco.togli(nome)
 //   t.tavola.aggiungi({ nome, formato, scala }) -> id     t.tavola.cambia(id, campi)     t.tavola.togli(id)
 //   t.sottofondo.aggiungi({ genere, allegato, pos }) -> id     t.sottofondo.cambia(id, campi)     t.sottofondo.togli(id)
 //   t.documento({ corrente: idLucido })      nome, corrente, scala
@@ -64,6 +64,8 @@ function transazione(doc, nome) {
     return l;
   };
   const oggetto = id => { const o = docOggetto(doc, id); if (!o) throw erroreUtente('L\'oggetto ' + id + ' non esiste'); scrivibile(o.lucido); return o; };
+  const blocco = b => { try { const pronto = bloccoControlla(b), via = oggetti => oggetti.map(senzaLegami); return { ...pronto, oggetti: via(pronto.oggetti), ...(pronto.dettagli ? { dettagli: Object.fromEntries(Object.entries(pronto.dettagli).map(([k, v]) => [k, via(v)])) } : {}) }; }   // dentro un blocco nessuno segue oggetti del disegno
+    catch (e) { throw erroreUtente(e.message); } };
   const valido = o => { try { return oggettoControlla(o); } catch (e) { throw erroreUtente(e.message); } };
   const lucido = id => { const l = doc.lucidi.find(v => v.id === id); if (!l) throw erroreUtente('Il lucido ' + id + ' non esiste'); return l; };
   const nomeLibero = (nome, tranne) => {
@@ -121,8 +123,15 @@ function transazione(doc, nome) {
       aggiungi(dati) {
         if (typeof dati.nome !== 'string' || !dati.nome.trim()) throw erroreUtente('Il blocco deve avere un nome');
         if (doc.blocchi[dati.nome]) throw erroreUtente('Esiste già un blocco ' + dati.nome);
-        t.op({ su: 'blocchi', fa: 'aggiungi', voce: { base: [0, 0], ...dati, oggetti: (dati.oggetti || []).map(o => valido(senzaLegami(o))) } });   // dentro un blocco nessuno segue oggetti del disegno
+        t.op({ su: 'blocchi', fa: 'aggiungi', voce: blocco({ base: [0, 0], ...dati, oggetti: dati.oggetti || [] }) });
         return dati.nome;
+      },
+      cambia(nome, campi) {   // un campo undefined si toglie; gli inserimenti restano dove sono e prendono il disegno nuovo
+        const vecchio = doc.blocchi[nome];
+        if (!vecchio) throw erroreUtente('Il blocco ' + nome + ' non esiste');
+        if ('nome' in campi && campi.nome !== nome) throw new Error('il nome di un blocco non si cambia');
+        const nuovo = blocco({ ...vecchio, ...campi });
+        t.op({ su: 'blocchi', fa: 'cambia', id: nome, campi: Object.fromEntries(Object.keys(campi).map(k => [k, nuovo[k]])) });
       },
       togli(nome) {
         if (!doc.blocchi[nome]) throw erroreUtente('Il blocco ' + nome + ' non esiste');
