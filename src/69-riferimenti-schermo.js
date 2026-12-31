@@ -395,9 +395,10 @@ async function rifCambiaPagina(s, numero) {
   inCorso++;
   try { await rifPrepara(rifChiave(s), numero); rifImposta(s, { pagina: numero }); } finally { inCorso--; }
 }
-function rifMenuDi(s, pulsante) {
+const rifMenuDi = (s, pulsante) => menuApri(pulsante, rifVociDi(s));
+function rifVociDi(s) {
   const libero = !s.bloccato, c = rifContenuto(s), pronto = !!c && c.stato === 'pronto';
-  menuApri(pulsante, [
+  return [
     { titolo: 'Scala con due punti', comando: 'sottofondo-scala', tasti: 'SFS', spenta: !libero || !pronto, fai: () => rifAvvia(s, 'sottofondo-scala') },
     { titolo: 'Allinea con due coppie di punti', comando: 'sottofondo-allinea', tasti: 'SFA', spenta: !libero || !pronto, fai: () => rifAvvia(s, 'sottofondo-allinea') },
     { titolo: 'Sposta', comando: 'sottofondo-sposta', tasti: 'SFM', spenta: !libero, fai: () => rifAvvia(s, 'sottofondo-sposta') },
@@ -414,7 +415,7 @@ function rifMenuDi(s, pulsante) {
       { titolo: 'Unisci nel disegno', comando: 'sottofondo-unisci', tasti: 'SFU', spenta: !pronto, fai: () => rifAvvia(s, 'sottofondo-unisci') }] : []),
     ...(s.allegato ? [{ titolo: 'Collega un altro file', fai: () => rifScegli('file', s.id) }] : []),
     { titolo: 'Togli', comando: 'sottofondo-togli', tasti: 'SFX', fai: () => faiComando('sottofondo-togli', { sottofondo: s.id }) }
-  ]);
+  ];
 }
 const RIF_GENERI = { immagine: 'Immagine', pdf: 'PDF', disegno: 'Disegno collegato' };
 function rifPannello() {

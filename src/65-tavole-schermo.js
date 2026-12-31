@@ -65,10 +65,11 @@ function tavFoglioRendi(c, doc, t, g, { finestre = t.finestre, attiva = null, mi
     c.save();
     c.beginPath(); c.rect(fx, fy, f.largo * g.zoom, f.alto * g.zoom); c.clip();
     if (dentro && statoAcceso('griglia')) disegnaGriglia(c, v, vistaRiquadro(v));
-    if (f.sottofondi) for (const s of tavSottofondiDi(visto)) {
+    const conSotto = proposta ? tavDocFinestra(proposta.doc, f) : visto;   // con una proposta in attesa, i sottofondi come li lascia lei
+    if (f.sottofondi) for (const s of tavSottofondiDi(conSotto)) {
       c.save();
       // il dettaglio di una pagina di PDF si chiede solo per la finestra in cui si è: due finestre sulla stessa pagina se lo ruberebbero a vicenda
-      try { RESE_SOTTOFONDO[s.genere].disegna(c, s, { vista: v, schermo: p => vistaSchermo(v, p), colore, lavoro: { doc: visto }, cursore: null }, dentro ? {} : { tasselli: [] }); } finally { c.restore(); }
+      try { RESE_SOTTOFONDO[s.genere].disegna(c, s, { vista: v, schermo: p => vistaSchermo(v, p), colore, lavoro: { doc: conSotto }, cursore: null }, dentro ? {} : { tasselli: [] }); } finally { c.restore(); }
     }
     const oggetti = tavOggettiVisibili(doc, t, f);
     tavOggetti(c, visto, via.size ? oggetti.filter(o => !via.has(o.id)) : oggetti, v);

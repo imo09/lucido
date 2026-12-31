@@ -113,9 +113,9 @@ function disegnaTela() {
   c.globalAlpha = 1; c.setLineDash([]);
   c.fillStyle = colore('--tavolo'); c.fillRect(0, 0, v.largo, v.alto);
   if (statoAcceso('griglia')) disegnaGriglia(c, v, visibile);
-  // sottofondi: sotto tutto il resto
+  // sottofondi: sotto tutto il resto; con una proposta in attesa, come li lascia lei (69-sottofondi-clic.js)
   const aiuti = { vista: v, schermo: p => vistaSchermo(v, p), colore, lavoro: W, cursore: AREA.punto };
-  for (const s of doc.sottofondi) { const l = docLucido(doc, s.lucido), resa = RESE_SOTTOFONDO[s.genere]; if (s.visibile && l && l.visibile && resa) { c.save(); try { resa.disegna(c, s, aiuti); } finally { c.restore(); } } }
+  for (const { s, di } of sclicDaRendere(W)) { const l = docLucido(di.doc, s.lucido), resa = RESE_SOTTOFONDO[s.genere]; if (s.visibile && l && l.visibile && resa) { c.save(); try { resa.disegna(c, s, { ...aiuti, lavoro: di }); } finally { c.restore(); } } }
   // oggetti, nell'ordine del disegno; con una proposta in attesa, ciò che toglie o cambia si vede nel colore della rimozione
   const proposta = W.registro.proposta, diff = proposta ? proposta.differenze() : null;
   const via = new Set(diff ? [...diff.tolti, ...diff.cambiati.map(x => x.prima)].map(o => o.id) : []);

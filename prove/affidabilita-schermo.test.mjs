@@ -249,7 +249,7 @@ test('F4 apre l\'assistente con il cursore nel campo e lo richiude, anche a coma
   assert.deepEqual(await p.evaluate(() => [assAperto, document.activeElement.id, document.getElementById('lavoro').dataset.comando]), [true, 'ass-testo', 'linea']);
   await p.keyboard.type('una bozza');
   await p.keyboard.press('F4');
-  assert.deepEqual(await p.evaluate(() => [assAperto, document.activeElement.id === 'ass-testo', document.getElementById('lavoro').dataset.comando]), [false, false, 'linea']);
+  assert.deepEqual(await p.evaluate(() => [assAperto, document.activeElement.id, document.getElementById('lavoro').dataset.comando]), [false, 'comando', 'linea']);
   await p.keyboard.press('F4');
   assert.equal(await p.inputValue('#ass-testo'), 'una bozza', 'ciò che era scritto resta');
   await p.keyboard.press('F4');
@@ -257,5 +257,84 @@ test('F4 apre l\'assistente con il cursore nel campo e lo richiude, anche a coma
   await p.keyboard.press('Escape');
   await p.click('#menu-strumenti');
   assert.match(await p.textContent('.menu'), /Assistente\s*F4/);
+  await chiudi();
+});
+
+// ---------- sottofondi: scelti con un clic, visibili in una proposta ----------
+// due immagini colorate negli allegati: una messa sul disegno (4 x 3 m con l'angolo in 0,0), l'altra da mettere con una proposta
+const allegatoColorato = (p, tinta) => p.evaluate(async tinta => {
+  const t = document.createElement('canvas'); t.width = 400; t.height = 300;
+  const c = t.getContext('2d'); c.fillStyle = tinta; c.fillRect(0, 0, 400, 300);
+  return rifAllegatoPronto({ nome: tinta + '.png', tipo: 'image/png', dati: await new Promise(si => t.toBlob(si, 'image/png')) });
+}, tinta);
+const puntoDi = (p, q) => p.evaluate(q => { const s = vistaSchermo(W.vista, q), d = AREA.c.getImageData(Math.round(s[0] * AREA.dpr), Math.round(s[1] * AREA.dpr), 1, 1).data; return [...d].slice(0, 3); }, q);
+
+test('sottofondi con un clic: dal bordo sempre, dall\'interno se liberi; gli oggetti vengono prima, il riquadro a due clic resta, il clic destro ha le azioni', async () => {
+  const { p, chiudi } = await pagina();
+  const id = await allegatoColorato(p, 'red');
+  await esegui(p, 'sottofondo', { allegato: id, pos: [0, 0], larghezza: 4 });
+  await esegui(p, 'linea', { punti: [[1, 1], [3, 1]] });
+  await p.evaluate(() => { vistaInquadra(W.vista, { x1: -2, y1: -2, x2: 6, y2: 5 }); ridisegna(); rifScegliSottofondo(null, true); W.selezione.svuota(); });
+  await tela(p);
+  const com = () => p.evaluate(() => [W.sottofondoScelto || null, W.selezione.quanti(), !!RIQ.primo]), s = await p.evaluate(() => W.doc.sottofondi[0].id);
+  await clicDisegno(p, [0, 1.5]);
+  assert.deepEqual(await com(), [s, 0, false], 'il bordo sceglie e basta');
+  await clicDisegno(p, [5, 4]);
+  assert.deepEqual(await com(), [null, 0, true], 'fuori: lascia e comincia un riquadro');
+  await p.keyboard.press('Escape');
+  await clicDisegno(p, [2, 2]);
+  assert.deepEqual(await com(), [s, 0, true], 'dentro uno libero: sceglie, e il riquadro parte');
+  await p.keyboard.press('Escape');
+  assert.deepEqual(await com(), [s, 0, false]);
+  await p.keyboard.press('Escape');
+  assert.deepEqual(await com(), [null, 0, false], 'Esc lo lascia');
+  await clicDisegno(p, [0, 1.5]); await clicDisegno(p, [2, 1]);
+  assert.deepEqual(await com(), [null, 1, false], 'un oggetto viene prima');
+  await p.keyboard.press('Escape');
+  await esegui(p, 'sottofondo-imposta', { sottofondo: s, bloccato: true });
+  await clicDisegno(p, [2, 2]);
+  assert.deepEqual(await com(), [null, 0, true], 'dentro uno bloccato non si sente');
+  await p.keyboard.press('Escape');
+  await clicDisegno(p, [4, 1.5]);
+  assert.deepEqual(await com(), [s, 0, false], 'il bordo di uno bloccato sì');
+  // durante un comando i clic sono suoi
+  await p.keyboard.press('Escape');
+  await p.fill('#comando', 'L'); await p.press('#comando', 'Enter');
+  await clicDisegno(p, [0, 1.5]);
+  assert.equal((await com())[0], null);
+  await p.keyboard.press('Escape');
+  await clicDisegno(p, [2, 2.5], { button: 'right' });
+  assert.match(await p.textContent('.menu'), /Sottofondo red\.png/);
+  await p.click('.menu button:has-text("Sottofondo red.png")');
+  await p.click('.menu button:has-text("Porta sopra")');
+  await finche(p, () => !document.querySelector('.menu'));
+  await chiudi();
+});
+
+test('una proposta che mette, cambia e toglie sottofondi si vede sul disegno prima di accettarla; rifiutata, torna tutto com\'era', async () => {
+  const { p, chiudi } = await pagina();
+  const rosso = await allegatoColorato(p, 'red'), blu = await allegatoColorato(p, 'blue');
+  await esegui(p, 'sottofondo', { allegato: rosso, pos: [0, 0], larghezza: 4 });
+  await p.evaluate(() => { vistaInquadra(W.vista, { x1: -2, y1: -2, x2: 12, y2: 8 }); ridisegna(); });
+  await tela(p);
+  const vuoto = await puntoDi(p, [8, 1.5]), sopra = await puntoDi(p, [2, 1.5]);
+  await p.evaluate(blu => { const pr = propostaApri(W.registro, { titolo: 'Prova' }), s = W.doc.sottofondi[0].id;
+    pr.registro.esegui('Metti', t => { t.sottofondo.aggiungi({ genere: 'immagine', nome: 'blu', allegato: blu, pos: [6, 0], larghezza: 4, altezza: 3, scala: 1, opacita: 1, lucido: W.doc.sottofondi[0].lucido }); t.sottofondo.cambia(s, { pos: [0, 4] }); });
+    notizia('proposta', W.registro.proposta); ridisegna(); ridisegnaSopra(); }, blu);
+  await quieta(p); await tela(p);
+  const nuovo = await puntoDi(p, [8, 1.5]);
+  assert.ok(nuovo[2] - nuovo[0] > 150, 'il nuovo si vede: ' + nuovo);
+  assert.deepEqual(await puntoDi(p, [2, 1.5]), vuoto, 'quello spostato non è più dov\'era');
+  assert.deepEqual(await puntoDi(p, [2, 5.5]), sopra, 'ed è dove lo mette la proposta');
+  assert.equal(await p.evaluate(() => W.doc.sottofondi.length), 1, 'il disegno vero non è cambiato');
+  await p.click('#proposta-rifiuta');
+  await tela(p);
+  assert.deepEqual([await puntoDi(p, [8, 1.5]), await puntoDi(p, [2, 1.5])], [vuoto, sopra]);
+  await p.evaluate(() => { propostaApri(W.registro, { titolo: 'Togli' }).registro.esegui('Togli', t => t.sottofondo.togli(W.doc.sottofondi[0].id)); notizia('proposta', W.registro.proposta); ridisegna(); });
+  await tela(p);
+  assert.deepEqual(await puntoDi(p, [2, 1.5]), sopra, 'quello da togliere si vede ancora');
+  await p.click('#proposta-accetta');
+  await tela(p);
+  assert.deepEqual([await puntoDi(p, [2, 1.5]), await p.evaluate(() => W.doc.sottofondi.length)], [vuoto, 0]);
   await chiudi();
 });

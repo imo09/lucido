@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-EC/xY6KkFYn1HTjv27kfDtAGBJZ4LVbCwsUXtwRP6YE=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-TGNEeTPpot7KE+IiHgZAigfqjhvEoywzafRZ8AMnplM='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-3PeVI/MXjkckL7DDlK6IyWFQM0WfI5oMn4EgKIA3bKM=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-TGNEeTPpot7KE+IiHgZAigfqjhvEoywzafRZ8AMnplM='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -9790,7 +9790,7 @@ Object.assign(AIUTO, {
     titolo: 'Immagini e schizzi',
     breve: 'All\'assistente si possono dare immagini e PDF: la fotografia di uno schizzo, una planimetria con le misure prese a mano, una pianta da ricalcare. Li legge e prepara il disegno come proposta.',
     come: 'Nel pannello dell\'assistente scegli il file con il pulsante Allega, incollalo o trascinalo sul pannello: fino a cinque immagini e un PDF. Scrivi che cosa vuoi, per esempio riportare in pianta le misure dello schizzo, e dai almeno una misura nota. L\'assistente può mettere l\'allegato sotto il disegno come sottofondo, portarlo in scala e ricalcarlo sui lucidi appropriati; tu controlli la proposta prima di accettarla.',
-    attenzione: 'Le misure lette da una fotografia vanno sempre controllate. Un sottofondo messo da una proposta si vede sul disegno dopo averla accettata.'
+    attenzione: 'Le misure lette da una fotografia vanno sempre controllate. Un sottofondo messo da una proposta si vede subito sul disegno, con la cornice tratteggiata, ma ne fa parte solo dopo averla accettata.'
   },
   'gd-assistente-chiave': {
     titolo: 'La propria chiave',
@@ -10165,12 +10165,12 @@ Object.assign(AIUTO, {
 Object.assign(AIUTO, {
   sottofondi: {
     titolo: 'Sottofondi',
-    breve: 'Un sottofondo è un\'immagine, una pagina di PDF o un altro disegno messo sotto il tuo, da leggere o da ricalcare. Non fa parte degli oggetti: non si seleziona e non si cancella per sbaglio.',
+    breve: 'Un sottofondo è un\'immagine, una pagina di PDF o un altro disegno messo sotto il tuo, da leggere o da ricalcare. Non fa parte degli oggetti: non entra nelle selezioni e non si cancella per sbaglio.',
     serve: 'Ricalcare una planimetria scansionata o fotografata, riportare in pulito un PDF ricevuto, tenere sotto gli occhi il disegno di un altro piano o di un collega mentre si lavora al proprio.',
-    come: 'Il più del pannello fa scegliere un file oppure un altro disegno dell\'archivio; un file si può anche trascinare sul disegno, e un\'immagine copiata si incolla con Ctrl+V. Ogni riga ha l\'occhio per mostrare e nascondere, il lucchetto per bloccare e i tre puntini con le altre azioni. Toccando il nome il sottofondo viene scelto: compaiono la cornice sul disegno, l\'opacità, la pagina per i PDF e i lucidi per i disegni collegati. In alto nell\'elenco sta quello disegnato sopra agli altri.',
-    opzioni: 'Scala: due punti e la distanza vera (SFS). Allinea: due coppie di punti, per raddrizzare e sovrapporre (SFA). Sposta (SFM), Ruota (SFR), Ritaglia (SFT). Porta sopra e Porta sotto cambiano l\'ordine fra i sottofondi. Inquadra porta la vista sul sottofondo (SFQ). Togli lo leva dal disegno (SFX).',
+    come: 'Il più del pannello fa scegliere un file oppure un altro disegno dell\'archivio; un file si può anche trascinare sul disegno, e un\'immagine copiata si incolla con Ctrl+V. Ogni riga ha l\'occhio per mostrare e nascondere, il lucchetto per bloccare e i tre puntini con le altre azioni. Un sottofondo si sceglie toccandone il nome, oppure con un clic sul disegno: compaiono la cornice sul disegno, l\'opacità, la pagina per i PDF e i lucidi per i disegni collegati. In alto nell\'elenco sta quello disegnato sopra agli altri.',
+    opzioni: 'Scala: due punti e la distanza vera (SFS). Allinea: due coppie di punti, per raddrizzare e sovrapporre (SFA). Sposta (SFM), Ruota (SFR), Ritaglia (SFT). Porta sopra e Porta sotto cambiano l\'ordine fra i sottofondi. Inquadra porta la vista sul sottofondo (SFQ). Togli lo leva dal disegno (SFX). Le stesse azioni sono nel menu del clic destro sopra il sottofondo.',
     esempio: 'Trascini sul disegno la scansione di un rilievo, fai Scala e indichi i due capi di una parete che sai lunga 4,40 m, blocchi il sottofondo con il lucchetto e ricalchi i muri sul lucido MURI.',
-    attenzione: 'I sottofondi nascono sul lucido SOTTOFONDI: nasconderlo li nasconde tutti. La misura di partenza è solo una stima: va sempre corretta con una misura nota. Un sottofondo bloccato non si sposta, non si scala e non si ritaglia.'
+    attenzione: 'I sottofondi nascono sul lucido SOTTOFONDI: nasconderlo li nasconde tutti. La misura di partenza è solo una stima: va sempre corretta con una misura nota. Un sottofondo bloccato non si sposta, non si scala e non si ritaglia, e si sceglie solo dal bordo o da un suo tratto: così un clic mentre disegni non lo prende.'
   },
   'sottofondi-pdf': {
     titolo: 'PDF sotto il disegno',
@@ -11800,9 +11800,9 @@ function disegnaTela() {
   c.globalAlpha = 1; c.setLineDash([]);
   c.fillStyle = colore('--tavolo'); c.fillRect(0, 0, v.largo, v.alto);
   if (statoAcceso('griglia')) disegnaGriglia(c, v, visibile);
-  // sottofondi: sotto tutto il resto
+  // sottofondi: sotto tutto il resto; con una proposta in attesa, come li lascia lei (69-sottofondi-clic.js)
   const aiuti = { vista: v, schermo: p => vistaSchermo(v, p), colore, lavoro: W, cursore: AREA.punto };
-  for (const s of doc.sottofondi) { const l = docLucido(doc, s.lucido), resa = RESE_SOTTOFONDO[s.genere]; if (s.visibile && l && l.visibile && resa) { c.save(); try { resa.disegna(c, s, aiuti); } finally { c.restore(); } } }
+  for (const { s, di } of sclicDaRendere(W)) { const l = docLucido(di.doc, s.lucido), resa = RESE_SOTTOFONDO[s.genere]; if (s.visibile && l && l.visibile && resa) { c.save(); try { resa.disegna(c, s, { ...aiuti, lavoro: di }); } finally { c.restore(); } } }
   // oggetti, nell'ordine del disegno; con una proposta in attesa, ciò che toglie o cambia si vede nel colore della rimozione
   const proposta = W.registro.proposta, diff = proposta ? proposta.differenze() : null;
   const via = new Set(diff ? [...diff.tolti, ...diff.cambiati.map(x => x.prima)].map(o => o.id) : []);
@@ -16087,10 +16087,11 @@ function tavFoglioRendi(c, doc, t, g, { finestre = t.finestre, attiva = null, mi
     c.save();
     c.beginPath(); c.rect(fx, fy, f.largo * g.zoom, f.alto * g.zoom); c.clip();
     if (dentro && statoAcceso('griglia')) disegnaGriglia(c, v, vistaRiquadro(v));
-    if (f.sottofondi) for (const s of tavSottofondiDi(visto)) {
+    const conSotto = proposta ? tavDocFinestra(proposta.doc, f) : visto;   // con una proposta in attesa, i sottofondi come li lascia lei
+    if (f.sottofondi) for (const s of tavSottofondiDi(conSotto)) {
       c.save();
       // il dettaglio di una pagina di PDF si chiede solo per la finestra in cui si è: due finestre sulla stessa pagina se lo ruberebbero a vicenda
-      try { RESE_SOTTOFONDO[s.genere].disegna(c, s, { vista: v, schermo: p => vistaSchermo(v, p), colore, lavoro: { doc: visto }, cursore: null }, dentro ? {} : { tasselli: [] }); } finally { c.restore(); }
+      try { RESE_SOTTOFONDO[s.genere].disegna(c, s, { vista: v, schermo: p => vistaSchermo(v, p), colore, lavoro: { doc: conSotto }, cursore: null }, dentro ? {} : { tasselli: [] }); } finally { c.restore(); }
     }
     const oggetti = tavOggettiVisibili(doc, t, f);
     tavOggetti(c, visto, via.size ? oggetti.filter(o => !via.has(o.id)) : oggetti, v);
@@ -18417,8 +18418,12 @@ function assChiudiPannello() {
   assAperto = false;
   delete document.body.dataset.ass;
   if (assAscolto) assAscolto.stop();
+  const qui = document.activeElement, dentro = !!qui && !!assRadice && assRadice.contains(qui);
   notizia('laterale', 'assistente');
   assAssesta();
+  if (!dentro) return;   // il cursore non resta in un campo che non si vede più: torna alla riga di comando, se c'è
+  qui.blur();
+  if (!W.lettura) document.getElementById('comando').focus();
 }
 const assApriChiudi = () => (assAperto ? assChiudiPannello() : assApriPannello());
 
@@ -18573,7 +18578,7 @@ async function assSotto(conv, { allegato, larghezza, pos, lucido, opacita, pagin
   const esito = comandoEsegui(conv.lavoro, 'sottofondo', argomenti, { fonte: 'assistente', proposta: p });
   if (!esito.ok) { await allegatoTogli(id); throw erroreUtente(esito.errore, esito.codice || 'no'); }
   conv.sotto.push({ proposta: p, allegato: id });
-  return { ok: true, ...esito.esito, messaggio: esito.messaggio + '. Sta nella proposta: sul disegno si vedrà dopo averla accettata; tu lo vedi già con guarda e con sottofondi_sottofondo_immagine' };
+  return { ok: true, ...esito.esito, messaggio: esito.messaggio + '. Sta nella proposta: sul disegno si vede già, con la cornice della proposta; tu lo vedi con guarda e con sottofondi_sottofondo_immagine' };
 }
 // Il gancio per l'immagine di una zona di un sottofondo (comando SOTTOFONDO-IMMAGINE): aspetta che sia nitida.
 const assZona = argomenti => rifImmagineZona(argomenti);
@@ -19730,9 +19735,10 @@ async function rifCambiaPagina(s, numero) {
   inCorso++;
   try { await rifPrepara(rifChiave(s), numero); rifImposta(s, { pagina: numero }); } finally { inCorso--; }
 }
-function rifMenuDi(s, pulsante) {
+const rifMenuDi = (s, pulsante) => menuApri(pulsante, rifVociDi(s));
+function rifVociDi(s) {
   const libero = !s.bloccato, c = rifContenuto(s), pronto = !!c && c.stato === 'pronto';
-  menuApri(pulsante, [
+  return [
     { titolo: 'Scala con due punti', comando: 'sottofondo-scala', tasti: 'SFS', spenta: !libero || !pronto, fai: () => rifAvvia(s, 'sottofondo-scala') },
     { titolo: 'Allinea con due coppie di punti', comando: 'sottofondo-allinea', tasti: 'SFA', spenta: !libero || !pronto, fai: () => rifAvvia(s, 'sottofondo-allinea') },
     { titolo: 'Sposta', comando: 'sottofondo-sposta', tasti: 'SFM', spenta: !libero, fai: () => rifAvvia(s, 'sottofondo-sposta') },
@@ -19749,7 +19755,7 @@ function rifMenuDi(s, pulsante) {
       { titolo: 'Unisci nel disegno', comando: 'sottofondo-unisci', tasti: 'SFU', spenta: !pronto, fai: () => rifAvvia(s, 'sottofondo-unisci') }] : []),
     ...(s.allegato ? [{ titolo: 'Collega un altro file', fai: () => rifScegli('file', s.id) }] : []),
     { titolo: 'Togli', comando: 'sottofondo-togli', tasti: 'SFX', fai: () => faiComando('sottofondo-togli', { sottofondo: s.id }) }
-  ]);
+  ];
 }
 const RIF_GENERI = { immagine: 'Immagine', pdf: 'PDF', disegno: 'Disegno collegato' };
 function rifPannello() {
@@ -19806,6 +19812,78 @@ voceMenu({ menu: 'Strumenti', comando: 'sottofondo-scala', ordine: 60 });
 voceMenu({ menu: 'Strumenti', comando: 'sottofondo-allinea', ordine: 61 });
 voceMenu({ menu: 'Strumenti', comando: 'sottofondo-vettori', ordine: 62 });
 voceMenu({ menu: 'File', id: 'scarica-con-allegati', titolo: 'Scarica con allegati', ordine: 61, attiva: () => W.doc.sottofondi.length > 0, fai: () => scaricaDisegno('lucidopacco') });
+
+// ---- 69-sottofondi-clic.js ----
+// SOTTOFONDI SUL DISEGNO: si scelgono con un clic, e quelli di una proposta in attesa si vedono prima di accettarla.
+//   il clic        sul bordo di un sottofondo, o su un tratto di un disegno collegato, lo sceglie e basta. All'interno lo sceglie se è libero, e il
+//                  clic fa anche ciò che faceva prima (svuota la selezione, comincia un riquadro). Uno bloccato all'interno non si sente:
+//                  chi ci disegna sopra non lo sceglie per sbaglio. Gli oggetti vengono sempre prima.
+//   la proposta    sclicDaRendere, che l'area di disegno usa al posto dei sottofondi del documento, e le cornici sulla tela di sopra
+// "Scelto" è quello del pannello Sottofondi (lavoro.sottofondoScelto): cornice, comandi, opacità e pagina valgono allo stesso modo.
+
+const SCLIC_PRESA = 6;   // punti sullo schermo entro cui il bordo si sente
+
+// sclicTrova(doc, punto, tolleranza, dentro) -> { s, bordo }: il sottofondo più in alto sotto il punto, o null. Con dentro vale anche l'interno di uno bloccato.
+function sclicTrova(doc, p, tolleranza, dentro = false) {
+  for (const s of [...doc.sottofondi].reverse()) {
+    const l = docLucido(doc, s.lucido), giro = rifContorno(s);
+    if (!s.visibile || !l || !l.visibile || giro.length < 3) continue;
+    if (primDistanza({ p: 'linea', punti: giro, chiusa: true }, p) <= tolleranza) return { s, bordo: true };
+    if (!poligonoContiene(giro, p)) continue;
+    const c = s.genere === 'disegno' && rifContenuto(s), presa = { x1: p[0] - tolleranza, y1: p[1] - tolleranza, x2: p[0] + tolleranza, y2: p[1] + tolleranza };
+    if (c && c.stato === 'pronto' && rifPrimitive(doc, s).some(v => rqSiToccano(v.rq, presa) && primDistanza(v.prim, p) <= tolleranza)) return { s, bordo: true };
+    if (dentro || !s.bloccato) return { s, bordo: false };
+  }
+  return null;
+}
+function sclicScegli(id) { if ((W.sottofondoScelto || null) !== id) rifScegliSottofondo(id, true); }
+
+// prima dei riquadri di selezione (50) e del nucleo (100), dopo le maniglie
+puntatore(e => {
+  if (e.tipo !== 'clic' || e.tasto !== 0 || e.maiusc || AREA.spazio || W.lettura || W.tavola || RIQ.primo || RIQ.mangia || W.sessione.attiva()) return false;
+  if (!W.doc.sottofondi.length) return false;
+  const trovato = e.sotto() ? null : sclicTrova(W.doc, e.mondo, SCLIC_PRESA / W.vista.zoom);
+  sclicScegli(trovato ? trovato.s.id : null);
+  if (!trovato || !trovato.bordo) return false;
+  W.selezione.svuota();
+  return true;
+}, 45);
+// Esc a riposo lascia il sottofondo scelto, come fa con gli oggetti
+alla('selezione', () => { if (W && W.sottofondoScelto && W.selezione.quanti()) sclicScegli(null); });
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !W || !W.sottofondoScelto || document.body.dataset.vista !== 'lavoro' || document.querySelector('dialog[open], .menu') || infoAperta) return;
+  if (W.sessione.attiva() || W.registro.proposta || RIQ.primo || (e.target instanceof Element && e.target.matches('input, textarea, select') && (e.target.id !== 'comando' || e.target.value))) return;
+  sclicScegli(null);
+}, true);
+
+// clic destro nel vuoto sopra un sottofondo, anche bloccato: le azioni dei tre puntini del pannello
+const sclicSotto = d => !W.tavola && sclicTrova(W.doc, d.punto, SCLIC_PRESA / W.vista.zoom, true);
+voceContesto({ dove: 'vuoto', id: 'sottofondo', titolo: d => 'Sottofondo ' + sclicSotto(d).s.nome, icona: 'sottofondi', ordine: 5, quando: d => !!sclicSotto(d), sotto: d => rifVociDi(sclicSotto(d).s) });
+
+// ---------- in una proposta ----------
+// sclicDiverso(proposta, doc) -> { nuovi, tolti, cambiati: [{ prima, dopo }] }: che cosa la proposta fa ai sottofondi
+function sclicDiverso(proposta, doc) {
+  const prima = new Map(doc.sottofondi.map(s => [s.id, s])), dopo = new Map(proposta.doc.sottofondi.map(s => [s.id, s]));
+  return { nuovi: [...dopo.values()].filter(s => !prima.has(s.id)), tolti: [...prima.values()].filter(s => !dopo.has(s.id)),
+    cambiati: [...dopo.values()].filter(s => prima.has(s.id) && prima.get(s.id) !== s && JSON.stringify(prima.get(s.id)) !== JSON.stringify(s)).map(s => ({ prima: prima.get(s.id), dopo: s })) };
+}
+// sclicDaRendere(lavoro) -> [{ s, di }]: i sottofondi da disegnare e il lavoro o la proposta da cui vengono. Quelli che la proposta toglie si vedono ancora, sotto.
+function sclicDaRendere(lavoro) {
+  const p = lavoro.registro.proposta;
+  if (!p) return lavoro.doc.sottofondi.map(s => ({ s, di: lavoro }));
+  return [...sclicDiverso(p, lavoro.doc).tolti.map(s => ({ s, di: lavoro })), ...p.doc.sottofondi.map(s => ({ s, di: p }))];
+}
+sovrapposizione((c, { schermo, colore: ruolo, lavoro }) => {
+  const p = lavoro.registro.proposta;
+  if (!p || lavoro.tavola) return;
+  const d = sclicDiverso(p, lavoro.doc), cornice = (s, tono, tratto) => {
+    if (!s.visibile) return;
+    c.strokeStyle = ruolo(tono); c.lineWidth = 2; c.setLineDash(tratto); c.globalAlpha = 1;
+    c.beginPath(); rifContorno(s).forEach((q, i) => { const [x, y] = schermo(q); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.closePath(); c.stroke();
+  };
+  for (const s of [...d.tolti, ...d.cambiati.map(x => x.prima)]) cornice(s, '--rimozione', []);
+  for (const s of [...d.nuovi, ...d.cambiati.map(x => x.dopo)]) cornice(s, '--proposta', [5, 3]);
+}, 35);
 
 // ---- 70-copia.js ----
 // COPIA DI SICUREZZA A SCHERMO (Buona prassi B22): esportare con o senza allegati, con il peso detto prima, e il promemoria. Il motore è 31-copia.js.

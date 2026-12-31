@@ -251,7 +251,7 @@ Object.assign(AIUTO, {
     titolo: 'Immagini e schizzi',
     breve: 'All\'assistente si possono dare immagini e PDF: la fotografia di uno schizzo, una planimetria con le misure prese a mano, una pianta da ricalcare. Li legge e prepara il disegno come proposta.',
     come: 'Nel pannello dell\'assistente scegli il file con il pulsante Allega, incollalo o trascinalo sul pannello: fino a cinque immagini e un PDF. Scrivi che cosa vuoi, per esempio riportare in pianta le misure dello schizzo, e dai almeno una misura nota. L\'assistente può mettere l\'allegato sotto il disegno come sottofondo, portarlo in scala e ricalcarlo sui lucidi appropriati; tu controlli la proposta prima di accettarla.',
-    attenzione: 'Le misure lette da una fotografia vanno sempre controllate. Un sottofondo messo da una proposta si vede sul disegno dopo averla accettata.'
+    attenzione: 'Le misure lette da una fotografia vanno sempre controllate. Un sottofondo messo da una proposta si vede subito sul disegno, con la cornice tratteggiata, ma ne fa parte solo dopo averla accettata.'
   },
   'gd-assistente-chiave': {
     titolo: 'La propria chiave',

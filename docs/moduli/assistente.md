@@ -55,7 +55,7 @@ Nomi degli strumenti: `gruppo_comando` (`disegna_linea`), cioè `comandoDescrizi
 2. **Sezione nelle Impostazioni**: entra dal registro `sezioneImpostazioni` di `54-registri.js`, aggiunto con l'unione.
 3. **Conversazione e proposta in attesa** si salvano su questo dispositivo e tornano dopo una ricarica (`docs/moduli/affidabilita.md`, C). Il modulo dice che la conversazione è andata avanti con `notizia('assistente')`.
 4. **Resa in immagine**: senza una proposta in attesa `guarda` usa `espImmagine` del modulo dei formati. Con una proposta, e per l'anteprima su tablet e telefono, usa `assTela`, che mette in evidenza ciò che la proposta aggiunge, toglie e cambia e mostra anche i sottofondi che la proposta ha messo.
-5. **Sottofondi**: un sottofondo proposto si vede sul disegno solo dopo aver accettato la proposta (la tela del nucleo disegna i sottofondi del disegno vero); l'assistente lo vede già. Il ricalco di un PDF vero con il servizio vero non è mai stato provato.
+5. **Sottofondi**: un sottofondo proposto si vede subito sul disegno, con la cornice della proposta (`docs/moduli/affidabilita.md`, G). Il ricalco di un PDF vero con il servizio vero non è mai stato provato.
 6. **Storia della riga di comando**: le righe `assistente` mostrano il lucido con il suo id (`l2`), perché le scrive `comandoEsegui` con gli argomenti già controllati. Nel pannello c'è il nome.
 7. **Rifiuti del modello**: un rifiuto (`refusal`) è detto a parole. Il passaggio automatico a un altro modello, che il servizio offre in prova, non è acceso.
 8. **Controllo del computer**: far guidare l'app a un agente che usa mouse e tastiera è fuori da questo modulo. L'app resta guidabile (controlli veri, stato a schermo, tutto da tastiera).

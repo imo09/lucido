@@ -3,12 +3,12 @@
 Object.assign(AIUTO, {
   sottofondi: {
     titolo: 'Sottofondi',
-    breve: 'Un sottofondo è un\'immagine, una pagina di PDF o un altro disegno messo sotto il tuo, da leggere o da ricalcare. Non fa parte degli oggetti: non si seleziona e non si cancella per sbaglio.',
+    breve: 'Un sottofondo è un\'immagine, una pagina di PDF o un altro disegno messo sotto il tuo, da leggere o da ricalcare. Non fa parte degli oggetti: non entra nelle selezioni e non si cancella per sbaglio.',
     serve: 'Ricalcare una planimetria scansionata o fotografata, riportare in pulito un PDF ricevuto, tenere sotto gli occhi il disegno di un altro piano o di un collega mentre si lavora al proprio.',
-    come: 'Il più del pannello fa scegliere un file oppure un altro disegno dell\'archivio; un file si può anche trascinare sul disegno, e un\'immagine copiata si incolla con Ctrl+V. Ogni riga ha l\'occhio per mostrare e nascondere, il lucchetto per bloccare e i tre puntini con le altre azioni. Toccando il nome il sottofondo viene scelto: compaiono la cornice sul disegno, l\'opacità, la pagina per i PDF e i lucidi per i disegni collegati. In alto nell\'elenco sta quello disegnato sopra agli altri.',
-    opzioni: 'Scala: due punti e la distanza vera (SFS). Allinea: due coppie di punti, per raddrizzare e sovrapporre (SFA). Sposta (SFM), Ruota (SFR), Ritaglia (SFT). Porta sopra e Porta sotto cambiano l\'ordine fra i sottofondi. Inquadra porta la vista sul sottofondo (SFQ). Togli lo leva dal disegno (SFX).',
+    come: 'Il più del pannello fa scegliere un file oppure un altro disegno dell\'archivio; un file si può anche trascinare sul disegno, e un\'immagine copiata si incolla con Ctrl+V. Ogni riga ha l\'occhio per mostrare e nascondere, il lucchetto per bloccare e i tre puntini con le altre azioni. Un sottofondo si sceglie toccandone il nome, oppure con un clic sul disegno: compaiono la cornice sul disegno, l\'opacità, la pagina per i PDF e i lucidi per i disegni collegati. In alto nell\'elenco sta quello disegnato sopra agli altri.',
+    opzioni: 'Scala: due punti e la distanza vera (SFS). Allinea: due coppie di punti, per raddrizzare e sovrapporre (SFA). Sposta (SFM), Ruota (SFR), Ritaglia (SFT). Porta sopra e Porta sotto cambiano l\'ordine fra i sottofondi. Inquadra porta la vista sul sottofondo (SFQ). Togli lo leva dal disegno (SFX). Le stesse azioni sono nel menu del clic destro sopra il sottofondo.',
     esempio: 'Trascini sul disegno la scansione di un rilievo, fai Scala e indichi i due capi di una parete che sai lunga 4,40 m, blocchi il sottofondo con il lucchetto e ricalchi i muri sul lucido MURI.',
-    attenzione: 'I sottofondi nascono sul lucido SOTTOFONDI: nasconderlo li nasconde tutti. La misura di partenza è solo una stima: va sempre corretta con una misura nota. Un sottofondo bloccato non si sposta, non si scala e non si ritaglia.'
+    attenzione: 'I sottofondi nascono sul lucido SOTTOFONDI: nasconderlo li nasconde tutti. La misura di partenza è solo una stima: va sempre corretta con una misura nota. Un sottofondo bloccato non si sposta, non si scala e non si ritaglia, e si sceglie solo dal bordo o da un suo tratto: così un clic mentre disegni non lo prende.'
   },
   'sottofondi-pdf': {
     titolo: 'PDF sotto il disegno',

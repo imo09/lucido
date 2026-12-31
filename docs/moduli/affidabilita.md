@@ -87,3 +87,16 @@ I tipi che cambiano disegno con la scala (muri, porte, finestre, blocchi, tracci
 ## F. Scorciatoia dell'assistente
 
 F4 apre il pannello con il cursore nel campo della richiesta e lo richiude, anche da dentro il campo e a comando avviato; ciò che era scritto resta. Sta accanto alla voce del menu Strumenti e nella tabella delle scorciatoie. È un tasto funzione come gli altri dell'app (F1, F3, F7, F8, F9, F10): si raggiunge con una mano, non è punteggiatura e il browser non lo usa. Su Mac serve anche il tasto fn, se i tasti funzione non sono stati liberati.
+
+## G. Sottofondi sul disegno
+
+`src/69-sottofondi-clic.js`. "Scelto" è quello del pannello Sottofondi (`lavoro.sottofondoScelto`): cornice, pulsanti e comandi guidati valgono allo stesso modo.
+
+1. **Clic a riposo**: `sclicTrova(doc, punto, tolleranza, dentro)` rende `{ s, bordo }` per il sottofondo più in alto. Prima vengono sempre gli oggetti.
+   - Sul bordo, o su un tratto di un disegno collegato: lo sceglie, libero o bloccato, e il clic finisce lì.
+   - All'interno di uno libero: lo sceglie, e il clic fa anche ciò che faceva prima (comincia un riquadro di selezione).
+   - All'interno di uno bloccato: niente, perché di solito è quello su cui si sta ricalcando.
+   - Un clic nel vuoto o su un oggetto, una selezione ed Esc lasciano il sottofondo scelto.
+2. **Clic destro** nel vuoto sopra un sottofondo, anche bloccato: una voce con il suo nome e le azioni dei tre puntini del pannello.
+3. **In una proposta** i sottofondi si vedono come li lascia lei: quelli messi o cambiati con la cornice tratteggiata nel colore della proposta, quelli tolti e il posto di prima con la cornice nel colore della rimozione. Li dà `sclicDaRendere(lavoro)` all'area di disegno; le finestre delle tavole li mostrano senza cornice.
+4. **Limiti**: il clic non sceglie i sottofondi nel foglio di una tavola, su tablet e telefono, e non prende i tratti di un PDF (solo il bordo e l'interno). Un sottofondo non si trascina con il mouse: si sposta con SFM. Due clic nello stesso punto non passano a quello sotto: si sceglie dal pannello.

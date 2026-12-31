@@ -142,8 +142,12 @@ function assChiudiPannello() {
   assAperto = false;
   delete document.body.dataset.ass;
   if (assAscolto) assAscolto.stop();
+  const qui = document.activeElement, dentro = !!qui && !!assRadice && assRadice.contains(qui);
   notizia('laterale', 'assistente');
   assAssesta();
+  if (!dentro) return;   // il cursore non resta in un campo che non si vede più: torna alla riga di comando, se c'è
+  qui.blur();
+  if (!W.lettura) document.getElementById('comando').focus();
 }
 const assApriChiudi = () => (assAperto ? assChiudiPannello() : assApriPannello());
 
@@ -298,7 +302,7 @@ async function assSotto(conv, { allegato, larghezza, pos, lucido, opacita, pagin
   const esito = comandoEsegui(conv.lavoro, 'sottofondo', argomenti, { fonte: 'assistente', proposta: p });
   if (!esito.ok) { await allegatoTogli(id); throw erroreUtente(esito.errore, esito.codice || 'no'); }
   conv.sotto.push({ proposta: p, allegato: id });
-  return { ok: true, ...esito.esito, messaggio: esito.messaggio + '. Sta nella proposta: sul disegno si vedrà dopo averla accettata; tu lo vedi già con guarda e con sottofondi_sottofondo_immagine' };
+  return { ok: true, ...esito.esito, messaggio: esito.messaggio + '. Sta nella proposta: sul disegno si vede già, con la cornice della proposta; tu lo vedi con guarda e con sottofondi_sottofondo_immagine' };
 }
 // Il gancio per l'immagine di una zona di un sottofondo (comando SOTTOFONDO-IMMAGINE): aspetta che sia nitida.
 const assZona = argomenti => rifImmagineZona(argomenti);
