@@ -74,7 +74,7 @@ Il lavoro è diviso in blocchi, con le scelte e l'ordine in `piano.md`. Le versi
 | 0.3 | spazio carta, importazione di un elenco di comandi, studio del modello dei dati, libreria per scala con urbanistica e spazi esterni, legende automatiche | D, E, P, F, Q |
 | 0.4 | geometria, quote, edilizia; affidabilità e disegni grandi | L, M |
 | 0.5 | sincronizzazione con Dropbox, facoltativa | H |
-| 0.6 | revisione da tablet e telefono: misura, nuvole, note. Le versioni da 0.2 a 0.6 escono insieme, come 0.6.0 | I |
+| 0.6 | revisione da tablet e telefono: misura, nuvole, note. Le versioni da 0.2 a 0.6 escono insieme | I |
 | 0.7 | texture, computi e stima | S, N |
 | 1.0 | dopo la prova fisica su computer, tablet e telefono e la revisione indipendente prevista dal Metodo di fabbrica | - |
 

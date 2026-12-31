@@ -117,7 +117,7 @@ Nessuna modifica all'app: solo documenti e bozze.
 
 ## Blocchi dopo la 0.1
 
-Più blocchi del piano svolti in parallelo e uniti uno alla volta. Escono insieme come versione 0.6.0. Lo stato di ogni blocco è in `piano.md`, sezione A; limiti e scelte di ognuno nel suo file in `docs/moduli/`.
+Più blocchi del piano svolti in parallelo e uniti uno alla volta. Escono insieme come versione 0.6. Lo stato di ogni blocco è in `piano.md`, sezione A; limiti e scelte di ognuno nel suo file in `docs/moduli/`.
 
 ### Unito
 
@@ -133,7 +133,6 @@ Più blocchi del piano svolti in parallelo e uniti uno alla volta. Escono insiem
 10. [fatto] I, revisione da tablet e telefono: `moduli/revisione.md`. Mai provata su un dispositivo vero: l'elenco delle cose da guardare è nella sezione G.
 11. [fatto] M, affidabilità e disegni grandi: indice spaziale, copia con allegati, ripresa di proposta e conversazione, PDF al primo uso: `moduli/affidabilita.md`.
 12. [fatto] L, geometria e quote: polilinee con archi, tratteggi con isole e legati al contorno, quote angolari, di raggio, in serie, con stili: `moduli/geometria.md`.
-
 13. [fatto] A, marchio: la 6a2, disegnata in `marchio.json`; icone, testata, schermata di avvio (piano, sezione B).
 
 ### In corso
