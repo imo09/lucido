@@ -60,6 +60,7 @@ Dopo i primi sette moduli un numero può essere di più moduli: conta il nome ch
 | elenco di comandi e oggetti della proposta (blocco E) | `16-elenco*` | `34-elenco*` | `46-aiuto-elenco*` | `64-elenco*` | `elc` | `elenco*` |
 | legende (blocco Q) | `17-legende*` | `37-legende*` | `47-aiuto-legende*` | `67-legende*` | `leg` | `legende*` |
 | maniglie (blocco G) | `13-maniglie*` | `33-maniglie*` | `42-aiuto-maniglie*` | `63-maniglie*` | `man` | `maniglie*` |
+| affidabilità e disegni grandi (blocco M) | `16-affidabilita*` | `22-indice*`, `22-caratteri*`, `31-attesa*`, `31-copia*` | `46-aiuto-affidabilita*` | `56-resa*`, `68-attesa*`, `69-sottofondi-clic*`, `70-copia*` | `ind`, `resa`, `car`, `attesa`, `cop`, `sclic` | `affidabilita*` |
 
 Nomi già presi dal nucleo che cominciano come un prefisso: `guidaVoci`, `guidaDaParametri`, `guidaSubito`, `selezioneNuova`. Per questo i moduli 2 e 4 non usano `sel` e `guida`.
 
@@ -148,9 +149,13 @@ tipoOggetto({
   primitive: (o, doc) => [{ p: 'linea', chiusa: true, riempi: 'campitura', punti: edilContorno(o) }],
   misure: (o, doc) => [{ titolo: 'Lunghezza', valore: pDist(o.da, o.a), unita: 'm' }],                 // facoltativa
   agganci: (o, doc) => [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }],                    // facoltativa
-  dopoSpecchio: o => ({ filo: { asse: 'asse', sinistra: 'destra', destra: 'sinistra' }[o.filo] })      // facoltativa
+  dopoSpecchio: o => ({ filo: { asse: 'asse', sinistra: 'destra', destra: 'sinistra' }[o.filo] }),     // facoltativa
+  dipende: ['muri'],                         // da che cosa dipendono le primitive, oltre che dall'oggetto (vedi sotto)
+  tocca: 'muri'                              // facoltativa: cambiare un oggetto di questo tipo rifà quelli che dipendono da 'muri'
 });
 ```
+
+**`dipende`** dice quando le primitive di un oggetto vanno rifatte anche se l'oggetto non è cambiato: elenco di `scala` (altezza sulla carta), `blocchi`, `lucidi`, `muri` (muri, porte e finestre), `caratteri` (le misure del carattere); oppure `(oggetto, doc) => elenco`. `[]` vuol dire: da nient'altro. Se manca, si rifanno a ogni cambiamento del disegno: è sempre giusto ma lento. Dichiarare meno di ciò che si legge è un errore: l'oggetto resterebbe vecchio. Lo controlla `prove/affidabilita.test.mjs`.
 
 Con campi e primitive un tipo ha già, senza altro codice: resa a schermo, ingombro, clic e riquadri di selezione, pannello Proprietà, `oggettoTrasformato` (sposta, ruota, scala, specchia), controllo in `docControlla`. Non serve altro per comparire nel disegno.
 
@@ -180,7 +185,9 @@ Le primitive sono i quattro pezzi in cui si scompone ogni oggetto (`21-geometria
 | un oggetto | `oggettoPrimitive oggettoIngombro oggettoDistanza oggettoDentro oggettoTocca oggettoStile oggettoTrasformato oggettoProprieta oggettoDescrivi oggettoControlla` |
 | il documento | `docOggetto docLucido docIngombro docRevisione docRiassunto oggettiNelPunto oggettiNelRiquadro lucidoUsabile` |
 
-`oggettoPrimitive` e `oggettoIngombro` tengono il conto fatto finché il documento non cambia (`docRevisione`).
+`oggettoPrimitive` e `oggettoIngombro` tengono il conto fatto finché non cambia l'oggetto o ciò da cui dipende (C3). `docVolte(doc, 'muri')` dà un numero che cambia solo con i muri: serve a chi tiene da parte un conto suo.
+
+**Chi cerca oggetti in una zona** parte da `indVicini(doc, riquadro)` (`22-indice.js`), non da `doc.oggetti`: dà, nell'ordine del disegno, quelli che possono toccare il riquadro, e forse qualcuno di più: la prova esatta resta a chi chiama. Una copia da lavoro del documento si fa con `docCopia(doc)`; un documento derivato (altra scala, altri lucidi) con `docVisto`: `{ ...doc }` funziona ma perde i conti fatti.
 
 ### C5. Sottofondi: riferimenti esterni sotto il modello
 
@@ -383,7 +390,7 @@ t.op({ su, fa, ... })                           // l'operazione nuda: solo per c
 
 ### E2. Il registro
 
-`W.registro` (`registroNuovo(doc)`): `esegui(nome, fn, { fonte })`, `apri(nome)` e `chiudi(t)` e `abbandona(t)`, `annulla()`, `ripeti()`, `fatti`, `rifare` (passi `{ n, nome, fonte, quando, ops, inverse }`), `aperta`, `proposta`, `ascolta(fn)`. Tiene gli ultimi 200 passi. Annulla e ripeti sono anche comandi (`annulla`, `ripeti`): dalla pagina si chiamano quelli.
+`W.registro` (`registroNuovo(doc)`): `esegui(nome, fn, { fonte })`, `apri(nome)` e `chiudi(t)` e `abbandona(t)`, `annulla()`, `ripeti()`, `fatti`, `rifare` (passi `{ n, nome, fonte, quando, ops, inverse }`), `aperta`, `proposta`, `ascolta(fn)`. Tiene gli ultimi 200 passi. `insieme(fn)` raccoglie in una sola le notizie `vivo` delle operazioni fatte da `fn`: lo fanno già `esegui` e ogni comando in un colpo. Annulla e ripeti sono anche comandi (`annulla`, `ripeti`): dalla pagina si chiamano quelli.
 
 ### E3. Proposte
 

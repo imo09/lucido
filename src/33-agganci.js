@@ -68,7 +68,7 @@ function aggPerpendicolari(x, da) {
 function aggTrova(doc, p, tolleranza, { da = null, modi = null } = {}) {
   const ammesso = tipo => !modi || modi[tipo] !== false, zona = rqAllarga(rqDaPunti([p]), tolleranza);
   const notevoli = [], presso = [];
-  for (const o of doc.oggetti) {
+  for (const o of indVicini(doc, zona)) {
     const tipo = TIPI[o.tipo];
     if (!tipo || !lucidoUsabile(doc, o, true)) continue;
     const tocca = rqSiToccano(oggettoIngombro(doc, o), zona);

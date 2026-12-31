@@ -244,7 +244,7 @@ function assTela(zona, lato = 1024) {
   const sotto = p ? p.doc : doc;   // i sottofondi messi dalla proposta si vedono già qui
   for (const s of sotto.sottofondi) { const l = docLucido(sotto, s.lucido), resa = RESE_SOTTOFONDO[s.genere]; if (s.visibile && l && l.visibile && resa) { c.save(); try { resa.disegna(c, s, aiuti); } catch (e) { /* un sottofondo che non si rende non ferma il resto */ } finally { c.restore(); } } }
   const via = new Set(diff ? [...diff.tolti, ...diff.cambiati.map(x => x.prima)].map(o => o.id) : []), visibile = vistaRiquadro(v);
-  for (const o of doc.oggetti) {
+  for (const o of indVicini(doc, visibile)) {
     const l = docLucido(doc, o.lucido);
     if (!l || !l.visibile || !rqSiToccano(oggettoIngombro(doc, o), visibile)) continue;
     tracciaOggetto(c, doc, o, v, via.has(o.id) ? { colore: colore('--rimozione'), largo: 2, tratto: [] } : null);

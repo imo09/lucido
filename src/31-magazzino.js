@@ -74,14 +74,17 @@ async function magazzinoLeggi(id) {
 // Non scrive mai sopra un disegno che non si legge: quello va prima scaricato o eliminato dall'elenco dei disegni.
 // se = il "modificato" che il disegno salvato deve avere ancora (null: non deve esserci): se un'altra scheda l'ha cambiato non scrive.
 const magazzinoCondizione = (id, se) => se === undefined ? undefined : ['indice', id, v => (v ? v.modificato : null) === se];
+let MAG_ULTIMO = { id: '', testo: '' };   // l'ultimo testo scritto da qui: se nel magazzino c'è ancora quello, si legge di sicuro e non serve ricontrollarlo tutto
 async function magazzinoSalva(doc, { tenere = false, se } = {}) {
   try {
     const presente = await deposito().leggi('disegni', doc.id);
-    if (presente !== undefined) { try { docControlla(JSON.parse(presente)); } catch (e) { return false; } }
+    if (presente !== undefined && !(MAG_ULTIMO.id === doc.id && MAG_ULTIMO.testo === presente)) { try { docControlla(JSON.parse(presente)); } catch (e) { return false; } }
     if (!tenere || !doc.modificato) doc.modificato = Date.now();
     const testo = JSON.stringify(doc);
-    return await deposito().scrivi([['disegni', doc.id, testo],
+    const scritto = await deposito().scrivi([['disegni', doc.id, testo],
       ['indice', doc.id, { id: doc.id, nome: doc.nome, modificato: doc.modificato, creato: doc.creato || doc.modificato, oggetti: doc.oggetti.length, peso: testo.length }]], magazzinoCondizione(doc.id, se)) !== false;
+    if (scritto) MAG_ULTIMO = { id: doc.id, testo };
+    return scritto;
   } catch (e) { return false; }
 }
 

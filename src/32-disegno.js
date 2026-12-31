@@ -87,7 +87,7 @@ tipoOggetto({
   campi: { da: { tipo: 'punto', titolo: 'Primo punto' }, a: { tipo: 'punto', titolo: 'Secondo punto' }, linea: { tipo: 'punto', titolo: 'Linea di quota' },
     modo: { tipo: 'scelta', titolo: 'Modo', valori: ['allineata', 'orizzontale', 'verticale'], predefinito: 'allineata' },
     altezza: { tipo: 'lunghezza', titolo: 'Altezza del testo', predefinito: 0.15 }, altezzaCarta: CAMPO_CARTA, testo: { tipo: 'testo', titolo: 'Testo', predefinito: '' } },
-  primitive: (o, doc) => disQuotaPrimitive(o, doc),
+  dipende: ['scala', 'caratteri'], primitive: (o, doc) => disQuotaPrimitive(o, doc),
   misure: o => [{ titolo: 'Misura', valore: disQuotaGeometria(o).valore, unita: 'm' }],
   agganci: o => { const g = disQuotaGeometria(o); return [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'estremo', p: g.q1 }, { tipo: 'estremo', p: g.q2 }]; }
 });
@@ -123,7 +123,7 @@ tipoOggetto({
   nome: 'tratteggio', titolo: 'Tratteggio',
   campi: { contorno: { tipo: 'punti', titolo: 'Contorno' }, motivo: { tipo: 'scelta', titolo: 'Motivo', valori: ['linee', 'incrociato', 'pieno'], predefinito: 'linee' },
     passo: { tipo: 'lunghezza', titolo: 'Passo', predefinito: 0.1 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 45 } },
-  primitive: o => disTratteggioPrimitive(o),
+  dipende: [], primitive: o => disTratteggioPrimitive(o),
   misure: o => [{ titolo: 'Area', valore: disArea(o.contorno), unita: 'm²' }, { titolo: 'Perimetro', valore: disPerimetro(o.contorno), unita: 'm' }],
   agganci: o => o.contorno.map(p => ({ tipo: 'estremo', p }))
 });

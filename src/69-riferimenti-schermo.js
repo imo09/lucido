@@ -234,7 +234,7 @@ RIF_GANCI.immagine = (lavoro, s, zona, lato, conDisegno) => {
       for (const vecchia of [...RIF.zone.keys()].filter(v => !v.endsWith('/in corso')).slice(0, -4)) RIF.zone.delete(vecchia);
     }, () => {}).then(() => { RIF.zone.delete(nome + '/in corso'); inCorso--; });
   }
-  if (conDisegno) { const doc = lavoro.registro.proposta ? lavoro.registro.proposta.doc : lavoro.doc, visibile = vistaRiquadro(vista); c.globalAlpha = 1; for (const o of doc.oggetti) { const l = docLucido(doc, o.lucido); if (l && l.visibile && rqSiToccano(oggettoIngombro(doc, o), visibile)) tracciaOggetto(c, doc, o, vista); } }
+  if (conDisegno) { const doc = lavoro.registro.proposta ? lavoro.registro.proposta.doc : lavoro.doc, visibile = vistaRiquadro(vista); c.globalAlpha = 1; for (const o of indVicini(doc, visibile)) { const l = docLucido(doc, o.lucido); if (l && l.visibile && rqSiToccano(oggettoIngombro(doc, o), visibile)) tracciaOggetto(c, doc, o, vista); } }
   return { immagine: tela.toDataURL('image/jpeg', 0.85), tipo: 'image/jpeg', largo: tela.width, alto: tela.height, da: [zona.x1, zona.y1], a: [zona.x2, zona.y2], pixelPerMetro: ppm, nitida: !!esito.nitida };
 };
 // rifImmagineZona({ sottofondo, da, a, lato, disegno }) -> promessa dell'esito di SFZ, già nitido: aspetta che la zona sia pronta.

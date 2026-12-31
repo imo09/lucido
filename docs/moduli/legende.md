@@ -26,7 +26,7 @@ Se nel disegno c'è una sola legenda, o una è selezionata, non serve indicarla.
 
 ## C. Forma dei dati
 
-1. I campi dell'oggetto sono nei contratti, C2. Le voci non si salvano: si rileggono a ogni revisione del documento, perché le primitive di un oggetto valgono per una revisione sola.
+1. I campi dell'oggetto sono nei contratti, C2. Le voci non si salvano: si rileggono a ogni revisione del documento: una legenda può leggere tutto il disegno, quindi non dichiara `dipende`.
 2. `fonti` è l'elenco ordinato delle fonti; se manca valgono muri, aree e simboli. `da`: `{ lucidi: [id], zona: [[x, y], [x, y]] }`.
 3. `correzioni`: `{ [chiave]: { descrizione, nascosta } }`. `ordine`: elenco di chiavi. `titoli`: `{ [fonte]: titolo }`. `aggiunte`: `[{ id, descrizione, campione, gruppo, blocco, motivo, passo, colore, tipoLinea, valore }]`.
 4. Le chiavi sono stabili e cominciano con il genere: `blocco:LAVABO`, `muro:l2|300`, `area:l9|pieno`, `vano:Cucina`, `linea:continua|rosso|0.5`, `lucido:l3`, `categoria:arredi`, `mano:v1`. La stessa chiave vale in tutte le fonti.

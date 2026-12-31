@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-59NBlpCi/fvWaspVEGHaE6Pui6Wkg+bu4qoHbcRN3JM=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-2UEn/PgFU/5fYscsvOeRQHw6xX3WXOj9HWvCHZ81f6s='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-aALo16h6B2v8IsdRYMGyXFhE39uoJ7HRZ328g2kGd6Q=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-2UEn/PgFU/5fYscsvOeRQHw6xX3WXOj9HWvCHZ81f6s='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -1159,6 +1159,9 @@ const copia = valore => JSON.parse(JSON.stringify(valore));   // il documento è
 //   misure        (oggetto, doc) -> [{ titolo, valore, unita: 'm' | 'm²' | '°' }]   valori calcolati, per Proprietà e assistente
 //   agganci       (oggetto, doc) -> [{ tipo: 'estremo' | 'medio' | 'centro' | 'quadrante' | 'inserimento', p }]
 //   dopoSpecchio  (oggetto) -> campi da correggere dopo uno specchio (per l'arco: gli estremi si scambiano)
+//   dipende       da che cosa dipendono le primitive, oltre che dall'oggetto: un elenco (o una funzione (oggetto, doc) che lo dà) di
+//                 'scala' | 'blocchi' | 'lucidi' | 'muri' | 'caratteri'. [] = da nient'altro. Se manca: da tutto il disegno, e si rifanno a ogni passo
+//   tocca         'muri' se un cambiamento di un oggetto di questo tipo si vede anche in altri oggetti (chi ha 'muri' fra le dipendenze)
 const TIPI = {};
 function tipoOggetto(def) {
   if (!def.nome || !def.campi || typeof def.primitive !== 'function') throw new Error('tipoOggetto: servono nome, campi e primitive');
@@ -1199,7 +1202,7 @@ function oggettoControlla(o) {
 tipoOggetto({
   nome: 'linea', titolo: 'Linea',
   campi: { da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' } },
-  primitive: o => [{ p: 'linea', punti: [o.da, o.a] }],
+  dipende: [], primitive: o => [{ p: 'linea', punti: [o.da, o.a] }],
   misure: o => [{ titolo: 'Lunghezza', valore: pDist(o.da, o.a), unita: 'm' }, { titolo: 'Angolo', valore: pAngolo(o.da, o.a), unita: '°' }],
   agganci: o => [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'medio', p: pMedio(o.da, o.a) }]
 });
@@ -1207,7 +1210,7 @@ tipoOggetto({
 tipoOggetto({
   nome: 'polilinea', titolo: 'Polilinea',
   campi: { punti: { tipo: 'punti', titolo: 'Punti' }, chiusa: { tipo: 'booleano', titolo: 'Chiusa', predefinito: false } },
-  primitive: o => [{ p: 'linea', punti: o.punti, chiusa: o.chiusa }],
+  dipende: [], primitive: o => [{ p: 'linea', punti: o.punti, chiusa: o.chiusa }],
   misure: o => {
     const giro = o.chiusa ? [...o.punti, o.punti[0]] : o.punti;
     let lunga = 0, area = 0;
@@ -1223,7 +1226,7 @@ tipoOggetto({
 tipoOggetto({
   nome: 'cerchio', titolo: 'Cerchio',
   campi: { centro: { tipo: 'punto', titolo: 'Centro' }, raggio: { tipo: 'lunghezza', titolo: 'Raggio' } },
-  primitive: o => [{ p: 'cerchio', c: o.centro, r: o.raggio }],
+  dipende: [], primitive: o => [{ p: 'cerchio', c: o.centro, r: o.raggio }],
   misure: o => [{ titolo: 'Diametro', valore: o.raggio * 2, unita: 'm' }, { titolo: 'Circonferenza', valore: 2 * Math.PI * o.raggio, unita: 'm' }, { titolo: 'Area', valore: Math.PI * o.raggio ** 2, unita: 'm²' }],
   agganci: o => [{ tipo: 'centro', p: o.centro }, ...[0, 90, 180, 270].map(a => ({ tipo: 'quadrante', p: pPolare(o.centro, o.raggio, a) }))]
 });
@@ -1231,7 +1234,7 @@ tipoOggetto({
 tipoOggetto({
   nome: 'arco', titolo: 'Arco',
   campi: { centro: { tipo: 'punto', titolo: 'Centro' }, raggio: { tipo: 'lunghezza', titolo: 'Raggio' }, da: { tipo: 'angolo', titolo: 'Angolo iniziale' }, a: { tipo: 'angolo', titolo: 'Angolo finale' } },
-  primitive: o => [{ p: 'arco', c: o.centro, r: o.raggio, da: o.da, a: o.a }],
+  dipende: [], primitive: o => [{ p: 'arco', c: o.centro, r: o.raggio, da: o.da, a: o.a }],
   misure: o => [{ titolo: 'Lunghezza', valore: o.raggio * arcoAmpiezza(o.da, o.a) * Math.PI / 180, unita: 'm' }, { titolo: 'Ampiezza', valore: arcoAmpiezza(o.da, o.a), unita: '°' }],
   agganci: o => [{ tipo: 'centro', p: o.centro }, { tipo: 'estremo', p: pPolare(o.centro, o.raggio, o.da) }, { tipo: 'estremo', p: pPolare(o.centro, o.raggio, o.a) },
     { tipo: 'medio', p: pPolare(o.centro, o.raggio, o.da + arcoAmpiezza(o.da, o.a) / 2) }],
@@ -1248,7 +1251,7 @@ tipoOggetto({
   nome: 'testo', titolo: 'Testo',
   campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 }, altezzaCarta: CAMPO_CARTA,
     angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 }, all: { tipo: 'scelta', titolo: 'Allineamento', valori: ['sx', 'centro', 'dx'], predefinito: 'sx' } },
-  primitive: (o, doc) => [{ p: 'testo', pos: o.pos, testo: o.testo, h: altezzaVera(o, doc), angolo: o.angolo, all: o.all }],
+  dipende: ['scala', 'caratteri'], primitive: (o, doc) => [{ p: 'testo', pos: o.pos, testo: o.testo, h: altezzaVera(o, doc), angolo: o.angolo, all: o.all }],
   agganci: o => [{ tipo: 'inserimento', p: o.pos }],
   dopoSpecchio: o => ({ angolo: aNorma(o.angolo + 180), all: { sx: 'dx', dx: 'sx', centro: 'centro' }[o.all] })   // il testo resta leggibile
 });
@@ -1257,6 +1260,7 @@ tipoOggetto({
 tipoOggetto({
   nome: 'inserimento', titolo: 'Blocco',
   campi: { blocco: { tipo: 'blocco', titolo: 'Blocco' }, pos: { tipo: 'punto', titolo: 'Posizione' }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 }, scala: { tipo: 'lunghezza', titolo: 'Scala', predefinito: 1 } },
+  dipende: (o, doc) => docDipendeBlocco(doc, o.blocco),
   primitive: (o, doc, livello = 0) => {
     const blocco = doc.blocchi[o.blocco];
     if (!blocco || livello > 8) return [];
@@ -1335,16 +1339,84 @@ function docControlla(d) {
   return doc;
 }
 
-// Ogni operazione alza la revisione del documento (23-transazioni.js): chi tiene dei conti in memoria li rifà quando cambia.
-const REVISIONI = new WeakMap(), INDICI = new WeakMap(), CONTI = new WeakMap();
-const docRevisione = doc => REVISIONI.get(doc) || 0;
-function docToccato(doc) { REVISIONI.set(doc, docRevisione(doc) + 1); INDICI.delete(doc); }
+// Che cosa è cambiato, e quando. Ogni operazione alza la revisione del documento (23-transazioni.js) e i contatori di ciò che tocca: chi tiene
+// dei conti in memoria rifà solo quelli che dipendono da ciò che è cambiato. Lo stato di un documento:
+//   rev         la revisione: sale a ogni operazione
+//   volte       { scala, blocchi, lucidi, muri }: quante volte è cambiata ognuna di queste cose
+//   voci        id -> { o, n }: l'oggetto e il suo posto nell'ordine di disegno (n cresce, con salti). Si costruisce quando serve
+//   giornale    gli id toccati, in fila: da qui l'indice delle posizioni (22-indice.js) sa che cosa rifare. epoca: sale quando ricomincia
+const NESSUNO = [], STATI_DOC = new WeakMap(), CONTI = new WeakMap(), CARATTERI = { volte: 0 };   // CARATTERI.volte sale quando si misura con un altro carattere (22-caratteri.js)
+function docStato(doc) {
+  let s = STATI_DOC.get(doc);
+  const elenco = doc.oggetti || NESSUNO;
+  if (!s) STATI_DOC.set(doc, s = { rev: 0, volte: { scala: 0, blocchi: 0, lucidi: 0, muri: 0 }, elenco, quanti: elenco.length, voci: null, giornale: [], epoca: 0, daBlocchi: null });
+  else if (s.elenco !== elenco || s.quanti !== elenco.length) docStatoNuovo(s, doc);   // l'elenco è cambiato senza passare da un'operazione
+  return s;
+}
+function docStatoNuovo(s, doc) {
+  s.rev++; s.epoca++; s.voci = null; s.giornale = []; s.elenco = doc.oggetti || NESSUNO; s.quanti = s.elenco.length;
+  for (const k in s.volte) s.volte[k]++;
+}
+const docRevisione = doc => docStato(doc).rev;
+// docVolte(doc, 'muri') -> un numero che cambia solo quando cambia quella cosa
+const docVolte = (doc, cosa) => docStato(doc).volte[cosa];
+// docToccato(doc, operazione, oggetto): la chiama opApplica, dopo; oggetto è quello nuovo, o quello tolto. Senza operazione vale come "è cambiato tutto".
+function docToccato(doc, op, o) {
+  const s = STATI_DOC.get(doc);
+  if (!s) return void (docStato(doc).rev = 1);
+  if (!op || s.elenco !== doc.oggetti) return docStatoNuovo(s, doc);
+  s.rev++;
+  if (op.su === 'lucidi' || op.su === 'blocchi') { s.volte[op.su]++; return; }
+  if (op.su === 'doc') { if ('scala' in op.campi) s.volte.scala++; return; }
+  if (op.su !== 'oggetti') return;
+  s.quanti = doc.oggetti.length;
+  if (s.voci) { if (op.fa === 'aggiungi') docMetti(s, o, op.indice); else if (op.fa === 'togli') s.voci.delete(o.id); else s.voci.get(o.id).o = o; }
+  if (TIPI[o.tipo] && TIPI[o.tipo].tocca) s.volte[TIPI[o.tipo].tocca]++;
+  s.giornale.push(o.id);
+  if (s.giornale.length > Math.max(2000, s.quanti / 2)) { s.giornale = []; s.epoca++; }
+}
+function docVoci(s) { if (!s.voci) s.voci = new Map(s.elenco.map((o, i) => [o.id, { o, n: i }])); return s.voci; }
+// un oggetto messo fra altri due prende un numero a metà fra i loro; quando non c'è più spazio si rinumera tutto
+function docMetti(s, o, indice) {
+  const i = indice === undefined ? s.quanti - 1 : Math.min(indice, s.quanti - 1), vicino = j => { const v = s.elenco[j] && s.voci.get(s.elenco[j].id); return v ? v.n : null; };
+  const sotto = vicino(i - 1), sopra = i + 1 < s.quanti ? vicino(i + 1) : null, n = sotto === null ? (sopra === null ? 0 : sopra - 1) : sopra === null ? sotto + 1 : (sotto + sopra) / 2;
+  s.voci.set(o.id, { o, n });
+  if (n === sotto || n === sopra) s.elenco.forEach((x, k) => { s.voci.get(x.id).n = k; });
+}
+// docPosto(doc, 'o12') -> il suo posto in doc.oggetti, o -1
+function docPosto(doc, id) {
+  const s = docStato(doc), voce = docVoci(s).get(id);
+  if (!voce) return -1;
+  let giu = 0, su = s.quanti - 1;
+  while (giu <= su) { const m = (giu + su) >> 1, qui = s.voci.get(s.elenco[m].id); if (qui === voce) return m; if (!qui || qui.n === voce.n) break; if (qui.n < voce.n) giu = m + 1; else su = m - 1; }
+  return s.elenco.findIndex(o => o.id === id);
+}
 
 // docOggetto(doc, 'o12') -> l'oggetto, o undefined
-function docOggetto(doc, id) {
-  let indice = INDICI.get(doc);
-  if (!indice) INDICI.set(doc, indice = new Map(doc.oggetti.map(o => [o.id, o])));
-  return indice.get(id);
+function docOggetto(doc, id) { const voce = docVoci(docStato(doc)).get(id); return voce && voce.o; }
+// docCopia(doc) -> un documento a parte con gli stessi oggetti: basta perché una voce non si modifica mai sul posto (opApplica)
+const docCopia = doc => Object.fromEntries(Object.entries(doc).map(([k, v]) => [k, Array.isArray(v) ? v.slice() : v && typeof v === 'object' ? { ...v } : v]));
+// docVisto(doc, campi, visto) -> lo stesso disegno guardato in un altro modo ({ scala, lucidi }), da sola lettura: segue le revisioni del primo.
+// Con "visto" si aggiorna quello già dato, che così tiene i suoi conti.
+function docVisto(doc, campi, visto = {}) { STATI_DOC.set(visto, docStato(doc)); return Object.assign(visto, doc, campi); }
+// docDipendeBlocco(doc, 'PORTA-80') -> da che cosa dipende il disegno di un inserimento: i blocchi, la scala (il dettaglio) e ciò da cui dipendono gli oggetti
+// che il blocco contiene. null (tutto il disegno) se uno di loro dipende da tutto, come una legenda.
+function docDipendeBlocco(doc, nome, livello = 0) {
+  const s = docStato(doc);
+  if (!s.daBlocchi || s.daBlocchi.volte !== s.volte.blocchi) s.daBlocchi = { volte: s.volte.blocchi, per: new Map() };
+  const per = s.daBlocchi.per;
+  if (per.has(nome)) return per.get(nome);
+  const suoi = new Set(['scala', 'blocchi']), b = doc.blocchi && doc.blocchi[nome];
+  let tutto = livello > 8;
+  if (b && !tutto) for (const o of [...b.oggetti, ...Object.values(b.dettagli || {}).flat()]) {
+    const tipo = o && TIPI[o.tipo];
+    if (!tipo) continue;
+    const d = o.tipo === 'inserimento' ? docDipendeBlocco(doc, o.blocco, livello + 1) : typeof tipo.dipende === 'function' ? tipo.dipende(o, doc) : tipo.dipende;
+    if (d) for (const x of d) suoi.add(x); else tutto = true;
+  }
+  const esito = tutto ? null : [...suoi];
+  if (livello === 0 || esito) per.set(nome, esito);
+  return esito;
 }
 // docLucido(doc, 'l2') oppure docLucido(doc, 'MURI') -> il lucido, per id o per nome (senza badare a maiuscole e minuscole)
 function docLucido(doc, idONome) {
@@ -1355,19 +1427,24 @@ const docIdNuovo = (doc, prefisso = 'o') => prefisso + (doc.prossimo++);
 
 // ---------- domande a un oggetto ----------
 
-// oggettoPrimitive(doc, oggetto) -> le sue primitive. Si calcolano una volta per revisione del documento. Il conto è di ogni documento:
-// lo stesso oggetto visto da una finestra a un'altra scala (35-tavole.js) ha il suo, e non disfa quello del Modello.
-function oggettoPrimitive(doc, o) {
+// oggettoConto(doc, oggetto) -> { chiave, prim, rq }: primitive e ingombro. Si calcolano una volta e si rifanno solo quando cambia ciò da cui dipendono
+// (campo "dipende" del tipo). Il conto è di ogni documento: lo stesso oggetto visto da una finestra a un'altra scala (35-tavole.js) ha il suo.
+function oggettoConto(doc, o) {
   let conti = CONTI.get(doc);
   if (!conti) CONTI.set(doc, conti = new WeakMap());
-  const rev = docRevisione(doc), fatto = conti.get(o);
-  if (fatto && fatto.rev === rev) return fatto.prim;
-  const tipo = TIPI[o.tipo], prim = tipo ? tipo.primitive(o, doc) : [];
-  conti.set(o, { rev, prim, rq: prim.reduce((r, x) => rqUnisci(r, primIngombro(x)), rqVuoto()) });
-  return prim;
+  const s = docStato(doc), tipo = TIPI[o.tipo], dipende = tipo && (typeof tipo.dipende === 'function' ? tipo.dipende(o, doc) : tipo.dipende);
+  let chiave = 0;
+  // un elenco di dipendenze può cambiare solo con i blocchi: il loro peso tiene distinte due somme fatte su elenchi diversi
+  if (!dipende) chiave = -1 - s.rev; else for (const cosa of dipende) chiave += cosa === 'caratteri' ? CARATTERI.volte : cosa === 'blocchi' ? s.volte.blocchi * 67108864 : s.volte[cosa];
+  const fatto = conti.get(o);
+  if (fatto && fatto.chiave === chiave) return fatto;
+  const prim = tipo ? tipo.primitive(o, doc) : [], conto = { chiave, prim, rq: prim.reduce((r, x) => rqUnisci(r, primIngombro(x)), rqVuoto()) };
+  conti.set(o, conto);
+  return conto;
 }
-// oggettoIngombro(doc, oggetto) -> il riquadro che lo contiene (vuoto se il tipo non si sa disegnare)
-function oggettoIngombro(doc, o) { oggettoPrimitive(doc, o); return CONTI.get(doc).get(o).rq; }
+// oggettoPrimitive(doc, oggetto) -> le sue primitive.   oggettoIngombro(doc, oggetto) -> il riquadro che lo contiene (vuoto se il tipo non si sa disegnare)
+const oggettoPrimitive = (doc, o) => oggettoConto(doc, o).prim;
+const oggettoIngombro = (doc, o) => oggettoConto(doc, o).rq;
 // oggettoDistanza(doc, oggetto, punto) -> quanto dista il punto dal segno dell'oggetto
 const oggettoDistanza = (doc, o, p) => oggettoPrimitive(doc, o).reduce((d, prim) => Math.min(d, primDistanza(prim, p)), Infinity);
 // oggettoDentro: tutto nel riquadro (selezione a finestra).   oggettoTocca: almeno un punto nel riquadro (selezione a interseca).
@@ -1451,8 +1528,9 @@ function docIngombro(doc, { soloVisibili = true } = {}) {
 // Saltano gli oggetti dei lucidi nascosti e, salvo ancheBloccati, di quelli bloccati.
 function oggettiNelPunto(doc, p, tolleranza, { ancheBloccati = false } = {}) {
   const vicino = rqAllarga(rqDaPunti([p]), tolleranza), trovati = [];
-  for (let i = doc.oggetti.length - 1; i >= 0; i--) {
-    const o = doc.oggetti[i];
+  const candidati = indVicini(doc, vicino);
+  for (let i = candidati.length - 1; i >= 0; i--) {
+    const o = candidati[i];
     if (!lucidoUsabile(doc, o, ancheBloccati) || !rqSiToccano(oggettoIngombro(doc, o), vicino)) continue;
     const d = oggettoDistanza(doc, o, p);
     if (d <= tolleranza) trovati.push([d, o.id]);
@@ -1465,11 +1543,123 @@ function oggettiNelPunto(doc, p, tolleranza, { ancheBloccati = false } = {}) {
 //   interseca   tutti gli oggetti toccati dal riquadro (trascinando da destra a sinistra)
 function oggettiNelRiquadro(doc, rq, modo = 'finestra', { ancheBloccati = false } = {}) {
   const prova = modo === 'interseca' ? oggettoTocca : oggettoDentro;
-  return doc.oggetti.filter(o => lucidoUsabile(doc, o, ancheBloccati) && prova(doc, o, rq)).map(o => o.id);
+  return indVicini(doc, rq).filter(o => lucidoUsabile(doc, o, ancheBloccati) && prova(doc, o, rq)).map(o => o.id);
 }
 
 // docRiassunto(doc) -> "12 oggetti, 9 lucidi"
 const docRiassunto = doc => conta(doc.oggetti.length, 'oggetto', 'oggetti') + ', ' + conta(doc.lucidi.length, 'lucido', 'lucidi');
+
+// ---- 22-indice.js ----
+// INDICE DELLE POSIZIONI: quali oggetti possono toccare un riquadro, senza guardarli tutti. Nucleo, senza pagina (prove/affidabilita.test.mjs).
+//   indVicini(doc, riquadro) -> gli oggetti il cui ingombro può toccare il riquadro, nell'ordine del disegno
+// Può darne qualcuno di troppo, mai uno di meno: chi chiama fa la sua prova esatta, come se avesse tutto il disegno. Di un arco conta anche il
+// centro, che può stare fuori dall'ingombro e serve agli agganci. Un disegno piccolo torna intero: guardarlo tutto costa meno.
+//
+// Il disegno è diviso in caselle quadrate; ogni oggetto sta in quelle che il suo ingombro copre, i più grandi in un elenco a parte. L'indice non
+// si rifà a ogni passo: legge dal giornale del documento (22-documento.js) gli id toccati e rimette a posto solo quelli, più gli oggetti
+// che dipendono da ciò che è cambiato (la scala, i blocchi, i muri vicini): lo dice il campo "dipende" del loro tipo. Si riparte da capo quando il
+// giornale ricomincia o quando il disegno è diventato molto diverso da quello su cui si erano misurate le caselle.
+
+const IND_SOGLIA = 400;     // sotto questo numero di oggetti non serve
+const IND_CASELLE = 64;     // un oggetto che ne coprirebbe di più sta fra i grandi
+const IND_FUORI = 33554432; // oltre questo numero di caselle dall'origine un oggetto sta fra i grandi: la chiave di una casella resta un intero esatto
+const IND_DI = new WeakMap(), IND_OCCUPATI = new WeakSet();   // occupati: i disegni di cui l'indice si sta rifacendo proprio adesso
+
+function indVicini(doc, rq) {
+  if (doc.oggetti.length < IND_SOGLIA || IND_OCCUPATI.has(doc)) return doc.oggetti;
+  if (!(rq.x1 <= rq.x2 && rq.y1 <= rq.y2)) return [];
+  const x = indPronto(doc), voci = docVoci(docStato(doc)), trovate = [], giro = ++x.giro;
+  const r = rqAllarga(rq, EPS * 2), c = indCaselle(x, r), prova = e => { if (e.giro !== giro) { e.giro = giro; if (rqSiToccano(e.rq, r)) trovate.push(voci.get(e.id)); } };
+  if (!((c[2] - c[0] + 1) * (c[3] - c[1] + 1) <= x.di.size)) x.di.forEach(prova);   // una zona più larga dell'indice: si guardano tutti gli ingombri
+  else {
+    x.grandi.forEach(prova);
+    for (let i = c[0]; i <= c[2]; i++) for (let j = c[1]; j <= c[3]; j++) { const casella = x.caselle.get(indChiave(i, j)); if (casella) for (const e of casella) prova(e); }
+  }
+  if (trovate.length > doc.oggetti.length / 4) return doc.oggetti.filter(o => { const e = x.di.get(o.id); return e && e.giro === giro && rqSiToccano(e.rq, r); });   // quasi tutto: si segue l'elenco, che è già in ordine
+  return trovate.sort((a, b) => a.n - b.n).map(v => v.o);
+}
+
+const indChiave = (i, j) => (i + IND_FUORI) * 67108864 + j + IND_FUORI;
+const indCaselle = (x, r) => [(r.x1 - x.x0) / x.lato, (r.y1 - x.y0) / x.lato, (r.x2 - x.x0) / x.lato, (r.y2 - x.y0) / x.lato].map(Math.floor);
+// l'ingombro con cui un oggetto entra nell'indice, o null se non si vede
+function indIngombro(doc, o) {
+  const rq = oggettoIngombro(doc, o);
+  if (!(rq.x1 <= rq.x2 && rq.y1 <= rq.y2)) return null;
+  return o.tipo === 'arco' ? rqUnisci(rq, rqDaPunti([o.centro])) : rq;
+}
+function indTogli(x, e) {
+  x.di.delete(e.id);
+  for (const g of e.gruppi) x.gruppi[g].delete(e.id);
+  if (!e.dove) return void x.grandi.delete(e);
+  for (const casella of e.dove) { const i = casella.indexOf(e), ultima = casella.pop(); if (ultima !== e) casella[i] = ultima; }
+}
+function indMetti(doc, x, o) {
+  const tipo = TIPI[o.tipo], dipende = tipo && (typeof tipo.dipende === 'function' ? tipo.dipende(o, doc) : tipo.dipende), gruppi = dipende || ['tutto'], rq = indIngombro(doc, o);
+  if (!rq) { for (const g of gruppi) x.vuoti[g] = true; x.senza.set(o.id, o); return; }
+  const e = { id: o.id, o, rq, gruppi, giro: 0, dove: null }, c = indCaselle(x, rq);
+  x.di.set(o.id, e);
+  for (const g of gruppi) x.gruppi[g].add(o.id);
+  if (!((c[2] - c[0] + 1) * (c[3] - c[1] + 1) <= IND_CASELLE) || Math.max(...c.map(Math.abs)) >= IND_FUORI) return void x.grandi.add(e);
+  e.dove = [];
+  for (let i = c[0]; i <= c[2]; i++) for (let j = c[1]; j <= c[3]; j++) {
+    const k = indChiave(i, j);
+    let casella = x.caselle.get(k);
+    if (!casella) x.caselle.set(k, casella = []);
+    casella.push(e); e.dove.push(casella);
+  }
+}
+function indCostruisci(doc, s) {
+  // le caselle sono grandi il doppio dell'oggetto di mezzo, e abbastanza perché nove oggetti su dieci ne coprano poche
+  const lati = [], salto = Math.max(1, Math.floor(doc.oggetti.length / 2000)), origine = rqVuoto();
+  for (let i = 0; i < doc.oggetti.length; i += salto) { const rq = indIngombro(doc, doc.oggetti[i]); if (rq) { lati.push(Math.max(rq.x2 - rq.x1, rq.y2 - rq.y1)); origine.x1 = Math.min(origine.x1, rq.x1); origine.y1 = Math.min(origine.y1, rq.y1); } }
+  lati.sort((a, b) => a - b);
+  const lato = lati.length ? Math.max(lati[lati.length >> 1] * 2, lati[Math.floor(lati.length * 0.9)] / 3) : 1;
+  const x = { s, epoca: s.epoca, rev: s.rev, letto: s.giornale.length, volte: { ...s.volte, caratteri: CARATTERI.volte }, x0: origine.x1 < Infinity ? origine.x1 : 0, y0: origine.y1 < Infinity ? origine.y1 : 0, lato: lato > 1e-6 && lato < Infinity ? lato : 1,
+    caselle: new Map(), grandi: new Set(), di: new Map(), senza: new Map(), vuoti: {}, gruppi: { scala: new Set(), blocchi: new Set(), lucidi: new Set(), muri: new Set(), caratteri: new Set(), tutto: new Set() }, giro: 0, nati: doc.oggetti.length };
+  for (const o of doc.oggetti) indMetti(doc, x, o);
+  IND_DI.set(doc, x);
+  return x;
+}
+// indPronto(doc) -> l'indice, portato a com'è il disegno adesso
+function indPronto(doc) { IND_OCCUPATI.add(doc); try { return indAllinea(doc); } catch (e) { IND_DI.delete(doc); throw e; } finally { IND_OCCUPATI.delete(doc); } }
+function indAllinea(doc) {
+  const s = docStato(doc), x = IND_DI.get(doc);
+  if (!x || x.s !== s || x.epoca !== s.epoca || doc.oggetti.length > x.nati * 4) return indCostruisci(doc, s);
+  if (x.rev === s.rev && x.volte.caratteri === CARATTERI.volte) return x;
+  const daRifare = new Set(s.giornale.slice(x.letto));
+  for (const g in x.gruppi) {
+    const ora = g === 'tutto' ? s.rev : g === 'caratteri' ? CARATTERI.volte : s.volte[g];
+    if (ora === (g === 'tutto' ? x.rev : x.volte[g])) continue;
+    for (const id of x.gruppi[g]) daRifare.add(id);
+    if (x.vuoti[g]) for (const id of x.senza.keys()) daRifare.add(id);   // ciò che non si vedeva potrebbe vedersi adesso
+    if (g !== 'tutto') x.volte[g] = ora;
+  }
+  x.rev = s.rev; x.letto = s.giornale.length;
+  for (const id of daRifare) {
+    const o = docOggetto(doc, id), e = x.di.get(id);
+    if (e && e.o === o) { const rq = indIngombro(doc, o); if (rq && rq.x1 === e.rq.x1 && rq.y1 === e.rq.y1 && rq.x2 === e.rq.x2 && rq.y2 === e.rq.y2 && !(typeof TIPI[o.tipo].dipende === 'function')) continue; }
+    if (e) indTogli(x, e); else x.senza.delete(id);
+    if (o) indMetti(doc, x, o);
+  }
+  return x;
+}
+
+// indPresso(elenco, voce => riquadro) -> (riquadro => [voci il cui riquadro lo tocca, nell'ordine dell'elenco]). La stessa idea per un elenco che non cambia:
+// serve a chi confronta ogni voce con tutte le altre (i muri, 37-edilizia.js).
+function indPresso(elenco, rqDi) {
+  const voci = elenco.map((v, i) => ({ v, i, rq: rqDi(v), giro: 0 })), lati = voci.map(e => Math.max(e.rq.x2 - e.rq.x1, e.rq.y2 - e.rq.y1)).sort((a, b) => a - b);
+  if (voci.length < 60) return rq => voci.filter(e => rqSiToccano(e.rq, rq)).map(e => e.v);
+  const x = { x0: Math.min(...voci.slice(0, 1000).map(e => e.rq.x1)), y0: Math.min(...voci.slice(0, 1000).map(e => e.rq.y1)), lato: lati[lati.length >> 1] || 1 }, caselle = new Map(), grandi = [];
+  const chiavi = rq => { const c = indCaselle(x, rqAllarga(rq, EPS * 2)); if (!((c[2] - c[0] + 1) * (c[3] - c[1] + 1) <= IND_CASELLE * 4) || Math.max(...c.map(Math.abs)) >= IND_FUORI) return null; const k = []; for (let i = c[0]; i <= c[2]; i++) for (let j = c[1]; j <= c[3]; j++) k.push(indChiave(i, j)); return k; };
+  for (const e of voci) { const k = chiavi(e.rq); if (!k) grandi.push(e); else for (const c of k) { if (!caselle.has(c)) caselle.set(c, []); caselle.get(c).push(e); } }
+  let giro = 0;
+  return rq => {
+    const k = chiavi(rq), trovate = [];
+    giro++;
+    for (const gruppo of k ? [grandi, ...k.map(c => caselle.get(c) || NESSUNO)] : [voci]) for (const e of gruppo) if (e.giro !== giro) { e.giro = giro; if (rqSiToccano(e.rq, rq)) trovate.push(e); }
+    return trovate.sort((a, b) => a.i - b.i).map(e => e.v);
+  };
+}
 
 // ---- 23-transazioni.js ----
 // TRANSAZIONI: l'unico modo di cambiare un disegno. Nucleo, senza pagina.
@@ -1494,7 +1684,7 @@ function erroreUtente(messaggio, codice = 'no') { return Object.assign(new Error
 function opApplica(doc, op) {
   const metti = (vecchia, campi) => { const nuova = { ...vecchia }; for (const [k, v] of Object.entries(campi)) if (v === undefined) delete nuova[k]; else nuova[k] = v; return nuova; };
   const prima = (vecchia, campi) => Object.fromEntries(Object.keys(campi).map(k => [k, vecchia[k]]));
-  let inversa;
+  let inversa, toccato;
   if (op.su === 'doc') {
     inversa = { su: 'doc', fa: 'cambia', campi: prima(doc, op.campi) };
     for (const [k, v] of Object.entries(op.campi)) if (v === undefined) delete doc[k]; else doc[k] = v;
@@ -1507,17 +1697,17 @@ function opApplica(doc, op) {
   } else {
     const elenco = doc[op.su];
     if (!Array.isArray(elenco)) throw new Error('operazione su ' + op.su);
-    const id = op.fa === 'aggiungi' ? op.voce.id : op.id, posto = elenco.findIndex(v => v.id === id);
+    const id = op.fa === 'aggiungi' ? op.voce.id : op.id, posto = op.su === 'oggetti' ? docPosto(doc, id) : elenco.findIndex(v => v.id === id);
     if ((op.fa === 'aggiungi') === (posto >= 0)) throw new Error(op.su + ': ' + id + (posto >= 0 ? ' già presente' : ' assente'));
     if (op.fa === 'aggiungi') {
-      elenco.splice(op.indice === undefined ? elenco.length : op.indice, 0, op.voce);
+      elenco.splice(op.indice === undefined ? elenco.length : op.indice, 0, toccato = op.voce);
       const numero = Number((/(\d+)$/.exec(id) || [0, 0])[1]);
       if (numero >= doc.prossimo) doc.prossimo = numero + 1;   // un id non si ripete mai
       inversa = { su: op.su, fa: 'togli', id };
-    } else if (op.fa === 'togli') { inversa = { su: op.su, fa: 'aggiungi', voce: elenco[posto], indice: posto }; elenco.splice(posto, 1); }
-    else { inversa = { su: op.su, fa: 'cambia', id, campi: prima(elenco[posto], op.campi) }; elenco[posto] = metti(elenco[posto], op.campi); }
+    } else if (op.fa === 'togli') { inversa = { su: op.su, fa: 'aggiungi', voce: toccato = elenco[posto], indice: posto }; elenco.splice(posto, 1); }
+    else { inversa = { su: op.su, fa: 'cambia', id, campi: prima(elenco[posto], op.campi) }; elenco[posto] = toccato = metti(elenco[posto], op.campi); }
   }
-  docToccato(doc);
+  docToccato(doc, op, toccato);
   return inversa;
 }
 
@@ -1664,9 +1854,11 @@ function transazione(doc, nome) {
 function registroNuovo(doc, { limite = 200 } = {}) {
   const ascoltatori = [];
   const r = {
-    doc, fatti: [], rifare: [], aperta: null, proposta: null, contatore: 0,
+    doc, fatti: [], rifare: [], aperta: null, proposta: null, contatore: 0, zitto: 0, arretrato: false,
     ascolta(fn) { ascoltatori.push(fn); return () => ascoltatori.splice(ascoltatori.indexOf(fn), 1); },
-    avvisa(evento) { for (const fn of [...ascoltatori]) fn(evento); },
+    avvisa(evento) { if (evento.tipo === 'vivo' && r.zitto) { r.arretrato = true; return; } for (const fn of [...ascoltatori]) fn(evento); },
+    // insieme(fn): le operazioni fatte da fn danno una notizia 'vivo' sola, alla fine
+    insieme(fn) { r.zitto++; try { return fn(); } finally { r.zitto--; if (!r.zitto && r.arretrato) { r.arretrato = false; r.avvisa({ tipo: 'vivo' }); } } },
     apri(nome, { fonte = 'codice' } = {}) {
       if (r.aperta) throw new Error('c\'è già una transazione aperta: ' + r.aperta.nome);
       const t = transazione(doc, nome), op = t.op;
@@ -1687,7 +1879,9 @@ function registroNuovo(doc, { limite = 200 } = {}) {
     abbandona(t) { if (r.aperta === t) r.aperta = null; const cera = t.ops.length > 0; t.disfa(); if (cera) r.avvisa({ tipo: 'vivo' }); },
     esegui(nome, fn, opzioni) {
       const t = r.apri(nome, opzioni);
-      try { fn(t); } catch (e) { r.abbandona(t); throw e; }
+      r.zitto++;   // mille operazioni di un comando sono una notizia sola: quella del passo
+      try { fn(t); } catch (e) { r.zitto--; r.arretrato = false; r.abbandona(t); throw e; }
+      r.zitto--; r.arretrato = false;
       return r.chiudi(t);
     },
     annulla() {
@@ -1725,7 +1919,7 @@ function registroNuovo(doc, { limite = 200 } = {}) {
 function propostaApri(r, { titolo = 'Proposta', fonte = 'assistente' } = {}) {
   if (r.proposta) throw erroreUtente('C\'è già una proposta in attesa: va accettata o rifiutata', 'proposta');
   if (r.aperta) throw new Error('transazione aperta');
-  const doc = copia(r.doc), base = docRevisione(r.doc);
+  const doc = docCopia(r.doc), base = docRevisione(r.doc);
   const p = {
     titolo, fonte, doc, registro: registroNuovo(doc), stato: 'aperta', creata: Date.now(),
     operazioni: () => p.registro.fatti.reduce((n, passo) => n + passo.ops.length, 0),
@@ -1773,7 +1967,13 @@ function propostaApri(r, { titolo = 'Proposta', fonte = 'assistente' } = {}) {
 // I test geometrici che trovano gli oggetti stanno in 22-documento.js: oggettiNelPunto e oggettiNelRiquadro.
 function selezioneNuova() {
   const ids = new Set(), ascoltatori = [];
-  const cambia = fai => { const prima = [...ids].join(' '); fai(); if ([...ids].join(' ') !== prima) for (const fn of [...ascoltatori]) fn(); };
+  const cambia = fai => {
+    const prima = [...ids];
+    fai();
+    let i = 0;
+    if (ids.size === prima.length) for (const id of ids) { if (id !== prima[i]) break; i++; }
+    if (i < prima.length || ids.size !== prima.length) for (const fn of [...ascoltatori]) fn();
+  };
   return {
     elenco: () => [...ids],
     quanti: () => ids.size,
@@ -2098,7 +2298,7 @@ function sessioneNuova(lavoro) {
         esegui(argomenti, { zitto = false } = {}) {
           const segno = f.t ? f.t.ops.length : 0;
           try {
-            const esito = def.esegui(f.ctx, argomentiControlla(def, argomenti, lavoro.doc)) || {};
+            const esito = lavoro.registro.insieme(() => def.esegui(f.ctx, argomentiControlla(def, argomenti, lavoro.doc))) || {};
             if (esito.messaggio && !zitto) s.scrivi('esito', esito.messaggio);
             return esito;
           } catch (e) {
@@ -2589,14 +2789,17 @@ async function magazzinoLeggi(id) {
 // Non scrive mai sopra un disegno che non si legge: quello va prima scaricato o eliminato dall'elenco dei disegni.
 // se = il "modificato" che il disegno salvato deve avere ancora (null: non deve esserci): se un'altra scheda l'ha cambiato non scrive.
 const magazzinoCondizione = (id, se) => se === undefined ? undefined : ['indice', id, v => (v ? v.modificato : null) === se];
+let MAG_ULTIMO = { id: '', testo: '' };   // l'ultimo testo scritto da qui: se nel magazzino c'è ancora quello, si legge di sicuro e non serve ricontrollarlo tutto
 async function magazzinoSalva(doc, { tenere = false, se } = {}) {
   try {
     const presente = await deposito().leggi('disegni', doc.id);
-    if (presente !== undefined) { try { docControlla(JSON.parse(presente)); } catch (e) { return false; } }
+    if (presente !== undefined && !(MAG_ULTIMO.id === doc.id && MAG_ULTIMO.testo === presente)) { try { docControlla(JSON.parse(presente)); } catch (e) { return false; } }
     if (!tenere || !doc.modificato) doc.modificato = Date.now();
     const testo = JSON.stringify(doc);
-    return await deposito().scrivi([['disegni', doc.id, testo],
+    const scritto = await deposito().scrivi([['disegni', doc.id, testo],
       ['indice', doc.id, { id: doc.id, nome: doc.nome, modificato: doc.modificato, creato: doc.creato || doc.modificato, oggetti: doc.oggetti.length, peso: testo.length }]], magazzinoCondizione(doc.id, se)) !== false;
+    if (scritto) MAG_ULTIMO = { id: doc.id, testo };
+    return scritto;
   } catch (e) { return false; }
 }
 
@@ -2658,7 +2861,7 @@ tipoOggetto({
   campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 }, altezzaCarta: CAMPO_CARTA,
     interlinea: { tipo: 'numero', titolo: 'Interlinea', predefinito: 1.6 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 },
     all: { tipo: 'scelta', titolo: 'Allineamento', valori: ['sx', 'centro', 'dx'], predefinito: 'sx' } },
-  primitive: (o, doc) => disParagrafo(o.pos, o.testo, altezzaVera(o, doc), o.interlinea, o.angolo, o.all),
+  dipende: ['scala', 'caratteri'], primitive: (o, doc) => disParagrafo(o.pos, o.testo, altezzaVera(o, doc), o.interlinea, o.angolo, o.all),
   agganci: o => [{ tipo: 'inserimento', p: o.pos }],
   dopoSpecchio: o => ({ angolo: aNorma(o.angolo + 180), all: { sx: 'dx', dx: 'sx', centro: 'centro' }[o.all] })   // come il testo di una riga: resta leggibile
 });
@@ -2679,7 +2882,7 @@ tipoOggetto({
   nome: 'direttrice', titolo: 'Direttrice', plurale: 'direttrici',
   campi: { punti: { tipo: 'punti', titolo: 'Punti' }, testo: { tipo: 'testo', titolo: 'Nota' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.15 }, altezzaCarta: CAMPO_CARTA,
     punta: { tipo: 'scelta', titolo: 'Punta', valori: ['freccia', 'punto', 'nessuna'], predefinito: 'freccia' } },
-  primitive: disDirettricePrimitive,
+  dipende: ['scala', 'caratteri'], primitive: disDirettricePrimitive,
   agganci: o => o.punti.map(p => ({ tipo: 'estremo', p }))
 });
 
@@ -2692,7 +2895,7 @@ tipoOggetto({
   nome: 'ellisse', titolo: 'Ellisse',
   campi: { centro: { tipo: 'punto', titolo: 'Centro' }, semiasse1: { tipo: 'lunghezza', titolo: 'Primo semiasse' }, semiasse2: { tipo: 'lunghezza', titolo: 'Secondo semiasse' },
     angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 } },
-  primitive: o => [{ p: 'linea', chiusa: true, punti: Array.from({ length: DIS_LATI_ELLISSE }, (_, i) => disEllissePunto(o, i * 360 / DIS_LATI_ELLISSE)) }],
+  dipende: [], primitive: o => [{ p: 'linea', chiusa: true, punti: Array.from({ length: DIS_LATI_ELLISSE }, (_, i) => disEllissePunto(o, i * 360 / DIS_LATI_ELLISSE)) }],
   misure: o => {
     const a = o.semiasse1, b = o.semiasse2, h = ((a - b) / (a + b)) ** 2;   // perimetro: formula di Ramanujan
     return [{ titolo: 'Area', valore: Math.PI * a * b, unita: 'm²' }, { titolo: 'Perimetro', valore: Math.PI * (a + b) * (1 + 3 * h / (10 + Math.sqrt(4 - 3 * h))), unita: 'm' }];
@@ -2703,7 +2906,7 @@ tipoOggetto({
 tipoOggetto({
   nome: 'punto', titolo: 'Punto',
   campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, segno: { tipo: 'lunghezza', titolo: 'Segno', predefinito: 0.1 } },
-  primitive: o => [45, 135].map(a => ({ p: 'linea', punti: [pPolare(o.pos, o.segno / 2, a), pPolare(o.pos, o.segno / 2, a + 180)] })),
+  dipende: [], primitive: o => [45, 135].map(a => ({ p: 'linea', punti: [pPolare(o.pos, o.segno / 2, a), pPolare(o.pos, o.segno / 2, a + 180)] })),
   agganci: o => [{ tipo: 'inserimento', p: o.pos }]
 });
 
@@ -2829,7 +3032,7 @@ tipoOggetto({
   campi: { da: { tipo: 'punto', titolo: 'Primo punto' }, a: { tipo: 'punto', titolo: 'Secondo punto' }, linea: { tipo: 'punto', titolo: 'Linea di quota' },
     modo: { tipo: 'scelta', titolo: 'Modo', valori: ['allineata', 'orizzontale', 'verticale'], predefinito: 'allineata' },
     altezza: { tipo: 'lunghezza', titolo: 'Altezza del testo', predefinito: 0.15 }, altezzaCarta: CAMPO_CARTA, testo: { tipo: 'testo', titolo: 'Testo', predefinito: '' } },
-  primitive: (o, doc) => disQuotaPrimitive(o, doc),
+  dipende: ['scala', 'caratteri'], primitive: (o, doc) => disQuotaPrimitive(o, doc),
   misure: o => [{ titolo: 'Misura', valore: disQuotaGeometria(o).valore, unita: 'm' }],
   agganci: o => { const g = disQuotaGeometria(o); return [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'estremo', p: g.q1 }, { tipo: 'estremo', p: g.q2 }]; }
 });
@@ -2865,7 +3068,7 @@ tipoOggetto({
   nome: 'tratteggio', titolo: 'Tratteggio',
   campi: { contorno: { tipo: 'punti', titolo: 'Contorno' }, motivo: { tipo: 'scelta', titolo: 'Motivo', valori: ['linee', 'incrociato', 'pieno'], predefinito: 'linee' },
     passo: { tipo: 'lunghezza', titolo: 'Passo', predefinito: 0.1 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 45 } },
-  primitive: o => disTratteggioPrimitive(o),
+  dipende: [], primitive: o => disTratteggioPrimitive(o),
   misure: o => [{ titolo: 'Area', valore: disArea(o.contorno), unita: 'm²' }, { titolo: 'Perimetro', valore: disPerimetro(o.contorno), unita: 'm' }],
   agganci: o => o.contorno.map(p => ({ tipo: 'estremo', p }))
 });
@@ -2976,7 +3179,7 @@ function aggPerpendicolari(x, da) {
 function aggTrova(doc, p, tolleranza, { da = null, modi = null } = {}) {
   const ammesso = tipo => !modi || modi[tipo] !== false, zona = rqAllarga(rqDaPunti([p]), tolleranza);
   const notevoli = [], presso = [];
-  for (const o of doc.oggetti) {
+  for (const o of indVicini(doc, zona)) {
     const tipo = TIPI[o.tipo];
     if (!tipo || !lucidoUsabile(doc, o, true)) continue;
     const tocca = rqSiToccano(oggettoIngombro(doc, o), zona);
@@ -3751,7 +3954,7 @@ function elcArgomenti(doc, def, argomenti, punto, creati) {
 // elcProva(doc, voci, [x, y]) -> { ops, oggetti, quanti, errori, note }. Il disegno non cambia: si lavora su una copia.
 //   ops      le operazioni dei comandi riusciti      oggetti   ciò che nascerebbe      quanti   i comandi riusciti
 function elcProva(doc, voci, punto = [0, 0]) {
-  const prova = copia(doc), registro = registroNuovo(prova), errori = [], note = [], creati = new Map(), giaQui = new Set(doc.lucidi.map(l => l.id));
+  const prova = docCopia(doc), registro = registroNuovo(prova), errori = [], note = [], creati = new Map(), giaQui = new Set(doc.lucidi.map(l => l.id));
   edilSegui(registro);
   // un lavoro a parte, senza la selezione e la riga di comando di chi usa l'app
   const lavoro = { doc: prova, registro, lettura: false, tavola: null, selezione: selezioneNuova(), vista: vistaNuova(), sessione: { attiva: () => null, termina() {}, scrivi() {} } };
@@ -3874,7 +4077,7 @@ const riqOggettoTocca = (doc, o, r) => rqSiToccano(oggettoIngombro(doc, o), r) &
 function riqPesca(doc, da, a, { modo = null, ancheBloccati = false } = {}) {
   const scelto = modo === 'finestra' || modo === 'interseca' ? modo : riqModo(da, a), riquadro = rqDaPunti([da, a]);
   const prova = scelto === 'interseca' ? riqOggettoTocca : riqOggettoDentro;
-  return { modo: scelto, riquadro, ids: doc.oggetti.filter(o => lucidoUsabile(doc, o, ancheBloccati) && prova(doc, o, riquadro)).map(o => o.id) };
+  return { modo: scelto, riquadro, ids: indVicini(doc, riquadro).filter(o => lucidoUsabile(doc, o, ancheBloccati) && prova(doc, o, riquadro)).map(o => o.id) };
 }
 // riqApplica(selezione, ids, { maiusc, inComando }): come un riquadro cambia la selezione.
 //   senza Maiusc, fuori da un comando    i pescati sostituiscono la selezione
@@ -5230,12 +5433,17 @@ function tavScale(t) { const s = [...new Set(t.finestre.map(f => f.scala))]; ret
 const tavNumero = n => (Number.isInteger(n) ? String(n) : misura(n));
 
 // ---------- che cosa mostra una finestra ----------
+const TAV_INGOMBRI = new WeakMap();   // doc -> { rev, r }: l'ingombro di ciò che si vede, che si chiede più volte a ogni disegno
 // tavCentro(doc, finestra) -> il punto del modello al centro della finestra. Senza un centro scritto vale il centro del disegno.
 function tavCentro(doc, f) {
   if (f.centro) return f.centro;
-  const visibili = new Set(doc.lucidi.filter(l => l.visibile).map(l => l.id));
-  let r = rqVuoto();
-  for (const o of doc.oggetti) if (visibili.has(o.lucido)) { const rq = oggettoIngombro(doc, o); if (!rqEVuoto(rq)) r = rqUnisci(r, rq); }
+  const rev = docRevisione(doc), gia = TAV_INGOMBRI.get(doc);
+  let r = gia && gia.rev === rev ? gia.r : rqVuoto();
+  if (!gia || gia.rev !== rev) {
+    const visibili = new Set(doc.lucidi.filter(l => l.visibile).map(l => l.id));
+    for (const o of doc.oggetti) if (visibili.has(o.lucido)) { const rq = oggettoIngombro(doc, o); if (!rqEVuoto(rq)) r = rqUnisci(r, rq); }
+    TAV_INGOMBRI.set(doc, { rev, r });
+  }
   return rqEVuoto(r) ? [f.largo * f.scala / 2000, f.alto * f.scala / 2000] : rqCentro(r);
 }
 // tavZona(doc, finestra) -> la parte di modello nella finestra, prima della rotazione: un riquadro intorno al centro
@@ -5246,11 +5454,16 @@ function tavMatrice(doc, f) { const c = tavCentro(doc, f); return matComponi(mat
 function tavModello(doc, f, p) { const c = tavCentro(doc, f), q = matPunto(matRuota(-f.angolo), [p[0] - f.x - f.largo / 2, p[1] - f.y - f.alto / 2]); return [c[0] + q[0] * f.scala / 1000, c[1] + q[1] * f.scala / 1000]; }
 
 const TAV_VISTI = new WeakMap();   // finestra -> { doc, rev, visto, oggetti }: si rifà quando il disegno cambia
+const TAV_DISEGNI = new WeakMap();  // doc -> (scala e lucidi spenti -> { rev, visto }): due finestre uguali guardano lo stesso, e a ogni passo si rifà solo ciò che è cambiato
 function tavVisto(doc, f) {
   const rev = docRevisione(doc), gia = TAV_VISTI.get(f);
   if (gia && gia.doc === doc && gia.rev === rev) return gia;
-  const spenti = new Set(f.spenti);
-  const visto = { ...doc, scala: f.scala, lucidi: doc.lucidi.map(l => (spenti.has(l.id) ? { ...l, visibile: false } : l)) }, voce = { doc, rev, visto, oggetti: null };
+  if (!TAV_DISEGNI.has(doc)) TAV_DISEGNI.set(doc, new Map());
+  const spenti = new Set(f.spenti), pronti = TAV_DISEGNI.get(doc), chiave = f.scala + '|' + [...spenti].sort().join('|'), suo = pronti.get(chiave) || { rev: -1, visto: {} };
+  if (suo.rev !== rev) { docVisto(doc, { scala: f.scala, lucidi: doc.lucidi.map(l => (spenti.has(l.id) ? { ...l, visibile: false } : l)) }, suo.visto); suo.rev = rev; }
+  pronti.delete(chiave); pronti.set(chiave, suo);
+  if (pronti.size > 12) pronti.delete(pronti.keys().next().value);   // l'ultimo usato sta in fondo
+  const voce = { doc, rev, visto: suo.visto, oggetti: null };
   TAV_VISTI.set(f, voce);
   return voce;
 }
@@ -5273,7 +5486,7 @@ function tavOggettiVisibili(doc, tavola, finestra) {
   const visto = voce.visto, nascosti = new Set(f.nascosti), zona = tavZona(doc, f), giro = f.angolo ? matRuota(f.angolo, rqCentro(zona)) : null;
   const intorno = giro ? rqDaPunti(rqAngoli(zona).map(p => matPunto(matRuota(-f.angolo, rqCentro(zona)), p))) : zona;
   const accesi = new Set(visto.lucidi.filter(l => l.visibile).map(l => l.id));
-  return voce.oggetti = doc.oggetti.filter(o => {
+  return voce.oggetti = indVicini(visto, intorno).filter(o => {
     if (nascosti.has(o.id) || !accesi.has(o.lucido)) return false;
     const rq = oggettoIngombro(visto, o);
     if (rqEVuoto(rq) || !rqSiToccano(rq, intorno)) return false;
@@ -6004,14 +6217,15 @@ function edilVano(o, m) {
 // edilQuadro(doc) -> { muri, perId }: tutti i muri del disegno con capi, contorno e vani. Si rifà solo quando il documento cambia.
 const EDIL_QUADRI = new WeakMap();
 function edilQuadro(doc) {
-  const rev = docRevisione(doc), fatto = EDIL_QUADRI.get(doc);
+  const rev = docVolte(doc, 'muri'), fatto = EDIL_QUADRI.get(doc);
   if (fatto && fatto.rev === rev) return fatto;
   const muri = doc.oggetti.filter(o => o.tipo === 'muro' && o.spessore > 0 && !pUguali(o.da, o.a)).map(edilMuro), perId = new Map(muri.map(m => [m.id, m]));
-  for (const m of muri) m.capi = [edilCapo(m, 0, muri), edilCapo(m, 1, muri)];
+  const presso = indPresso(muri, m => rqAllarga(rqDaPunti([m.da, m.a]), EDIL_TOLL));   // solo i muri che arrivano nello stesso punto
+  for (const m of muri) m.capi = [m.da, m.a].map((p, k) => edilCapo(m, k, presso(rqAllarga(rqDaPunti([p]), EDIL_TOLL))));
   for (const m of muri) { m.poligono = [m.capi[0].lo, m.capi[1].lo, m.capi[1].hi, m.capi[0].hi]; m.rq = rqDaPunti(m.poligono); }
   for (const o of doc.oggetti) if (EDIL_APERTURE.includes(o.tipo) && o.muro && perId.has(o.muro)) { const v = edilVano(o, perId.get(o.muro)); if (v) perId.get(o.muro).vani.push(v); }
   for (const m of muri) m.vani.sort((a, b) => a.s0 - b.s0);
-  const quadro = { rev, muri, perId };
+  const quadro = { rev, muri, perId, presso: indPresso(muri, m => m.rq) };
   EDIL_QUADRI.set(doc, quadro);
   return quadro;
 }
@@ -6043,7 +6257,7 @@ function edilVisibili(a, b, fuori, altri) {
 function edilMuroPrimitive(o, doc) {
   const quadro = doc ? edilQuadro(doc) : null;
   let m = quadro && quadro.perId.get(o.id), altri = [];
-  if (m && m.o === o) altri = quadro.muri.filter(x => x !== m && rqSiToccano(x.rq, rqAllarga(m.rq, 0.01)));
+  if (m && m.o === o) altri = quadro.presso(rqAllarga(m.rq, 0.01)).filter(x => x !== m);
   else { m = edilMuro(o); m.capi = [edilCapo(m, 0, []), edilCapo(m, 1, [])]; }   // un muro di anteprima, o dentro un blocco: da solo
   if (!(m.L > EPS) || !(m.t > 0)) return [];
   const tratti = [], prim = [];
@@ -6097,7 +6311,7 @@ tipoOggetto({
   nome: 'muro', titolo: 'Muro',
   campi: { da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' }, spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 },
     filo: { tipo: 'scelta', titolo: 'Filo', valori: ['asse', 'sinistra', 'destra'], predefinito: 'asse' } },
-  primitive: edilMuroPrimitive,
+  dipende: ['muri'], tocca: 'muri', primitive: edilMuroPrimitive,
   misure: o => [{ titolo: 'Lunghezza', valore: pDist(o.da, o.a), unita: 'm' }, { titolo: 'Angolo', valore: pAngolo(o.da, o.a), unita: '°' }],
   agganci: o => [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'medio', p: pMedio(o.da, o.a) }],
   dopoSpecchio: o => ({ filo: { asse: 'asse', sinistra: 'destra', destra: 'sinistra' }[o.filo] })
@@ -6107,7 +6321,7 @@ tipoOggetto({
   campi: { pos: { tipo: 'punto', titolo: 'Cardine' }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', predefinito: 0.8 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 },
     mano: { tipo: 'scelta', titolo: 'Mano', valori: ['sx', 'dx'], predefinito: 'sx' }, verso: { tipo: 'numero', titolo: 'Verso', predefinito: 1 },
     anta: { tipo: 'scelta', titolo: 'Anta', valori: ['battente', 'nessuna'], predefinito: 'battente' }, muro: { tipo: 'rif', titolo: 'Muro', predefinito: null } },
-  primitive: edilPortaPrimitive,
+  dipende: ['scala', 'muri'], tocca: 'muri', primitive: edilPortaPrimitive,
   agganci: o => { const [a, b] = edilEstremi(o); return [{ tipo: 'inserimento', p: a }, { tipo: 'estremo', p: b }, { tipo: 'medio', p: pMedio(a, b) }]; },
   dopoSpecchio: o => ({ verso: o.verso < 0 ? 1 : -1 })
 });
@@ -6115,7 +6329,7 @@ tipoOggetto({
   nome: 'finestra', titolo: 'Finestra',
   campi: { pos: { tipo: 'punto', titolo: 'Inizio' }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', predefinito: 1.2 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 },
     spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 }, muro: { tipo: 'rif', titolo: 'Muro', predefinito: null } },
-  primitive: edilFinestraPrimitive,
+  dipende: ['scala', 'muri'], tocca: 'muri', primitive: edilFinestraPrimitive,
   agganci: o => { const [a, b] = edilEstremi(o); return [{ tipo: 'inserimento', p: a }, { tipo: 'estremo', p: b }, { tipo: 'medio', p: pMedio(a, b) }]; }
 });
 
@@ -9355,7 +9569,7 @@ function ridisegnaSopra() {
     AREA.daFareSopra = false;
     if (!W || !AREA.tela || document.body.dataset.vista !== 'lavoro') return;
     if (W.vista.largo !== AREA.tela.width / AREA.dpr) { W.vista.largo = AREA.tela.width / AREA.dpr; W.vista.alto = AREA.tela.height / AREA.dpr; }
-    if (AREA.daFare) { AREA.daFare = false; if (W.tavola) tavTela(); else disegnaTela(); }   // il foglio di una tavola lo rende 65-tavole-schermo.js
+    if (AREA.daFare) { AREA.daFare = false; resaTela(); }   // 56-resa.js
     if (W.tavola) tavConCarta(disegnaSopra); else disegnaSopra();
   });
 }
@@ -9408,14 +9622,11 @@ function disegnaTela() {
   const proposta = W.registro.proposta, diff = proposta ? proposta.differenze() : null;
   const via = new Set(diff ? [...diff.tolti, ...diff.cambiati.map(x => x.prima)].map(o => o.id) : []);
   const nascosto = new Map(doc.lucidi.map(l => [l.id, !l.visibile]));
-  for (const o of doc.oggetti) {
-    if (nascosto.get(o.lucido) || !rqSiToccano(oggettoIngombro(doc, o), visibile)) continue;
-    tracciaOggetto(c, doc, o, v, via.has(o.id) ? { colore: colore('--rimozione'), largo: 2, tratto: [] } : null);
-  }
+  resaOggetti(c, doc, indVicini(doc, visibile).filter(o => !nascosto.get(o.lucido) && rqSiToccano(oggettoIngombro(doc, o), visibile)), v, { via, stileVia: { colore: colore('--rimozione'), largo: 2, tratto: [] } });   // 56-resa.js
   if (diff) for (const o of [...diff.aggiunti, ...diff.cambiati.map(x => x.dopo)]) tracciaOggetto(c, proposta.doc, o, v, { colore: colore('--proposta'), largo: 1.6, tratto: [5, 3] });
   // selezione: gli oggetti scelti ripassati nel colore dell'evidenza, con i quadratini sui punti notevoli
   const scelti = W.selezione.elenco().map(id => docOggetto(doc, id)).filter(Boolean);
-  for (const o of scelti) tracciaOggetto(c, doc, o, v, { colore: colore('--evidenza'), largo: 2, tratto: [6, 4] });
+  resaScelti(c, doc, scelti, v, visibile);
   c.setLineDash([]); c.globalAlpha = 1; c.fillStyle = colore('--evidenza');
   if (scelti.length <= 200) for (const o of scelti) for (const a of TIPI[o.tipo] && TIPI[o.tipo].agganci ? TIPI[o.tipo].agganci(o, doc) : []) { const [x, y] = vistaSchermo(v, a.p); c.fillRect(x - 3, y - 3, 6, 6); }
   // gli assi, in basso a sinistra
@@ -9557,6 +9768,97 @@ interruttoreStato({ id: 'orto', titolo: 'ORTO', tasto: 'F8', ordine: 30, descriz
 interruttoreStato({ id: 'polare', titolo: 'POLARE', tasto: 'F10', ordine: 40, daCollegare: true, descrizione: 'Guida il punto lungo gli angoli di 45 gradi' });
 interruttoreStato({ id: 'aggancio', titolo: 'AGGANCIO', tasto: 'F3', ordine: 50, predefinito: true, daCollegare: true, descrizione: 'Aggancia il punto a estremi, punti medi, centri e intersezioni' });
 interruttoreStato({ id: 'penne', titolo: 'PENNE', ordine: 90, descrizione: 'Mostra gli spessori delle penne alla scala del disegno' });
+
+// ---- 56-resa.js ----
+// RESA DEI DISEGNI GRANDI: come si disegnano tanti oggetti senza far aspettare. Lo usano l'area di disegno (56-area.js) e il foglio (65-tavole-schermo.js).
+//   resaOggetti(c, doc, oggetti, vista, { via, stileVia, stile, resa })    gli oggetti dati, in ordine
+//       via          insieme di id da disegnare con stileVia (ciò che una proposta toglie o cambia)
+//       stile        uno stile solo per tutti (la selezione);   resa   come in tracciaOggetto: dallo stile dell'oggetto a { colore, largo, tratto }
+//   resaRapida(c, vista)    durante uno zoom o un trascinamento di un disegno pesante: l'ultima immagine spostata e ingrandita, al posto di un ridisegno
+// Il risultato è lo stesso di tracciaOggetto uno per uno, con due sole economie: i tratti di fila con lo stesso stile si tracciano insieme; ciò
+// che sullo schermo è più piccolo di un punto, o un blocco più piccolo di RESA_BLOCCO punti, si riduce al suo ingombro.
+
+const RESA_INSIEME = 60;     // quanti tratti al massimo in un colpo: di più, il browser rallenta
+const RESA_BLOCCO = 4;       // punti sullo schermo sotto cui un oggetto fatto di molti segni si vede come un riquadro
+const RESA_NORMALE = v => doc => s => ({ colore: inchiostro(s.colore), tratto: TRATTI[s.tipoLinea], largo: statoAcceso('penne') ? Math.max(1, s.penna / 1000 * doc.scala * v.zoom) : 1 });
+
+function resaOggetti(c, doc, oggetti, v, { via = null, stileVia = null, stile = null, resa = RESA_NORMALE(v)(doc), insieme = RESA_INSIEME } = {}) {
+  const pronti = new Map(), giro = v.giro || 0, k = v.zoom, girato = giro !== 0, ox = v.largo / 2 - v.cx * k, oy = v.alto / 2 + v.cy * k;
+  // lo stile di un oggetto senza stile suo è quello del lucido: si traduce una volta
+  const stileDi = o => {
+    const chiave = o.colore || o.tipoLinea || o.penna ? o.lucido + '|' + o.colore + '|' + o.tipoLinea + '|' + o.penna : o.lucido;
+    let s = pronti.get(chiave);
+    if (!s) { const suo = oggettoStile(doc, o); pronti.set(chiave, s = { suo, reso: resa(suo) }); }
+    return s;
+  };
+  let attuale = null, quanti = 0;
+  const chiudi = () => { if (quanti) { c.stroke(); quanti = 0; } };
+  const prepara = s => {
+    if (quanti >= insieme) chiudi();
+    if (attuale !== s) { chiudi(); attuale = s; c.strokeStyle = c.fillStyle = s.colore; c.lineWidth = s.largo; c.setLineDash(s.tratto || TRATTI.continua); c.globalAlpha = 1; }
+    if (!quanti) c.beginPath();
+    quanti++;
+  };
+  const punto = p => girato ? vistaSchermo(v, p) : [p[0] * k + ox, oy - p[1] * k];
+  for (const o of oggetti) {
+    const { prim, rq } = oggettoConto(doc, o), marcato = via && via.has(o.id), s = marcato ? stileVia : stile, base = s ? null : stileDi(o), suo = s || base.reso;
+    const largo = (rq.x2 - rq.x1) * k, alto = (rq.y2 - rq.y1) * k;
+    if (largo < 1 && alto < 1) { const [x, y] = punto([rq.x1, rq.y1]); prepara(suo); c.moveTo(x - 0.5, y); c.lineTo(x + 0.5, y); continue; }
+    if (prim.length > 4 && largo < RESA_BLOCCO && alto < RESA_BLOCCO) { const [x, y] = punto([rq.x1, rq.y2]); prepara(suo); c.rect(x, y, largo, alto); continue; }
+    for (const p of prim) {
+      const qui = !s && (p.tipoLinea || p.colore || p.penna) ? resa(primStile(p, base.suo)) : suo;
+      if (p.p === 'testo' || p.riempi || p.tenue || (p.tipoLinea && qui === suo)) { chiudi(); attuale = null; traccia(c, p, v, qui); continue; }
+      prepara(qui);
+      if (p.p === 'linea') {
+        const punti = p.punti;
+        for (let i = 0; i < punti.length; i++) { const [x, y] = punto(punti[i]); if (i) c.lineTo(x, y); else c.moveTo(x, y); }
+        if (p.chiusa) c.closePath();
+      } else {
+        const [x, y] = punto(p.c), r = p.r * k, cerchio = p.p === 'cerchio', da = cerchio ? 0 : -(p.da + giro) * Math.PI / 180;
+        c.moveTo(x + r * Math.cos(da), y + r * Math.sin(da));
+        c.arc(x, y, r, da, cerchio ? Math.PI * 2 : -(p.a + giro) * Math.PI / 180, !cerchio);
+      }
+    }
+  }
+  chiudi();
+}
+// resaScelti(c, doc, scelti, vista, visibile): gli oggetti selezionati, nel colore dell'evidenza. Oltre qualche migliaio il tratteggio non si leggerebbe e costa.
+function resaScelti(c, doc, scelti, v, visibile) {
+  resaOggetti(c, doc, scelti.filter(o => rqSiToccano(oggettoIngombro(doc, o), visibile)), v, { stile: { colore: colore('--evidenza'), largo: 2, tratto: scelti.length > 3000 ? [] : [6, 4] } });
+}
+
+// ---------- zoom e trascinamento di un disegno pesante ----------
+// Quando un ridisegno intero è costato più di RESA_LENTO millisecondi se ne tiene l'immagine. Finché cambia solo la vista si mostra quella,
+// spostata e ingrandita; il disegno vero si rifà appena ci si ferma. Qualunque altra notizia butta l'immagine.
+const RESA_LENTO = 60, RESA_MOLTI = 4000, RESA_PAUSA = 130;
+const RESA = { immagine: null, vista: null, mossa: false, orologio: 0 };
+const resaScorda = () => { RESA.immagine = null; RESA.mossa = false; clearTimeout(RESA.orologio); };
+for (const nome of ['documento', 'selezione', 'proposta', 'aperto', 'stato', 'modo', 'tavola', 'tema']) alla(nome, resaScorda);
+
+// resaTela(): rende il disegno sulla tela di sotto. La chiama l'area di disegno a ogni fotogramma in cui qualcosa è cambiato.
+function resaTela() {
+  const v = W.vista;
+  if (RESA.immagine && !W.finestra && resaRapida(AREA.c, v)) { clearTimeout(RESA.orologio); RESA.orologio = setTimeout(() => { resaScorda(); ridisegna(); }, RESA_PAUSA); return; }
+  const da = performance.now();
+  if (W.tavola) tavTela(); else disegnaTela();   // il foglio di una tavola lo rende 65-tavole-schermo.js
+  resaScorda();
+  if (W.finestra || W.doc.oggetti.length < RESA_MOLTI || performance.now() - da < RESA_LENTO) return;
+  const copia = el('canvas', { width: AREA.tela.width, height: AREA.tela.height });
+  copia.getContext('2d').drawImage(AREA.tela, 0, 0);
+  RESA.immagine = copia; RESA.mossa = false; RESA.vista = { cx: v.cx, cy: v.cy, zoom: v.zoom, largo: v.largo, alto: v.alto, giro: v.giro || 0 };
+}
+// resaRapida(c, vista) -> true se ha potuto mostrare l'immagine di prima; false se la vista è la stessa, o troppo diversa
+function resaRapida(c, v) {
+  const p = RESA.vista, k = v.zoom / p.zoom;
+  if (p.largo !== v.largo || p.alto !== v.alto || p.giro !== (v.giro || 0) || k > 6 || k < 1 / 6 || (!RESA.mossa && k === 1 && p.cx === v.cx && p.cy === v.cy)) return false;
+  RESA.mossa = true;
+  const [x, y] = vistaSchermo(v, vistaMondo(p, [0, 0]));
+  c.setTransform(AREA.dpr, 0, 0, AREA.dpr, 0, 0);
+  c.globalAlpha = 1; c.setLineDash([]);
+  c.fillStyle = colore(W.tavola ? '--piano' : '--tavolo'); c.fillRect(0, 0, v.largo, v.alto);
+  c.drawImage(RESA.immagine, x, y, p.largo * k, p.alto * k);
+  return true;
+}
 
 // ---- 57-riga.js ----
 // RIGA DI COMANDO E TASTIERA. La riga mostra la storia, la richiesta in corso e le sue opzioni; ciò che si scrive va alla sessione
@@ -12492,7 +12794,7 @@ function espTela(doc, { zona = 'estensioni', largo = 1600, alto = null, vista = 
   const aiuti = { vista: v, schermo: p => vistaSchermo(v, p), colore, lavoro: W, cursore: null };
   for (const s of doc.sottofondi || []) { const l = docLucido(doc, s.lucido), resa = RESE_SOTTOFONDO[s.genere]; if (s.visibile && l && l.visibile && resa) { c.save(); try { resa.disegna(c, s, aiuti); } catch (e) { /* un sottofondo che non si disegna non ferma l'immagine */ } finally { c.restore(); } } }
   const nascosto = new Set(doc.lucidi.filter(l => !l.visibile).map(l => l.id));
-  for (const o of doc.oggetti) if (!nascosto.has(o.lucido) && rqSiToccano(oggettoIngombro(doc, o), visibile)) tracciaOggetto(c, doc, o, v, null);
+  for (const o of indVicini(doc, visibile)) if (!nascosto.has(o.lucido) && rqSiToccano(oggettoIngombro(doc, o), visibile)) tracciaOggetto(c, doc, o, v, null);
   return { tela, vista: v, zona: visibile, largo: L, alto: A, pixelPerMetro: v.zoom };
 }
 function espImmagine(doc, opzioni = {}) {
@@ -13199,7 +13501,7 @@ function tavSegno(c, s, v) {
 // gli oggetti di una finestra: inchiostro della carta, penna in millimetri veri. Un tratto sottile resta visibile anche da lontano.
 function tavOggetti(c, visto, oggetti, v, stile = null) {
   const mm = v.zoom * visto.scala / 1000, resa = s => ({ colore: inchiostro(s.colore), tratto: TRATTI[s.tipoLinea], largo: Math.max(0.6, s.penna * mm) });
-  for (const o of oggetti) tracciaOggetto(c, visto, o, v, stile, resa);
+  resaOggetti(c, visto, oggetti, v, { stile, resa });
 }
 function tavFoglioRendi(c, doc, t, g, { finestre = t.finestre, attiva = null, miniatura = false } = {}) {
   const { largo, alto } = tavFoglio(t), [x, y] = vistaSchermo(g, [0, alto]);
@@ -13222,10 +13524,10 @@ function tavFoglioRendi(c, doc, t, g, { finestre = t.finestre, attiva = null, mi
     const oggetti = tavOggettiVisibili(doc, t, f);
     tavOggetti(c, visto, via.size ? oggetti.filter(o => !via.has(o.id)) : oggetti, v);
     if (via.size) tavOggetti(c, visto, oggetti.filter(o => via.has(o.id)), v, { colore: colore('--rimozione'), largo: 2, tratto: [] });
-    if (diff) { const spenti = new Set(f.spenti), dopo = { ...proposta.doc, scala: f.scala }; for (const o of [...diff.aggiunti, ...diff.cambiati.map(q => q.dopo)]) if (!spenti.has(o.lucido)) tracciaOggetto(c, dopo, o, v, { colore: colore('--proposta'), largo: 1.6, tratto: [5, 3] }); }
+    if (diff) { const spenti = new Set(f.spenti), dopo = tavDocFinestra(proposta.doc, { ...f, spenti: [] }); for (const o of [...diff.aggiunti, ...diff.cambiati.map(q => q.dopo)]) if (!spenti.has(o.lucido)) tracciaOggetto(c, dopo, o, v, { colore: colore('--proposta'), largo: 1.6, tratto: [5, 3] }); }
     if (dentro) {
       const scelti = W.selezione.elenco().map(id => docOggetto(doc, id)).filter(Boolean);
-      for (const o of scelti) tracciaOggetto(c, visto, o, v, { colore: colore('--evidenza'), largo: 2, tratto: [6, 4] });
+      resaScelti(c, visto, scelti, v, vistaRiquadro(v));
       c.setLineDash([]); c.globalAlpha = 1; c.fillStyle = colore('--evidenza');
       if (scelti.length <= 200) for (const o of scelti) for (const a of TIPI[o.tipo] && TIPI[o.tipo].agganci ? TIPI[o.tipo].agganci(o, doc) : []) { const [ax, ay] = vistaSchermo(v, a.p); c.fillRect(ax - 3, ay - 3, 6, 6); }
     }
@@ -15216,7 +15518,7 @@ function assTela(zona, lato = 1024) {
   const sotto = p ? p.doc : doc;   // i sottofondi messi dalla proposta si vedono già qui
   for (const s of sotto.sottofondi) { const l = docLucido(sotto, s.lucido), resa = RESE_SOTTOFONDO[s.genere]; if (s.visibile && l && l.visibile && resa) { c.save(); try { resa.disegna(c, s, aiuti); } catch (e) { /* un sottofondo che non si rende non ferma il resto */ } finally { c.restore(); } } }
   const via = new Set(diff ? [...diff.tolti, ...diff.cambiati.map(x => x.prima)].map(o => o.id) : []), visibile = vistaRiquadro(v);
-  for (const o of doc.oggetti) {
+  for (const o of indVicini(doc, visibile)) {
     const l = docLucido(doc, o.lucido);
     if (!l || !l.visibile || !rqSiToccano(oggettoIngombro(doc, o), visibile)) continue;
     tracciaOggetto(c, doc, o, v, via.has(o.id) ? { colore: colore('--rimozione'), largo: 2, tratto: [] } : null);
@@ -16186,7 +16488,7 @@ RIF_GANCI.immagine = (lavoro, s, zona, lato, conDisegno) => {
       for (const vecchia of [...RIF.zone.keys()].filter(v => !v.endsWith('/in corso')).slice(0, -4)) RIF.zone.delete(vecchia);
     }, () => {}).then(() => { RIF.zone.delete(nome + '/in corso'); inCorso--; });
   }
-  if (conDisegno) { const doc = lavoro.registro.proposta ? lavoro.registro.proposta.doc : lavoro.doc, visibile = vistaRiquadro(vista); c.globalAlpha = 1; for (const o of doc.oggetti) { const l = docLucido(doc, o.lucido); if (l && l.visibile && rqSiToccano(oggettoIngombro(doc, o), visibile)) tracciaOggetto(c, doc, o, vista); } }
+  if (conDisegno) { const doc = lavoro.registro.proposta ? lavoro.registro.proposta.doc : lavoro.doc, visibile = vistaRiquadro(vista); c.globalAlpha = 1; for (const o of indVicini(doc, visibile)) { const l = docLucido(doc, o.lucido); if (l && l.visibile && rqSiToccano(oggettoIngombro(doc, o), visibile)) tracciaOggetto(c, doc, o, vista); } }
   return { immagine: tela.toDataURL('image/jpeg', 0.85), tipo: 'image/jpeg', largo: tela.width, alto: tela.height, da: [zona.x1, zona.y1], a: [zona.x2, zona.y2], pixelPerMetro: ppm, nitida: !!esito.nitida };
 };
 // rifImmagineZona({ sottofondo, da, a, lato, disegno }) -> promessa dell'esito di SFZ, già nitido: aspetta che la zona sia pronta.

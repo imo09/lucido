@@ -18,7 +18,7 @@ tipoOggetto({
   campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, testo: { tipo: 'testo', titolo: 'Testo' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.2 }, altezzaCarta: CAMPO_CARTA,
     interlinea: { tipo: 'numero', titolo: 'Interlinea', predefinito: 1.6 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 },
     all: { tipo: 'scelta', titolo: 'Allineamento', valori: ['sx', 'centro', 'dx'], predefinito: 'sx' } },
-  primitive: (o, doc) => disParagrafo(o.pos, o.testo, altezzaVera(o, doc), o.interlinea, o.angolo, o.all),
+  dipende: ['scala', 'caratteri'], primitive: (o, doc) => disParagrafo(o.pos, o.testo, altezzaVera(o, doc), o.interlinea, o.angolo, o.all),
   agganci: o => [{ tipo: 'inserimento', p: o.pos }],
   dopoSpecchio: o => ({ angolo: aNorma(o.angolo + 180), all: { sx: 'dx', dx: 'sx', centro: 'centro' }[o.all] })   // come il testo di una riga: resta leggibile
 });
@@ -39,7 +39,7 @@ tipoOggetto({
   nome: 'direttrice', titolo: 'Direttrice', plurale: 'direttrici',
   campi: { punti: { tipo: 'punti', titolo: 'Punti' }, testo: { tipo: 'testo', titolo: 'Nota' }, altezza: { tipo: 'lunghezza', titolo: 'Altezza', predefinito: 0.15 }, altezzaCarta: CAMPO_CARTA,
     punta: { tipo: 'scelta', titolo: 'Punta', valori: ['freccia', 'punto', 'nessuna'], predefinito: 'freccia' } },
-  primitive: disDirettricePrimitive,
+  dipende: ['scala', 'caratteri'], primitive: disDirettricePrimitive,
   agganci: o => o.punti.map(p => ({ tipo: 'estremo', p }))
 });
 
@@ -52,7 +52,7 @@ tipoOggetto({
   nome: 'ellisse', titolo: 'Ellisse',
   campi: { centro: { tipo: 'punto', titolo: 'Centro' }, semiasse1: { tipo: 'lunghezza', titolo: 'Primo semiasse' }, semiasse2: { tipo: 'lunghezza', titolo: 'Secondo semiasse' },
     angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 } },
-  primitive: o => [{ p: 'linea', chiusa: true, punti: Array.from({ length: DIS_LATI_ELLISSE }, (_, i) => disEllissePunto(o, i * 360 / DIS_LATI_ELLISSE)) }],
+  dipende: [], primitive: o => [{ p: 'linea', chiusa: true, punti: Array.from({ length: DIS_LATI_ELLISSE }, (_, i) => disEllissePunto(o, i * 360 / DIS_LATI_ELLISSE)) }],
   misure: o => {
     const a = o.semiasse1, b = o.semiasse2, h = ((a - b) / (a + b)) ** 2;   // perimetro: formula di Ramanujan
     return [{ titolo: 'Area', valore: Math.PI * a * b, unita: 'm²' }, { titolo: 'Perimetro', valore: Math.PI * (a + b) * (1 + 3 * h / (10 + Math.sqrt(4 - 3 * h))), unita: 'm' }];
@@ -63,7 +63,7 @@ tipoOggetto({
 tipoOggetto({
   nome: 'punto', titolo: 'Punto',
   campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, segno: { tipo: 'lunghezza', titolo: 'Segno', predefinito: 0.1 } },
-  primitive: o => [45, 135].map(a => ({ p: 'linea', punti: [pPolare(o.pos, o.segno / 2, a), pPolare(o.pos, o.segno / 2, a + 180)] })),
+  dipende: [], primitive: o => [45, 135].map(a => ({ p: 'linea', punti: [pPolare(o.pos, o.segno / 2, a), pPolare(o.pos, o.segno / 2, a + 180)] })),
   agganci: o => [{ tipo: 'inserimento', p: o.pos }]
 });
 
