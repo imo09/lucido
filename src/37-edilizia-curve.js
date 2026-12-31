@@ -61,6 +61,11 @@ function edilArcoPrim(m, da, a, d) {
   const { c, g } = m.curva, x = pAngolo(c, da), y = pAngolo(c, a);
   return { p: 'arco', c, r: edilRaggioA(m, d), da: g > 0 ? x : y, a: g > 0 ? y : x };
 }
+// edilCorpo(muro, [lo, hi], [lo, hi]) -> il corpo fra due tagli con i lati curvi esatti: { punti, archi } (21-geometria-archi.js)
+function edilCorpo(m, [lo0, hi0], [lo1, hi1]) {
+  const piega = (da, a) => disPiega(disGradi(edilLungo(m, a)[0] - edilLungo(m, da)[0]) / m.curva.r) * m.curva.g;
+  return { punti: [lo0, lo1, hi1, hi0], archi: [piega(lo0, lo1), 0, piega(hi1, hi0), 0] };
+}
 // edilVisibiliArco(muro, da, a, lato, altri) -> i pezzi di una faccia curva che si vedono, come edilVisibili per quelle dritte
 function edilVisibiliArco(m, da, a, lato, altri) {
   const d = m[lato], s0 = edilLungo(m, da)[0], s1 = edilLungo(m, a)[0];
@@ -89,7 +94,7 @@ function edilMuroCurvoPrimitive(m, altri) {
   if (s < m.L - EDIL_TOLL) tratti.push([da, capo(1), primo, true]);
   const testa = (a, b, fuori) => { for (const pezzo of edilVisibili(a, b, fuori, altri)) prim.push({ p: 'linea', punti: pezzo }); };
   for (const [a, b, inizio, fine] of tratti) {
-    prim.push({ p: 'linea', chiusa: true, riempi: 'campitura', tipoLinea: 'nessuna', punti: edilContorno(m, a, b) });
+    prim.push({ p: 'linea', chiusa: true, riempi: 'campitura', tipoLinea: 'nessuna', ...edilCorpo(m, a, b) });
     prim.push(...edilVisibiliArco(m, a[0], b[0], 'lo', altri), ...edilVisibiliArco(m, a[1], b[1], 'hi', altri));
     if (!inizio) prim.push({ p: 'linea', punti: a }); else if (!m.capi[0].unito) testa(a[0], a[1], pPer(edilDir(m, 0), -1));
     if (!fine) prim.push({ p: 'linea', punti: b }); else if (!m.capi[1].unito) testa(b[0], b[1], edilDir(m, m.L));

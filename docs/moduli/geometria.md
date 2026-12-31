@@ -41,6 +41,10 @@ Le quote nuove stanno in Inserisci, Altre quote, e nel pulsante Altri del gruppo
 
 `disAreaNetta(oggetto)` dà l'area di una figura chiusa, con archi esatti e isole tolte. La usano AREA, le Proprietà e le legende.
 
+## Muri curvi
+
+Il campo `arco` del muro è lo stesso numero di `archi`: `37-edilizia-curve.js` usa `disTondo`, `disAmpiezza` e `disPiegaTre`. Il tratteggio di un vano con un muro curvo ha l'arco esatto (`disVanoGiro`), mentre `edilVani` continua a dare il contorno a spicchi di 3 gradi. Le facce curve si quotano con DRA.
+
 ## DXF e DWG
 
 Le polilinee con archi restano un oggetto solo. I tratteggi si scrivono e si leggono con archi e isole. Angoli, raggi e diametri sono DIMENSION in tutti e due i versi; si legge anche l'angolo fra due lati (tipo 2). Unità e decimali di uno stile vanno nel file come variazione della quota (DIMLFAC, DIMDEC), non nel DWG. Rilette, le quote non hanno stile né legami.
@@ -55,4 +59,5 @@ Le polilinee con archi restano un oggetto solo. I tratteggi si scrivono e si leg
 6. Il testo di una quota stretta non si sposta: può toccare quello vicino.
 7. Angoli e raggi hanno sempre frecce, punti o niente: i tratti a 45 gradi lì non si usano.
 8. Gli stili sono del disegno: copiando una quota in un altro disegno resta il nome, e se là non c'è vale l'aspetto di sempre.
-9. Le ellissi si misurano come spezzate; niente quota di raggio su un'ellisse.
+9. Un quadrante sta sempre a destra, in alto, a sinistra e in basso: girando un cerchio insieme alla sua quota, la quota può smettere di seguire quel punto.
+10. Le ellissi si misurano come spezzate; niente quota di raggio su un'ellisse.

@@ -120,8 +120,9 @@ const disAncore = (doc, o) => (!o || !TIPI[o.tipo] ? [] : [...(TIPI[o.tipo].agga
 const disMisurabile = o => !!TIPI[o.tipo] && !AGG_MUTI.includes(o.tipo) && !['paragrafo', 'direttrice', 'legenda', 'nuvola', 'retta'].includes(o.tipo);
 // disChiSta(doc, punto, fra) -> gli id degli oggetti che hanno lì un punto notevole, dal più recente
 function disChiSta(doc, p, fra = doc.oggetti) {
-  const zona = { x1: p[0] - 1e-6, y1: p[1] - 1e-6, x2: p[0] + 1e-6, y2: p[1] + 1e-6 };
-  return fra.filter(o => o && disMisurabile(o) && lucidoUsabile(doc, o, true) && (['arco', 'polilinea'].includes(o.tipo) || rqSiToccano(oggettoIngombro(doc, o), zona)) && disAncore(doc, o).some(a => pUguali(a.p, p, 1e-6))).map(o => o.id).reverse();
+  // il punto di inserimento e i centri possono stare fuori da ciò che si vede: l'ingombro si allarga di quanto è grande l'oggetto
+  const vicino = o => { const q = oggettoIngombro(doc, o); if (!q) return true; const m = Math.max(q.x2 - q.x1, q.y2 - q.y1) + 1; return p[0] >= q.x1 - m && p[0] <= q.x2 + m && p[1] >= q.y1 - m && p[1] <= q.y2 + m; };
+  return fra.filter(o => o && disMisurabile(o) && lucidoUsabile(doc, o, true) && (['arco', 'polilinea'].includes(o.tipo) || vicino(o)) && disAncore(doc, o).some(a => pUguali(a.p, p, 1e-6))).map(o => o.id).reverse();
 }
 // disTondi(doc, oggetto) -> i cerchi e gli archi con cui si disegna; disTondoDi -> il numero d'ordine di quello che la quota misura, o -1
 const disTondi = (doc, o) => oggettoPrimitive(doc, o).flatMap(x => (primCurva(x) ? primLati(x) : [x])).filter(x => x.p === 'cerchio' || x.p === 'arco');
@@ -144,12 +145,28 @@ function disLega(doc, q) {
 }
 
 // ---------- seguire ----------
+// disMossa(vecchio, nuovo, prima, dopo) -> la trasformazione che porta tutti i punti notevoli di prima su quelli di dopo, o null se la forma è
+// cambiata. Serve perché uno specchio cambia l'ordine dei punti. La danno due punti dell'oggetto, o uno con angolo e misura; se vanno bene
+// tutte e due, conta quella senza specchio: un oggetto simmetrico specchiato e uno girato sono la stessa cosa.
+function disMossa(vecchio, nuovo, prima, dopo) {
+  const punti = o => Object.entries(TIPI[o.tipo].campi).flatMap(([k, c]) => (c.tipo === 'punto' && ePunto(o[k]) ? [o[k]] : c.tipo === 'punti' ? o[k] : [])), v = punti(vecchio), n = punti(nuovo);
+  if (!v.length || v.length !== n.length || prima.length !== dopo.length) return null;
+  const k = v.findIndex(q => pDist(q, v[0]) > DIS_NODO), misura1 = o => o.raggio || o.larghezza || o.scala || 1, giro = o => o.angolo || 0;
+  const capi = k > 0 ? [{ s: pDist(n[0], n[k]) / pDist(v[0], v[k]), a: pAngolo(v[0], v[k]), b: pAngolo(n[0], n[k]) }] : [0, 180].map(piu => ({ s: misura1(nuovo) / misura1(vecchio), a: giro(vecchio), b: giro(nuovo) + piu }));
+  for (const specchio of [1, -1]) for (const { s, a, b } of capi) {
+    const m = q => pPolare(n[0], pDist(v[0], q) * s, b + specchio * (pAngolo(v[0], q) - a));
+    if (prima.every(x => { const q = m(x.p); return dopo.some(y => y.tipo === x.tipo && pUguali(y.p, q, 1e-5)); })) return m;
+  }
+  return null;
+}
 // disPortato(cx, id, punto) -> dove è finito quel punto dell'oggetto dopo il passo; null se l'oggetto non c'è più o quel punto non era suo
 function disPortato(cx, id, p) {
   const vecchio = cx.prima(id), nuovo = docOggetto(cx.doc, id);
   if (!vecchio || !nuovo) return null;
   const prima = disAncore(cx.docPrima(), vecchio), dopo = disAncore(cx.doc, nuovo), i = prima.findIndex(a => pUguali(a.p, p, 1e-6));
   if (i < 0) return null;
+  const mossa = disMossa(vecchio, nuovo, prima, dopo);
+  if (mossa) { const q = mossa(p), vicini = dopo.filter(a => a.tipo === prima[i].tipo).sort((x, y) => pDist(x.p, q) - pDist(y.p, q)); return vicini[0].p; }
   if (prima.length === dopo.length && prima[i].tipo === dopo[i].tipo) return dopo[i].p;
   if (nuovo.tipo === 'muro' && vecchio.tipo === 'muro') {   // gli incroci con gli altri muri cambiano i suoi spigoli: conta il posto rispetto all'estremo più vicino
     const da = pDist(p, vecchio.da) <= pDist(p, vecchio.a), u = disVersore(vecchio.da, vecchio.a), v = disVersore(nuovo.da, nuovo.a), d = pMeno(p, da ? vecchio.da : vecchio.a), k = nuovo.spessore / vecchio.spessore;

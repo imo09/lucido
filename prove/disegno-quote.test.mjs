@@ -189,3 +189,23 @@ test('esplosa, una quota lascia linee, frecce piene e testo dove stavano', () =>
   fai(b, 'esplodi', { oggetti: [q] });
   const o = b.oggetti().slice(1); uguale(o.map(x => x.tipo).sort(), ['linea', 'testo', 'tratteggio', 'tratteggio']); uguale(o.find(x => x.tipo === 'testo').testo, '⌀ 4,00');
 });
+
+test('muri curvi, pilastri e portefinestre si quotano: raggio delle facce, centro del pilastro, estremi del vano', () => {
+  const b = banchetto(), m = crea(b, 'muro', { punti: [[6, 0], [6, 4]], passa: [8, 2], spessore: 0.3 });
+  b.riga('DRA', m, '7;2');
+  const facce = [1.85, 2.15], r = ultimo(b); assert.ok(facce.some(x => Math.abs(x - r.raggio) < 1e-9)); uguale([r.centro, r.segue], [[6, 2], { oggetto: [m] }]);
+  fai(b, 'sposta', { oggetti: [m], da: [0, 0], a: [1, 1] }); uguale([prendi(b, r.id).centro, prendi(b, r.id).raggio], [[7, 3], r.raggio]);
+  const p1 = crea(b, 'pilastro', { punto: [0, 0], larghezza: 0.4, profondita: 0.4 }), p2 = crea(b, 'pilastro', { punto: [5, 0], forma: 'circolare', larghezza: 0.5 }), q = crea(b, 'quota', { da: [0, 0], a: [5, 0], linea: [2, -1] });
+  uguale(prendi(b, q).segue, { da: [p1], a: [p2] }); fai(b, 'sposta', { oggetti: [p2], da: [0, 0], a: [0.5, 0] }); uguale(valore(b, q), 5.5);
+});
+
+test('specchiato, l\'oggetto cambia l\'ordine dei suoi punti ma la quota resta sui suoi; il cardine sta nel muro e la quota segue la porta', () => {
+  const b = banchetto(), w = crea(b, 'muro', { punti: [[0, 0], [6, 0]], spessore: 0.3 }), p = crea(b, 'porta', { muro: w, distanza: 2, larghezza: 0.8 });
+  const punti = b.m('disAncore')(b.doc, prendi(b, p)), da = prendi(b, p).pos, a = punti.map(x => x.p).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1]))[0];   // dal cardine alla punta dell'anta
+  const q = crea(b, 'quota', { da: [...da], a: [...a], linea: [1, 3], modo: 'allineata' }), lunga = valore(b, q);
+  uguale(prendi(b, q).segue, { da: [p], a: [p] });
+  fai(b, 'specchia', { oggetti: [w, p], da: [10, 0], a: [11, 4], cancella: true }); uguale([valore(b, q), !!prendi(b, q).segue], [lunga, true]); uguale(prendi(b, q).da, prendi(b, p).pos);
+  // un muro curvo specchiato
+  const c = crea(b, 'muro', { punti: [[20, 0], [24, 0]], passa: [22, -1], spessore: 0.2 }), r = crea(b, 'quota', { da: [20, 0], a: [24, 0], linea: [22, 2] });
+  fai(b, 'specchia', { oggetti: [c], da: [0, 0], a: [0, 1], cancella: true }); uguale([prendi(b, r).da, prendi(b, r).a], [[-20, 0], [-24, 0]]);
+});

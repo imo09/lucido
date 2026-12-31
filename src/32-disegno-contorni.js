@@ -175,13 +175,36 @@ function disIsoleIn(rete, giro) {
 }
 
 // ---------- dagli oggetti alla rete ----------
+// disVanoGiro(doc, vano) -> il giro del vano. edilVani percorre un muro curvo a spicchi di 3 gradi: qui le facce curve tornano archi esatti.
+function disVanoGiro(doc, v) {
+  const facce = v.muri.map(id => edilQuadro(doc).perId.get(id)).filter(m => m && m.curva).flatMap(m => [m.lo, m.hi].map(d => ({ c: m.curva.c, r: edilRaggioA(m, d) }))).filter(f => f.r > DIS_NODO);
+  if (!facce.length) return disGiro(v.contorno, null, true);
+  const n = v.contorno.length, p = i => v.contorno[(i + n) % n], sta = (f, q) => Math.abs(pDist(f.c, q) - f.r) < f.r * 1e-3 + 1e-3;
+  // la faccia curva di ogni lato: tutti e due i capi vicini al cerchio e una corda non più lunga di uno spicchio
+  const su = v.contorno.map((q, i) => facce.find(f => sta(f, q) && sta(f, p(i + 1)) && pDist(q, p(i + 1)) < f.r * 0.06)), via = su.findIndex((f, i) => f !== su[(i - 1 + n) % n]);
+  if (via < 0) return disGiro(v.contorno, null, true);
+  const pezzi = [];   // lati di fila sulla stessa faccia: uno solo, con quanto si gira intorno al centro
+  for (let k = 0; k < n; k++) {
+    const i = (via + k) % n, f = su[i], ultimo = pezzi[pezzi.length - 1], gira = f ? aNorma(pAngolo(f.c, p(i + 1)) - pAngolo(f.c, p(i)) + 180) - 180 : 0;
+    if (f && ultimo && ultimo.f === f) ultimo.gira += gira; else pezzi.push({ f, gira, da: p(i), a: p(i + 1) });
+    pezzi[pezzi.length - 1].a = p(i + 1);
+  }
+  // gli spigoli stanno dove le facce vere si incontrano, non dove si incontrano gli spicchi
+  const linea = x => (x.f ? { c: x.f.c, r: x.f.r } : { a: x.da, b: x.a }), punti = pezzi.map((x, i) => { const y = pezzi[(i - 1 + pezzi.length) % pezzi.length], q = x.f || y.f ? edilIncontro(linea(y), linea(x), x.da) : null; return q && pDist(q, x.da) < 0.02 ? q : x.da; });
+  const archi = pezzi.map((x, i) => {
+    if (!x.f) return 0;
+    const giro = pAngolo(x.f.c, punti[(i + 1) % punti.length]) - pAngolo(x.f.c, punti[i]);
+    return disPiega(x.gira > 0 ? aNorma(giro) : -aNorma(-giro));
+  });
+  return disGiro(punti, archi, true);
+}
 // disLinee(doc, oggetti, punto) -> i giri da mettere nella rete. Dove i muri chiudono un vano conta il suo contorno netto, non le linee dei
 // singoli muri: le aperture non lo interrompono e gli incroci fra muri non lasciano ritagli.
 function disLinee(doc, oggetti, punto = null) {
   const muri = oggetti.filter(o => o.tipo === 'muro');
   if (muri.length > 2) {
-    const vani = edilVani({ ...doc, oggetti: oggetti.filter(disApertura) }).filter(v => !punto || poligonoContiene(v.contorno, punto));
-    if (vani.length) return [...vani.map(v => ({ ...disGiro(v.contorno, null, true), chi: v.muri })), ...oggetti.filter(o => !disApertura(o)).flatMap(o => disGiriDi(doc, o))];
+    const solo = { ...doc, oggetti: oggetti.filter(disApertura) }, vani = edilVani(solo).filter(v => !punto || poligonoContiene(v.contorno, punto));
+    if (vani.length) return [...vani.map(v => ({ ...disVanoGiro(solo, v), chi: v.muri })), ...oggetti.filter(o => !disApertura(o)).flatMap(o => disGiriDi(doc, o))];
   }
   return oggetti.flatMap(o => disGiriDi(doc, o));
 }

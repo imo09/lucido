@@ -177,3 +177,16 @@ test('SUPERFICIE: un clic dentro, isole vuote anche con i motivi della libreria,
   const dietro = b.m('dxfLeggi')(b.m('dxfScrivi')(b.doc).testo).doc.oggetti.filter(o => o.tipo === 'tratteggio');
   uguale(dietro.map(o => [o.motivo, o.isole.length]), [['mattoni', 1], ['mattoni', 1]]);
 });
+
+test('un vano con un muro curvo: il tratteggio ha l\'arco esatto, il pilastro resta vuoto, lo spessore nuovo si segue', () => {
+  const b = banchetto();
+  for (const punti of [[[6, 4], [0, 4]], [[0, 4], [0, 0]], [[0, 0], [6, 0]]]) fai(b, 'muro', { punti, spessore: 0.3 });
+  const curvo = crea(b, 'muro', { punti: [[6, 0], [6, 4]], passa: [8, 2], spessore: 0.3 });   // mezzo giro di raggio 2: dentro 1,85
+  const e = fai(b, 'tratteggio', { dentro: [[3, 2]], motivo: 'pieno' }), id = e.creati[0], netta = 5.85 * 3.7 + Math.PI * 1.85 ** 2 / 2;
+  circa(area(b, id), netta, 1e-9);
+  uguale([prendi(b, id).contorno.length, prendi(b, id).archi.filter(x => x).length], [4, 1]);
+  const p = crea(b, 'pilastro', { punto: [3, 2], larghezza: 0.4, profondita: 0.4 }), due = fai(b, 'tratteggio', { dentro: [[1, 1]], motivo: 'pieno' }).creati[0];
+  circa(area(b, due), netta - 0.16, 1e-9); uguale(prendi(b, due).segue.isole, [p]);
+  fai(b, 'sposta', { oggetti: [p], da: [0, 0], a: [1, 0] }); circa(Math.min(...prendi(b, due).isole[0].punti.map(q => q[0])), 3.8);
+  fai(b, 'proprieta', { oggetti: [curvo], campo: 'spessore', valore: '0,2' }); assert.ok(area(b, id) > netta); assert.equal(prendi(b, id).archi.filter(x => x).length, 1);
+});
