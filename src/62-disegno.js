@@ -1,7 +1,7 @@
 // COMANDI DI DISEGNO: polilinea, arco, rettangolo, testo, quota, tratteggio. Non toccano la pagina: si provano con node.
 // La geometria e i tipi quota e tratteggio stanno in 32-disegno.js; qui ci sono solo le registrazioni dei comandi (docs/contratti.md, sezione D).
 
-const DIS_LUCIDO = { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido su cui disegnare; se manca, quello corrente' };
+const DIS_LUCIDO = { tipo: 'lucido', facoltativo: true, descrizione: 'Se manca, quello corrente' };
 const disSu = lucido => (lucido ? { lucido } : {});
 // disAltezza(doc, { altezza, carta }, 2) -> i campi dell'altezza di un testo o di una quota. Con l'altezza in metri vale quella; altrimenti
 // l'altezza è sulla carta, in millimetri, e "altezza" porta quanto vale alla scala del disegno (di riserva, per chi legge solo i metri).
@@ -17,7 +17,7 @@ comando({
   parametri: {
     punti: { tipo: 'punti', min: 2, descrizione: 'I vertici in fila' },
     chiusa: { tipo: 'booleano', facoltativo: true, descrizione: 'true se l\'ultimo vertice torna al primo' },
-    archi: { tipo: 'numeri', facoltativo: true, descrizione: 'I lati curvi: per ogni lato, nell\'ordine dei punti, i gradi percorsi dal suo arco, positivi in senso antiorario e negativi in senso orario; 0 è un lato dritto, 180 mezzo giro. Uno per lato, compreso quello che chiude. Se manca i lati sono tutti dritti' },
+    archi: { tipo: 'numeri', facoltativo: true, descrizione: 'Per ogni lato, compreso quello che chiude, i gradi percorsi dal suo arco: positivi in senso antiorario, 180 mezzo giro, 0 lato dritto. Se manca sono tutti dritti' },
     lucido: DIS_LUCIDO
   },
   aiuto: {
@@ -176,7 +176,7 @@ comando({
 // ---------- QUOTA ----------
 // Ciò che le quote hanno in comune; quelle di angoli, raggi, in serie e gli stili stanno in 63-disegno-quote.js.
 const DIS_PAR_QUOTA = {
-  stile: { tipo: 'testo', facoltativo: true, descrizione: 'Uno stile di quota del disegno; se manca, quello corrente' },
+  stile: { tipo: 'testo', facoltativo: true, descrizione: 'Uno stile di quota; se manca, quello corrente' },
   segui: { tipo: 'booleano', facoltativo: true, predefinito: true, descrizione: 'false: non segue gli oggetti che misura' },
   lucido: DIS_LUCIDO
 };
@@ -206,7 +206,7 @@ comando({
     passi: ['Indica il primo punto da misurare.', 'Indica il secondo punto.', 'Indica dove far passare la linea di quota.'],
     opzioni: 'Senza scegliere, la quota è lineare: orizzontale o verticale secondo dove si porta il cursore. Allineata: misura la distanza vera fra i due punti. Orizzontale, Verticale: fissano il modo.',
     esempio: 'DIM 0;0 4,40;0 2;-0,60',
-    attenzione: 'La misura segue l\'oggetto: se i punti sono presi sui suoi estremi, spigoli, centri o punti medi, quando l\'oggetto cambia la quota si rifà. Spostata da sola non segue più. La quota va sul lucido corrente: conviene rendere corrente QUOTE. Il testo è alto 1,50 mm sulla carta, a qualunque scala: si cambia da Proprietà.'
+    attenzione: 'Con i punti presi su estremi, spigoli, centri o punti medi, quando l\'oggetto cambia la quota si rifà. Spostata da sola non segue più. Va sul lucido corrente: conviene rendere corrente QUOTE.'
   },
   esegui(ctx, { da, a, linea, modo, altezza, carta, testo, stile, segui, lucido }) {
     if (pUguali(da, a)) throw erroreUtente('Quota: i due punti coincidono');
@@ -269,8 +269,8 @@ const disBordi = a => [{ tipo: 'polilinea', punti: a.contorno, ...(a.archi ? { a
 comando({
   nome: 'tratteggio', sigla: 'H', alias: ['HATCH'], titolo: 'Tratteggio', gruppo: 'disegna', icona: 'tratteggio', ordine: 60,
   parametri: {
-    dentro: { tipo: 'punti', min: 1, facoltativo: true, descrizione: 'Uno o più punti, ognuno dentro un\'area da riempire: il contorno è la figura chiusa più stretta intorno al punto, anche se le linee si incrociano soltanto' },
-    oggetti: { tipo: 'oggetti', facoltativo: true, descrizione: 'In alternativa: gli oggetti che fanno da contorno, cioè una polilinea chiusa, un cerchio, oppure linee e archi che si toccano agli estremi fino a chiudere il giro' },
+    dentro: { tipo: 'punti', min: 1, facoltativo: true, descrizione: 'Uno o più punti, ognuno dentro un\'area da riempire: vale la figura chiusa più stretta intorno' },
+    oggetti: { tipo: 'oggetti', facoltativo: true, descrizione: 'In alternativa: gli oggetti del contorno, cioè figure chiuse, oppure linee e archi che si toccano agli estremi' },
     punti: { tipo: 'punti', min: 3, facoltativo: true, descrizione: 'In alternativa: i vertici del contorno' },
     motivo: { tipo: 'scelta', valori: TIPI.tratteggio.campi.motivo.valori, predefinito: 'linee', descrizione: 'linee: tratti paralleli; incrociato: due serie a 90 gradi; pieno: campitura piena; gli altri: ' + Object.keys(LIB_MOTIVI).join(', ') },
     passo: { tipo: 'distanza', predefinito: 0.1, descrizione: 'La distanza fra i tratti' },
@@ -283,7 +283,7 @@ comando({
     passi: ['Fai clic dentro l\'area da riempire; continua con altre aree, oppure Invio.', 'Scegli il motivo: Linee, Incrociato o Pieno.', 'Scrivi il passo fra i tratti e l\'angolo, oppure Invio per i valori proposti.'],
     opzioni: 'Oggetti: invece del clic si selezionano gli oggetti del contorno. Punti: si indicano i vertici, uno dopo l\'altro. Isole: riempie o lascia vuote le figure chiuse che stanno dentro.',
     esempio: 'H 2;1 Invio L 0,10 45',
-    attenzione: 'Il contorno deve chiudersi. In un vano il contorno è quello netto dei muri, porte comprese. Il tratteggio segue gli oggetti del contorno e delle isole quando si spostano o si cambiano; se il giro non si chiude più resta com\'era e lo si legge nella riga di comando. Spostato o ritoccato da solo, non segue più. Quello fatto con Punti non segue nulla.'
+    attenzione: 'In un vano il contorno è quello netto dei muri. Il tratteggio segue gli oggetti del contorno e delle isole; se il giro non si chiude più resta com\'era e la riga di comando lo dice. Spostato da solo, o fatto con Punti, non segue nulla.'
   },
   esegui(ctx, { dentro, oggetti, punti, motivo, passo, angolo, isole, lucido }) {
     const { aree, aperti } = disAree(ctx.doc, { dentro, oggetti, punti, isole });

@@ -11,6 +11,7 @@ function contestoVoci(dove, dati) {
   for (const v of perOrdine(Object.fromEntries(Object.entries(VOCI_CONTESTO).filter(([chiave]) => chiave.startsWith(dove + '/'))))) {
     const def = v.comando && comandoTrova(v.comando);
     if ((v.comando && !def) || (v.quando && !v.quando(dati))) continue;
+    if (W.lettura && !v.tocco && !(def && def.tocco && !comandoAmmesso(W, def, { fonte: 'menu' }))) continue;   // con il dito: solo ciò che lì si può fare davvero
     const titolo = typeof v.titolo === 'function' ? v.titolo(dati) : v.titolo || (def && def.titolo), spenta = (v.attiva ? !v.attiva(dati) : false) || (!!def && !!comandoAmmesso(W, def, { fonte: 'menu' }));
     const voci = v.voci ? v.voci(dati).filter(Boolean) : [{ id: v.id, titolo, spenta, icona: v.icona || (def ? dispIcona(def) : null), tasti: v.tasti || (def && !v.argomenti ? scorciatoieDi(def.nome)[0] || def.sigla : ''), comando: def ? def.nome : null,
       sotto: v.sotto ? () => v.sotto(dati) : undefined, fai: def ? () => (v.argomenti ? faiComando(def.nome, v.argomenti(dati), 'menu') : avviaComando(def.nome, 'menu')) : () => v.fai(dati) }];
@@ -141,7 +142,7 @@ voceContesto({ dove: 'selezione', id: 'nascondi-qui', comando: 'oggettifinestra'
 voceContesto({ dove: ['selezione', 'vuoto'], id: 'mostra-qui', comando: 'oggettifinestra', titolo: 'Mostra gli oggetti nascosti qui', icona: 'occhio', ordine: 520, quando: () => !!W.finestra && tavDentro(W).nascosti.length > 0, argomenti: () => ({ azione: 'tutti' }) });
 voceContesto({ dove: ['selezione', 'vuoto'], id: 'foglio', comando: 'vai', titolo: 'Torna al foglio', icona: 'tavola', ordine: 530, quando: () => !!W.finestra, argomenti: () => ({ dove: 'foglio' }) });
 voceContesto({ dove: 'vuoto', id: 'tutto', titolo: 'Seleziona tutto', icona: 'selezionatutto', tasti: 'Ctrl+A', ordine: 310, attiva: () => W.doc.oggetti.length > 0, fai: () => SCORCIATOIE['Ctrl+A'].fai() });
-voceContesto({ dove: 'vuoto', id: 'estensioni', titolo: 'Tutto il disegno', icona: 'tutto', tasti: 'Z E', ordine: 410, fai: ctxPannello('zoom', { modo: 'estensioni' }) });
+voceContesto({ dove: 'vuoto', id: 'estensioni', tocco: true, titolo: 'Tutto il disegno', icona: 'tutto', tasti: 'Z E', ordine: 410, fai: ctxPannello('zoom', { modo: 'estensioni' }) });
 voceContesto({ dove: 'vuoto', comando: 'zoom', titolo: 'Zoom a finestra', ordine: 420 });
 
 // ---------- voci: lucidi, Libreria, linguette ----------

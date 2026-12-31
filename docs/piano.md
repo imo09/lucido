@@ -19,7 +19,7 @@ Le lettere sono nomi, non l'ordine. A ed E non dipendono da nessuno e si possono
 | 9 | L | geometria, quote, edilizia | G, P | in corso |
 | 10 | M | affidabilità e disegni grandi | D | in corso |
 | 11 | H | sincronizzazione con Dropbox | D, F | fatto, spento finché manca la chiave: `moduli/sincronizza.md` |
-| 12 | I | revisione da tablet e telefono | - | in corso |
+| 12 | I | revisione da tablet e telefono | - | fatto: `moduli/revisione.md`; da provare su dispositivi veri |
 | 13 | N | computi e stima | F, L, P | da definire |
 | - | Q | legende automatiche per aree, simboli, linee e lucidi | - | fatto: `moduli/legende.md` |
 | - | R | stratigrafie, nodi e verifica termica e igrometrica | P, L | aspetta un testo dell'autore |

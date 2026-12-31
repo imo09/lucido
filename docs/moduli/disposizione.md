@@ -69,4 +69,4 @@ In `D.imp.disposizione` stanno solo le differenze dalla partenza (`aspetto`, `po
 8. Firefox con Maiusc e tasto destro apre il proprio menu: la stessa scelta è nel clic destro su AGGANCIO, "Per un punto solo".
 9. Tangente vale dal punto di partenza verso un cerchio o un arco. Non c'è la tangente a due cerchi insieme.
 10. Prolungamento e parallela leggono tratti dritti, non archi.
-11. Il clic destro apre i menu solo su un computer: su tablet e telefono non c'è.
+11. Su tablet e telefono al posto del clic destro c'è la pressione lunga sul disegno, con le sole voci ammesse (`docs/moduli/revisione.md`); non vale su pannelli, linguette e pulsanti.

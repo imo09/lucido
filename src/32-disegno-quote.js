@@ -117,7 +117,7 @@ function disCapoLibero(q, p) {
 // ---------- ciò che una quota misura ----------
 // disAncore(doc, oggetto) -> i suoi punti notevoli, sempre nello stesso ordine: quelli a cui una quota si lega
 const disAncore = (doc, o) => (!o || !TIPI[o.tipo] ? [] : [...(TIPI[o.tipo].agganci ? TIPI[o.tipo].agganci(o, doc) : []), ...(AGG_SEMPLICI.includes(o.tipo) ? [] : aggDaPrimitive(oggettoPrimitive(doc, o)))]);
-const disMisurabile = o => !!TIPI[o.tipo] && !AGG_MUTI.includes(o.tipo) && !['paragrafo', 'direttrice', 'legenda', 'nuvola', 'retta'].includes(o.tipo);
+const disMisurabile = o => !!TIPI[o.tipo] && !TIPI[o.tipo].senzaAgganci && !AGG_MUTI.includes(o.tipo) && !['paragrafo', 'direttrice', 'legenda', 'nuvola', 'retta'].includes(o.tipo);
 // disChiSta(doc, punto, fra) -> gli id degli oggetti che hanno lì un punto notevole, dal più recente
 function disChiSta(doc, p, fra = doc.oggetti) {
   // il punto di inserimento e i centri possono stare fuori da ciò che si vede: l'ingombro si allarga di quanto è grande l'oggetto

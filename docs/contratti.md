@@ -8,7 +8,7 @@ Ogni cosa descritta qui esiste nel codice ed è coperta da una prova, salvo dove
 
 1. **Un solo script**. I file di `src/` sono script comuni che la build mette in fila per nome: tutto ciò che un file dichiara in testa è globale. Due file non dichiarano mai lo stesso nome (una prova lo controlla). Ogni modulo usa il suo prefisso (sezione B).
 2. **File propri**. Ogni modulo lavora solo nei file del suo intervallo. Per aggiungere qualcosa a un pezzo altrui si usa un registro (sezioni C, D, G, H): si registra dal proprio file, non si modifica il file dell'altro. Se il registro che serve non c'è, si chiede qui.
-3. **Nucleo senza pagina**. I file da 20 a 39 non toccano la pagina (`document`, `window`) mentre vengono letti, e le loro funzioni si provano con node. Lo stesso vale per i file di comandi (da 60 a 69) che dichiarano nelle prime righe "si provano con node": `prove/carica.mjs` li prende da soli.
+3. **Nucleo senza pagina**. I file da 20 a 39 non toccano la pagina (`document`, `window`) mentre vengono letti, e le loro funzioni si provano con node. Lo stesso vale per i file di comandi (da 60 a 79) che dichiarano nelle prime righe "si provano con node": `prove/carica.mjs` li prende da soli.
 4. **Il disegno si cambia solo con le transazioni** (sezione E). Mai scrivere dentro `doc.oggetti` a mano; mai modificare sul posto un oggetto del documento: un oggetto cambiato è un oggetto nuovo.
 5. **Tutto ciò che cambia il disegno è un comando** (sezione D): anche il gesto di un pannello chiama `comandoEsegui`. Così tavolozza, riga di comando e assistente restano una cosa sola, con un solo registro di annulla e ripeti.
 6. **Testi**: italiano, parole comuni, frasi brevi. Mai lineetta lunga né punto mediano: si usa " - ". Il nome dello studio sempre minuscolo e in grassetto. Nei testi dell'app chi aiuta si chiama solo "assistente"; nessun file nomina chi o che cosa ha scritto il codice. Nessuna chiave nel codice.
@@ -48,7 +48,7 @@ Gli intervalli dei moduli:
 | 5. assistente | 16 | 38 | 46 | 68 | `ass` | `assistente*` |
 | 6. libreria edilizia | 17 | 37 | 47 | 67 | `edil`, `lib` | `libreria*` |
 | 7. riferimenti e sottofondi (xref, immagini, PDF) | 18 | 36 | 48 | 69 | `rif`, `sotto` | `riferimenti*` |
-| tablet e telefono (lettura e revisione) | 19 | - | 49 | 73 | `rev` | `revisione*` |
+| tablet e telefono (lettura e revisione, blocco I) | `19-revisione*` | - (tipo e comandi, `73-revisione-comandi.js`, si provano con node) | `49-aiuto-revisione*` | `73-revisione*` | `rev` | `revisione*` |
 | sincronizzazione (Dropbox) | 19 | 39 | 49 | 72 | `sinc` | `sincronizza*` |
 
 Dopo i primi sette moduli un numero può essere di più moduli: conta il nome che segue il numero. Un modulo nuovo usa solo i file con il suo nome.
@@ -138,7 +138,7 @@ Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli 
 | `ellisse` | `centro`, `semiasse1`, `semiasse2`, `angolo` (direzione del primo semiasse, 0) | maniglie |
 | `punto` | `pos`, `segno` (0,10: quanto è larga la croce con cui si vede) | maniglie |
 | `retta` | retta di costruzione: `pos`, `angolo` (0). È senza fine: si disegna lunga quanto tutto il resto del disegno, più un margine | maniglie |
-| `nuvola` | `punti` (contorno), `nota` | tablet e telefono |
+| `nuvola` | revisione, sul lucido REVISIONE: `punti` (il contorno, dal terzo in su; un punto solo è una nota su un punto), `nota` (testo, vuota), `numero` (testo, vuoto; i comandi danno il primo libero dopo il più alto), `stato` (`aperta`, `chiusa`), `data` (testo: il giorno, letto dall'orologio quando nasce), `autore` (testo, vuoto: solo se chi usa l'app lo scrive). Archi, bollo e testo sono in millimetri di carta | tablet e telefono |
 | `legenda` | `pos` (angolo in alto a sinistra), `titolo`, `colonne` (1), `larghezza` (di una colonna), `testo` (altezza delle maiuscole), `campione` (larghezza della casella), tutte e tre in millimetri di carta; `conteggio`, `superficie`, `lunghezza`, `cornice` (booleani). Fuori dai campi dichiarati: `fonti` (nomi, nell'ordine dei gruppi), `simboli` (`blocco` o `categoria`), `da` (`{ lucidi, zona, tavola, finestra }`), `titoli`, `correzioni`, `ordine`, `aggiunte`. Le voci non si salvano: si leggono dal disegno (C7) | legende |
 
 In DXF, DWG, SVG e stampa i tipi del modulo maniglie escono scomposti nelle loro primitive: ellisse in una polilinea chiusa, retta in una linea, punto in due linee, paragrafo in un testo per riga, direttrice in linee, punta piena e testi.
@@ -169,6 +169,8 @@ tipoOggetto({
   dopoSpecchio: o => ({ filo: { asse: 'asse', sinistra: 'destra', destra: 'sinistra' }[o.filo] })      // facoltativa
 });
 ```
+
+Due campi facoltativi del tipo, per ciò che sta sopra il disegno senza farne parte: `senzaAgganci: true` (nessun aggancio lo prende) e `senzaLegenda: true` (le legende non lo contano).
 
 Con campi e primitive un tipo ha già, senza altro codice: resa a schermo, ingombro, clic e riquadri di selezione, pannello Proprietà, `oggettoTrasformato` (sposta, ruota, scala, specchia), controllo in `docControlla`. Non serve altro per comparire nel disegno.
 
@@ -255,7 +257,7 @@ tavola = {
 2. **Che cosa mostra una finestra**: `tavOggettiVisibili(doc, tavola, finestra)` dà gli oggetti, nell'ordine del disegno (finestra: la voce o il suo id; funziona senza pagina). Un lucido spento nel disegno è spento ovunque; `spenti` ne toglie altri.
 3. **Il disegno visto da una finestra**: `tavDocFinestra(doc, finestra)` dà un documento da sola lettura con la scala della finestra e i suoi lucidi: `oggettoPrimitive(quello, o)` rende altezze sulla carta, blocchi, porte, muri, linee e superfici come si disegnano a quella scala; ciò che lì non si disegna non dà primitive. `modello` è il documento da cui viene. `tavMatrice(doc, finestra)` porta dal modello (metri) al foglio (millimetri).
 4. **Dove si è**: `lavoro.tavola` (id o `null`: Modello), `lavoro.finestra` (la finestra in cui si è entrati, o `null`), `lavoro.scelta` (la finestra scelta sul foglio). Si cambiano con `tavVai(lavoro, idTavola)` e `tavEntra(lavoro, idFinestra)`, non a mano. Sul foglio `lavoro.vista` è in millimetri; dentro una finestra è in metri come nel Modello, quindi i comandi di disegno funzionano senza saperne nulla.
-5. **Sul foglio, fuori dalle finestre**, i comandi che lavorano sul modello non partono a mano (`tavVieta`): quelli dei gruppi `tavole`, `vista`, `lucidi`, `file` sì. Un comando può dire `foglio: true` per partire lo stesso.
+5. **Sul foglio, fuori dalle finestre**, i comandi che lavorano sul modello non partono a mano (`tavVieta`): quelli dei gruppi `tavole`, `vista`, `lucidi`, `file` sì. Un comando può dire `foglio: true` per partire lo stesso, con i punti in millimetri. Con `foglio: 'finestra'` parte dal foglio ma lavora in metri: il primo punto, indicato su una finestra, vi fa entrare, e alla fine del comando si torna sul foglio (misura, area, nuvola, nota).
 6. **Ciò che si vede e si sceglie**: `docFiltro(doc, fn)` toglie da `lucidoUsabile` gli oggetti che la finestra in cui si è non mostra: agganci, clic e riquadri non li prendono.
 7. **Cartiglio**: `{ nome, titolo, posto: 'basso' | 'destra' | 'angolo', largo, alto, colonne: [{ largo, righe: [{ alto, celle: [{ largo, campo, testo, immagine, etichetta, h, all }] }] }] }`. `largo` o `alto` a `null` prende tutto il lato; colonne, righe e celle si stirano in proporzione. I dati si leggono con `tavValore(doc, tavola, campo)`: scala, numero, data e titolo si compilano da soli se nessuno li scrive.
 8. **Segni del foglio**: `tavSegni(doc, tavola)` dà squadratura, bordi e cartiglio come primitive in millimetri; `tavSvg(doc, tavola, { colori, sottofondi })` il foglio intero in SVG, lo stesso che va in stampa.
@@ -340,7 +342,7 @@ comando({
 | `chiedi.selezione(messaggio, opz)` | elenco di id: la selezione al momento di Invio |
 | `chiedi.oggetto(messaggio, opz)` | `{ id, punto }` (punto `null` se l'id è stato scritto) |
 
-Opzioni comuni: `da` (punto di partenza: coordinate relative, elastico, ORTO, distanza con un clic), `opzioni` (parole al posto del valore: la risposta è `{ opzione: 'Chiudi' }`), `predefinito` (valore di Invio a vuoto), `facoltativo` (Invio a vuoto risponde `null`), `anteprima` (`p => [oggetti]`, ciò che si vedrebbe con il cursore in `p`; non entra nel disegno), `min`.
+Opzioni comuni: `da` (punto di partenza: coordinate relative, elastico, ORTO, distanza con un clic), `opzioni` (parole al posto del valore: la risposta è `{ opzione: 'Chiudi' }`), `predefinito` (valore di Invio a vuoto), `facoltativo` (Invio a vuoto risponde `null`), `anteprima` (`p => [oggetti]`, ciò che si vedrebbe con il cursore in `p`; non entra nel disegno), `agganci: false` (il punto resta dove lo si indica, senza cercare spigoli), `min`.
 
 1. `ctx.esegui(argomenti, { zitto })` chiama la stessa `esegui` del comando in un colpo, dentro il passo del comando guidato. Se gli argomenti non vanno o il lucido è bloccato lo scrive nella riga di comando, non scrive nulla nel disegno e risponde `null`: il dialogo continua.
 2. **Un comando guidato, un passo**: la transazione si apre alla prima scrittura e si chiude quando il comando finisce o viene interrotto con Esc (ciò che ha già scritto resta). Per togliere l'ultimo pezzo dentro il comando: `const segno = ctx.t.ops.length` prima, `ctx.t.tornaA(segno)` dopo (vedi `LINEA`, opzione Indietro).
@@ -493,7 +495,7 @@ voceMenu({ menu: 'Modifica', comando: 'sposta', ordine: 60 });        // titolo 
 voceMenu({ menu: 'File', id: 'sep-2', separatore: true, ordine: 65 });
 voceMenu({ menu: 'Vista', id: 'pannelli', titolo: 'Pannelli', ordine: 40, sotto: () => [{ titolo, spunta: true, fai }] });   // apre un secondo menu
 voceMenu({ menu: 'Modifica', id: 'altre', titolo: 'Altre modifiche', raccoglie: true, ordine: 290 });    // raccoglie le voci dello stesso menu con dentro: 'altre'
-voceMenu({ menu: 'Modifica', comando: 'spezza', dentro: 'altre', ordine: 246 });   // un menu deve stare in uno schermo da 800 px: ci sono già selezione e altre (Modifica), figure, quote, edilizia, esterni e gestione-blocchi (Inserisci)
+voceMenu({ menu: 'Modifica', comando: 'spezza', dentro: 'altre', ordine: 246 });   // un menu deve stare in uno schermo da 800 px: ci sono già selezione e altre (Modifica), figure, quote, edilizia, esterni e gestione-blocchi (Inserisci), revisione (Strumenti)
 // gruppo: nella disposizione a schede, il gruppo di pulsanti in cui finisce (se manca, quello del suo menu); gruppo: null la lascia solo nel menu
 
 // un pulsante in barra alta, accanto ad Annulla e Ripeti
@@ -533,7 +535,7 @@ voceContesto({ dove: 'selezione', id: 'conta', titolo: 'Conta', ordine: 200, qua
 5. **Posto di barre e pannelli** (modulo disposizione). Tavolozza e pannelli stanno in quattro bordi: `#bordo-sinistra`, `#bordo-alto`, `#bordo-destra`, `#bordo-basso`. Possono restarne aperti quanti si vuole: la regola di una sola colonna laterale alla volta non c'è più. Un modulo non sa dove sta il suo pannello: lo trova con `#pannello-<id>`, e non conta sulla larghezza. La notizia `laterale` dice che un pannello si è aperto o chiuso.
 6. Pezzi comuni della pagina (`50-interfaccia.js`): `el`, `icona`, `avviso`, `striscia`, `info`, `campo`, `segmenti`, `interruttore`, `sezione`, `finestra`, `scarica`; `menuApri(pulsante, voci, { punto, titolo })` e `menuChiudi()` (`58-pannelli.js`), `chiediValore({ titolo, etichetta, valore, controlla, fai })` (`58-contesto.js`). Classi pronte: `.bq` (pulsante quadrato), `.bs` (interruttore di stato), `.bo` (opzione), `.pannello-nota`, `.prop` (riga nome e valore), `.btn`, `.casella`.
 7. **Pulsanti: gruppo e scheda di ogni voce**. Tavolozza e schede nascono da `dispStrumenti()` (`55-disposizione.js`): ogni comando finisce da solo nel suo gruppo, con la sua icona o con la sigla se l'icona non c'è, e ogni gruppo nella sua scheda. `tavolozza: false` lo tiene fuori: vale per ciò che da un pulsante non ha senso (i comandi della sola proposta). `tavolozza: 'altri'` è per i comandi meno usati: nell'aspetto classico stanno nel pulsante "Altri" in fondo al gruppo, con le schede hanno un pulsante loro, con la sola icona se manca spazio; da Personalizza si mettono fra i pulsanti. A 1280 x 800 la tavolozza classica non scorre: i gruppi cedono righe ad "Altri", e lo controlla una prova. Valori di partenza: il gruppo di pulsanti di un comando è `gruppoPulsanti`, se manca il suo `gruppo`; la scheda di un gruppo è `scheda`, se manca `inserisci`; il posto è `posto`, se manca `ordine`. `raccolto: true` mette tutti i comandi del gruppo sotto un pulsante solo (i sottofondi), `raccolto: 'classica'` solo in quell'aspetto (tavole, file, lucidi, vista, esterni); `pulsanti: false` tiene il gruppo fuori dai pulsanti, `pulsanti: 'schede'` lo mostra solo nella disposizione a schede. Le scelte di chi usa l'app stanno nelle preferenze come differenze: un comando nuovo compare al suo posto anche in una disposizione già cambiata.
-8. **Clic destro**: `voceContesto({ dove, id, comando (con argomenti) oppure titolo e fai, ordine, quando, attiva, sotto })`. `dove` è uno dei luoghi qui sotto o un elenco di luoghi; `quando(dati)` decide se la voce c'è, `attiva(dati)` se è spenta, `fai(dati)` la esegue; con `comando` il titolo e la sigla vengono dal registro, e se quel comando non esiste la voce non compare; `argomenti(dati)` esegue il comando in un colpo invece di guidarlo; `titolo` può essere una funzione dei dati; `voci(dati)` al posto di `fai` dà più voci in fila; ogni cento di `ordine` comincia un gruppo, con una riga di separazione. Chi ha un luogo suo apre il menu con `contestoApri(dove, dati, eventoDelBrowser)`: dà `true` se il menu ha almeno una voce. Sul disegno il menu si apre solo a riposo: durante un comando il tasto destro è Invio, e Maiusc+tasto destro sceglie un aggancio per un punto solo (`aggSolo`).
+8. **Clic destro**: `voceContesto({ dove, id, comando (con argomenti) oppure titolo e fai, ordine, quando, attiva, sotto })`. `dove` è uno dei luoghi qui sotto o un elenco di luoghi; `quando(dati)` decide se la voce c'è, `attiva(dati)` se è spenta, `fai(dati)` la esegue; con `comando` il titolo e la sigla vengono dal registro, e se quel comando non esiste la voce non compare; `argomenti(dati)` esegue il comando in un colpo invece di guidarlo; `titolo` può essere una funzione dei dati; `voci(dati)` al posto di `fai` dà più voci in fila; ogni cento di `ordine` comincia un gruppo, con una riga di separazione. Chi ha un luogo suo apre il menu con `contestoApri(dove, dati, eventoDelBrowser)`: dà `true` se il menu ha almeno una voce. Sul disegno il menu si apre solo a riposo: durante un comando il tasto destro è Invio, e Maiusc+tasto destro sceglie un aggancio per un punto solo (`aggSolo`). **Con il dito** (tablet e telefono) lo apre la pressione lunga a riposo (`73-revisione-schermo.js`), nei luoghi `vuoto`, `selezione`, `tavola` e `finestra`: compaiono solo le voci di un comando con `tocco: true` ammesso in quel momento, e quelle che dichiarano `tocco: true`, che non devono cambiare il disegno se non passando da un comando.
 
 | Luogo | Dati | Chi lo apre |
 |---|---|---|
@@ -634,6 +636,7 @@ Chi cambia qualcosa lo dice con `notizia('nome', dato)`; chi deve ridisegnarsi a
 | `stato` | un interruttore della barra di stato |
 | `salvataggio` `indice` | esito del salvataggio, elenco dei disegni |
 | `aperto` | è stato aperto un altro disegno: `W` è nuovo |
+| `pizzico` | un secondo dito ha toccato il disegno: il gesto cominciato con il primo non conta più, da qui le due dita trascinano e ingrandiscono |
 | `puntatore` | il mouse si è mosso sul disegno (dato: il punto) |
 | `modo` `tema` | computer, tablet o telefono; tema chiaro o scuro |
 | `eliminato` | un disegno è stato tolto dal magazzino (dato: il suo id) |
@@ -655,10 +658,14 @@ Tutti leggono le sezioni A e B, poi le proprie.
 6. **Libreria edilizia**: C2, C3, C1 punto 6, D. Tipi `muro`, `porta`, `finestra`, blocchi pronti per categoria (impianti, arredi fissi, arredi mobili, sanitari), comando per inserirli.
 7. **Riferimenti e sottofondi**: C5, H5, H1 punti 6 e 7. Caricamento di immagini e PDF, xref, resa dei generi `disegno` e `pdf`, comandi per mettere, scalare su due punti noti, ritagliare, togliere.
 
-## K. Previsti: tablet e telefono, sincronizzazione
+## K. Tablet e telefono, sincronizzazione
 
 1. **Modo**: `modoDi()` dà `desktop`, `tablet` o `telefono`; è in `body[data-modo]` e in `W.lettura`. Su tablet e telefono oggi restano barra, disegno (un dito trascina, due ingrandiscono), linguette, il pulsante `#tutto` e l'elenco dei disegni.
-2. **Revisione da tablet**: misura, nuvole di revisione e note sono comandi con `tocco: true` (tipo `nuvola`, lucido REVISIONE). La barra degli strumenti al tocco si genera da `comandiElenco().filter(c => c.tocco)`. File: 19, 49, 73.
+2. **Revisione da tablet e telefono** (file 19, 49, 73; `docs/moduli/revisione.md`). A mano si usano solo i comandi con `tocco: true`: misura, area, nuvole, note.
+   - **Barra** (`#rev-barra`): si genera da `comandiElenco().filter(c => c.tocco)`. Chi ha un'icona ha un pulsante finché c'è posto, il resto sta in Altro. Un modulo che vuole un suo comando lì gli dà `tocco: true`, e basta.
+   - **Dialogo** (`#rev-voce`): al posto della riga di comando mostra la richiesta in corso, le opzioni come pulsanti, il campo per testi e numeri, e alla fine l'esito.
+   - **Mira**: quando un comando chiede un punto o un oggetto il dito appoggiato non risponde ancora: mostra una lente, si trascina fino al punto, e la risposta parte quando si alza. Un secondo dito annulla la mira e sposta il disegno.
+   - **Misura che resta**: chi misura può lasciare `lavoro.misurato = { punti, chiusa, testo }` (punti in metri): a schermo si vede finché non parte un altro comando.
 3. **Assistente su telefono**: la zona `#laterali` su tablet e telefono sta sopra il disegno; il modulo 5 decide come aprirla.
 4. **Sincronizzazione** (file 19, 39, 49, 72; `docs/moduli/sincronizza.md`). Sostituisce la regola di prima, in cui vinceva il più recente:
    - **Unità**: il disegno intero. Che cosa è cambiato si decide con la revisione di Dropbox e con l'impronta del contenuto all'ultimo allineamento, mai con l'ora dei dispositivi. `vista` e `modificato` non contano come modifiche.

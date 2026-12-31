@@ -58,9 +58,9 @@ const AIUTO = {
   },
   lettura: {
     titolo: 'Tablet e telefono',
-    breve: 'Su tablet e telefono il disegno si legge: si trascina con un dito e si ingrandisce con due. Le modifiche passano dall\'assistente, che le prepara come proposta da accettare.',
-    come: 'Il pulsante in basso a destra mostra tutto il disegno. Le linguette passano dal Modello alle tavole.',
-    attenzione: 'Strumenti di disegno, pannelli e riga di comando ci sono solo su computer.'
+    breve: 'Su tablet e telefono il disegno si legge: si trascina con un dito e si ingrandisce con due. A mano si misura e si lasciano nuvole e note; le altre modifiche passano dall\'assistente, che le prepara come proposta da accettare.',
+    come: 'Gli strumenti stanno nella barra in basso. Il pulsante in basso a destra mostra tutto il disegno. Le linguette passano dal Modello alle tavole.',
+    attenzione: 'Strumenti di disegno, pannello Lucidi e riga di comando ci sono solo su computer.'
   },
 
   // ----- voci comuni a tutte le app: da tenere, adattando le parole -----

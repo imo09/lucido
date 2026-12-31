@@ -122,7 +122,7 @@ function aggTrova(doc, p, tolleranza, { da = null, modi = null, presi = [] } = {
   const notevoli = [], presso = [];
   for (const o of doc.oggetti) {
     const tipo = TIPI[o.tipo];
-    if (!tipo || !lucidoUsabile(doc, o, true)) continue;
+    if (!tipo || tipo.senzaAgganci || !lucidoUsabile(doc, o, true)) continue;
     const tocca = rqSiToccano(oggettoIngombro(doc, o), zona);
     if (!tocca && o.tipo !== 'arco' && !(o.tipo === 'polilinea' && o.archi)) continue;   // il centro di un arco può stare fuori dal suo ingombro
     const suoi = [...(tipo.agganci ? tipo.agganci(o, doc) : []), ...(tocca && !AGG_SEMPLICI.includes(o.tipo) ? aggDaPrimitive(oggettoPrimitive(doc, o)) : [])];

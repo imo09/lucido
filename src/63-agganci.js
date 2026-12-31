@@ -3,6 +3,7 @@
 // Il conto dei punti notevoli sta in 33-agganci.js (aggTrova, aggPolare) e si prova con node.
 
 const AGG_PRESA = 10;   // a quanti pixel dal cursore un punto notevole viene preso
+const AGG_PRESA_DITO = 22;   // con un dito, che copre ciò che indica: solo per i punti veri, non per "vicino"
 let aggSegno = null;    // l'ultimo punto preso: { tipo, titolo, p } e, per la guida polare, anche da
 
 // ---------- quali agganci valgono ----------
@@ -49,8 +50,9 @@ aggiustaPunto((p, { da, vista, lavoro }) => {
   aggSegno = null;
   const attiva = lavoro.sessione.attiva();
   if (aggSolo && (!attiva || aggSolo.richiesta !== attiva.richiesta)) aggSolo = null;
-  if (!attiva || !['punto', 'distanza', 'angolo'].includes(attiva.richiesta.tipo) || attiva.richiesta.agganci === false || (!aggSolo && !statoAcceso('aggancio')) || (aggSolo && !aggSolo.tipo)) return p;
-  const modi = aggModi(), presa = AGG_PRESA / vista.zoom, trovato = aggTrova(lavoro.doc, p, presa, { da, modi, presi: AGG_RACCOLTA.presi });
+  if (!attiva || !['punto', 'distanza', 'angolo'].includes(attiva.richiesta.tipo) || (!aggSolo && (attiva.richiesta.agganci === false || !statoAcceso('aggancio'))) || (aggSolo && !aggSolo.tipo)) return p;
+  const modi = aggModi(), presa = AGG_PRESA / vista.zoom, presi = AGG_RACCOLTA.presi,
+    trovato = (AREA.tocchi.size && aggTrova(lavoro.doc, p, AGG_PRESA_DITO / vista.zoom, { da, modi: { ...modi, vicino: false }, presi })) || aggTrova(lavoro.doc, p, presa, { da, modi, presi });
   if (modi.prolungamento || modi.parallela) aggRaccogli(lavoro.doc, trovato && !trovato.rif ? trovato.p : p, presa);
   if (!trovato) return p;
   aggSegno = trovato;
@@ -97,6 +99,7 @@ sovrapposizione((c, { schermo, colore, cursore, lavoro }) => {
   else if (s.tipo === 'vicino') { c.moveTo(x - r, y - r); c.lineTo(x + r, y - r); c.lineTo(x - r, y + r); c.lineTo(x + r, y + r); c.closePath(); }
   else { c.moveTo(x - r, y - r); c.lineTo(x + r, y + r); c.moveTo(x + r, y - r); c.lineTo(x - r, y + r); }   // intersezione e guida polare: una croce
   c.stroke();
+  if (AREA.tocchi.size) return;   // con un dito il nome sta nella lente (73-revisione-schermo.js)
   c.font = '11px "Space Grotesk", system-ui, sans-serif';
   const largo = Math.ceil(c.measureText(s.titolo).width) + 12;
   c.lineWidth = 1; c.fillStyle = colore('--rialzo'); c.strokeStyle = colore('--contorno');

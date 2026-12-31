@@ -215,7 +215,7 @@ function comandoEsegui(lavoro, nome, argomenti = {}, { fonte = 'codice', propost
 //   da            il punto di partenza: serve alle coordinate relative, all'elastico a schermo, a ORTO e alle distanze date con un clic
 //   opzioni       parole che si possono scrivere o toccare al posto del valore: la risposta è { opzione: 'Chiudi' }
 //   predefinito   il valore di Invio a vuoto;   facoltativo: true   Invio a vuoto risponde null
-//   agganci       false: il punto non si porta sugli oggetti vicini (un clic dentro un'area)
+//   agganci       false: il punto resta dove lo si indica, senza cercare spigoli e punti medi
 //   anteprima     p => [oggetti]  ciò che si disegnerebbe con il cursore in p: si vede mentre il mouse si muove, non entra nel disegno
 // Risposte: punto [x,y]; distanza, numero e angolo un numero; testo un testo; opzione la parola scelta;
 //           selezione un elenco di id; oggetto { id, punto } (punto è null se l'id è stato scritto).

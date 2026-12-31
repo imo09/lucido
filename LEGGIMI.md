@@ -15,7 +15,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 |---|---|
 | `docs/progetto.md` | perimetro, scelte, deroghe a fabbrica, tappe, punti aperti |
 | `docs/contratti.md` | il patto fra i pezzi: forma del documento, comandi, transazioni e proposte, registri dell'interfaccia, formati, intervalli dei file per ogni modulo |
-| `docs/moduli/*.md` | un file per modulo: che cosa fa, come è fatto, limiti e punti aperti (`disegno`, `selezione`, `formati`, `guida`, `assistente`, `libreria`, `riferimenti`, `maniglie`, `legende`, `elenco`, `tavole`, `sincronizza`, `disposizione`) |
+| `docs/moduli/*.md` | un file per modulo: che cosa fa, come è fatto, limiti e punti aperti (`disegno`, `selezione`, `formati`, `guida`, `assistente`, `libreria`, `riferimenti`, `maniglie`, `legende`, `elenco`, `tavole`, `sincronizza`, `disposizione`, `revisione`) |
 | `docs/piano.md` | i blocchi di lavoro, in ordine, con le scelte già prese per ognuno |
 | `docs/importazione-comandi.md` | analisi e scelte per importare un elenco di comandi (blocco E) |
 | `docs/marchio/` | le bozze del marchio e le versioni di quella scelta |
@@ -131,10 +131,10 @@ Ogni modulo elenca i suoi nel proprio file in `docs/moduli/`. I principali:
 3. **Selezione**: mentre si trascina un riquadro non c'è l'anteprima di ciò che verrà preso.
 4. **DXF e DWG**: un DWG si apre sempre in copia e si scrive solo nel formato 2000; alla prima apertura o scrittura di un DWG serve la rete, per caricare il convertitore (11,5 MB); le polilinee con archi entrano divise; muri, porte e finestre escono come il loro disegno; i sottofondi non si scrivono.
 5. **Tavole e stampa**: la stampa è quella del browser, con foglio, scala e colori scelti nell'app. I sottofondi si stampano, ma non entrano nella tavola esportata in SVG.
-6. **Edilizia**: muri solo dritti; porte a un'anta; la superficie scritta nei vani è un testo e non si aggiorna da sola.
+6. **Edilizia**: un muro curvo è un arco solo; dove parte tangente a un muro dritto la superficie del vano può sbagliare di qualche dm²; la superficie scritta nei vani è un testo e non si aggiorna da sola.
 7. **Sottofondi**: un sottofondo messo da una proposta si vede sul disegno solo dopo averla accettata; un PDF fatto da una scansione non ha tracciati da estrarre; ritaglio solo rettangolare.
 8. **Assistente**: conversazione e proposta in attesa si perdono ricaricando la pagina; la spesa mostrata è una stima.
-9. **Tablet e telefono**: sola lettura, più le proposte da accettare e l'assistente. Misura, nuvole e note di revisione non ci sono ancora.
+9. **Tablet e telefono**: si guarda, si misura, si annota e si accettano le proposte; non si disegna. Mai provato su un dispositivo vero.
 10. La copia di sicurezza porta preferenze e disegni, non gli allegati dei sottofondi (per quelli: "Scarica con allegati", un disegno alla volta). "Unisci" non conosce le eliminazioni.
 11. Dopo un'eliminazione di un disegno c'è Annulla per 6 secondi, poi non si recupera. Non c'è promemoria della copia di sicurezza.
 12. Lo stesso disegno in due schede: chi ha modifiche in sospeso sceglie quale versione tenere; le modifiche non si uniscono.

@@ -15,13 +15,14 @@ const ELC_ESEMPIO = [
 ];
 
 // ---------- istruzioni ----------
-const ELC_TIPI = { punto: 'punto [x, y]', punti: 'elenco di punti [[x, y], ...]', distanza: 'misura', numero: 'numero', angolo: 'gradi', numeri: 'elenco di numeri [0, 180, ...]', testo: 'testo', booleano: 'true o false',
-  oggetti: 'oggetti', oggetto: 'oggetto', lucido: 'nome di un lucido' };
+// tipo di parametro -> [come si chiama nelle righe dei comandi, che cosa vuol dire]: il significato si scrive una volta sola, in testa ai comandi
+const ELC_TIPI = { punto: ['punto', '[x, y]'], punti: ['punti', 'elenco di punti [[x, y], ...]'], distanza: ['misura', 'numero maggiore di zero, in metri'], numero: ['numero', 'numero'], angolo: ['angolo', 'gradi'], numeri: ['numeri', 'elenco di numeri [0, 180, ...]'],
+  testo: ['testo', 'testo'], booleano: ['sì o no', 'true o false'], oggetti: ['oggetti', 'elenco di riferimenti ["$nome.0", ...], oppure "$nome" per tutti'], oggetto: ['oggetto', 'riferimento "$nome.0"'], lucido: ['lucido', 'nome di un lucido'] };
 // elcComandoTesto(comando, detti) -> le righe che lo descrivono: a che cosa serve e i suoi argomenti. detti: ciò che si è già spiegato, così
-// un argomento uguale a quello di un comando precedente rimanda a quello: il testo deve restare tale da incollarsi in una chat
+// un argomento uguale a quello di un comando precedente rimanda a quello
 function elcComandoTesto(def, detti = new Map()) {
   const spiega = (chiave, p) => { const k = chiave + '|' + p.descrizione, primo = detti.get(k); if (!primo) detti.set(k, def.nome); return primo && p.descrizione.length > primo.length + 10 ? 'come in ' + primo : p.descrizione; };
-  const riga = ([chiave, p]) => `- ${chiave} (${p.tipo === 'scelta' ? 'uno fra ' + p.valori.join(', ') : ELC_TIPI[p.tipo]}${p.predefinito !== undefined ? '; se manca vale ' + JSON.stringify(p.predefinito) : p.facoltativo ? '' : '; obbligatorio'}): ${spiega(chiave, p)}`;
+  const riga = ([chiave, p]) => `- ${chiave} (${p.tipo === 'scelta' ? 'uno fra ' + p.valori.join(', ') : ELC_TIPI[p.tipo][0]}${p.predefinito !== undefined ? '; se manca ' + JSON.stringify(p.predefinito) : p.facoltativo ? '' : '; obbligatorio'}): ${spiega(chiave, p)}`;
   return [`### ${def.nome}`, def.aiuto.breve + (def.aiuto.attenzione ? ' ' + def.aiuto.attenzione : ''), ...Object.entries(def.parametri).map(riga)].join('\n');
 }
 function elcIstruzioni(doc) {
@@ -29,11 +30,11 @@ function elcIstruzioni(doc) {
     'Prepara un disegno tecnico in due dimensioni come elenco di comandi, da importare in un programma di disegno per l\'edilizia. Segui le specifiche che trovi dopo queste istruzioni. Se manca una misura necessaria, chiedila prima di scrivere l\'elenco.',
     '## Forma della risposta',
     ['1. Rispondi con un solo elenco JSON, senza commenti dentro.', '2. Ogni voce è { "nome", "comando", "argomenti" }. "nome" è facoltativo: serve solo se un comando successivo deve indicare ciò che questo ha creato.',
-      '3. "$perimetro.0" è il primo oggetto creato dal comando chiamato "perimetro", "$perimetro.1" il secondo. Un muro con più punti crea un oggetto per ogni tratto, nell\'ordine dei punti. Dove serve un oggetto si scrive "$nome.0"; dove servono oggetti ["$nome.0", ...], oppure "$nome" per tutti.', '4. I comandi si eseguono nell\'ordine in cui sono scritti: si può indicare solo ciò che viene prima.'].join('\n'),
-    '## Misure', '1. Le lunghezze sono in metri, con il punto per i decimali. Una misura è un numero maggiore di zero.\n2. L\'asse X va a destra e l\'asse Y in alto. Gli angoli sono in gradi, in senso antiorario dall\'asse X.\n3. Parti da 0, 0: il disegno si sposta poi dove serve.',
+      '3. "$perimetro.0" è il primo oggetto creato dal comando chiamato "perimetro", "$perimetro.1" il secondo. Un muro con più punti crea un oggetto per ogni tratto, nell\'ordine dei punti.', '4. I comandi si eseguono nell\'ordine in cui sono scritti: si può indicare solo ciò che viene prima.'].join('\n'),
+    '## Misure', '1. Le lunghezze sono in metri, con il punto per i decimali.\n2. L\'asse X va a destra e l\'asse Y in alto. Gli angoli sono in gradi, in senso antiorario dall\'asse X.\n3. Parti da 0, 0: il disegno si sposta poi dove serve.',
     '## Lucidi', 'Un lucido è un foglio trasparente con un nome. Ci sono già: ' + doc.lucidi.map(l => l.nome).join(', ') + '. Per usarne un altro, crealo prima con il comando lucido, azione nuovo.',
     '## Esempio', '```json\n[\n' + ELC_ESEMPIO.map(v => '  ' + JSON.stringify(v)).join(',\n') + '\n]\n```',
-    '## Comandi', 'Un argomento è facoltativo quando non c\'è scritto obbligatorio.', ...comandiElenco().filter(elcAmmesso).map((detti => def => elcComandoTesto(def, detti))(new Map())),
+    '## Comandi', 'Accanto a ogni argomento c\'è il tipo. È obbligatorio solo dove è scritto.\n' + Object.values(ELC_TIPI).filter(([nome, cosa]) => nome !== cosa).map(([nome, cosa]) => `- ${nome}: ${cosa}`).join('\n'), ...comandiElenco().filter(elcAmmesso).map((detti => def => elcComandoTesto(def, detti))(new Map())),
     '## Blocchi per il comando inserisci', LIB_CATEGORIE.map(([id, titolo]) => { const voci = libElenco(doc, { categoria: id }); return voci.length ? titolo + ': ' + voci.map(v => `${v.nome} (${v.descrizione || v.titolo})`).join('; ') + '.' : ''; }).filter(Boolean).join('\n\n')
   ].join('\n\n') + '\n';
 }

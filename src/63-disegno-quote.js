@@ -44,7 +44,7 @@ comando({
     passi: ['Fai clic sul primo lato, oppure su un arco.', 'Fai clic sul secondo lato.', 'Indica dove far passare l\'arco di quota: dei quattro angoli si misura quello in cui stai.'],
     opzioni: 'Punti: invece dei lati si danno il vertice e un punto per lato. In quel caso si possono misurare anche angoli oltre 180 gradi.',
     esempio: 'DAN P 0;0 4;0 0;3 1;1',
-    attenzione: 'Segue i due lati quando cambiano; spostata da sola non più. Con lo stile a tratti ha comunque le frecce.'
+    attenzione: 'Segue i due lati. Con lo stile a tratti ha comunque le frecce.'
   },
   esegui(ctx, { linea, oggetto1, punto1, oggetto2, punto2, vertice, da, a, testo, stile, lucido }) {
     let angolo;
@@ -91,7 +91,7 @@ function disTondoScelto(doc, id, p) {
     breve: diametro ? 'Misura il diametro di un cerchio o di un arco: la linea passa per il centro e il testo comincia con il segno ⌀.' : 'Misura il raggio di un cerchio o di un arco: la linea parte dal centro e il testo comincia con R.',
     passi: ['Fai clic sul cerchio, sull\'arco o sul lato curvo di una polilinea.', 'Indica dove mettere il testo, dentro o fuori.'],
     esempio: sigla + ' e clic sul cerchio, clic fuori',
-    attenzione: 'Segue il cerchio quando si sposta o cambia raggio. Con lo stile a tratti ha comunque le frecce.'
+    attenzione: 'Segue il cerchio. Con lo stile a tratti ha comunque le frecce.'
   },
   esegui(ctx, { oggetto, linea, punto, testo, stile, lucido }) {
     const tondo = disTondoScelto(ctx.doc, oggetto, punto), valore = tondo.raggio * (diametro ? 2 : 1);
@@ -129,7 +129,7 @@ function disFila(doc, { quota, punti, linea, modo, passo }, base) {
     passi: ['Se l\'ultimo oggetto fatto è una quota si continua da quella; altrimenti indica i punti da misurare, in fila.', 'Indica gli altri punti, poi Invio.', 'Per una fila nuova indica dove far passare la linea di quota.'],
     opzioni: 'Altra: sceglie la quota da cui continuare. Nuova: comincia una fila da capo. Indietro: toglie l\'ultimo punto.' + (base ? ' Passo: la distanza fra le linee, in millimetri sulla carta.' : ''),
     esempio: sigla + ' N 0;0 2;0 5;0 Invio 0;-1',
-    attenzione: 'Nascono quote normali: ognuna si sposta e si cancella per conto suo e segue l\'oggetto che misura.' + (base ? '' : ' La serie continua dalla parte del primo punto nuovo.')
+    attenzione: 'Nascono quote normali, indipendenti fra loro.' + (base ? '' : ' La serie continua dalla parte del primo punto nuovo.')
   },
   esegui(ctx, { punti, quota, linea, modo, passo, stile, lucido }) {
     const prima = quota ? docOggetto(ctx.doc, quota) : null;

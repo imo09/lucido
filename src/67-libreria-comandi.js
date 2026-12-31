@@ -227,7 +227,7 @@ comando({
     passi: ['Scegli che cosa rappresenta.', 'Indica i vertici del contorno, poi Invio.'],
     opzioni: 'Interno: invece dei vertici basta un clic dentro un\'area già chiusa. Oggetti: si scelgono gli oggetti che fanno da contorno, come nel comando Tratteggio.',
     esempio: 'SUP Prato 0;0 6;0 6;4 0;4 Invio',
-    attenzione: 'Il motivo cambia con la scala, e oltre una certa scala non si disegna. Il contorno non viene disegnato: se serve, si aggiunge con una polilinea. Con Interno e Oggetti la superficie segue il contorno quando cambia, come un tratteggio; con i vertici no.'
+    attenzione: 'Il motivo cambia con la scala, e oltre una certa scala non si disegna. Il contorno non viene disegnato: se serve, si aggiunge con una polilinea. Con Interno e Oggetti segue il contorno quando cambia.'
   },
   esegui(ctx, { superficie, punti, oggetti, dentro, lucido }) {
     if (!punti && !oggetti && !dentro) throw erroreUtente('Servono i vertici del contorno, oppure gli oggetti che lo formano', 'argomento');

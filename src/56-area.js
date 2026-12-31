@@ -40,6 +40,9 @@ function areaCostruisci(contenitore) {
   t.addEventListener('pointerup', puntatoreSu);
   t.addEventListener('pointercancel', puntatoreSu);
   t.addEventListener('pointerleave', () => { if (!AREA.giu) { AREA.schermo = AREA.mondo = AREA.punto = null; emetti('fuori', null, [0, 0]); ridisegnaSopra(); } });
+  // Il disegno si sposta con i puntatori: senza questo, dopo un trascinamento veloce il browser crede a uno scorrimento con inerzia e usa
+  // il tocco seguente per fermarlo, anche se cade su un pulsante, che così non risponde
+  t.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   t.addEventListener('wheel', e => { e.preventDefault(); emetti('rotella', e, posto(e), { delta: e.deltaY }); }, { passive: false });
   t.addEventListener('dblclick', e => emetti('doppio', e, posto(e)));
   t.addEventListener('auxclick', e => { if (e.button === 1 && e.detail === 2) emetti('doppio', e, posto(e)); });
@@ -215,7 +218,7 @@ function puntatoreGiu(e) {
   AREA.sopra.setPointerCapture(e.pointerId);
   if (e.pointerType === 'touch') {
     AREA.tocchi.set(e.pointerId, posto(e));
-    if (AREA.tocchi.size === 2) { const [a, b] = [...AREA.tocchi.values()]; AREA.pizzico = { distanza: pDist(a, b), centro: pMedio(a, b) }; AREA.giu = null; return; }
+    if (AREA.tocchi.size === 2) { const [a, b] = [...AREA.tocchi.values()]; AREA.pizzico = { distanza: pDist(a, b), centro: pMedio(a, b) }; AREA.giu = AREA.trascina = null; notizia('pizzico'); return; }
   }
   if (e.button === 1) e.preventDefault();   // il tasto centrale trascina il disegno: niente scorrimento automatico del browser
   AREA.giu = { schermo: posto(e), tasto: e.button, mosso: false };

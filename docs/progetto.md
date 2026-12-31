@@ -107,10 +107,10 @@ I blocchi di `piano.md` le riprendono, tranne la 23 (più schede), che per ora r
 13. **Quote**: solo lineari e allineate, senza stili; niente quote in serie, angolari, di raggio.
 14. **Tratteggi**: niente isole, niente scelta con un clic dentro l'area, non seguono il contorno.
 15. **Agganci**: fatto, con i tipi scelti uno per uno, tangente, prolungamento e parallela (`moduli/disposizione.md`).
-16. **Edilizia**: muri curvi, pilastri, porte scorrevoli e a due ante, portefinestre; attributi dei blocchi; lo specchio di un inserimento non è fra le proprietà modificabili e in DXF e DWG il blocco specchiato va verificato.
+16. **Edilizia**: fatti muri curvi, pilastri, porte a più ante, scorrevoli e a scomparsa, portefinestre, specchio dei blocchi (`moduli/libreria.md`, con i limiti). Mancano gli attributi dei blocchi, sospesi.
 17. **Sottofondi**: quelli di una proposta in attesa non si vedono sul disegno finché non la si accetta; archi e cerchi dei PDF diventano spezzate; un sottofondo non si sceglie con un clic sul disegno.
 18. **Tavole**: fatto, con cartigli e finestre (`moduli/tavole.md`).
-19. **Tablet e telefono**: misura, nuvole di revisione e note (versione 0.3). I comandi MISURA e AREA sono già ammessi al tocco, manca la barra che li avvia.
+19. **Tablet e telefono**: fatti barra al tocco, misura, area, nuvole e note (`moduli/revisione.md`). Da provare a mano: sezione G di quel file.
 20. **Proposta e conversazione in attesa**: vivono in memoria, si perdono ricaricando la pagina.
 21. **Disegni grandi**: non c'è un indice spaziale; ogni ridisegno passa tutti gli oggetti visibili. Da misurare con un disegno vero di qualche decina di migliaia di oggetti.
 22. **Passi di SNAP e griglia, passo polare**: fatto, dal clic destro sulle icone in basso. Resta fissa la presa degli agganci.
