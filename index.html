@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-bHXvxQRPNdjzpwjfKfQ5dLoHyGhKe4UVX+i+q4toox4=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-CrokZA5KLJZORxo97sAGAHW5OM28d3DQExM3zaF3tlQ='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-bHXvxQRPNdjzpwjfKfQ5dLoHyGhKe4UVX+i+q4toox4=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-zgJkqn5RJkeRrEoHwuk47Blbr+hBgMzX08xZg1JOwDA='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -618,12 +618,12 @@ body:not([data-legenda="si"]) #pannello-legenda { display: none; }
 .leg-riga { display: flex; align-items: center; padding: 0 8px 0 6px; }
 .leg-nome { flex: 1; min-width: 0; height: 26px; padding: 0 6px; border: 0; border-radius: 4px; background: none; color: var(--testo); font-size: 12px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .leg-nome:hover { background: var(--rialzo); }
-.leg-riga[data-nascosta="si"] .leg-nome { color: var(--testo-2); text-decoration: line-through; }
+.leg-riga[data-nascosta="si"] .leg-nome { color: var(--testo-2); }
 .leg-riga .bl { display: grid; place-items: center; width: 26px; height: 26px; flex: none; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--testo-2); }
 .leg-riga .bl .ic { width: 16px; height: 16px; }
 .leg-riga .bl[aria-pressed="true"] { color: var(--accento-testo); }
 .leg-riga .bl:disabled { cursor: default; }
-.leg-riga .bl:disabled .ic { opacity: 0.35; }
+.leg-riga .bl:disabled .ic { visibility: hidden; }
 .leg-campo { flex: 1; min-width: 0; height: 26px; padding: 0 5px; border: 1px solid var(--accento-testo); border-radius: 4px; background: var(--rialzo); color: var(--testo); font-size: 12px; }
 
 /* LIBRERIA: il pannello dei blocchi pronti, una colonna a destra che si apre dal pulsante in barra. Solo ruoli dei temi, nessun colore scritto a mano. */
