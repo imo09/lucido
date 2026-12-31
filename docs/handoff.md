@@ -132,7 +132,7 @@ Più blocchi del piano svolti in parallelo e uniti uno alla volta. Il numero di 
 9. [fatto] L, parte edilizia: muri curvi, pilastri, porte e portefinestre: `moduli/libreria.md`, sezioni E e F. La libreria personale entra nella copia di sicurezza e nella sincronizzazione.
 10. [fatto] I, revisione da tablet e telefono: `moduli/revisione.md`. Mai provata su un dispositivo vero: l'elenco delle cose da guardare è nella sezione G.
 11. [fatto] M, affidabilità e disegni grandi: indice spaziale, copia con allegati, ripresa di proposta e conversazione, PDF al primo uso: `moduli/affidabilita.md`.
-12. [fatto] L, geometria e quote: polilinee con archi, tratteggi con isole e legati al contorno, quote angolari, di raggio, in serie, con stili: `moduli/geometria.md`. In corso: il testo delle quote strette, che oggi si accavalla al vicino.
+12. [fatto] L, geometria e quote: polilinee con archi, tratteggi con isole e legati al contorno, quote angolari, di raggio, in serie, con stili: `moduli/geometria.md`.
 
 ### Aspetta l'autore
 
