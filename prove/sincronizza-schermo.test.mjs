@@ -257,6 +257,7 @@ test('due schede: gira una sola alla volta, l\'altra vede arrivare la novità; s
 test('un disegno salvato parte da solo, e un sottofondo arriva con la sua immagine', async () => {
   const finto = dropboxFinto(), a = await dispositivo(finto), b = await dispositivo(finto);
   await collega(a.p); await sincronizza(a.p); await collega(b.p); await sincronizza(b.p);
+  await a.p.evaluate(() => clearTimeout(SINC.orologio));   // il giro programmato dal collegamento, 1,5 s dopo: se cade qui in mezzo la fase è già 'ok'
   await a.p.evaluate(async () => {
     const t = document.createElement('canvas'); t.width = 40; t.height = 30; t.getContext('2d').fillRect(0, 0, 20, 30);
     const id = await rifAllegatoPronto({ nome: 'rilievo.png', tipo: 'image/png', dati: await new Promise(ok => t.toBlob(ok, 'image/png')) });
