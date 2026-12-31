@@ -26,7 +26,7 @@ const copia = valore => JSON.parse(JSON.stringify(valore));   // il documento è
 //   campi         { chiave: { tipo, titolo, predefinito, valori } }   tipo: punto | punti | lunghezza | angolo | numero | testo |
 //                 booleano | scelta (con valori) | rif (id di un altro oggetto) | blocco (nome di un blocco) | archi (un numero per ogni punto) |
 //                 isole ([{ punti, archi }]) | legami ({ nome: [id di altri oggetti] }: chi segue, C2). Senza predefinito il campo è dovuto,
-//                 salvo facoltativo: true (può mancare o valere null).
+//                 salvo facoltativo: true (può mancare o valere null). verticale: una misura in altezza, che Scala non moltiplica (zero: true, anche 0).
 //   primitive     (oggetto, doc) -> elenco di primitive (21-geometria.js)
 //   misure        (oggetto, doc) -> [{ titolo, valore, unita: 'm' | 'm²' | '°' }]   valori calcolati, per Proprietà e assistente
 //   agganci       (oggetto, doc) -> [{ tipo: 'estremo' | 'medio' | 'centro' | 'quadrante' | 'inserimento', p }]
@@ -45,6 +45,7 @@ const CONTROLLI_CAMPO = {
   legami: v => !!v && typeof v === 'object' && !Array.isArray(v) && Object.values(v).every(x => Array.isArray(x) && x.every(id => typeof id === 'string')),
   isole: v => Array.isArray(v) && v.every(x => x && Array.isArray(x.punti) && x.punti.length > 1 && x.punti.every(ePunto) && (x.archi === undefined || (Array.isArray(x.archi) && x.archi.every(Number.isFinite)))),
   lunghezza: v => Number.isFinite(v) && v > 0,
+  verticale: (v, campo) => Number.isFinite(v) && (campo.zero ? v >= 0 : v > 0),
   angolo: Number.isFinite,
   numero: Number.isFinite,
   testo: v => typeof v === 'string',
@@ -303,7 +304,7 @@ function campoTesto(tipo, v, doc) {
   if (tipo === 'archi') return conta(v.filter(b => b).length, 'lato curvo', 'lati curvi');
   if (tipo === 'isole') return conta(v.length, 'isola', 'isole');
   if (tipo === 'legami') return conta(new Set(Object.values(v).flat()).size, 'oggetto', 'oggetti');
-  if (tipo === 'lunghezza' || tipo === 'm') return misura(v) + ' m';
+  if (tipo === 'lunghezza' || tipo === 'verticale' || tipo === 'm') return misura(v) + ' m';
   if (tipo === 'm²') return misura(v) + ' m²';
   if (tipo === 'angolo' || tipo === '°') return gradi(v);
   if (tipo === 'numero') return misura(v);
@@ -319,7 +320,7 @@ function oggettoProprieta(doc, o) {
   for (const [chiave, campo] of Object.entries(tipo ? tipo.campi : {})) {
     if (campo.nascosto) continue;
     if (CAMPI_A_PARTE.includes(campo.tipo) && !(o[chiave] && Object.keys(o[chiave]).length)) continue;
-    const valore = chiave === 'altezza' ? altezzaVera(o, doc) : o[chiave];   // con l'altezza sulla carta si legge quella che ne viene alla scala del disegno
+    const valore = chiave === 'altezza' ? altezzaVera(o, doc) : campo.tipo === 'booleano' ? !!o[chiave] : o[chiave];   // con l'altezza sulla carta si legge quella che ne viene alla scala del disegno
     righe.push({ chiave, titolo: campo.titolo || chiave, tipo: campo.tipo, valore, testo: campoTesto(campo.tipo, valore, doc), valori: campo.valori });
   }
   for (const m of tipo && tipo.misure ? tipo.misure(o, doc) : []) righe.push({ chiave: 'misura-' + m.titolo.toLowerCase(), titolo: m.titolo, tipo: m.unita, valore: m.valore, testo: campoTesto(m.unita, m.valore), calcolata: true });

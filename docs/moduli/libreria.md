@@ -7,23 +7,29 @@ Che cosa fa, come è fatto, che cosa devono sapere gli altri moduli, limiti e pu
 | File | Contenuto |
 |---|---|
 | `src/17-libreria.css` | stile del pannello Libreria |
+| `src/37-edilizia-curve.js` | muri curvi: misure lungo l'arco, incontri, vani, maniglie (anche di aperture in un muro curvo e pilastri) |
+| `src/37-edilizia-ante.js` | come si disegnano ante, portefinestre e pilastri a ogni scala; tipo `pilastro`; `edilNome` |
+| `src/67-edilizia-pilastri.js` | comandi `portafinestra` e `pilastro` |
 | `src/37-edilizia.js` | tipi `muro`, `porta`, `finestra`, con il loro disegno a ogni scala; geometria dei muri (angoli, incontri a T, vani); vani chiusi (`edilVani`); aperture che seguono il muro (`edilSegui`) |
 | `src/37-libreria-segni.js` | **la tabella dei segni**, sole definizioni: segni puntuali, tipi di linea, motivi, linee, superfici, lucidi. Sono segni propri dell'app: per usare quelli di una legenda ufficiale si cambiano queste righe |
 | `src/37-libreria-interni.js`, `src/37-libreria-urbana.js` | il catalogo: 182 blocchi, in 40 famiglie circa |
 | `src/37-libreria.js` | forma delle voci, livelli di scala, `libBlocco`, `libOggettiPerScala`, ricerca; il tipo `inserimento` registrato di nuovo |
 | `src/37-libreria-tracciati.js` | tipi `tracciato` e `puntoquotato`; `tratteggio` registrato di nuovo con i motivi e le superfici |
+| `src/37-libreria-unione.js`, `src/67-libreria-voce.js` | libreria personale su più dispositivi: storia dei blocchi, unione, copia di sicurezza; la voce per Dropbox |
 | `src/37-libreria-personale.js` | libreria personale (dispositivo e file), varianti, lucidi creati quando servono, blocchi da aggiornare |
 | `src/47-aiuto-libreria.js` | voci di aiuto `libreria` ed `edilizia` |
 | `src/67-edilizia-comandi.js`, `src/67-libreria-comandi.js` | comandi, provati con node |
 | `src/67-libreria-pannello.js`, `src/67-libreria-scheda.js` | pannello Libreria, menu, icone; miniature, riquadri, scheda della voce scelta, preferiti e recenti |
-| `prove/libreria*.test.mjs` | `libreria`, `-dati`, `-comandi`, `-formati`, `-finestre` senza browser; `-schermo` nel browser |
+| `prove/libreria*.test.mjs` | `libreria`, `-dati`, `-comandi`, `-formati`, `-finestre`, `-aperture`, `-voce` senza browser; `-schermo`, `-aperture-schermo`, `-voce-schermo` nel browser |
 
 ## B. Comandi
 
 | Comando | Sigla | Gruppo | Che cosa fa |
 |---|---|---|---|
-| `muro` | MU | edilizia | muri in fila, con spessore e filo; opzioni Spessore, Filo, Perimetrale, Tramezzo, Chiudi, Indietro |
-| `porta` | PO | edilizia | porta in un muro: un clic per il cardine, un clic dalla parte in cui apre |
+| `muro` | MU | edilizia | muri in fila, con spessore e filo; opzioni Arco (tratto curvo; in un colpo `passa`), Spessore, Filo, Perimetrale, Tramezzo, Chiudi, Indietro |
+| `porta` | PO | edilizia | porta in un muro: un clic per il cardine, un clic dalla parte in cui apre; `anta`: battente, doppia, scorrevole, scomparsa |
+| `portafinestra` | PF | edilizia | portafinestra: a due ante, a un'anta o scorrevole |
+| `pilastro` | PIL | edilizia | pilastro rettangolare o circolare |
 | `finestra` | FIN | edilizia | finestra in un muro, centrata sul punto |
 | `aprimuro` | AM | edilizia | vano senza serramento |
 | `etichettavani` | EV | edilizia | scrive nome (2 mm sulla carta) e superficie (1,60 mm) dentro i vani; rinomina un vano |
@@ -49,28 +55,32 @@ Che cosa fa, come è fatto, che cosa devono sapere gli altri moduli, limiti e pu
 2. **Inserimento registrato di nuovo**. `37-libreria.js` registra di nuovo il tipo `inserimento` del nucleo per il livello di scala e per `specchio` (facoltativo; `true`: ribaltato da destra a sinistra prima della rotazione). In DXF e DWG lo specchio è una scala X negativa, in scrittura e in lettura.
 3. **Blocchi nel documento** (contratti, C1.6): `oggetti` è il livello 1:100, `dettagli` ha le altre scale (20, 50, 200, 500, 1000, 2000, 5000), solo dove il disegno cambia. `finoA: { misura, segno }`: fino a 1:misura il blocco ha la sua misura vera, fino a 1:segno è un segno con misura fissa sulla carta, oltre non si disegna. Un blocco senza `finoA` si disegna sempre. `famiglia` e `variante` legano le misure di uno stesso oggetto. `descrizione` e `categoria` ci sono sempre, in parole leggibili.
 4. **Scala**. Chi disegna un blocco usa `libOggettiPerScala(blocco, scala)`, mai `blocco.oggetti`. Porte, finestre, muri, tracciati, superfici e punti quotati leggono `doc.scala` dal documento che ricevono: una finestra di tavola passa un documento con la sua scala. Le funzioni sotto hanno la scala come argomento: `edilPortaPrimitive(o, doc, scala)`, `libTracciatoPrimitive(o, scala)`, `libTratteggioPerScala(o, scala)`. Una cache delle primitive deve dipendere anche dalla scala.
-5. **Porta**. Oltre ai campi del contratto ha `anta` (`battente` o `nessuna`): con `nessuna` è il vano di APRIMURO. `mano: 'sx'` vuol dire che dal cardine il vano prosegue nella direzione `angolo`, `'dx'` nella direzione opposta. `pos` sta sulla mezzeria del muro.
+5. **Porta**. Oltre ai campi del contratto ha `anta` (`battente`, `doppia`, `scorrevole`, `scomparsa`, `nessuna`): con `nessuna` è il vano di APRIMURO. Per `scorrevole` e `scomparsa` l'anta aperta sta oltre `pos`; `scomparsa` chiede muro pieno in quel tratto quando la porta nasce. `vetrata: true` è una portafinestra. Il nome giusto lo dà `edilNome(o)`. `mano: 'sx'` vuol dire che dal cardine il vano prosegue nella direzione `angolo`, `'dx'` nella direzione opposta. `pos` sta sulla mezzeria del muro.
 6. **Aperture che seguono il muro**. `edilSegui(registro, di)` ascolta i passi: se un passo cambia `da`, `a` o `spessore` di un muro e non tocca le sue aperture, aggiunge allo stesso passo le operazioni che le spostano (un solo Annulla). Un comando che sposta insieme muro e aperture non viene corretto una seconda volta. La pagina lo collega a ogni disegno aperto; le proposte aperte su quel registro sono seguite da sole. Chi crea un registro fuori dalla pagina lo chiama a mano.
 7. **Aiuti di geometria riusabili**: `edilQuadro(doc)` (muri con facce, capi e vani), `edilMuroVicino`, `edilAggancioMuro` (faccia di muro più vicina, con l'angolo per appoggiarci un blocco), `edilVani`, `edilVanoDi`.
 
 8. **Legende**: un `tratteggio` con `superficie` e un `tracciato` hanno il loro nome in `LIB_SUPERFICI[id].titolo` e `LIB_LINEE[id].titolo`, con la categoria accanto.
-9. **Porte, finestre e muri per scala**: 1:20 telaio, coprifili, cerniera, maniglia, vetro doppio; 1:50 e 1:100 come prima; 1:200 l'anta aperta a 45 gradi senza arco e una linea per la finestra; da 1:500 il muro è una fascia piena senza vani e le aperture non si disegnano.
+9. **Porte, finestre e muri per scala**: 1:20 telaio, coprifili, cerniera, maniglia, vetro doppio; 1:50 e 1:100 come prima; 1:200 l'anta aperta a 45 gradi senza arco e una linea per la finestra; da 1:500 il muro è una fascia piena senza vani e le aperture non si disegnano. Due ante: due battenti da mezza luce. Scorrevole: anta lungo la faccia del muro, posizione chiusa tratteggiata. Scomparsa: anta nel vano, tasca tratteggiata nel muro fino a 1:100. Vetrata: le due facce del muro e il vetro nelle ante. Pilastro: campitura e contorno, pieno da 1:200.
 10. **Lucidi**: `libSulLucido(ctx, scelto, consigliato)` crea il lucido consigliato se è uno di `LIB_LUCIDI` e manca, nello stesso passo.
-11. **Coordinate grandi**: le aree, il centro dei vani e gli archi per tre punti si contano da un punto vicino, non dall'origine. Provato a 1,5 e 4,9 milioni di metri.
+11. **Libreria personale su più dispositivi**. Il valore è uno solo, nel deposito, nella copia di sicurezza (campo facoltativo `libreria`) e su Dropbox (`voci/libreria.json`): `{ versione, blocchi, storia }`. La storia ricorda per ogni blocco le versioni superate o tolte (le ultime 40; un'eliminazione per 90 giorni), quindi l'unione non guarda gli orologi: chi ha una versione superata prende la nuova, chi l'ha tolta la toglie anche altrove, e se un blocco è cambiato da due parti restano tutti e due, il secondo con la data nel nome (`BAGNO (copia del 31-12-2026 10.42)`); i blocchi di chi l'ha cambiato puntano alla sua copia. Un blocco tolto ma usato da uno che resta, resta. Un blocco che questa versione non sa leggere si conserva e viaggia com'è. Chi cambia la libreria passa da `libPersonaliScrivi`, che tiene la storia e avvisa la sincronizzazione; quando cambia arriva `notizia('libreria-cambiata')`.
+12. **Coordinate grandi**: le aree, il centro dei vani e gli archi per tre punti si contano da un punto vicino, non dall'origine. Provato a 1,5 e 4,9 milioni di metri.
+13. **Muri curvi**. Chi misura un muro usa `edilPunto(m, lungo, fuori)`, `edilLungo(m, p)`, `edilDir(m, lungo)`, `edilAngoloIn`, mai `m.dir` e `m.n`, che in un muro curvo sono quelle della corda. `m.L` è la lunghezza dell'arco; `m.poligono` può avere molti punti. In un'apertura `larghezza` è quella vera, dritta, fra i due stipiti. `edilVani` dà una parete sola per ogni tratto curvo, con `curva: true`, `medio` e `angolo`; gli altri lati del `contorno` sono spezzati ogni 3 gradi, con l'area esatta.
+14. **Altezza e davanzale** sono dati di tipo `verticale`: si leggono e si scrivono in Proprietà, nei comandi MU, PO, PF e FIN, e SCALA non li moltiplica. Se mancano non si presume nulla.
+15. **Legende**: i pilastri stanno nella fonte `muri`; porte e finestre nella fonte `aperture`, a richiesta. Dove la scala non disegna le aperture la legenda non le elenca.
 
 ## D. Modifiche a file comuni
 
-`22-documento` (versione 2, controllo dei blocchi, area della polilinea, `riga` dei testi), `23-transazioni` (`t.blocco.cambia`), `32-disegno` (archi e aree lontano dall'origine), `33-modifica` (ESPLODI alla scala che si vede), `35-dxf` (specchio, tipi di linea, motivi), `36-riferimenti` (porte unite), `45-aiuto-guida`, `60-comandi-base` (`descrizione` in LUCIDO), `62-disegno` (valori del motivo), `37-legende` e `67-legende-*` (voci della libreria, finestre).
+`30-archivio` e `70-impostazioni` (i blocchi personali nella copia di sicurezza), `22-documento` (versione 2, controllo dei blocchi, area della polilinea, `riga` dei testi), `23-transazioni` (`t.blocco.cambia`), `32-disegno` (archi e aree lontano dall'origine), `33-modifica` (ESPLODI alla scala che si vede), `35-dxf` (specchio, tipi di linea, motivi), `36-riferimenti` (porte unite), `45-aiuto-guida`, `60-comandi-base` (`descrizione` in LUCIDO), `62-disegno` (valori del motivo), `37-legende` e `67-legende-*` (voci della libreria, finestre).
 
 In `prove/nucleo.test.mjs`: la prova delle descrizioni elencava per esteso i comandi di sola lettura e ammetteva solo lo zoom. Ora controlla che lo zoom ci sia. Senza questa modifica nessun modulo può aggiungere un comando di sola lettura.
 
 ## E. Limiti
 
-1. Muri solo dritti. Angolo a quartabuono quando in un punto arrivano due muri; con tre o più muri nello stesso punto i corpi si sovrappongono e i bordi interni spariscono, senza quartabuono.
+1. Un muro curvo è un arco solo, senza ellissi o curve libere. Si unisce con angolo pulito a muri dritti e curvi; se continua un muro dritto di altro spessore fa uno scalino. In DXF e DWG escono archi e linee, come per gli altri muri, e non si rileggono come muri. Dove un muro curvo si stacca di fianco (tangente) da uno dritto la superficie del vano può sbagliare di uno o due decimetri quadrati; se un muro curvo sfiora un altro muro a metà del suo arco, anche di più: lì va controllata. Offset, raccordo e taglio non lavorano sui muri, né dritti né curvi. Angolo a quartabuono quando in un punto arrivano due muri; con tre o più muri nello stesso punto i corpi si sovrappongono e i bordi interni spariscono, senza quartabuono.
 2. Un incontro a T si pulisce se il muro che arriva finisce sull'asse o sulla faccia dell'altro, o comunque dentro il suo spessore.
 3. I muri dei lucidi nascosti contano ancora per angoli e incontri di quelli visibili.
 4. Cancellato un muro, le sue aperture restano tratteggiate e la riga di comando lo dice: non vengono cancellate da sole.
-5. Vani: un tramezzo che non chiude e un pilastro o un'isola in mezzo al vano non vengono tolti dalla superficie netta. Il nome è il primo testo trovato dentro il vano, esclusi quelli che finiscono con "m²". La superficie scritta da EV è un testo e non si aggiorna da sola.
+5. Vani: un tramezzo che non chiude e un'isola di muri in mezzo al vano non vengono tolti dalla superficie netta; i pilastri sì. L'etichetta sta al centro del vano anche se lì c'è un pilastro: si sposta a mano. Due pilastri sovrapposti si tolgono due volte. Il nome è il primo testo trovato dentro il vano, esclusi quelli che finiscono con "m²". La superficie scritta da EV è un testo e non si aggiorna da sola.
 6. Con SD i testi e le quote in millimetri di carta cambiano grandezza con la scala; quelli in metri restano come sono.
 7. I segni di alberi, confini, strade e simili sono convenzioni di questa app, non di una norma o di una carta tecnica. Le misure di stalli, corsie, campi e arredi sono indicative e vanno verificate. I simboli elettrici seguono l'uso corrente dei disegni italiani, non sono una copia delle tavole di una norma.
 8. I blocchi non hanno attributi: il segno di sezione e la quota altimetrica non portano lettera e numero, che si scrivono a parte.
@@ -80,12 +90,12 @@ In `prove/nucleo.test.mjs`: la prova delle descrizioni elencava per esteso i com
 11. Un tracciato esce in DXF e DWG come linee e testi: riletto, non è più una siepe o una strada. Una superficie esce con il motivo e il passo della scala del disegno e si rilegge come tratteggio, senza `superficie`.
 12. Se la scala è quella in cui una linea o una superficie non si disegna, l'oggetto c'è ma non si vede né si seleziona con un clic: lo dice il comando che lo crea.
 13. Con contorni enormi e passi piccoli il motivo si allarga da solo, per non bloccare il disegno.
-14. La libreria personale sta in una voce di `localStorage` sua (`lucido-libreria`): la copia di sicurezza dell'app non la comprende, si porta altrove con Esporta.
+14. La libreria personale sta tutta in `localStorage` (`lucido-libreria`), che è piccolo: con molti blocchi grandi lo spazio finisce, e l'app lo dice. Preferiti e recenti non viaggiano.
 15. Le strade non si raccordano fra loro: gli incroci si disegnano a mano.
 
 ## F. Punti aperti
 
 1. Proprietà: `verso` della porta è un numero, 1 o -1.
-2. Porte scorrevoli, a due ante, portefinestre; muri curvi; pilastri. Gli strati dei muri arrivano con le stratigrafie.
+2. Gli strati dei muri arrivano con le stratigrafie. Porte a due ante disuguali, a libro e girevoli non ci sono.
 3. Segni di una legenda ufficiale al posto di quelli propri: si cambia `37-libreria-segni.js`.
 4. Pannello: colonna laterale larga 248 px, chiusa in partenza; se è aperta lo ricorda `D.imp.stati.libreria`, preferiti e recenti stanno in `D.imp.libreria`.

@@ -114,15 +114,15 @@ comando({
     contenuto: { tipo: 'testo', facoltativo: true, descrizione: 'Con importa: il testo del file della libreria. Se manca, l\'app chiede di scegliere il file' }
   },
   aiuto: {
-    breve: 'I tuoi blocchi, pronti in tutti i disegni di questo dispositivo. Si portano altrove con un file.',
-    passi: ['Crea il blocco con B, poi scrivi LP, scegli Salva e scrivi il suo nome.', 'In un altro disegno lo trovi nel pannello Libreria, categoria Personali, e lo inserisci con I.', 'Con Esporta scarichi il file, con Importa lo leggi su un altro dispositivo.'],
+    breve: 'I tuoi blocchi, pronti in tutti i disegni. Con la sincronizzazione arrivano anche sugli altri tuoi dispositivi; a chi non è collegato si danno con un file.',
+    passi: ['Crea il blocco con B, poi scrivi LP, scegli Salva e scrivi il suo nome.', 'In un altro disegno lo trovi nel pannello Libreria, categoria Personali, e lo inserisci con I.', 'Con Esporta scarichi il file, con Importa lo leggi altrove.'],
     opzioni: 'Elenco, Salva, Togli, Esporta, Importa.',
     esempio: 'LP Salva CUCINA-TIPO',
-    attenzione: 'Salvare di nuovo un blocco con lo stesso nome lo sostituisce. I disegni che lo usano non cambiano finché non si usa AB. La copia di sicurezza dei disegni non comprende questi blocchi: esportali a parte.'
+    attenzione: 'Salvare di nuovo un blocco con lo stesso nome lo sostituisce. I disegni che lo usano non cambiano finché non si usa AB. Se lo stesso blocco cambia su due dispositivi restano tutti e due: uno prende la data nel nome. Tolto da un dispositivo, sparisce anche dagli altri. La copia di sicurezza comprende anche questi blocchi.'
   },
   esegui(ctx, { azione, blocco, contenuto }) {
     if (ctx.fonte === 'assistente' && azione !== 'elenco' && azione !== 'esporta') throw erroreUtente('La libreria personale la cambia solo chi disegna: ' + azione + ' si fa dalla riga di comando con LP');
-    if (!LIB_PERSONALI.letto) libPersonaliLeggi();
+    libPersonaliLeggi();   // ogni volta: può averla cambiata un'altra scheda o un altro dispositivo
     const suoi = LIB_PERSONALI.blocchi, trova = () => { const n = Object.keys(suoi).find(k => k === blocco) || Object.keys(suoi).find(k => libChiave(k) === libChiave(blocco || '')); if (!n) throw erroreUtente(blocco ? 'Nella libreria personale non c\'è ' + blocco : 'Serve il nome del blocco', 'argomento'); return n; };
     if (azione === 'salva') {
       const b = blocco && (ctx.doc.blocchi[blocco] || Object.values(ctx.doc.blocchi).find(x => libChiave(x.nome) === libChiave(blocco)));
@@ -167,7 +167,7 @@ gruppoComandi({ id: 'esterni', titolo: 'Esterni', ordine: 17 });
 comando({
   nome: 'tracciato', sigla: 'TT', titolo: 'Tracciato', gruppo: 'esterni', ordine: 10,
   parametri: {
-    segno: { tipo: 'scelta', valori: Object.keys(LIB_LINEE), predefinito: 'siepe', descrizione: 'Che cosa rappresenta la linea: ' + Object.entries(LIB_LINEE).map(([id, l]) => id + ' (' + l.titolo.toLowerCase() + ')').join(', ') },
+    segno: { tipo: 'scelta', valori: Object.keys(LIB_LINEE), predefinito: 'siepe', descrizione: 'Che cosa rappresenta la linea' },
     punti: { tipo: 'punti', min: 2, descrizione: 'I punti della linea: per una strada o una siepe, il suo asse' },
     chiusa: { tipo: 'booleano', predefinito: false, descrizione: 'true la chiude sul primo punto' },
     larghezza: { tipo: 'distanza', facoltativo: true, descrizione: 'La larghezza in metri, per le linee che ne hanno una; se manca, quella di partenza' },
@@ -216,7 +216,7 @@ comando({
 comando({
   nome: 'superficie', sigla: 'SUP', titolo: 'Superficie', gruppo: 'esterni', ordine: 20,
   parametri: {
-    superficie: { tipo: 'scelta', valori: Object.keys(LIB_SUPERFICI), predefinito: 'prato', descrizione: 'Che cosa rappresenta: ' + Object.entries(LIB_SUPERFICI).map(([id, s]) => id + ' (' + s.titolo.toLowerCase() + ')').join(', ') },
+    superficie: { tipo: 'scelta', valori: Object.keys(LIB_SUPERFICI), predefinito: 'prato', descrizione: 'Che cosa rappresenta la superficie' },
     punti: { tipo: 'punti', min: 3, facoltativo: true, descrizione: 'I vertici del contorno' },
     oggetti: { tipo: 'oggetti', facoltativo: true, descrizione: 'In alternativa ai punti: gli oggetti che fanno da contorno' },
     dentro: { tipo: 'punti', min: 1, facoltativo: true, descrizione: 'In alternativa: uno o più punti, ognuno dentro un\'area chiusa del disegno' },

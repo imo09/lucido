@@ -4,6 +4,8 @@
 
 Object.assign(ICONE, {
   aprimuro: 'M3 9h6v6H3zM15 9h6v6h-6zM9 12h6',
+  portafinestra: 'M3 17h18M3 20h18M4 17V8M4 8a8 9 0 0 1 8 9M20 17V8M20 8a8 9 0 0 0-8 9',
+  pilastro: 'M7 7h10v10H7zM7 12l5-5M7 17L17 7M12 17l5-5',
   vani: 'M4 4h16v16H4zM12 4v9M4 13h8M12 17v3',
   libreria: 'M4 4h7v7H4zM13 13h7v7h-7zM16.5 4a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7M4 20l3.5-7l3.5 7z'
 });
@@ -18,7 +20,9 @@ alla('aperto', () => edilSegui(W.registro, testo => W.sessione.scrivi('nota', te
 voceMenu({ menu: 'Inserisci', comando: 'muro', dentro: 'edilizia', ordine: 110 });
 voceMenu({ menu: 'Inserisci', comando: 'porta', dentro: 'edilizia', ordine: 120 });
 voceMenu({ menu: 'Inserisci', comando: 'finestra', dentro: 'edilizia', ordine: 130 });
+voceMenu({ menu: 'Inserisci', comando: 'portafinestra', dentro: 'edilizia', ordine: 135 });
 voceMenu({ menu: 'Inserisci', comando: 'aprimuro', dentro: 'edilizia', ordine: 140 });
+voceMenu({ menu: 'Inserisci', comando: 'pilastro', dentro: 'edilizia', ordine: 145 });
 voceMenu({ menu: 'Inserisci', id: 'sep-edilizia', separatore: true, ordine: 100 });
 voceMenu({ menu: 'Inserisci', id: 'sep-libreria', separatore: true, ordine: 190 });
 voceMenu({ menu: 'Inserisci', comando: 'inserisci', ordine: 200 });

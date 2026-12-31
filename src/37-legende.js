@@ -49,6 +49,10 @@ function datiVoce(doc, o) {
     return { chiave: 'blocco:' + o.blocco + suo, codice: o.blocco, titolo, descrizione: b.descrizione || titolo, categoria: nota[0] };
   }
   if (o.tipo === 'muro') { const titolo = lucido || 'Muro'; return { chiave: 'muro:' + o.lucido + '|' + Math.round(o.spessore * 1000) + suo, codice: '', titolo, descrizione: titolo + ', ' + misura(o.spessore) + ' m', categoria: 'muri' }; }
+  if (['porta', 'finestra', 'pilastro'].includes(o.tipo)) {
+    const titolo = edilNome(o), tondo = o.forma === 'circolare', misure = misura(o.larghezza) + (o.tipo === 'pilastro' && !tondo ? ' x ' + misura(o.profondita) : '') + ' m';
+    return { chiave: o.tipo + ':' + [o.anta || o.forma || '', o.vetrata ? 'vetrata' : '', ...[o.larghezza, tondo ? 0 : o.profondita || 0].map(v => Math.round(v * 1000))].join('|') + suo, codice: '', titolo, descrizione: titolo + ', ' + (tondo ? 'diametro ' : '') + misure, categoria: o.tipo === 'pilastro' ? 'muri' : 'aperture' };
+  }
   // linee e superfici della libreria: il loro nome sta nella tabella dei segni (37-libreria-segni.js), a ogni scala
   const segno = o.tipo === 'tracciato' ? LIB_LINEE[o.segno] : o.tipo === 'tratteggio' ? LIB_SUPERFICI[o.superficie] : null;
   if (segno) return { chiave: (o.tipo === 'tracciato' ? 'tracciato:' + o.segno : 'superficie:' + o.superficie) + suo, codice: '', titolo: segno.titolo, descrizione: segno.titolo, categoria: segno.categoria };
@@ -104,6 +108,13 @@ const legCampioneMuro = spessore => q => {
   const m = (q.y1 + q.y2) / 2, s = Math.min(spessore, q.y2 - q.y1) / 2;
   return [{ p: 'linea', chiusa: true, riempi: 'campitura', tipoLinea: 'nessuna', punti: rqAngoli({ ...q, y1: m - s, y2: m + s }) }, { p: 'linea', punti: [[q.x1, m - s], [q.x2, m - s]] }, { p: 'linea', punti: [[q.x1, m + s], [q.x2, m + s]] }];
 };
+// una porta, una finestra o un pilastro con le sue misure, rimpiccioliti se non ci stanno; le aperture in un pezzo di muro, che le fa riconoscere
+const legCampioneEdilizio = o => (q, doc) => {
+  const largo = o.larghezza, muro = { id: 'm', tipo: 'muro', da: [-0.25 * largo, 0], a: [1.25 * largo, 0], spessore: 0.15, filo: 'asse' }, scala = Math.min(doc.scala, 200);   // da 1:500 non si disegnerebbe
+  const pezzi = o.tipo === 'pilastro' ? [{ ...o, id: 'o', pos: [0, 0], angolo: 0 }] : [muro, { ...o, id: 'o', pos: [0, 0], angolo: 0, muro: 'm', ...(o.tipo === 'porta' ? { mano: 'sx', verso: 1 } : { spessore: 0.15 }) }];
+  const finto = { ...doc, scala, oggetti: pezzi }, prim = pezzi.flatMap(x => TIPI[x.tipo].primitive(x, finto)), { k, sposta } = legAdatta(prim.reduce((r, x) => rqUnisci(r, primIngombro(x)), rqVuoto()), q, 1);
+  return libPrimMosse(prim, 1, k, 0, sposta);
+};
 // legAdatta(riquadro, casella, massimo) -> { k, sposta }: quanto ridurre e dove mettere una cosa perché stia in mezzo alla casella
 function legAdatta(r, q, massimo = Infinity) {
   const k = Math.min(massimo, (q.x2 - q.x1) / Math.max(r.x2 - r.x1, 1e-6), (q.y2 - q.y1) / Math.max(r.y2 - r.y1, 1e-6)), c = rqCentro(r), m = rqCentro(q);
@@ -123,7 +134,14 @@ legFonte({ nome: 'muri', titolo: 'Muri', ordine: 10,
   raccogli: (doc, oggetti) => legRaggruppa(oggetti.filter(o => o.tipo === 'muro'), o => datiVoce(doc, o).chiave).map(([chiave, muri]) => {
     const o = muri[0], stile = oggettoStile(doc, o);
     return { chiave, nome: datiVoce(doc, o).titolo, dettagli: [misura(o.spessore) + ' m', stile.colore], conteggio: muri.length, lunghezza: legSomma(muri, o => legLunghezza(doc, o)), stile, campione: legCampioneMuro(o.spessore), posto: legPosto(doc, o.lucido) - Math.min(o.spessore, 50) / 100 };
-  }).sort(legPerPosto) });
+  }).sort(legPerPosto).concat(legEdilizi(doc, oggetti.filter(o => o.tipo === 'pilastro'))) });
+
+// porte, portefinestre e finestre: una voce per tipo e larghezza, dalla più stretta
+const legEdilizi = (doc, oggetti) => legRaggruppa(oggetti, o => datiVoce(doc, o).chiave).map(([chiave, uguali]) => {
+  const o = uguali[0], d = datiVoce(doc, o), stile = oggettoStile(doc, o);
+  return { chiave, nome: d.titolo, dettagli: [d.descrizione.replace(d.titolo + ', ', ''), stile.colore], conteggio: uguali.length, stile, campione: legCampioneEdilizio(o), posto: o.larghezza };
+}).sort((a, b) => a.nome.localeCompare(b.nome, 'it') || a.posto - b.posto);
+legFonte({ nome: 'aperture', titolo: 'Porte e finestre', ordine: 15, raccogli: (doc, oggetti) => legEdilizi(doc, oggetti.filter(o => o.tipo === 'porta' || o.tipo === 'finestra')) });
 
 legFonte({ nome: 'aree', titolo: 'Aree', ordine: 20,
   raccogli: (doc, oggetti) => legRaggruppa(oggetti.filter(o => o.tipo === 'tratteggio'), o => datiVoce(doc, o).chiave).map(([chiave, aree]) => {
@@ -140,7 +158,7 @@ legFonte({ nome: 'tracciati', titolo: 'Linee e percorsi', ordine: 25,
   }).sort(legPerPosto) });
 
 legFonte({ nome: 'vani', titolo: 'Vani', ordine: 30,
-  raccogli: (doc, oggetti) => legRaggruppa(edilVani({ ...doc, oggetti: oggetti.filter(o => o.tipo === 'muro' || o.tipo === 'testo') }), v => v.nome).map(([nome, vani]) => ({
+  raccogli: (doc, oggetti) => legRaggruppa(edilVani({ ...doc, oggetti: oggetti.filter(o => o.tipo === 'muro' || o.tipo === 'testo' || o.tipo === 'pilastro') }), v => v.nome).map(([nome, vani]) => ({
     chiave: 'vano:' + nome, nome, conteggio: vani.length, superficie: legSomma(vani, v => v.area), lunghezza: legSomma(vani, v => v.perimetro), campione: legCampioneForma(vani[0].contorno)
   })) });
 
