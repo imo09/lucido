@@ -193,6 +193,8 @@ function transazione(doc, nome) {
 // DOPO_PASSO: funzioni (doc, passo) -> { cambiato, avvisi } chiamate ogni volta che un passo si chiude, dopo gli ascoltatori. Servono agli
 // oggetti che ne seguono altri: aggiungono le loro operazioni in coda allo stesso passo. Gli avvisi arrivano a chi ascolta con l'evento 'vivo'.
 const DOPO_PASSO = [];
+// SEGUE.nomeTipo = (cx, oggetto) -> { campi, avviso } o null: come si rifà un oggetto che ne segue altri (32-disegno-segue.js)
+const SEGUE = {};
 // registroNuovo(doc) -> il registro di un disegno aperto.
 //   r.esegui('Linea', t => { t.aggiungi(...) })    un passo; se la funzione lancia un errore il disegno torna com'era. Restituisce il passo, o null se non è cambiato nulla
 //   r.apri('Linea') -> t ... r.chiudi(t)           lo stesso, per un comando guidato che scrive un po' alla volta; r.abbandona(t) lo disfa

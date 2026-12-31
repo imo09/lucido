@@ -56,7 +56,7 @@ function modOffset(o, distanza, lato) {
 }
 
 // ---------- limiti di taglio e di estensione ----------
-const MOD_NON_LIMITI = ['testo', 'paragrafo', 'quota', 'tratteggio', 'legenda'];   // ciò che spiega il disegno non lo taglia
+const MOD_NON_LIMITI = ['testo', 'paragrafo', 'quota', 'quota-angolare', 'quota-raggiale', 'tratteggio', 'legenda'];   // ciò che spiega il disegno non lo taglia
 // modBordi(doc, oggetto, limiti) -> le primitive degli oggetti che fanno da limite. Senza limiti valgono tutti gli oggetti dei lucidi visibili.
 // L'oggetto stesso non fa da limite; testi, quote e tratteggi nemmeno.
 function modBordi(doc, o, limiti) {
@@ -211,7 +211,7 @@ function modEsplodi(doc, o) {
   // colore, penna e tipo di linea che una primitiva porta con sé restano al pezzo (contratti, C4)
   const suo = x => modStile({ ...stile, ...primStile(x, stile), tipoLinea: TIPI_LINEA.includes(x.tipoLinea) ? x.tipoLinea : stile.tipoLinea });
   return oggettoPrimitive(doc, o).map(x => [x, x.colore || x.penna ? suo(x) : stile]).map(([x, stile]) => {
-    if (x.colore && x.riempi === 'pieno') return { tipo: 'tratteggio', ...stile, contorno: x.punti, ...(x.archi ? { archi: x.archi } : {}), ...(x.isole ? { isole: x.isole } : {}), motivo: 'pieno' };
+    if (x.riempi === 'pieno' && x.p === 'linea') return { tipo: 'tratteggio', ...stile, contorno: x.punti, ...(x.archi ? { archi: x.archi } : {}), ...(x.isole ? { isole: x.isole } : {}), motivo: 'pieno' };
     if (x.p === 'cerchio') return { tipo: 'cerchio', ...stile, centro: x.c, raggio: x.r };
     if (x.p === 'arco') return { tipo: 'arco', ...stile, centro: x.c, raggio: x.r, da: x.da, a: x.a };
     if (x.p === 'testo') return { tipo: 'testo', ...stile, pos: x.pos, testo: String(x.testo), altezza: x.h, angolo: x.angolo || 0, all: x.all || 'sx' };

@@ -152,6 +152,8 @@ function dxfMuovi(o, m) {
       return [{ ...resto, contorno: fuori.punti, ...(fuori.archi ? { archi: fuori.archi } : {}), ...(isole ? { isole: isole.map(x => giro(x.punti, x.archi)) } : {}), passo: o.passo * k, angolo: ang(o.angolo) }];
     }
     case 'quota': return [{ ...o, da: p(o.da), a: p(o.a), linea: p(o.linea), altezza: o.altezza * k, modo: uniforme && !specchio && Math.abs(m[1]) < 1e-9 && m[0] > 0 ? o.modo : 'allineata' }];
+    case 'quota-angolare': return [{ ...o, vertice: p(o.vertice), da: p(o.da), a: p(o.a), linea: p(o.linea), altezza: o.altezza * k }];
+    case 'quota-raggiale': return uniforme ? [{ ...o, centro: p(o.centro), raggio: o.raggio * sx, linea: p(o.linea), altezza: o.altezza * k }] : [];   // con due scale diverse il cerchio non c'è più
     case 'cerchio': return uniforme ? [{ ...o, centro: p(o.centro), raggio: o.raggio * sx }] : [{ tipo: 'polilinea', lucido: o.lucido, ...dxfSuo(o), chiusa: true, punti: arcoSpezzata(o.centro, o.raggio, 0, 360, DXF_PASSO_ARCO).slice(0, -1).map(p) }];
     case 'arco': {
       if (!uniforme) return [{ tipo: 'polilinea', lucido: o.lucido, ...dxfSuo(o), chiusa: false, punti: arcoSpezzata(o.centro, o.raggio, o.da, o.a, DXF_PASSO_ARCO).map(p) }];
@@ -330,12 +332,28 @@ function dxfLeggi(contenuto, opzioni = {}) {
   const quota = (v, base) => {
     const genere = dxfN(v, 70, 0) & 7, da = P(v, 13), a = P(v, 14), linea = P(v), nomeBlocco = dxfS(v, 2), sorgente = cx.sorgenti.get(nomeBlocco.toLowerCase());
     const disegno = () => { const o = aperto(nomeBlocco, matIdentita(), base.lucido); if (!o.length) return null; conta1(cx.conti, 'quoteAperte'); return o; };
+    const testoBlocco = sorgente && sorgente.oggetti.find(x => x.tipo === 'MTEXT' || x.tipo === 'TEXT'), altezza = (testoBlocco && dxfN(testoBlocco, 40) * k) || cx.dimtxt || 0.2;
+    // il testo scritto a mano: <> sta per la misura; da solo è la misura e basta
+    const scritto = valore => dxfRighe(dxfS(v, 1).replace(/<>/g, (_, dove, intero) => (intero.trim() === '<>' ? '' : valore()))).join(' ');
+    if ((genere === 2 || genere === 5) && TIPI['quota-angolare']) {   // fra due lati (13 e 14, 15 e 10, l'arco in 16) o da tre punti (13, 14, il vertice in 15, l'arco in 10)
+      const arco = genere === 5 ? P(v) : P(v, 16), punti = genere === 5 ? { vertice: P(v, 15), da, a } : pUguali(da, a) || pUguali(P(v, 15), P(v)) ? null : disLatiAngolo([da, a], [P(v, 15), P(v)], arco);
+      if (!punti || pUguali(punti.vertice, punti.da) || pUguali(punti.vertice, punti.a) || pUguali(punti.vertice, arco)) return disegno();
+      const o = { ...punti, linea: arco };
+      return [{ tipo: 'quota-angolare', ...base, ...o, altezza, testo: scritto(() => gradi(disAngolare(o).valore)) }];
+    }
+    if ((genere === 3 || genere === 4) && TIPI['quota-raggiale']) {   // diametro: 10 e 15 sono i due estremi; raggio: 10 è il centro
+      const bordo = P(v, 15), centro = genere === 4 ? P(v) : pMedio(P(v), bordo), raggio = pDist(centro, bordo), sta = P(v, 11);
+      if (!(raggio > EPS)) return disegno();
+      const o = { centro, raggio, diametro: genere === 3, linea: sta, testo: scritto(() => misura(raggio * (genere === 3 ? 2 : 1) / k)), altezza };
+      // 11 è il centro del testo: fuori dal cerchio la linea arriva mezzo testo più in là; dentro conta solo la direzione
+      if (v.c.some(x => x[0] === 11) && pDist(centro, sta) > raggio) o.linea = pPolare(centro, pDist(centro, sta) + disRaggialeTesto(o).largo / 2, pAngolo(centro, sta)); else o.linea = pPolare(centro, raggio / 2, pAngolo(centro, bordo));
+      return [{ tipo: 'quota-raggiale', ...base, ...o }];
+    }
     if (!TIPI.quota || (genere !== 0 && genere !== 1) || pUguali(da, a)) return disegno();
     const ang = aNorma(dxfN(v, 50, 0)), lungo = pAngolo(da, a), para = (x, y) => Math.abs(Math.sin((x - y) * Math.PI / 180)) < 1e-6;
     const modo = genere === 1 || para(ang, lungo) && !para(ang, 0) && !para(ang, 90) ? 'allineata' : para(ang, 0) ? 'orizzontale' : para(ang, 90) ? 'verticale' : null;
     if (!modo) return disegno();
-    const scritto = dxfS(v, 1).replace(/<>/g, (_, dove, intero) => intero.trim() === '<>' ? '' : misura(dxfQuotaDisegno({ da, a, linea, modo, altezza: 1, testo: '' }).valore / k)), testoBlocco = sorgente && sorgente.oggetti.find(x => x.tipo === 'MTEXT' || x.tipo === 'TEXT');
-    return [{ tipo: 'quota', ...base, da, a, linea, modo, altezza: (testoBlocco && dxfN(testoBlocco, 40) * k) || cx.dimtxt || 0.2, testo: dxfRighe(scritto).join(' ') }];
+    return [{ tipo: 'quota', ...base, da, a, linea, modo, altezza, testo: scritto(() => misura(dxfQuotaDisegno({ da, a, linea, modo, altezza: 1, testo: '' }).valore / k)) }];
   };
 
   // converti(voci, inBlocco) -> gli oggetti del documento (senza id)
@@ -506,6 +524,13 @@ function dxfScrivi(doc, opzioni = {}) {
     punti.forEach((p, i) => { w(10, p[0]); w(20, p[1]); if (curve && curve[i] && (chiusa || i < punti.length - 1)) w(42, curve[i]); });
   };
   const xyz = (p, codice = 10) => { w(codice, p[0]); w(codice + 10, p[1]); w(codice + 20, 0); };
+  // il blocco anonimo con il disegno di una quota, e lo stile suo quando non scrive metri con due decimali (DIMLFAC e DIMDEC, propri dell'oggetto)
+  const disegnoQuota = (nome, record, o, primitive) => blocchiFile.push({ nome, record, base: [0, 0], anonimo: true, scrivi: () => { for (const prim of primitive) primitiva(prim, { lucido: o.lucido }, record); } });
+  const aspettoQuota = o => {
+    const s = TIPI.quota && o.stile ? disStile(doc, o) : null, coppie = !s || opzioni.perLibreDWG ? [] : [...(o.tipo !== 'quota-angolare' && DIS_UNITA[s.unita] !== 1 ? [[144, 1040, dxfNumero(DIS_UNITA[s.unita])]] : []), ...(s.decimali !== 2 ? [[o.tipo === 'quota-angolare' ? 179 : 271, 1070, s.decimali]] : [])];
+    if (!coppie.length) return;
+    w(1001, 'ACAD'); w(1000, 'DSTYLE'); w(1002, '{'); for (const [variabile, codice, valore] of coppie) { w(1070, variabile); w(codice, valore); } w(1002, '}');
+  };
   // una primitiva (21-geometria.js) come oggetto del file: serve ai tipi che il DXF non conosce (muri, porte, finestre) e al disegno delle quote
   const primitiva = (prim, o, proprietario) => {
     const senzaTratto = prim.tipoLinea === 'nessuna';   // la primitiva è solo campitura (i muri): il contorno non si scrive
@@ -523,7 +548,7 @@ function dxfScrivi(doc, opzioni = {}) {
   const scritta = (t, o, proprietario) => {
     if (!String(t.testo).trim()) return;
     const all = { sx: 0, centro: 1, dx: 2 }[t.all] || 0;
-    w(0, 'TEXT'); stile(o, proprietario, 'AcDbText'); xyz(t.pos); w(40, t.altezza); w(1, dxfSemplice(t.testo)); w(50, aNorma(t.angolo || 0)); w(7, 'Standard');
+    w(0, 'TEXT'); stile(o, proprietario, 'AcDbText'); xyz(t.pos); w(40, t.altezza); w(1, dxfSemplice(t.testo.replace(/⌀/g, '%%c').replace(/°/g, '%%d'))); w(50, aNorma(t.angolo || 0)); w(7, 'Standard');
     if (all) { w(72, all); xyz(t.pos, 11); }
     w(100, 'AcDbText'); w(73, 0);
   };
@@ -560,11 +585,21 @@ function dxfScrivi(doc, opzioni = {}) {
         if (!ePunto(o.da) || !ePunto(o.a) || !ePunto(o.linea)) { nonScritti.quota = (nonScritti.quota || 0) + 1; return; }
         const d = dxfQuotaDisegno({ testo: '', modo: 'allineata', ...o, altezza: altezzaVera(o, doc) || 0.2 }), nome = '*D' + (++quote), record = nuova();
         const primitive = TIPI.quota ? TIPI.quota.primitive(o, doc) : d.primitive;
-        blocchiFile.push({ nome, record, base: [0, 0], anonimo: true, scrivi: () => { for (const prim of primitive) primitiva(prim, { lucido: o.lucido }, record); } });
+        disegnoQuota(nome, record, o, primitive);
         w(0, 'DIMENSION'); stile(o, proprietario, 'AcDbDimension'); w(2, nome); xyz(o.linea); xyz(d.medio, 11); w(70, o.modo === 'allineata' ? 33 : 32); w(71, 5); w(1, dxfSemplice(o.testo || '')); w(3, 'Standard');
         w(100, 'AcDbAlignedDimension'); xyz(o.da, 13); xyz(o.a, 14);
         // l'angolo sta prima del segno della quota ruotata; LibreDWG lo capisce solo se viene dopo
         if (o.modo !== 'allineata') { if (!opzioni.perLibreDWG) w(50, o.modo === 'verticale' ? 90 : 0); w(100, 'AcDbRotatedDimension'); if (opzioni.perLibreDWG) w(50, o.modo === 'verticale' ? 90 : 0); }
+        aspettoQuota(o);
+        return;
+      }
+      case 'quota-angolare': case 'quota-raggiale': {
+        if (!TIPI[o.tipo]) { nonScritti[o.tipo] = (nonScritti[o.tipo] || 0) + 1; return; }
+        const nome = '*D' + (++quote), primitive = TIPI[o.tipo].primitive(o, doc), testata = (def, medio, genere) => { w(0, 'DIMENSION'); stile(o, proprietario, 'AcDbDimension'); w(2, nome); xyz(def); xyz(medio, 11); w(70, genere); w(71, 5); w(1, dxfSemplice(o.testo || '')); w(3, 'Standard'); };
+        disegnoQuota(nome, nuova(), o, primitive);
+        if (o.tipo === 'quota-angolare') { const q = disAngolare(o); testata(o.linea, pPolare(q.c, q.r, q.da + q.valore / 2), 37); w(100, 'AcDb3PointAngularDimension'); xyz(o.da, 13); xyz(o.a, 14); xyz(o.vertice, 15); }
+        else { const q = disRaggiale(o), { medio } = disRaggialeTesto(o, doc); testata(o.diametro ? q.opposto : o.centro, medio, o.diametro ? 163 : 164); w(100, o.diametro ? 'AcDbDiametricDimension' : 'AcDbRadialDimension'); xyz(q.bordo, 15); w(40, 0); }
+        aspettoQuota(o);
         return;
       }
       default: {

@@ -52,25 +52,30 @@ function disQuotaGeometria(o) {
   const porta = p => pSomma(p, pPer(n, disScalare(pMeno(o.linea, p), n)));
   return { u, n, q1: porta(o.da), q2: porta(o.a), valore: Math.abs(disScalare(pMeno(o.a, o.da), u)) };
 }
-// disQuotaTesto(quota) -> "4,40": la misura in metri con la virgola, oppure il testo scritto a mano
-const disQuotaTesto = o => o.testo || misura(disQuotaGeometria(o).valore);
-// disQuotaPrimitive(quota) -> linee di riferimento, linea di quota, due tratti a 45 gradi e il testo sopra la linea.
-// Tutte le misure dei segni dipendono dall'altezza del testo, così la quota resta proporzionata. Con l'altezza sulla carta serve doc, per la scala.
+// disQuotaTesto(quota, doc) -> "4,40": la misura con la virgola, nell'unità dello stile, oppure il testo scritto a mano
+const disQuotaTesto = (o, doc) => o.testo || disValore(disQuotaGeometria(o).valore, disStile(doc, o));
+// disQuotaPrimitive(quota) -> linee di riferimento, linea di quota, i segni ai due estremi (tratti a 45 gradi, salvo lo stile) e il testo sopra
+// la linea. Tutte le misure dei segni dipendono dall'altezza del testo, così la quota resta proporzionata. Con l'altezza sulla carta serve doc.
 function disQuotaPrimitive(o, doc) {
-  const { u, q1, q2 } = disQuotaGeometria(o), h = altezzaVera(o, doc), prim = [];
-  const dir = pUguali(q1, q2) ? u : disVersore(q1, q2), norm = [-dir[1], dir[0]];
+  const { u, q1, q2 } = disQuotaGeometria(o), h = altezzaVera(o, doc), segno = disStile(doc, o).segno || 'tratto', prim = [];
+  const dir = pUguali(q1, q2) ? u : disVersore(q1, q2), norm = [-dir[1], dir[0]], oltre = segno === 'tratto' ? h * 0.5 : 0, verso = pAngolo([0, 0], dir);
   for (const [p, q] of [[o.da, q1], [o.a, q2]]) {
     const d = pDist(p, q);
     if (d < EPS) continue;
     const v = disVersore(p, q);
     prim.push({ p: 'linea', punti: [d > h ? pSomma(p, pPer(v, h * 0.5)) : p, pSomma(q, pPer(v, h * 0.5))] });
   }
-  prim.push({ p: 'linea', punti: [pMeno(q1, pPer(dir, h * 0.5)), pSomma(q2, pPer(dir, h * 0.5))] });
-  const tratto = pPer(disVersore([0, 0], pSomma(dir, norm)), h * 0.5);
-  for (const q of [q1, q2]) prim.push({ p: 'linea', punti: [pMeno(q, tratto), pSomma(q, tratto)] });
-  let angolo = pAngolo([0, 0], dir);
-  if (angolo > 90 + 1e-6 && angolo <= 270 + 1e-6) angolo = aNorma(angolo - 180);   // il testo si legge sempre da sotto o da destra
-  prim.push({ p: 'testo', pos: pPolare(pMedio(q1, q2), h * 0.35, angolo + 90), testo: disQuotaTesto(o), h, angolo, all: 'centro' });
+  prim.push({ p: 'linea', punti: [pMeno(q1, pPer(dir, oltre)), pSomma(q2, pPer(dir, oltre))] });
+  if (segno === 'tratto') {
+    const tratto = pPer(disVersore([0, 0], pSomma(dir, norm)), h * 0.5);
+    for (const q of [q1, q2]) prim.push({ p: 'linea', punti: [pMeno(q, tratto), pSomma(q, tratto)] });
+  } else {
+    const strette = segno === 'freccia' && pDist(q1, q2) < h * 3;   // le frecce che non ci stanno puntano da fuori
+    prim.push(...disSegno(segno, q1, strette ? verso : verso + 180, h), ...disSegno(segno, q2, strette ? verso + 180 : verso, h));
+    if (strette) prim.push({ p: 'linea', punti: [pSomma(q1, pPer(dir, -h * 2)), q1] }, { p: 'linea', punti: [q2, pSomma(q2, pPer(dir, h * 2))] });
+  }
+  const angolo = disLeggibile(verso);
+  prim.push({ p: 'testo', pos: pPolare(pMedio(q1, q2), h * 0.35, angolo + 90), testo: disQuotaTesto(o, doc), h, angolo, all: 'centro' });
   return prim;
 }
 // disQuotaModo(da, a, p) -> 'orizzontale' o 'verticale': quale delle due misure indica il cursore in p (quota lineare)
@@ -85,7 +90,7 @@ tipoOggetto({
   nome: 'quota', titolo: 'Quota',
   campi: { da: { tipo: 'punto', titolo: 'Primo punto' }, a: { tipo: 'punto', titolo: 'Secondo punto' }, linea: { tipo: 'punto', titolo: 'Linea di quota' },
     modo: { tipo: 'scelta', titolo: 'Modo', valori: ['allineata', 'orizzontale', 'verticale'], predefinito: 'allineata' },
-    altezza: { tipo: 'lunghezza', titolo: 'Altezza del testo', predefinito: 0.15 }, altezzaCarta: CAMPO_CARTA, testo: { tipo: 'testo', titolo: 'Testo', predefinito: '' } },
+    ...DIS_CAMPI_QUOTA },
   primitive: (o, doc) => disQuotaPrimitive(o, doc),
   misure: o => [{ titolo: 'Misura', valore: disQuotaGeometria(o).valore, unita: 'm' }],
   agganci: o => { const g = disQuotaGeometria(o); return [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'estremo', p: g.q1 }, { tipo: 'estremo', p: g.q2 }]; }

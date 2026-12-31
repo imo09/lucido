@@ -3,9 +3,9 @@
 // Quando un passo si chiude, il registro chiama disDopoPasso (DOPO_PASSO, 23-transazioni.js): chi segue un oggetto cambiato si rifà nello
 // stesso passo, così un solo Annulla riporta tutto com'era. Rifarlo due volte dà lo stesso risultato: accettare una proposta non sposta nulla.
 //   SEGUE.tratteggio = (cx, oggetto) -> { campi, avviso } oppure null se non c'è nulla da cambiare
-//     cx = { doc, prima(id), toccati, creati, tolti }: prima(id) è l'oggetto com'era prima del passo (undefined se è nato adesso)
+//     cx = { doc, docPrima(), prima(id), toccati, creati, tolti }: prima(id) è l'oggetto com'era prima del passo (undefined se è nato adesso),
+//     docPrima() tutto il disegno com'era
 
-const SEGUE = {};
 const disLegati = o => (o.segue ? Object.values(o.segue).flat() : []);
 // disUguali(a, b) -> true se due contorni sono lo stesso, anche se cominciano da un altro punto o girano al contrario
 function disUguali(a, b, tolleranza = 1e-7) {
@@ -48,10 +48,10 @@ function disDopoPasso(doc, passo) {
   const avvisi = [];
   let cambiato = false;
   for (let giri = 0; giri < 4 && (passo.seguite || 0) < passo.ops.length; giri++) {   // chi si rifà può essere seguito da altri: qualche giro basta
-    const n = passo.ops.length, toccati = new Set(), creati = new Set(), tolti = new Set(), campi = new Map();
+    const n = passo.ops.length, toccati = new Set(), creati = new Set(), tolti = new Set(), campi = new Map(), blocchi = {};
     for (let i = 0; i < n; i++) {
       const op = passo.ops[i], inversa = passo.inverse[n - 1 - i], nuova = i >= (passo.seguite || 0);
-      if (op.su === 'blocchi') { if (nuova && op.fa === 'cambia') for (const o of doc.oggetti) if (o.tipo === 'inserimento' && o.blocco === op.id) toccati.add(o.id); continue; }
+      if (op.su === 'blocchi') { if (op.fa === 'cambia' && !blocchi[op.id] && doc.blocchi[op.id]) blocchi[op.id] = { ...doc.blocchi[op.id], ...inversa.campi }; if (nuova && op.fa === 'cambia') for (const o of doc.oggetti) if (o.tipo === 'inserimento' && o.blocco === op.id) toccati.add(o.id); continue; }
       if (op.su !== 'oggetti') continue;
       const id = op.fa === 'aggiungi' ? op.voce.id : op.id;
       if (nuova) toccati.add(id);
@@ -68,8 +68,11 @@ function disDopoPasso(doc, passo) {
       for (const [k, v] of Object.entries(era)) if (v === undefined) delete era[k];
       return era;
     };
-    const cx = { doc, toccati, creati: [...creati], tolti, prima };
-    for (const o of doc.oggetti.filter(x => x.segue && SEGUE[x.tipo] && !creati.has(x.id) && (toccati.has(x.id) || disLegati(x).some(id => toccati.has(id))))) {
+    let docPrima = null;
+    const cx = { doc, toccati, creati: [...creati], tolti, prima, docPrima: () => docPrima || (docPrima = { ...doc, blocchi: { ...doc.blocchi, ...blocchi }, oggetti: [...doc.oggetti.map(o => o.id), ...tolti].map(prima).filter(Boolean) }) };
+    // gli spigoli di un muro dipendono anche dai muri vicini: chi segue un muro si guarda quando ne cambia uno qualsiasi
+    const eMuro = id => { const o = docOggetto(doc, id) || prima(id); return !!o && o.tipo === 'muro'; }, muri = [...toccati].some(eMuro);
+    for (const o of doc.oggetti.filter(x => x.segue && SEGUE[x.tipo] && !creati.has(x.id) && (toccati.has(x.id) || disLegati(x).some(id => toccati.has(id) || (muri && eMuro(id)))))) {
       const esito = SEGUE[o.tipo](cx, o);
       if (!esito) continue;
       const l = docLucido(doc, o.lucido);

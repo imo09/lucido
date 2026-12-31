@@ -174,6 +174,21 @@ comando({
 });
 
 // ---------- QUOTA ----------
+// Ciò che le quote hanno in comune; quelle di angoli, raggi, in serie e gli stili stanno in 63-disegno-quote.js.
+const DIS_PAR_QUOTA = {
+  stile: { tipo: 'testo', facoltativo: true, descrizione: 'Uno stile di quota del disegno; se manca, quello corrente' },
+  segui: { tipo: 'booleano', facoltativo: true, predefinito: true, descrizione: 'false: non segue gli oggetti che misura' },
+  lucido: DIS_LUCIDO
+};
+// disAspetto(doc, { altezza, carta, stile }) -> altezza, altezzaCarta e stile di una quota nuova. Con uno stile l'altezza sulla carta è la sua,
+// salvo che la si dia; "altezza" porta di riserva quanto vale alla scala del disegno.
+function disAspetto(doc, { altezza, carta, stile } = {}) {
+  const nome = (stile || doc.stileQuota || '').trim(), suo = nome ? disStili(doc).find(s => s.nome.toLowerCase() === nome.toLowerCase()) : null;
+  if (stile && !suo) throw erroreUtente('Lo stile di quota ' + stile + ' non c\'è' + (disStili(doc).length ? '. Ci sono: ' + disStili(doc).map(s => s.nome).join(', ') : ''));
+  if (!suo) return disAltezza(doc, { altezza, carta }, 1.5);
+  return { ...(altezza || carta ? disAltezza(doc, { altezza, carta }, 1.5) : { altezza: disAltezza(doc, {}, suo.altezzaCarta).altezza }), stile: suo.nome };
+}
+const disConLegami = (doc, quota, segui) => { const segue = segui === false ? undefined : disLega(doc, quota); return segue ? { ...quota, segue } : quota; };
 comando({
   nome: 'quota', sigla: 'DIM', alias: ['QUOTE'], titolo: 'Quota', gruppo: 'annota', icona: 'quota', ordine: 20,
   parametri: {
@@ -184,20 +199,20 @@ comando({
     carta: { ...DIS_CARTA, descrizione: 'L\'altezza del testo della quota sulla carta, in millimetri: resta la stessa a ogni scala. Se mancano carta e altezza valgono 1,50 mm' },
     altezza: { tipo: 'distanza', facoltativo: true, descrizione: 'In alternativa a carta: l\'altezza del testo nel disegno, in metri' },
     testo: { tipo: 'testo', facoltativo: true, descrizione: 'Un testo al posto della misura calcolata' },
-    lucido: DIS_LUCIDO
+    ...DIS_PAR_QUOTA
   },
   aiuto: {
     breve: 'Mette una quota fra due punti: linee di riferimento, linea di quota con i tratti a 45 gradi e la misura in metri.',
     passi: ['Indica il primo punto da misurare.', 'Indica il secondo punto.', 'Indica dove far passare la linea di quota.'],
     opzioni: 'Senza scegliere, la quota è lineare: orizzontale o verticale secondo dove si porta il cursore. Allineata: misura la distanza vera fra i due punti. Orizzontale, Verticale: fissano il modo.',
     esempio: 'DIM 0;0 4,40;0 2;-0,60',
-    attenzione: 'La misura si ricalcola da sola quando la quota viene spostata o scalata. La quota va sul lucido corrente: conviene rendere corrente QUOTE. Il testo è alto 1,50 mm sulla carta, a qualunque scala: si cambia da Proprietà.'
+    attenzione: 'La misura segue l\'oggetto: se i punti sono presi sui suoi estremi, spigoli, centri o punti medi, quando l\'oggetto cambia la quota si rifà. Spostata da sola non segue più. La quota va sul lucido corrente: conviene rendere corrente QUOTE. Il testo è alto 1,50 mm sulla carta, a qualunque scala: si cambia da Proprietà.'
   },
-  esegui(ctx, { da, a, linea, modo, altezza, carta, testo, lucido }) {
+  esegui(ctx, { da, a, linea, modo, altezza, carta, testo, stile, segui, lucido }) {
     if (pUguali(da, a)) throw erroreUtente('Quota: i due punti coincidono');
-    const quota = { tipo: 'quota', da, a, linea, modo, ...disAltezza(ctx.doc, { altezza, carta }, 1.5), testo: (testo || '').trim(), ...disSu(lucido) }, valore = disQuotaGeometria(quota).valore;
+    const quota = { tipo: 'quota', da, a, linea, modo, ...disAspetto(ctx.doc, { altezza, carta, stile }), testo: (testo || '').trim(), ...disSu(lucido) }, valore = disQuotaGeometria(quota).valore;
     if (valore < 1e-7) throw erroreUtente('Quota: in ' + (modo === 'orizzontale' ? 'orizzontale' : 'verticale') + ' fra questi due punti la misura è zero');
-    const id = ctx.t.aggiungi(quota);
+    const id = ctx.t.aggiungi(disConLegami(ctx.doc, quota, segui));
     return { creati: [id], valore, messaggio: 'Quota ' + modo + ' di ' + misura(valore) + ' m' };
   },
   *guida(ctx) {
@@ -206,7 +221,7 @@ comando({
     let modo = null;   // finché non si sceglie è lineare: decide la posizione del cursore
     for (;;) {
       const r = yield chiedi.punto('Posizione della linea di quota', { opzioni: ['Allineata', 'Orizzontale', 'Verticale'],
-        anteprima: p => (pUguali(da, a) ? [] : [{ tipo: 'quota', da, a, linea: p, modo: modo || disQuotaModo(da, a, p), altezzaCarta: 1.5 }]) });
+        anteprima: p => (pUguali(da, a) ? [] : [{ tipo: 'quota', da, a, linea: p, modo: modo || disQuotaModo(da, a, p), ...disAspetto(ctx.doc) }]) });
       if (r.opzione) { modo = r.opzione.toLowerCase(); continue; }
       return void ctx.esegui({ da, a, linea: r, modo: modo || disQuotaModo(da, a, r) });
     }

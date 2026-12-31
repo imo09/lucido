@@ -15,24 +15,25 @@ File del modulo: `src/14-formati.css`, `src/35-dxf.js`, `src/35-dwg.js`, `src/35
 | Nel file | Nel disegno |
 |---|---|
 | LINE, CIRCLE, ARC | `linea`, `cerchio`, `arco` |
-| LWPOLYLINE, POLYLINE con i VERTEX | `polilinea`. Se ha archi (bulge) si divide in tratti dritti (`linea`, `polilinea`) e in `arco`: la forma è esatta, l'oggetto non è più uno solo |
+| LWPOLYLINE, POLYLINE con i VERTEX | `polilinea`, con i lati curvi (bulge) |
 | ELLIPSE, SPLINE | `polilinea` approssimata (un punto ogni 5 gradi; la spline dai punti di controllo e dai nodi) |
 | TEXT, ATTRIB | `testo`, con allineamento a sinistra, al centro, a destra |
 | MTEXT | un `testo` per riga, senza i codici di formato; non va a capo da solo sulla larghezza |
 | INSERT e BLOCK | `inserimento` e `doc.blocchi`. Un inserimento specchiato o con scale diverse sui due assi diventa oggetti sciolti. Le serie (righe e colonne) diventano tanti inserimenti |
 | DIMENSION lineare e allineata | `quota`, se il tipo è registrato e la quota è orizzontale, verticale o allineata; altrimenti il suo disegno (linee e testo), preso dal blocco della quota |
-| HATCH, SOLID | `tratteggio` (pieno, linee, incrociato) dal contorno esterno; senza il tipo registrato, il contorno come `polilinea` chiusa |
+| DIMENSION di angolo, raggio, diametro | `quota-angolare`, `quota-raggiale` |
+| HATCH, SOLID | `tratteggio` (pieno, linee, incrociato) con archi e isole; senza il tipo registrato, il contorno come `polilinea` chiusa |
 | LEADER | `polilinea` |
 | LAYER | lucido: colore, tipo di linea, penna, spento o congelato (non visibile), bloccato |
 | colore numero (ACI) | inchiostro quando corrisponde (1 rosso, 2 giallo, 3 verde, 4 acqua, 5 blu, 6 magenta, 7 nero, 8 grigio, 9 piombo, 30 arancio, 32 marrone, 150 azzurro), altrimenti il suo valore `#rrggbb` |
 | colore vero (420) | `#rrggbb` |
 | $INSUNITS | pollici, piedi, millimetri, centimetri, decimetri, metri, chilometri diventano metri. Senza unità dichiarate: metri, e l'avviso lo dice. Si possono imporre con `IMP` (Auto, M, Cm, Mm) |
 
-Ciò che non si riconosce si conta per tipo e si dice: "3 oggetti non letti: 2 MULTILEADER, 1 IMAGE". A parte si dicono: polilinee divise, curve approssimate, blocchi aperti, quote lette come disegno, isole dei tratteggi, oggetti dello spazio carta, oggetti invisibili, riferimenti esterni (xref) non caricati, tipi di linea non riconosciuti. Gli avvisi vanno nella storia dei comandi; se qualcosa è rimasto fuori compare anche una finestra con l'elenco.
+Ciò che non si riconosce si conta per tipo e si dice: "3 oggetti non letti: 2 MULTILEADER, 1 IMAGE". A parte si dicono: curve approssimate, blocchi aperti, quote lette come disegno, oggetti dello spazio carta, oggetti invisibili, riferimenti esterni (xref) non caricati, tipi di linea non riconosciuti. Gli avvisi vanno nella storia dei comandi; se qualcosa è rimasto fuori compare anche una finestra con l'elenco.
 
 I tipi `quota` e `tratteggio` sono del modulo 1: questo modulo usa solo la forma del contratto (C2) e guarda al momento della lettura se il tipo è registrato. Un oggetto che il suo tipo rifiuta non fa fallire il file: viene contato fra i non letti.
 
-In scrittura: `linea`, `polilinea`, `cerchio`, `arco`, `testo`, `inserimento`, `quota` (DIMENSION con il suo blocco di disegno), `tratteggio` (HATCH). Ogni altro tipo registrato (muro, porta, finestra) esce come il suo disegno: linee, archi, cerchi, testi. Le primitive con `tipoLinea: 'nessuna'` (la campitura dei muri) non lasciano contorno: in SVG e in stampa resta solo il riempimento, in DXF si scrive solo un riempimento pieno. Un tipo non registrato si conta fra i non scritti. I sottofondi non si scrivono.
+In scrittura: `linea`, `polilinea`, `cerchio`, `arco`, `testo`, `inserimento`, `quota`, `quota-angolare`, `quota-raggiale` (DIMENSION con il suo blocco di disegno), `tratteggio` (HATCH). Ogni altro tipo registrato (muro, porta, finestra) esce come il suo disegno: linee, archi, cerchi, testi. Le primitive con `tipoLinea: 'nessuna'` (la campitura dei muri) non lasciano contorno: in SVG e in stampa resta solo il riempimento, in DXF si scrive solo un riempimento pieno. Un tipo non registrato si conta fra i non scritti. I sottofondi non si scrivono.
 
 ## C. DWG: come è fatto
 
@@ -95,8 +96,8 @@ Un modulo che ha un'altra libreria in `lib/` e vuole provarla a schermo può cop
 1. **AutoCAD vero**: DXF e DWG scritti dall'app non sono stati aperti con AutoCAD. Va fatto con i file dell'autore prima dell'uso.
 2. **Perdite di LibreDWG in lettura**: ciò che LibreDWG non traduce in DXF non arriva al nostro lettore e non può essere contato (per esempio le eliche). L'avviso generale lo dice; il codice di errore di LibreDWG, quando c'è, viene mostrato.
 3. **DWG in scrittura**: solo formato 2000; i colori veri diventano il più vicino dei 255 di AutoCAD (l'avviso lo dice). La scrittura di LibreDWG da DXF è la sua parte più giovane: per consegne importanti il DXF resta la via più sicura.
-4. **Polilinee con archi**: entrano divise in tratti e archi. Il tipo `polilinea` del contratto non ha archi; se un giorno li avrà, il lettore va aggiornato.
-5. **Tratteggi**: un contorno solo per oggetto, le isole restano fuori; i motivi di AutoCAD diventano linee o incrociato con passo e angolo della prima linea del motivo.
+4. **Polilinee con archi**: restano un oggetto solo; dentro un blocco con due scale diverse gli archi diventano spezzate.
+5. **Tratteggi**: un contorno esterno per oggetto, con le sue isole; i motivi di AutoCAD diventano linee o incrociato con passo e angolo della prima linea del motivo.
 6. **Testi**: un carattere solo; i testi lunghi non vanno a capo sulla larghezza; fattore di larghezza e inclinazione non si leggono.
 7. **Non si leggono**: punti, solidi e superfici in tre dimensioni, immagini, tabelle, multilinee, richiami multipli, tolleranze, spazio carta e finestre, attributi non ancora compilati (ATTDEF), DXF binari. Gli xref sono dichiarati ma non caricati: vanno collegati come sottofondi (modulo 7).
 8. **Tavole**: in DXF e DWG va il Modello intero, senza tavole, finestre né cartigli; una tavola esce in SVG e in stampa. I sottofondi si stampano solo nelle finestre che li mostrano e non entrano in SVG; entrano nel PNG.

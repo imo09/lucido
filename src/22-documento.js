@@ -119,7 +119,11 @@ const CAMPO_CARTA = { tipo: 'numero', titolo: 'Sulla carta, mm', facoltativo: tr
 // "riga", facoltativa: di quante volte la sua altezza il testo sta sotto "pos" (negativa: sopra). Due testi con la stessa pos restano uno sotto
 // l'altro a ogni scala. testoPosto(o, doc) -> dove comincia davvero.
 const testoPosto = (o, doc) => (o.riga ? pPolare(o.pos, -o.riga * altezzaVera(o, doc), (o.angolo || 0) + 90) : o.pos);
-const altezzaVera = (o, doc) => (o.altezzaCarta > 0 ? o.altezzaCarta * (doc && doc.scala > 0 ? doc.scala : 100) / 1000 : o.altezza);
+// Una quota con uno stile (doc.stiliQuota) e senza un'altezza sua prende quella dello stile.
+const altezzaVera = (o, doc) => {
+  const stile = !(o.altezzaCarta > 0) && o.stile && doc && Array.isArray(doc.stiliQuota) ? doc.stiliQuota.find(s => s && s.nome === o.stile) : null, carta = stile ? stile.altezzaCarta : o.altezzaCarta;
+  return carta > 0 ? carta * (doc && doc.scala > 0 ? doc.scala : 100) / 1000 : o.altezza;
+};
 
 tipoOggetto({
   nome: 'testo', titolo: 'Testo',

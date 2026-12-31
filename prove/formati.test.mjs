@@ -112,13 +112,12 @@ test('stanza-r12.dxf: R12 senza unità; polilinea con arco, blocco, testi alline
 test('dettagli-2010.dxf con i tipi quota e tratteggio: millimetri in metri, testi lunghi, quote, tratteggi, curve, colore vero, xref', () => {
   const m = conTipi(ambiente()), letto = m('dxfLeggi')(new Uint8Array(esempio('dettagli-2010.dxf'))), doc = m('docControlla')({ ...letto.doc }), o = tondo(semplice(doc.oggetti));
   assert.deepEqual(semplice(letto.avvisi), [
-    'File DXF di AutoCAD 2010: 18 oggetti letti, 5 lucidi, 1 blocco.',
+    'File DXF di AutoCAD 2010: 17 oggetti letti, 5 lucidi, 1 blocco.',
     'Unità del file: millimetri, misure convertite in metri.',
     'Il disegno misura 7,60 x 5,29 m.',
     '3 oggetti non letti: 2 MULTILEADER, 1 IMAGE.',
     '2 curve (ellissi o spline) lette come polilinee approssimate.',
     '1 blocco con scale diverse sui due assi: letto come oggetti sciolti.',
-    '1 quota letta come disegno (linee e testo): non si aggiorna da sola.',
     '1 oggetto dello spazio carta non letto: si legge solo il modello.',
     '1 riferimento esterno (xref) non caricato: RILIEVO. Vanno collegati di nuovo come sottofondi.',
     'Tipi di linea non riconosciuti, letti come continua: BATTING.']);
@@ -132,11 +131,12 @@ test('dettagli-2010.dxf con i tipi quota e tratteggio: millimetri in metri, test
     { tipo: 'testo', lucido: 'l4', pos: [1, 2.3], testo: 'Soggiorno', altezza: 0.2, angolo: 0, all: 'sx' },
     { tipo: 'testo', lucido: 'l4', pos: [1, 1.966667], testo: '21,50 m² °', altezza: 0.2, angolo: 0, all: 'sx' },
     { tipo: 'testo', lucido: 'l4', pos: [1, 1], testo: 'È qui: 45°', altezza: 0.15, angolo: 30, all: 'sx' }]);
-  // quote: orizzontale e verticale restano quote, con l'altezza del testo presa dal loro disegno; quella di raggio entra come disegno
+  // quote: orizzontale e verticale restano quote, con l'altezza del testo presa dal loro disegno; quella di raggio è una quota di raggio
   assert.deepEqual(o.filter(x => x.tipo === 'quota').map(senzaId), [
     { tipo: 'quota', lucido: 'l3', da: [0, 0], a: [4.4, 0], linea: [4.4, -0.6], modo: 'orizzontale', altezza: 0.18, testo: '' },
     { tipo: 'quota', lucido: 'l3', da: [0, 0], a: [0, 3], linea: [-0.6, 3], modo: 'verticale', altezza: 0.18, testo: '3000,00 netti' }]);
-  assert.ok(o.some(x => x.tipo === 'testo' && x.testo === 'R 500' && x.lucido === 'l3'), 'il testo della quota di raggio, sul lucido della quota');
+  // il centro è in 500;500 e il punto sul cerchio in 0;0: il raggio è 0,50 per radice di due (il disegno scritto nel file diceva 500)
+  const raggio = o.find(x => x.tipo === 'quota-raggiale'); assert.deepEqual([raggio.centro, raggio.raggio, raggio.diametro, raggio.lucido, raggio.testo], [[0.5, 0.5], 0.707107, false, 'l3', '']);
   // tratteggi: pieno, e a linee a 45 gradi con passo 0,10 con la sua isola
   assert.deepEqual(o.filter(x => x.tipo === 'tratteggio').map(senzaId), [
     { tipo: 'tratteggio', lucido: 'l2', contorno: [[0, 0], [0.3, 0], [0.3, 3], [0, 3]], motivo: 'pieno', passo: 0.1, angolo: 0 },
@@ -262,6 +262,14 @@ test('DWG: si scrive in formato 2000, si rilegge uguale, e lo si dice; il conver
   assert.notEqual(daFile.doc.id, doc.id);
   const fuori = await m('formatoScrivi')('dwg', daFile.doc);
   assert.deepEqual([fuori.nomeFile, fuori.mime, Buffer.from(fuori.contenuto.slice(0, 6)).toString('latin1')], ['Pianta.dwg', 'application/acad', 'AC1015']);
+});
+
+test('DWG: angoli, raggi e diametri passano come quote', async () => {
+  const m = await conDwg(conTipi(ambiente())), doc = m('docNuovo')('Quote'), comune = { lucido: 'l1', altezza: 0.15, testo: '' };
+  doc.oggetti = [{ id: 'o20', tipo: 'quota-angolare', vertice: [0, 0], da: [4, 0], a: [0, 3], linea: [1, 1], ...comune }, { id: 'o21', tipo: 'quota-raggiale', centro: [3, 4], raggio: 2.5, linea: [7, 7], diametro: false, ...comune }, { id: 'o22', tipo: 'quota-raggiale', centro: [3, 4], raggio: 2.5, linea: [0, 0], diametro: true, ...comune }];
+  const scritto = await m('dwgScrivi')(m('docControlla')(doc)), letto = (await m('dwgLeggi')(scritto.dati)).doc.oggetti;
+  assert.deepEqual(semplice(scritto.rapporto.mancano), {});
+  assert.deepEqual(tondo(semplice(letto)).map(o => [o.tipo, o.vertice || o.centro, o.da || o.raggio, o.a || o.diametro, o.linea]), [['quota-angolare', [0, 0], [4, 0], [0, 3], [1, 1]], ['quota-raggiale', [3, 4], 2.5, false, [7, 7]], ['quota-raggiale', [3, 4], 2.5, true, [0, 0]]]);
 });
 
 test('DWG: un file che non lo è, un file rovinato e un convertitore che non si carica danno un messaggio chiaro', async () => {

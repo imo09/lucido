@@ -105,6 +105,8 @@ function manDi(doc, o, braccio = 0) {
       return { nome: quale, titolo: 'Semiasse', p, muovi: q => { const lungo = Math.abs(disScalare(pMeno(q, o.centro), u)); return lungo > MAN_TOLL ? { [quale]: lungo } : manNiente('Il semiasse deve essere maggiore di zero'); } };
     }), ...gira(o.centro)];
     case 'quota': { const g = disQuotaGeometria(o); return [campo('da', 'Punto misurato'), campo('a', 'Punto misurato'), ...[g.q1, g.q2].map(p => ({ nome: 'linea', titolo: 'Linea di quota', p, muovi: q => ({ linea: q }) }))]; }
+    case 'quota-angolare': { const g = disAngolare(o); return [campo('vertice', 'Vertice'), campo('da', 'Primo lato'), campo('a', 'Secondo lato'), { nome: 'linea', titolo: 'Arco di quota', p: pPolare(g.c, g.r, g.da + g.valore / 2), muovi: q => (pUguali(q, o.vertice) ? manNiente('L\'arco non può stare sul vertice') : { linea: q }) }]; }
+    case 'quota-raggiale': return [campo('linea', 'Posizione del testo')];
     case 'porta': case 'finestra': return manApertura(doc, o);
     case 'testo': case 'paragrafo': case 'inserimento': case 'retta': return [tutto('pos', o.tipo === 'inserimento' ? 'Punto di inserimento' : 'Posizione', o.pos), ...gira(o.pos)];
   }

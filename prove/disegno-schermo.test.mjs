@@ -241,3 +241,31 @@ test('tablet: misura e area a mano con il tocco, le modifiche no', async () => {
   assert.equal((await stato(p)).passi.length, 1, 'nessun passo in più');
   await chiudi();
 });
+
+test('quote con il mouse: angolo e raggio, in serie, clic destro per continuare, stile e legame', async () => {
+  const { p, chiudi } = await pagina({ largo: 1440, alto: 900 }), voce = nome => p.locator('.menu > button', { hasText: nome }).first();
+  const fa = (nome, args) => esegui(p, nome, args);
+  await fa('linea', { punti: [[0, 0], [4, 0]] }); await fa('linea', { punti: [[0, 0], [3, 3]] }); await fa('cerchio', { centro: [7, 2], raggio: 1.5 });
+  await esegui(p, 'zoom', { modo: 'estensioni' });
+  // due clic sui lati e uno per l'arco
+  await riga(p, 'DAN'); await clicDisegno(p, [3, 0]); await clicDisegno(p, [2.2, 2.2]);
+  assert.match((await stato(p)).invito, /arco di quota/);
+  await clicDisegno(p, [1.8, 0.7]);
+  assert.deepEqual([(await ultimo(p)).tipo, (await p.evaluate(() => disAngolare(W.doc.oggetti.at(-1)).valore)).toFixed(6)], ['quota-angolare', '45.000000']);
+  await riga(p, 'DRA'); await clicDisegno(p, [8.5, 2]); await clicDisegno(p, [6.4, 1.2]);
+  assert.deepEqual([(await ultimo(p)).tipo, (await ultimo(p)).raggio], ['quota-raggiale', 1.5]);
+  // una quota, poi "Continua in serie" dal clic destro
+  await fa('quota', { da: [0, 0], a: [1.5, 0], linea: [1, -1], modo: 'orizzontale' });
+  await clicDisegno(p, [1.2, -1]); assert.equal((await stato(p)).selezione.length, 1);
+  await clicDisegno(p, [1.2, -1], { button: 'right' }); await voce('Continua in serie').click();
+  assert.match((await stato(p)).invito, /si continua da una quota di 1,50 m/);
+  await riga(p, '4;0', ''); assert.deepEqual(tondo([(await ultimo(p)).da, (await ultimo(p)).a, (await ultimo(p)).linea]), [[1.5, 0], [4, 0], [1, -1]]);
+  // lo stile dal clic destro
+  await fa('stilequota', { nome: 'Esecutivo', segno: 'freccia', unita: 'cm', decimali: 0, carta: 2 });
+  await p.keyboard.press('Escape'); await clicDisegno(p, [3.4, -1]); await clicDisegno(p, [3.4, -1], { button: 'right' });
+  await voce('Stile di quota').click(); await voce('Esecutivo').click();
+  assert.equal(await p.evaluate(() => disQuotaTesto(W.doc.oggetti.at(-1), W.doc)), '250');
+  // il menu Inserisci raccoglie le altre quote
+  await p.keyboard.press('Escape'); await p.getByRole('button', { name: 'Inserisci', exact: true }).first().click(); await voce('Altre quote').click(); assert.ok(await voce('Quote da una linea di base').isVisible());
+  await chiudi();
+});

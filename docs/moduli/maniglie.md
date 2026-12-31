@@ -56,7 +56,7 @@ Nella tavolozza stanno serie, stira, unisci, testo su più righe e direttrice. G
 4. La retta di costruzione è lunga quanto il resto del disegno più un margine; dentro un blocco è lunga 10 m. Si stampa come le altre linee.
 5. In DXF, DWG, SVG e stampa i tipi nuovi escono scomposti: ellisse in polilinea chiusa di 96 lati, retta in linea, paragrafo e direttrice in linee e testi. Rileggendo il file non tornano oggetti di quel tipo.
 6. Un'ellisse non si taglia, non si spezza e non si copia in parallelo; si divide solo con i punti.
-7. Unisci: un arco non entra in una polilinea, e i muri non si uniscono. Cima: solo fra due linee.
+7. Unisci: i muri non si uniscono. Cima: solo fra linee e lati dritti.
 8. Serie: le copie sono oggetti sciolti, non c'è una serie che si aggiorna.
 9. Stira: un arco preso per un estremo si ricalcola per tre punti; cerchi, testi e blocchi si spostano interi.
 10. Appunti: da menu e riga di comando si incolla ciò che è stato copiato nella stessa scheda, perché leggere gli appunti del sistema chiederebbe un permesso; Ctrl+V legge anche ciò che viene da un'altra scheda. I sottofondi non si copiano. L'anteprima mostra al massimo 80 oggetti.

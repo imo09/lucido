@@ -13,7 +13,8 @@ const AGG_TITOLI = { estremo: 'Estremo', medio: 'Medio', centro: 'Centro', quadr
 // A parità di distanza vince chi viene prima. Gli altri valgono solo se non c'è un punto notevole a portata, in quest'ordine:
 // perpendicolare e tangente, prolungamento, parallela, vicino.
 const AGG_ORDINE = ['intersezione', 'estremo', 'centro', 'medio', 'quadrante', 'inserimento', 'sottofondo'];
-const AGG_SEMPLICI = ['linea', 'polilinea', 'cerchio', 'arco', 'testo', 'quota', 'tratteggio'];   // i tipi che dichiarano da soli tutti i loro punti
+const AGG_MUTI = ['testo', 'quota', 'quota-angolare', 'quota-raggiale', 'tratteggio'];   // di questi contano solo i loro punti, non le linee con cui si disegnano
+const AGG_SEMPLICI = ['linea', 'polilinea', 'cerchio', 'arco', ...AGG_MUTI];   // i tipi che dichiarano da soli tutti i loro punti
 
 // aggFonte(fn): un'altra fonte di punti notevoli, oltre agli oggetti del disegno. fn(doc, p, tolleranza) -> [{ tipo, p }].
 // La usa il modulo dei sottofondi (tipo 'sottofondo': punti dei disegni collegati e vertici dei PDF). A parità di distanza vince l'oggetto del disegno.
@@ -79,7 +80,7 @@ function aggTangenti(x, da) {
 function aggSegmenti(doc, p, tolleranza) {
   const zona = rqAllarga(rqDaPunti([p]), tolleranza), trovati = [];
   for (const o of doc.oggetti) {
-    if (!TIPI[o.tipo] || ['testo', 'quota', 'tratteggio'].includes(o.tipo) || !lucidoUsabile(doc, o, true) || !rqSiToccano(oggettoIngombro(doc, o), zona)) continue;
+    if (!TIPI[o.tipo] || AGG_MUTI.includes(o.tipo) || !lucidoUsabile(doc, o, true) || !rqSiToccano(oggettoIngombro(doc, o), zona)) continue;
     for (const x of oggettoPrimitive(doc, o)) {
       if (x.p !== 'linea') continue;
       const s = primSpezzata(x);
@@ -126,7 +127,7 @@ function aggTrova(doc, p, tolleranza, { da = null, modi = null, presi = [] } = {
     if (!tocca && o.tipo !== 'arco' && !(o.tipo === 'polilinea' && o.archi)) continue;   // il centro di un arco può stare fuori dal suo ingombro
     const suoi = [...(tipo.agganci ? tipo.agganci(o, doc) : []), ...(tocca && !AGG_SEMPLICI.includes(o.tipo) ? aggDaPrimitive(oggettoPrimitive(doc, o)) : [])];
     for (const a of suoi) { const d = pDist(a.p, p); if (d <= tolleranza && ammesso(a.tipo)) notevoli.push({ tipo: a.tipo, p: a.p, d, id: o.id }); }
-    if (tocca && !['testo', 'quota', 'tratteggio'].includes(o.tipo)) for (const x of oggettoPrimitive(doc, o)) if (x.p !== 'testo' && primDistanza(x, p) <= tolleranza) presso.push({ id: o.id, x });
+    if (tocca && !AGG_MUTI.includes(o.tipo)) for (const x of oggettoPrimitive(doc, o)) if (x.p !== 'testo' && primDistanza(x, p) <= tolleranza) presso.push({ id: o.id, x });
   }
   for (const fonte of AGG_FONTI) for (const a of fonte(doc, p, tolleranza) || []) { const d = pDist(a.p, p); if (d <= tolleranza && ammesso(a.tipo)) notevoli.push({ tipo: a.tipo, p: a.p, d, id: null }); }
   if (ammesso('intersezione') && presso.length <= 40) for (let i = 0; i < presso.length; i++) for (let j = i + 1; j < presso.length; j++) {

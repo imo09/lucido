@@ -41,7 +41,7 @@ function modStira(o, rq, d) {
     else if (campo.tipo === 'punti' && Array.isArray(o[k]) && o[k].some(dentro)) campi[k] = o[k].map(porta);   // i lati curvi tengono la loro ampiezza
     else if (campo.tipo === 'isole' && Array.isArray(o[k]) && o[k].some(x => x.punti.some(dentro))) campi[k] = o[k].map(x => ({ ...x, punti: x.punti.map(porta) }));
   }
-  if (o.tipo === 'quota') { if (campi.da && campi.a) campi.linea = pSomma(o.linea, d); }   // spostata tutta: anche la sua linea
+  if (DIS_MISURATI[o.tipo] && DIS_MISURATI[o.tipo].every(k => campi[k])) campi.linea = pSomma(o.linea, d);   // una quota spostata tutta: anche la sua linea
   return Object.keys(campi).length ? campi : null;
 }
 
@@ -171,7 +171,7 @@ function modAllinea(da1, a1, da2 = null, a2 = null, scala = false) {
 
 // ---------- proprietà che passano da un oggetto all'altro ----------
 // Lucido, colore, tipo di linea e penna passano sempre; questi campi solo fra oggetti dello stesso tipo.
-const MOD_PASSANO = { testo: ['altezza'], paragrafo: ['altezza', 'interlinea'], quota: ['altezza'], direttrice: ['altezza', 'punta'], tratteggio: ['motivo', 'passo', 'angolo'], punto: ['segno'] };
+const MOD_PASSANO = { testo: ['altezza', 'altezzaCarta'], paragrafo: ['altezza', 'altezzaCarta', 'interlinea'], quota: ['altezza', 'altezzaCarta', 'stile'], 'quota-angolare': ['altezza', 'altezzaCarta', 'stile'], 'quota-raggiale': ['altezza', 'altezzaCarta', 'stile'], direttrice: ['altezza', 'altezzaCarta', 'punta'], tratteggio: ['motivo', 'passo', 'angolo'], punto: ['segno'] };
 // modProprieta(da, a) -> i campi di "a" da cambiare perché somigli a "da". Uno stile che "da" prende dal lucido lo prende dal lucido anche "a".
 function modProprieta(da, a) {
   const campi = {};
