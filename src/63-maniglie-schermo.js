@@ -88,7 +88,7 @@ Object.assign(ICONE, {
 });
 
 // ---------- menu, guida ----------
-voceMenu({ menu: 'Modifica', comando: 'vertice', ordine: 262 });
+voceMenu({ menu: 'Modifica', comando: 'vertice', dentro: 'altre', ordine: 262 });
 if (typeof scorcGesto === 'function') {
   scorcGesto({ tasti: 'Trascina un quadratino', titolo: 'Sposta quel punto dell\'oggetto scelto', gruppo: 'mouse', guida: 'selezione-maniglie' });
   scorcGesto({ tasti: 'Ctrl e trascina un punto medio', titolo: 'Aggiunge un vertice alla polilinea', gruppo: 'mouse', guida: 'selezione-maniglie' });

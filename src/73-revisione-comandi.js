@@ -159,7 +159,7 @@ comando({
 
 // ---------- elencare, andare, chiudere ----------
 comando({
-  nome: 'revisioni', sigla: 'RVS', titolo: 'Revisioni', gruppo: 'interroga', icona: 'revisioni', tavolozza: false, ordine: 60, solaLettura: true, tocco: true, subito: true, foglio: true,
+  nome: 'revisioni', sigla: 'RVS', titolo: 'Revisioni', gruppo: 'interroga', icona: 'revisioni', tavolozza: 'altri', ordine: 60, solaLettura: true, tocco: true, subito: true, foglio: true,
   parametri: { stato: { tipo: 'scelta', valori: ['tutte', 'aperte', 'chiuse'], predefinito: 'tutte', descrizione: 'Quali revisioni elencare' } },
   aiuto: {
     breve: 'Apre l\'elenco delle nuvole e delle note, con la loro nota e il loro stato.',

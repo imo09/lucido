@@ -19,7 +19,9 @@ Su tablet e telefono:
 3. **Mira**: il dito si appoggia, la lente mostra il doppio di ciò che ha sotto, il punto si mette quando si alza. Per misura e area gli agganci arrivano a 22 pixel. Due dita spostano e ingrandiscono sempre.
 4. **Tavole**: si aprono dalle linguette; quando non ci stanno, al loro posto ci sono indietro, nome con l'elenco, avanti, Tavolo. Misura, area, nuvole e note partono anche dal foglio: il primo tocco entra nella finestra, alla fine si torna fuori. La nota sta nel Modello, in metri.
 
-Su computer: strumenti Nuvola e Nota nella tavolozza, voci nei menu Inserisci e Strumenti, elenco in una colonna a destra.
+5. **Pressione lunga** a riposo: il menu del posto toccato, con le sole voci che lì si possono usare: Nota qui, Misura da qui, Segna chiusa o Riapri, Tutto il disegno, Torna al foglio, e sul foglio le voci di sola lettura. Se il dito si muove, se ne arriva un altro o uno strumento è attivo il menu non si apre.
+
+Su computer: strumenti Nuvola e Nota nella tavolozza, voce Revisione nel menu Strumenti, Segna chiusa nel clic destro, elenco in un pannello che si sposta come gli altri.
 
 ## B. Comandi
 
@@ -49,7 +51,7 @@ Tutti hanno `tocco: true`. Ogni nuvola o nota è un passo solo, anche con il suo
 3. **Un punto da non agganciare**: `chiedi.punto(messaggio, { agganci: false })`.
 4. **Un tipo sopra il disegno**: `senzaAgganci` e `senzaLegenda` (contratti, C3).
 5. **Una misura che resta segnata**: `lavoro.misurato = { punti, chiusa, testo }` (contratti, K2).
-6. **Pressione lunga**: mentre un comando è in corso, il `destro` che nasce da un dito si ferma qui (ordine 10), perché il dito sta mirando. Senza comandi in corso passa a chi viene dopo.
+6. **Una voce nel menu della pressione lunga**: `voceContesto` con un comando `tocco: true`, oppure con `tocco: true` nella voce (contratti, G8). Nei dati c'è anche `schermo`, il punto in pixel; `revQui(nome, dati)` avvia un comando da lì. Mentre un comando è in corso il dito mira e il menu non si apre.
 
 ## E. Modifiche a file comuni
 
@@ -58,6 +60,7 @@ Tutti hanno `tocco: true`. Ogni nuvola o nota è un passo solo, anche con il suo
 - `63-agganci.js`: agganci del dito, `agganci: false`, nome dell'aggancio solo nella lente quando si usa un dito.
 - `63-interroga.js`: `foglio: 'finestra'` e `lavoro.misurato` per misura e area.
 - `33-agganci.js`, `37-legende.js`: i due campi nuovi del tipo. `68-assistente.js`: il pannello si apre anche dal foglio.
+- `58-contesto.js`: con il dito il menu mostra solo le voci ammesse.
 - `40-aiuto.js`, `45-aiuto-guida.js`: i testi che dicevano la revisione prevista per dopo.
 
 ## F. Limiti
@@ -77,7 +80,7 @@ Tutti hanno `tocco: true`. Ogni nuvola o nota è un passo solo, anche con il suo
 2. Dopo il punto di Nota la tastiera si apre da sola? Se no, si apre toccando il campo? La striscia resta visibile sopra la tastiera?
 3. Misura: la lente si vede bene intorno al dito, segue senza ritardo su un disegno grande, e non lampeggia nei tocchi brevi.
 4. Due dita con uno strumento attivo: spostano e ingrandiscono, senza punti messi per sbaglio. Lo stesso con il palmo appoggiato.
-5. Dito fermo a lungo mentre si mira: non si apre il menu del sistema, non vibra, non seleziona testo.
+5. Dito fermo a lungo: mentre si mira non si apre nessun menu; a riposo si apre quello dell'app, una volta sola, e non quello del sistema.
 6. Penna su iPad e su tablet Android: la mira funziona come con il dito.
 7. Girare il dispositivo mentre si scrive una nota: il testo resta.
 8. Bordi: su un telefono senza tasto, la barra in basso non finisce sotto la riga del sistema.

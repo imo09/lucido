@@ -55,7 +55,7 @@ Dopo i primi sette moduli un numero può essere di più moduli: conta il nome ch
 
 | Modulo | Stile | Motore | Aiuto | Schermo e comandi | Prefissi dei nomi | Prove |
 |---|---|---|---|---|---|---|
-| disposizione dell'interfaccia e menu contestuale (piano, blocchi B e C) | `12-disposizione*` | - | `41-aiuto-disposizione*` | `55-disposizione*`, `58-contesto*` | `disp`, `ctx` | `disposizione*` |
+| disposizione dell'interfaccia e menu contestuale (piano, blocchi B e C) | `12-disposizione*` | - (il modello, `55-disposizione.js`, si prova con node) | `41-aiuto-disposizione*` | `55-disposizione*`, `55b` `55c` `55d-disposizione*`, `58-contesto*` | `disp`, `ctx` | `disposizione*` |
 | tavole, finestre, cartigli (blocco D) | `14-tavole*` | `35-tavole*` | `44-aiuto-tavole*` | `65-tavole*` | `tav` | `tavole*` |
 | elenco di comandi e oggetti della proposta (blocco E) | `16-elenco*` | `34-elenco*` | `46-aiuto-elenco*` | `64-elenco*` | `elc` | `elenco*` |
 | legende (blocco Q) | `17-legende*` | `37-legende*` | `47-aiuto-legende*` | `67-legende*` | `leg` | `legende*` |
@@ -77,7 +77,7 @@ Le prove che attraversano più moduli stanno in `prove/insieme.test.mjs` e `prov
 
 ```js
 doc = {
-  formato: 'lucido', versione: 1,        // VERSIONE_DOC: sale quando cambia la forma; docControlla converte le versioni di prima
+  formato: 'lucido', versione: 2,        // VERSIONE_DOC: sale quando cambia la forma o un elenco chiuso; un disegno di versione 1 è già valido
   id: 'dmy9g39akdwols',                  // non cambia mai
   nome: 'Palazzina B - Pianta piano primo',
   creato: 1798593430988, modificato: 1798593430990,   // millisecondi; modificato lo scrive il magazzino a ogni salvataggio
@@ -96,12 +96,18 @@ doc = {
 ```
 
 1. `docNuovo(nome)` crea un disegno con i lucidi di partenza (`LUCIDI_DI_PARTENZA`: 0, MURI, MURI-TRAMEZZI, APERTURE, QUOTE, ARREDI, IMPIANTI, TESTI, REVISIONE). `docControlla(dati)` completa e rifiuta; conserva i campi e i tipi che non conosce; lancia un errore con `piuNuovo: true` se il file è di una versione più nuova.
-   Un lucido può avere anche `descrizione` (testo, facoltativo): il nome da mostrare per esteso, per esempio in una legenda.
+   Un lucido può avere anche `descrizione` (testo, facoltativo): il nome da mostrare per esteso, per esempio in una legenda. Lo scrive LUCIDO, con `descrizione`.
 2. **Id**: oggetti `o<n>`, lucidi `l<n>`, tavole `t<n>`, sottofondi `s<n>`, tutti dallo stesso contatore `doc.prossimo`. Sono corti apposta: si scrivono nella riga di comando e l'assistente li usa nei suoi argomenti.
 3. **Stile di un oggetto**: `colore`, `tipoLinea`, `penna` sono facoltativi sull'oggetto; se mancano o sono `null` vale il lucido. `oggettoStile(doc, o)` dà quelli che valgono.
 4. **Inchiostri** (`INCHIOSTRI`): `nero grigio piombo rosso arancio giallo verde acqua azzurro blu magenta marrone`. Sono nomi, non valori: ogni tema ha il suo valore (`--ink-nome`). `nero` è l'inchiostro di base, chiaro sul tavolo scuro e scuro sul foglio chiaro. Un colore `#rrggbb` è ammesso solo come dato arrivato da un file: la tela lo usa com'è, salvo quando sul tavolo non si vedrebbe.
-5. **Tipi di linea** (`TIPI_LINEA`): `continua tratteggiata puntinata tratto-punto`. **Penne** (`PENNE`): millimetri sulla carta.
-6. **Blocchi**: gli oggetti dentro un blocco hanno la stessa forma degli altri, in coordinate proprie del blocco; `base` è il punto che finisce sulla posizione dell'inserimento.
+5. **Tipi di linea** (`TIPI_LINEA`): `continua tratteggiata puntinata tratto-punto`, più quelli di `LIB_TRATTI` (`37-libreria-segni.js`): `tratto-due-punti tratti-lunghi tratti-fitti`. **Penne** (`PENNE`): millimetri sulla carta.
+6. **Blocchi**: gli oggetti dentro un blocco hanno la stessa forma degli altri, in coordinate proprie del blocco; `base` è il punto che finisce sulla posizione dell'inserimento. Campi facoltativi, del modulo 6 (`docs/moduli/libreria.md`, D):
+   - `titolo`, `descrizione`, `categoria`: parole per chi legge; ogni blocco creato dall'app li ha. `categoria` è uno degli id di `LIB_CATEGORIE`, `disegno` per i blocchi di questo disegno.
+   - `dettagli: { 20, 50, 200, 500, 1000, 2000, 5000 }`: gli oggetti agli altri livelli di scala; `oggetti` è il livello 1:100. Se un livello manca vale il primo meno dettagliato, poi il primo più dettagliato.
+   - `finoA: { misura: 500, segno: 2000 }`: oltre 1:`misura` il blocco è un segno in millimetri di carta, oltre 1:`segno` non si disegna. Chi manca non ha soglie.
+   - `famiglia: 'letto'`, `variante: { larghezza: 1.6 }`: per scegliere un'altra misura dello stesso oggetto. `origine: { libreria, nome, edizione }`: da dove viene.
+   - Nomi riservati, da conservare se si incontrano: `tipologia`, `dati`, `materiale`, `altezza`, `davanzale`.
+   Chi disegna o scrive un blocco prende gli oggetti con `libOggettiPerScala(blocco, scala)`, mai da `oggetti` da soli.
 7. **Tavole**: la forma sta in C6, con finestre, cartiglio e dati. Le legge e le completa `tavControlla` (`35-tavole.js`), chiamata da `docControlla` e da `t.tavola`.
 
 ### C2. Tipi di oggetto
@@ -114,10 +120,12 @@ Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli 
 | `polilinea` | `punti`, `chiusa` (falso) | nucleo |
 | `cerchio` | `centro`, `raggio` | nucleo |
 | `arco` | `centro`, `raggio`, `da`, `a` (angoli; va da `da` ad `a` in senso antiorario) | nucleo |
-| `testo` | `pos`, `testo`, `altezza` (0,20 m: altezza delle maiuscole nel disegno), `altezzaCarta` (facoltativa, vedi sotto), `angolo` (0), `all` (`sx`, `centro`, `dx`) | nucleo |
-| `inserimento` | `blocco` (nome), `pos`, `angolo` (0), `scala` (1), `specchio` (facoltativo, fuori dai campi dichiarati: `true` ribalta il blocco da destra a sinistra prima della rotazione) | nucleo; il modulo 6 lo registra di nuovo, con gli stessi campi, per lo specchio e per il livello di dettaglio dei blocchi della libreria |
+| `testo` | `pos`, `testo`, `altezza` (0,20 m: altezza delle maiuscole nel disegno), `altezzaCarta` (facoltativa, vedi sotto), `riga` (facoltativa: di quante volte la sua altezza sta sotto `pos`, negativa sopra; il punto vero lo dà `testoPosto(o, doc)`), `angolo` (0), `all` (`sx`, `centro`, `dx`) | nucleo |
+| `inserimento` | `blocco` (nome), `pos`, `angolo` (0), `scala` (1), `specchio` (facoltativo: `true` ribalta il blocco da destra a sinistra prima della rotazione) | nucleo; il modulo 6 lo registra di nuovo, con gli stessi campi, per lo specchio e per il livello di dettaglio dei blocchi della libreria |
 | `quota` | `da`, `a` (i due punti misurati), `linea` (punto per cui passa la linea di quota), `modo` (`allineata`, `orizzontale`, `verticale`), `altezza` (del testo), `altezzaCarta` (facoltativa), `testo` (`''` = la misura calcolata) | modulo 1 |
-| `tratteggio` | `contorno` (punti, chiuso), `motivo` (`linee`, `incrociato`, `pieno`), `passo`, `angolo` | modulo 1 |
+| `tratteggio` | `contorno` (punti, chiuso), `motivo` (`linee`, `incrociato`, `pieno`, più quelli di `LIB_MOTIVI`: `prato bosco acqua ghiaia sabbia mattoni solchi`), `passo`, `angolo`, `superficie` (facoltativo: id in `LIB_SUPERFICI`; allora motivo, passo e angolo li dà la scala, `libTratteggioPerScala(o, scala)`) | modulo 1; il modulo 6 lo registra di nuovo |
+| `tracciato` | `segno` (id in `LIB_LINEE`: siepe, strada, confine, ...), `punti`, `chiusa`, `larghezza` (facoltativo), `morbida`, `ribalta`, `quota` (facoltativo) | modulo 6 |
+| `puntoquotato` | `pos`, `quota` | modulo 6 |
 | `muro` | `da`, `a`, `spessore`, `filo` (`asse`, `sinistra`, `destra`) | modulo 6 |
 | `porta` | `pos` (cardine), `larghezza`, `angolo` (direzione del muro), `mano` (`sx`, `dx`), `verso` (1 o -1: da che parte apre), `muro` (id o `null`) | modulo 6 |
 | `finestra` | `pos`, `larghezza`, `angolo`, `spessore`, `muro` (id o `null`) | modulo 6 |
@@ -127,7 +135,7 @@ Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli 
 | `punto` | `pos`, `segno` (0,10: quanto è larga la croce con cui si vede) | maniglie |
 | `retta` | retta di costruzione: `pos`, `angolo` (0). È senza fine: si disegna lunga quanto tutto il resto del disegno, più un margine | maniglie |
 | `nuvola` | revisione, sul lucido REVISIONE: `punti` (il contorno, dal terzo in su; un punto solo è una nota su un punto), `nota` (testo, vuota), `numero` (testo, vuoto; i comandi danno il primo libero dopo il più alto), `stato` (`aperta`, `chiusa`), `data` (testo: il giorno, letto dall'orologio quando nasce), `autore` (testo, vuoto: solo se chi usa l'app lo scrive). Archi, bollo e testo sono in millimetri di carta | tablet e telefono |
-| `legenda` | `pos` (angolo in alto a sinistra), `titolo`, `colonne` (1), `larghezza` (di una colonna), `testo` (altezza delle maiuscole), `campione` (larghezza della casella), tutte e tre in millimetri di carta; `conteggio`, `superficie`, `lunghezza`, `cornice` (booleani). Fuori dai campi dichiarati: `fonti` (nomi, nell'ordine dei gruppi), `simboli` (`blocco` o `categoria`), `da` (`{ lucidi, zona }`), `titoli`, `correzioni`, `ordine`, `aggiunte`. Le voci non si salvano: si leggono dal disegno (C7) | legende |
+| `legenda` | `pos` (angolo in alto a sinistra), `titolo`, `colonne` (1), `larghezza` (di una colonna), `testo` (altezza delle maiuscole), `campione` (larghezza della casella), tutte e tre in millimetri di carta; `conteggio`, `superficie`, `lunghezza`, `cornice` (booleani). Fuori dai campi dichiarati: `fonti` (nomi, nell'ordine dei gruppi), `simboli` (`blocco` o `categoria`), `da` (`{ lucidi, zona, tavola, finestra }`), `titoli`, `correzioni`, `ordine`, `aggiunte`. Le voci non si salvano: si leggono dal disegno (C7) | legende |
 
 In DXF, DWG, SVG e stampa i tipi del modulo maniglie escono scomposti nelle loro primitive: ellisse in una polilinea chiusa, retta in una linea, punto in due linee, paragrafo in un testo per riga, direttrice in linee, punta piena e testi.
 
@@ -235,7 +243,7 @@ tavola = {
 
 1. **Tavole di prima**: una tavola senza `finestre` diventa una tavola con una finestra grande come il foglio, alla sua scala e al suo centro, senza bordo, margini, riquadro né cartiglio: sulla carta esce identica. La versione del documento non sale, perché i campi sono solo aggiunti.
 2. **Che cosa mostra una finestra**: `tavOggettiVisibili(doc, tavola, finestra)` dà gli oggetti, nell'ordine del disegno (finestra: la voce o il suo id; funziona senza pagina). Un lucido spento nel disegno è spento ovunque; `spenti` ne toglie altri.
-3. **Il disegno visto da una finestra**: `tavDocFinestra(doc, finestra)` dà un documento da sola lettura con la scala della finestra e i suoi lucidi: `oggettoPrimitive(quello, o)` rende altezze sulla carta e dettaglio dei blocchi giusti. `tavMatrice(doc, finestra)` porta dal modello (metri) al foglio (millimetri).
+3. **Il disegno visto da una finestra**: `tavDocFinestra(doc, finestra)` dà un documento da sola lettura con la scala della finestra e i suoi lucidi: `oggettoPrimitive(quello, o)` rende altezze sulla carta, blocchi, porte, muri, linee e superfici come si disegnano a quella scala; ciò che lì non si disegna non dà primitive. `modello` è il documento da cui viene. `tavMatrice(doc, finestra)` porta dal modello (metri) al foglio (millimetri).
 4. **Dove si è**: `lavoro.tavola` (id o `null`: Modello), `lavoro.finestra` (la finestra in cui si è entrati, o `null`), `lavoro.scelta` (la finestra scelta sul foglio). Si cambiano con `tavVai(lavoro, idTavola)` e `tavEntra(lavoro, idFinestra)`, non a mano. Sul foglio `lavoro.vista` è in millimetri; dentro una finestra è in metri come nel Modello, quindi i comandi di disegno funzionano senza saperne nulla.
 5. **Sul foglio, fuori dalle finestre**, i comandi che lavorano sul modello non partono a mano (`tavVieta`): quelli dei gruppi `tavole`, `vista`, `lucidi`, `file` sì. Un comando può dire `foglio: true` per partire lo stesso, con i punti in millimetri. Con `foglio: 'finestra'` parte dal foglio ma lavora in metri: il primo punto, indicato su una finestra, vi fa entrare, e alla fine del comando si torna sul foglio (misura, area, nuvola, nota).
 6. **Ciò che si vede e si sceglie**: `docFiltro(doc, fn)` toglie da `lucidoUsabile` gli oggetti che la finestra in cui si è non mostra: agganci, clic e riquadri non li prendono.
@@ -255,11 +263,12 @@ legFonte({
     nome: 'Muri', dettagli: ['linee'],    // la descrizione; i dettagli si aggiungono solo se due voci avrebbero lo stesso nome
     conteggio: 2, superficie: 12.5, lunghezza: 8,             // facoltativi
     stile: { colore, tipoLinea, penna },                      // vale per il campione
-    campione: (casella, doc) => [primitive]                   // dentro { x1, y1, x2, y2 }, in metri
+    campione: (casella, doc) => [primitive]                   // dentro { x1, y1, x2, y2 }, in metri; doc ha la scala che la legenda legge
   }]
 });
 datiVoce(doc, oggetto)   // -> { chiave, codice, titolo, descrizione, categoria }: l'unica funzione che dice con quale voce si elenca un oggetto
 legRaccogli(doc, oggetti, legenda)   // -> [{ fonte, titolo, voci }]: il motore, su un insieme di oggetti dato
+legGuarda(doc, legenda)   // -> { doc, oggetti, manca }: che cosa legge. Con da.tavola e da.finestra, ciò che quella finestra mostra, alla sua scala
 legGruppi(doc, legenda, { nascoste })   // -> gli stessi gruppi per un oggetto legenda, con le correzioni già applicate
 ```
 
@@ -272,7 +281,8 @@ comando({
   nome: 'offset',                       // parola minuscola: è il nome per il codice e per l'assistente
   sigla: 'O', alias: ['OFFSET'],        // ciò che si scrive nella riga di comando; vale anche il nome. Nessuna parola può essere di due comandi
   titolo: 'Offset', gruppo: 'modifica', // gruppi: disegna modifica annota lucidi blocchi interroga vista tavole file (gruppoComandi ne aggiunge)
-  icona: 'offset', ordine: 50,          // con un'icona di ICONE compare nella tavolozza, se il gruppo la prevede; tavolozza: false lo esclude
+  icona: 'offset', ordine: 50,          // il comando compare fra i pulsanti; senza icona vale quella di ICONE con il suo nome, poi la sigla; tavolozza: false lo esclude
+  gruppoPulsanti: 'modifica',           // facoltativo: in quale gruppo di pulsanti sta, se non è quello del comando (G, punto 7)
   solaLettura: false,                   // true: non cambia il disegno, niente passo, passa sopra a un comando in corso (zoom, misure)
   tocco: false,                         // true: si può usare a mano anche da tablet e telefono
   parametri: {
@@ -372,7 +382,7 @@ t.aggiungi({ tipo: 'linea', da, a, lucido })   // -> id. Senza lucido, quello co
 t.cambia(id, { a: [4, 0], colore: 'rosso' })   // id e tipo non si cambiano; un campo a undefined viene tolto
 t.togli(id)
 t.lucido.aggiungi({ nome, colore })  -> id      t.lucido.cambia(id, campi)      t.lucido.togli(id)
-t.blocco.aggiungi({ nome, base, oggetti })      t.blocco.togli(nome)
+t.blocco.aggiungi({ nome, base, oggetti })      t.blocco.cambia(nome, { oggetti, descrizione })      t.blocco.togli(nome)
 t.tavola.aggiungi(dati) -> id        t.tavola.cambia(id, campi)      t.tavola.togli(id)      t.tavola.sposta(id, posto)   // posto nell'ordine, da 0
 t.sottofondo.aggiungi(dati) -> id    t.sottofondo.cambia(id, campi)  t.sottofondo.togli(id)
 t.documento({ corrente, nome, scala })
@@ -430,13 +440,13 @@ puntatore(e => {
 
 `e = { tipo, schermo, mondo, punto, tasto, maiusc, ctrl, alt, tocco, sotto(), originale, delta, dx, dy }`. `tipo`: `giu`, `muovi`, `su`, `clic` (giù e su senza trascinare, tasto sinistro), `doppio`, `destro`, `rotella`, `fuori`. `mondo` è il punto nel disegno così com'è, `punto` lo stesso dopo SNAP, ORTO e agganci; `sotto()` è l'id dell'oggetto sotto il puntatore. Chi risponde `true` tiene l'evento per sé.
 
-Il nucleo, con ordine 100: rotella (zoom sul cursore), tasto centrale o Spazio più trascinamento (pan), due dita (pan e zoom), tasto destro (Invio), clic (risposta alla richiesta in corso, oppure selezione).
+Il nucleo, con ordine 100: rotella (zoom sul cursore), tasto centrale o Spazio più trascinamento (pan), due dita (pan e zoom), tasto destro (Invio durante un comando, menu a riposo: G, punto 8), clic (risposta alla richiesta in corso, oppure selezione).
 
 1. `aggiustaPunto(fn, ordine)`: `fn(punto, { da, vista, lavoro, schermo })` risponde il punto corretto, oppure `{ p, fermo: true }` per fermare la fila (un aggancio vince su ORTO e SNAP). Il nucleo registra SNAP (50) e ORTO (60).
 2. `sovrapposizione(fn, ordine)`: `fn(c, { vista, schermo(p), colore(ruolo), cursore, lavoro })` disegna sulla tela di sopra a ogni movimento (riquadri di selezione, segni di aggancio). Lavora in metri: sul foglio di una tavola, fuori dalle finestre, non viene chiamata, salvo che la funzione abbia `fn.foglio = true` (allora la vista è in millimetri). `ridisegnaSopra()` la fa ridisegnare, `ridisegna()` rifà anche il disegno.
 3. Vista: `W.vista = { cx, cy, zoom, largo, alto }`, `vistaSchermo`, `vistaMondo`, `vistaRiquadro`, `vistaZooma`, `vistaSposta`, `vistaInquadra`. Chi la cambia chiama `notizia('vista')`. Dentro una finestra girata c'è anche `vista.giro`, in gradi: chi converte con le funzioni qui accanto non deve farci nulla, chi moltiplica per `zoom` da sé ne tiene conto per gli angoli.
-4. Costanti: `PRESA` (pixel entro cui un clic prende un oggetto), `PASSO_SNAP`, `PASSO_GRIGLIA`.
-5. Agganci (modulo 1): `aggTrova(doc, p, tolleranza, { da, modi })` dà `{ tipo, titolo, p, id }`; a schermo ha ordine 20 fra gli aggiustatori, POLARE 55; il tipo preso si legge in `#lavoro[data-aggancio]`. Un modulo aggiunge una fonte di punti notevoli con `aggFonte((doc, p, tolleranza) => [{ tipo, p }])`: lo fa il modulo 7 per i punti dei disegni collegati e i vertici dei PDF (tipo `sottofondo`). Non si registra un secondo aggiustatore per gli agganci.
+4. `PRESA`: pixel entro cui un clic prende un oggetto. Passi scelti da chi usa l'app: `passoDi('snap')`, `passoDi('polare')`, `passoDi('griglia')` (0 = automatica); `passoImposta(id, valore)` li cambia.
+5. Agganci (modulo 1): `aggTrova(doc, p, tolleranza, { da, modi, presi })` dà `{ tipo, titolo, p, id }`; `modi` esclude i tipi spenti (`aggModi()` dà quelli scelti da chi usa l'app), `presi` sono i segmenti di riferimento per prolungamento e parallela; a schermo ha ordine 20 fra gli aggiustatori, POLARE 55; il tipo preso si legge in `#lavoro[data-aggancio]`. Un modulo aggiunge una fonte di punti notevoli con `aggFonte((doc, p, tolleranza) => [{ tipo, p }])`: lo fa il modulo 7 per i punti dei disegni collegati e i vertici dei PDF (tipo `sottofondo`). Non si registra un secondo aggiustatore per gli agganci.
 
 4. **Maniglie** (`33-maniglie.js`, ordine 30, prima dei riquadri): i quadratini degli oggetti scelti si trascinano. Dove stanno e che cosa cambiano lo dice `manDi(doc, oggetto)`; un tipo nuovo ha una maniglia per ogni campo `punto` e per ogni vertice di un campo `punti`, senza altro codice. Il gesto è il comando `maniglia` guidato: chi aggiusta i punti vale anche qui.
 
@@ -456,21 +466,30 @@ Il nucleo, con ordine 100: rotella (zoom sul cursore), tasto centrale o Spazio p
 Tutti in `src/54-registri.js`. Registrare due volte lo stesso id sostituisce la voce di prima.
 
 ```js
-// un pannello nella colonna di destra (zona 'destra') o una colonna sua a destra di tutto (zona 'laterale')
+// un pannello. Posto di partenza: impilato nella colonna di destra (zona 'destra') o in una colonna sua (zona 'laterale'); poi lo sposta chi usa l'app
 pannello({ id: 'filtro', titolo: 'Filtro', zona: 'destra', ordine: 30, aiuto: 'filtro', ascolta: ['selezione', 'documento'],
   disegna: () => [el('p.pannello-nota', { testo: '...' })], azioni: () => el('button.bq', {...}) });
-pannello({ id: 'assistente', titolo: 'Assistente', zona: 'laterale', larghezza: 304, ascolta: ['proposta'], disegna: assPannello });
+// un pannello che si apre e si chiude da sé dice se si vede (visibile) e come si apre e si chiude (mostra); dopo ogni cambio notizia('laterale', id)
+pannello({ id: 'assistente', titolo: 'Assistente', zona: 'laterale', larghezza: 304, ascolta: ['proposta'], disegna: assPannello,
+  visibile: () => assAperto, mostra: si => (si ? assApriPannello() : assChiudiPannello()) });
+// un pannello che serve solo in certi momenti lo dice con quando: finché è falso non occupa spazio. Si rilegge a ogni notizia tavola, selezione, proposta, documento, aperto
+pannello({ id: 'legenda', titolo: 'Legenda', ordine: 15, quando: () => !!legScelta(), disegna: ... });
 
 // una voce di menu: File, Modifica, Vista, Inserisci, Formato, Strumenti, Aiuto (un menu compare se ha almeno una voce)
 voceMenu({ menu: 'File', id: 'esporta-dxf', titolo: 'Esporta in DXF', ordine: 70, fai: () => scaricaDisegno('dxf') });
 voceMenu({ menu: 'Modifica', comando: 'sposta', ordine: 60 });        // titolo e sigla vengono dal registro dei comandi
 voceMenu({ menu: 'File', id: 'sep-2', separatore: true, ordine: 65 });
+voceMenu({ menu: 'Vista', id: 'pannelli', titolo: 'Pannelli', ordine: 40, sotto: () => [{ titolo, spunta: true, fai }] });   // apre un secondo menu
+voceMenu({ menu: 'Modifica', id: 'altre', titolo: 'Altre modifiche', raccoglie: true, ordine: 290 });    // raccoglie le voci dello stesso menu con dentro: 'altre'
+voceMenu({ menu: 'Modifica', comando: 'spezza', dentro: 'altre', ordine: 246 });   // un menu deve stare in uno schermo da 800 px: ci sono già selezione e altre (Modifica), figure, edilizia, esterni e gestione-blocchi (Inserisci), revisione (Strumenti)
+// gruppo: nella disposizione a schede, il gruppo di pulsanti in cui finisce (se manca, quello del suo menu); gruppo: null la lascia solo nel menu
 
 // un pulsante in barra alta, accanto ad Annulla e Ripeti
 azioneBarra({ id: 'assistente', titolo: 'Assistente', icona: 'assistente', ordine: 30, fai: assApriChiudi, premuto: () => assAperto });
 
 // un interruttore della barra di stato: il valore resta nelle preferenze
-interruttoreStato({ id: 'aggancio', titolo: 'AGGANCIO', tasto: 'F3', ordine: 50, predefinito: true, descrizione: '...' });
+interruttoreStato({ id: 'aggancio', titolo: 'AGGANCIO', tasto: 'F3', ordine: 50, predefinito: true, descrizione: '...',
+  icona: 'aggancio', opzioni: () => [{ titolo, spunta, fai }] });   // icona: se manca vale ICONE[id], poi la parola; opzioni: il menu del clic destro
 statoAcceso('aggancio')        statoCambia('aggancio')        // la notizia è 'stato'
 
 // una scorciatoia
@@ -484,7 +503,12 @@ schermata({ nome: 'catalogo', titolo: 'Comandi', vista: chiave => [elementi] });
 sezioneImpostazioni({ id: 'assistente', ordine: 50, vista: () => sezione('assistente', 'Assistente', 'Spento', ...) });
 
 // un tipo di oggetto: tipoOggetto (C3).   un sottofondo: resaSottofondo (C5).   un formato di file: convertitore (H1)
-// un gruppo di comandi: gruppoComandi({ id: 'edilizia', titolo: 'Edilizia', ordine: 15, tavolozza: true })
+// un gruppo di comandi, che è anche un gruppo di pulsanti: scheda, posto, icona, raccolto e pulsanti sono facoltativi (punto 7)
+gruppoComandi({ id: 'edilizia', titolo: 'Edilizia', ordine: 15, scheda: 'edilizia', posto: 15 });
+// una scheda in più nella disposizione a schede: inizio, edilizia, annota, inserisci, tavole, vista ci sono già
+schedaNastro({ id: 'computi', titolo: 'Computi', ordine: 70 });
+// una voce del clic destro (punto 8)
+voceContesto({ dove: 'selezione', id: 'conta', titolo: 'Conta', ordine: 200, quando: dati => true, fai: dati => { ... } });
 // un'icona: Object.assign(ICONE, { nome: 'tracciato su una griglia di 24, un solo path' })
 ```
 
@@ -492,8 +516,23 @@ sezioneImpostazioni({ id: 'assistente', ordine: 50, vista: () => sezione('assist
 2. Tasti: modificatori nell'ordine `Ctrl+Alt+Maiusc+`, poi una lettera, una cifra, `F1`-`F12`, `Canc`, `Esc`, `Invio`. Niente segni di punteggiatura.
 3. POLARE e AGGANCIO sono già registrati dal nucleo con `daCollegare: true`: il modulo 1 li collega con `aggiustaPunto` e li registra di nuovo senza quel campo.
 4. Il pannello `proprieta` del nucleo è di sola lettura: il modulo 2 lo sostituisce registrando lo stesso id.
-5. **Colonne laterali**: ne resta aperta una alla volta. Chi apre la sua lo dice con `notizia('laterale', id)`; chi ne ha una ascolta `alla('laterale', ...)` e chiude la propria se l'id è un altro. Lo fanno l'assistente e la Libreria.
-6. Pezzi comuni della pagina (`50-interfaccia.js`): `el`, `icona`, `avviso`, `striscia`, `info`, `campo`, `segmenti`, `interruttore`, `sezione`, `finestra`, `scarica`; `menuApri(pulsante, voci)` e `menuChiudi()` (`58-pannelli.js`). Classi pronte: `.bq` (pulsante quadrato), `.bs` (interruttore di stato), `.bo` (opzione), `.pannello-nota`, `.prop` (riga nome e valore), `.btn`, `.casella`.
+5. **Posto di barre e pannelli** (modulo disposizione). Tavolozza e pannelli stanno in quattro bordi: `#bordo-sinistra`, `#bordo-alto`, `#bordo-destra`, `#bordo-basso`. Possono restarne aperti quanti si vuole: la regola di una sola colonna laterale alla volta non c'è più. Un modulo non sa dove sta il suo pannello: lo trova con `#pannello-<id>`, e non conta sulla larghezza. La notizia `laterale` dice che un pannello si è aperto o chiuso.
+6. Pezzi comuni della pagina (`50-interfaccia.js`): `el`, `icona`, `avviso`, `striscia`, `info`, `campo`, `segmenti`, `interruttore`, `sezione`, `finestra`, `scarica`; `menuApri(pulsante, voci, { punto, titolo })` e `menuChiudi()` (`58-pannelli.js`), `chiediValore({ titolo, etichetta, valore, controlla, fai })` (`58-contesto.js`). Classi pronte: `.bq` (pulsante quadrato), `.bs` (interruttore di stato), `.bo` (opzione), `.pannello-nota`, `.prop` (riga nome e valore), `.btn`, `.casella`.
+7. **Pulsanti: gruppo e scheda di ogni voce**. Tavolozza e schede nascono da `dispStrumenti()` (`55-disposizione.js`): ogni comando finisce da solo nel suo gruppo, con la sua icona o con la sigla se l'icona non c'è, e ogni gruppo nella sua scheda. `tavolozza: false` lo tiene fuori: vale per ciò che da un pulsante non ha senso (i comandi della sola proposta). `tavolozza: 'altri'` è per i comandi meno usati: nell'aspetto classico stanno nel pulsante "Altri" in fondo al gruppo, con le schede hanno un pulsante loro, con la sola icona se manca spazio; da Personalizza si mettono fra i pulsanti. A 1280 x 800 la tavolozza classica non scorre: i gruppi cedono righe ad "Altri", e lo controlla una prova. Valori di partenza: il gruppo di pulsanti di un comando è `gruppoPulsanti`, se manca il suo `gruppo`; la scheda di un gruppo è `scheda`, se manca `inserisci`; il posto è `posto`, se manca `ordine`. `raccolto: true` mette tutti i comandi del gruppo sotto un pulsante solo (i sottofondi), `raccolto: 'classica'` solo in quell'aspetto (tavole, file, lucidi, vista, esterni); `pulsanti: false` tiene il gruppo fuori dai pulsanti, `pulsanti: 'schede'` lo mostra solo nella disposizione a schede. Le scelte di chi usa l'app stanno nelle preferenze come differenze: un comando nuovo compare al suo posto anche in una disposizione già cambiata.
+8. **Clic destro**: `voceContesto({ dove, id, comando (con argomenti) oppure titolo e fai, ordine, quando, attiva, sotto })`. `dove` è uno dei luoghi qui sotto o un elenco di luoghi; `quando(dati)` decide se la voce c'è, `attiva(dati)` se è spenta, `fai(dati)` la esegue; con `comando` il titolo e la sigla vengono dal registro, e se quel comando non esiste la voce non compare; `argomenti(dati)` esegue il comando in un colpo invece di guidarlo; `titolo` può essere una funzione dei dati; `voci(dati)` al posto di `fai` dà più voci in fila; ogni cento di `ordine` comincia un gruppo, con una riga di separazione. Chi ha un luogo suo apre il menu con `contestoApri(dove, dati, eventoDelBrowser)`: dà `true` se il menu ha almeno una voce. Sul disegno il menu si apre solo a riposo: durante un comando il tasto destro è Invio, e Maiusc+tasto destro sceglie un aggancio per un punto solo (`aggSolo`). **Con il dito** (tablet e telefono) lo apre la pressione lunga a riposo (`73-revisione-schermo.js`), nei luoghi `vuoto`, `selezione`, `tavola` e `finestra`: compaiono solo le voci di un comando con `tocco: true` ammesso in quel momento, e quelle che dichiarano `tocco: true`, che non devono cambiare il disegno se non passando da un comando.
+
+| Luogo | Dati | Chi lo apre |
+|---|---|---|
+| `selezione` | `{ punto, ids, oggetto, maniglia }`; `maniglia` è `{ id, m }` se il puntatore è su un quadratino, o `null` | clic destro sul disegno, con oggetti scelti o su un oggetto |
+| `vuoto` | `{ punto }` | clic destro sul disegno senza selezione |
+| `lucido` | `{ lucido }` (il lucido) | riga del pannello Lucidi |
+| `pulsante` | `{ comando, gruppo }` (nomi) | un pulsante della tavolozza o delle schede |
+| `gruppo` | `{ gruppo }` | il titolo o il fondo di un gruppo di pulsanti |
+| `pannello` | `{ pannello }` (id; `tavolozza` per la tavolozza) | la testata di un pannello, la presa della tavolozza |
+| `libreria` | `{ blocco }` (nome) | un blocco del pannello Libreria |
+| `linguetta` | `{ tavola }` (la tavola, `null` per il Modello) | una linguetta, una carta del Tavolo |
+| `tavola` | `{ tavola, punto }`, punto in millimetri di carta | il foglio nello spazio carta, fuori dalle finestre |
+| `finestra` | `{ tavola, finestra, punto }` | una finestra di una tavola, che viene scelta. I dati sono quelli all'apertura: chi li mostra li rilegge dal disegno. Dentro una finestra valgono `selezione` e `vuoto` |
 
 ## H. Formati di file e archivio
 
@@ -525,6 +564,8 @@ convertitore({
 | Che cosa | Dove | File |
 |---|---|---|
 | preferenze `D = { schema, imp }` | localStorage, voce `lucido-dati` | `30-archivio.js` |
+| disposizione dell'interfaccia: `D.imp.disposizione` (quella in uso), `D.imp.disposizioni` (`[{ nome, disposizione }]`, quelle salvate) | con le preferenze. Sono di ogni dispositivo: la sincronizzazione non le porta | `55-disposizione.js` |
+| aiuti al disegno: `D.imp.passi` (`{ griglia, snap, polare }`), `D.imp.agganci` (`{ estremo: true, ... }`) | con le preferenze; ciò che manca vale il predefinito | `56-area.js`, `63-agganci.js` |
 | disegni | IndexedDB `lucido-magazzino`, negozi `indice` e `disegni` | `31-magazzino.js` |
 | allegati dei sottofondi | IndexedDB, negozio `allegati` | `31-magazzino.js` |
 | ultimo disegno aperto, tema, avvio | localStorage, voci `lucido-ultimo`, `lucido-tema`, `lucido-avvio` | |
@@ -583,7 +624,8 @@ Chi cambia qualcosa lo dice con `notizia('nome', dato)`; chi deve ridisegnarsi a
 | `modo` `tema` | computer, tablet o telefono; tema chiaro o scuro |
 | `eliminato` | un disegno è stato tolto dal magazzino (dato: il suo id) |
 | `sincronizza` | la sincronizzazione ha cambiato stato |
-| `laterale` | si è aperta una colonna laterale (dato: il suo id): le altre si chiudono |
+| `laterale` | un pannello si è aperto o chiuso (dato: il suo id) |
+| `disposizione` | è cambiato il posto di barre, pannelli o pulsanti |
 
 Globali della pagina: `D` (preferenze), `W` (il disegno aperto: `{ doc, registro, selezione, vista, sessione, lettura, tavola, finestra, scelta }`), `INDICE`, `AREA` (le due tele). `W` cambia quando si apre un altro disegno: non se ne tiene una copia, si ascolta `aperto`.
 

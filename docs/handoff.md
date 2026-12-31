@@ -114,3 +114,31 @@ Nessuna modifica all'app: solo documenti e bozze.
 
 1. Un blocco per sessione, nell'ordine di `piano.md`, sezione A. Il primo è A: mostrare le cinque versioni della porta su fondo scuro, su fondo chiaro con il nome e a 16 pixel, far scegliere, poi rifare icone, testata e schermata di avvio.
 2. Le tre prove a mano (`progetto.md`, punti aperti 1, 2 e 3) restano da fare e non bloccano nessuno.
+
+## Blocchi dopo la 0.1
+
+Più blocchi del piano svolti in parallelo e uniti uno alla volta. Il numero di versione non è cambiato: lo cambia chi chiude la versione. Lo stato di ogni blocco è in `piano.md`, sezione A; limiti e scelte di ognuno nel suo file in `docs/moduli/`.
+
+### Unito
+
+1. [fatto] G, maniglie e comandi mancanti: `moduli/maniglie.md`.
+2. [fatto] Q, legende automatiche per muri, aree, simboli, linee e percorsi, anche da una finestra o da una tavola: `moduli/legende.md`.
+3. [fatto] E, importazione di un elenco di comandi, con la scelta degli oggetti di una proposta: `moduli/elenco.md`.
+4. [fatto] D, spazio carta: foglio, finestre, cartigli, vista Tavolo, stampa: `moduli/tavole.md`.
+5. [fatto] H, Dropbox: `moduli/sincronizza.md`. Spento finché in `dropbox.json` manca la chiave dell'app; mai provato con il servizio vero.
+6. [fatto] F, libreria per scala, urbanistica e spazi esterni, libreria personale: `moduli/libreria.md`. I segni sono propri dell'app, raccolti in `src/37-libreria-segni.js` per poterli sostituire.
+7. [fatto] P, studio del modello dei dati: `modello-dati.md`; scelte dell'autore nel piano, sezione Q.
+8. [fatto] B e C, disposizione classica e a schede, personalizzazione, icone in basso, clic destro nel Modello e nello spazio carta: `moduli/disposizione.md`.
+
+### In corso
+
+1. L, geometria, quote ed edilizia; M, affidabilità e disegni grandi; I, revisione da tablet e telefono.
+2. [aspetta l'autore] A, marchio: varianti della 6a in `marchio/`. R, stratigrafie: aspetta un testo.
+
+### Cambiato per tutti
+
+1. Il formato dei disegni è alla versione 2; quelli di versione 1 si aprono.
+2. Le prove girano in parallelo, circa due minuti e mezzo. `PARTI=n` cambia quante insieme.
+3. Paragrafi, direttrici ed etichette dei vani hanno l'altezza in millimetri di carta.
+4. PT è la sigla di PUNTO e PS un altro nome di VAI: togliere e spostare gli oggetti di una proposta sono PTG e PSP.
+5. Importando con Sostituisci da collegati a Dropbox, i disegni tolti spariscono anche dagli altri dispositivi: la finestra lo dice.

@@ -140,6 +140,46 @@ test('due dita con uno strumento attivo: il disegno si sposta e si ingrandisce, 
   await chiudi();
 });
 
+test('pressione lunga a riposo: il menu del posto toccato, solo con ciò che si può fare; pan, due dita e strumenti attivi non la fanno partire', async () => {
+  const { p, chiudi } = await pagina({ largo: 390, alto: 844, tocco: true }), dito = await dita(p), pausa = ms => new Promise(r => setTimeout(r, ms));
+  await casa(p); await esegui(p, 'nuvola', { punti: [[5, 1], [7, 3]], nota: 'Porta' });
+  const tieni = async (x, y) => { await dito('touchStart', [[x, y]]); await pausa(750); const v = await p.$$eval('.menu [data-voce]', n => n.map(b => [b.textContent, b.disabled])); await dito('touchEnd'); await tela(p); return v; };
+  const inizio = await vista(p), voci = await tieni(...await schermoDi(p, [2, 2]));
+  assert.ok(voci.some(([t]) => t.startsWith('Nota qui')) && voci.some(([t]) => t.startsWith('Misura da qui')) && voci.every(([, spenta]) => !spenta), JSON.stringify(voci));
+  assert.ok(await p.locator('.menu').isVisible(), 'alzando il dito il menu resta');
+  await composta(p, 'menu della pressione lunga');
+  await premi(p, '.menu [data-voce="nota-qui"]'); await p.keyboard.type('Qui'); await p.keyboard.press('Enter');
+  const nota = (await oggetti(p)).at(-1);
+  assert.ok(nota.nota === 'Qui' && Math.hypot(nota.punti[0][0] - 2, nota.punti[0][1] - 2) < 0.05, JSON.stringify(nota.punti));
+  assert.deepEqual(await vista(p), inizio, 'il disegno non si è mosso');
+  // su una nuvola: si sceglie e si segna chiusa. Le voci che cambiano il disegno su un computer qui non ci sono
+  const [x, y] = await schermoDi(p, [6, 1]), sue = await tieni(x, y);
+  assert.ok(sue.some(([t]) => t.startsWith('Segna chiusa')) && !sue.some(([t]) => /^(Sposta|Cancella|Porta sul lucido|Ripeti)/.test(t)), JSON.stringify(sue));
+  await premi(p, '.menu [data-voce="rev-stato"]');
+  assert.equal((await oggetti(p)).find(o => o.nota === 'Porta').stato, 'chiusa');
+  // chi si muove trascina, chi appoggia due dita ingrandisce, chi mira mira: nessun menu
+  const menu = () => p.evaluate(() => !!document.querySelector('.menu'));
+  await dito('touchStart', [[200, 500]]); await dito('touchMove', [[215, 510]]); await dito('touchMove', [[230, 520]]); await pausa(700); await dito('touchMove', [[260, 540]]); await dito('touchEnd');
+  assert.ok(!await menu() && (await vista(p)).cx < inizio.cx);
+  await dito('touchStart', [[120, 400]]); await dito('touchStart', [[120, 400], [220, 400]]); await pausa(700); await dito('touchEnd');
+  assert.equal(await menu(), false);
+  await strumento(p, 'misura');
+  await dito('touchStart', [[200, 500]]); await pausa(750);
+  assert.deepEqual([await menu(), await p.evaluate(() => W.sessione.attiva().richiesta.messaggio)], [false, 'Primo punto']);
+  await dito('touchEnd'); await tela(p);
+  assert.equal(await p.evaluate(() => W.sessione.attiva().richiesta.messaggio), 'Secondo punto');
+  await p.evaluate(() => revChiudi());
+  // sul foglio: la nota va nel Modello, e il foglio non si può cambiare
+  await esegui(p, 'tavola', { azione: 'nuova', nome: 'Pianta' }); await p.evaluate(() => tavApri(W.doc.tavole[0].id)); await tela(p);
+  const dove = await nelFoglio(p, [6, 4]), sulFoglio = await tieni(...dove);
+  assert.ok(!sulFoglio.some(([t]) => /^(Scala|Ruota|Bordo|Rinomina|Duplica|Elimina|Lucidi)/.test(t)), JSON.stringify(sulFoglio));
+  await premi(p, '.menu [data-voce="nota-qui"]'); await p.keyboard.type('Dal foglio'); await p.keyboard.press('Enter'); await tela(p);
+  const u = (await oggetti(p)).at(-1);
+  assert.ok(u.nota === 'Dal foglio' && Math.hypot(u.punti[0][0] - 6, u.punti[0][1] - 4) < 0.2, JSON.stringify(u.punti));
+  assert.deepEqual(await p.evaluate(() => [W.finestra, W.tavola !== null]), [null, true]);
+  await chiudi();
+});
+
 test('area con le dita: vertici e Fine, oppure un oggetto toccato vicino al bordo; il segno resta finché non parte altro', async () => {
   const { p, chiudi } = await pagina({ largo: 820, alto: 1180, tocco: true });
   await casa(p);
@@ -262,9 +302,12 @@ test('computer: nuvola e nota dalla riga e con il mouse, elenco a destra, firma,
   await p.click('#rev-voci li:nth-child(1) [id^=rev-elimina-]');
   assert.equal((await oggetti(p)).length, 3);
   assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('rev-barra')).display), 'none');
-  // una colonna laterale alla volta
-  await p.click('#azione-libreria');
-  assert.equal(await p.evaluate(() => document.body.dataset.revisioni), '');
+  // insieme agli altri pannelli, e si chiude dalla disposizione come loro
+  await esegui(p, 'disposizione', { azione: 'pannello', nome: 'Revisioni', lato: 'sinistra' }); await tela(p);
+  assert.ok(await p.locator('#bordo-sinistra #pannello-revisioni').isVisible());
+  await composta(p, 'elenco a sinistra');
+  await p.evaluate(() => dispMostra('revisioni', false));
+  assert.deepEqual([await p.evaluate(() => document.body.dataset.revisioni), await p.locator('#pannello-revisioni').isVisible()], ['', false]);
   // dal foglio, con il mouse
   await esegui(p, 'tavola', { azione: 'nuova', nome: 'Pianta' }); await p.evaluate(() => tavApri(W.doc.tavole[0].id)); await tela(p);
   await riga(p, 'NT');

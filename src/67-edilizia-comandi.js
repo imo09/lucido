@@ -210,16 +210,18 @@ comando({
     breve: 'Scrive dentro ogni vano il suo nome e la superficie netta. Con un nome nuovo, rinomina un vano.',
     passi: ['Scrivi EV e Invio per etichettare tutti i vani.', 'Oppure scrivi il nome di un vano e, dopo, il nome nuovo da dargli.'],
     esempio: 'EV Invio Invio',
-    attenzione: 'La superficie scritta è un testo: se poi sposti i muri non cambia da sola. Cancellala e ripeti il comando.'
+    attenzione: 'La superficie scritta è un testo: se poi sposti i muri non cambia da sola. Cancellala e ripeti il comando. Le scritte sono in millimetri di carta: 2 il nome, 1,60 la superficie, a ogni scala.'
   },
   esegui(ctx, { vano, nome, lucido }) {
     if (nome && !vano) throw erroreUtente('Per dare un nome serve dire a quale vano', 'argomento');
-    const vani = vano ? [edilVanoDi(ctx.doc, vano)] : edilVani(ctx.doc), h = 0.2 * ctx.doc.scala / 100, dove = edilSuLucido(ctx.doc, lucido, 'TESTI'), creati = [], cambiati = [];
+    const vani = vano ? [edilVanoDi(ctx.doc, vano)] : edilVani(ctx.doc), dove = edilSuLucido(ctx.doc, lucido, 'TESTI'), creati = [], cambiati = [];
     if (!vani.length) throw erroreUtente('Nessun vano chiuso dai muri');
+    // altezze in millimetri di carta: 2 per il nome, 1,6 per la superficie. I due testi hanno lo stesso punto e si scostano con "riga"
+    const scrivi = (v, testo, mm, riga) => creati.push(ctx.t.aggiungi({ tipo: 'testo', pos: v.centro, testo, altezza: edilTondo(mm * ctx.doc.scala / 1000), altezzaCarta: mm, riga, all: 'centro', ...dove }));
     for (const v of vani) {
       if (v.etichetta && nome && nome.trim() !== v.nome) { ctx.t.cambia(v.etichetta, { testo: nome.trim() }); cambiati.push(v.etichetta); }
-      if (!v.etichetta) creati.push(ctx.t.aggiungi({ tipo: 'testo', pos: [v.centro[0], v.centro[1] + h * 0.3], testo: (nome || v.nome).trim(), altezza: h, all: 'centro', ...dove }));
-      if (!v.superficieScritta) creati.push(ctx.t.aggiungi({ tipo: 'testo', pos: [v.centro[0], v.centro[1] - h * 1.1], testo: misura(v.area) + ' m²', altezza: edilTondo(h * 0.8), all: 'centro', ...dove }));
+      if (!v.etichetta) scrivi(v, (nome || v.nome).trim(), 2, -0.3);
+      if (!v.superficieScritta) scrivi(v, misura(v.area) + ' m²', 1.6, 1.375);
     }
     if (!creati.length && !cambiati.length) throw erroreUtente('I vani hanno già nome e superficie', 'vuoto');
     return { creati, cambiati, messaggio: nome ? 'Il vano ' + vano + ' ora si chiama ' + nome.trim() : conta(vani.length, 'vano etichettato', 'vani etichettati') };
@@ -258,14 +260,14 @@ comando({
     aggancia: { tipo: 'booleano', predefinito: false, descrizione: 'true porta un blocco da parete sulla faccia del muro più vicino al punto e lo ruota di conseguenza' },
     vano: { tipo: 'testo', facoltativo: true, descrizione: 'In alternativa al punto: il nome di un vano. Il blocco va al centro, oppure contro una parete se è un blocco da parete' },
     parete: { tipo: 'scelta', valori: ['nord', 'est', 'sud', 'ovest'], facoltativo: true, descrizione: 'Con vano: contro quale parete appoggiarlo' },
-    lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, quello consigliato dal blocco (ARREDI, IMPIANTI)' }
+    lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, quello consigliato dal blocco (ARREDI, IMPIANTI, VERDE, ...), creato se non c\'è' }
   },
   aiuto: {
-    breve: 'Inserisce nel disegno un blocco della libreria (sanitari, cucina, arredi, impianti, simboli) o un blocco salvato nel disegno.',
+    breve: 'Inserisce nel disegno un blocco della libreria (sanitari, cucina, arredi, impianti, verde, strade, spazi esterni, simboli) o un blocco salvato nel disegno.',
     passi: ['Scrivi il nome del blocco, oppure sceglilo dal pannello Libreria.', 'Indica il punto d\'inserimento: un blocco da parete vicino a un muro ci si appoggia e si gira da solo.'],
     opzioni: 'Ruota: gira il blocco di 90 gradi. Specchia: lo ribalta da destra a sinistra. Angolo: una rotazione qualsiasi. Fattore: un fattore di scala, 1 lascia le misure reali. Libero o Muro: spegne o accende l\'appoggio al muro.',
     esempio: 'I LETTO-MATRIMONIALE 2;3 Invio',
-    attenzione: 'Il dettaglio del blocco segue la scala del disegno: più ricco fino a 1:70, medio fino a 1:150, semplificato oltre. I simboli degli impianti hanno una misura fissa sulla carta.'
+    attenzione: 'Il dettaglio del blocco segue la scala del disegno (comando SD): più è lontana e più il blocco è semplice, fino a diventare un segno o a sparire. I simboli degli impianti hanno una misura fissa sulla carta.'
   },
   esegui(ctx, { blocco, punto, angolo, scala, specchio, aggancia, vano, parete, lucido }) {
     const b = libTrova(ctx.doc, blocco);
@@ -273,10 +275,10 @@ comando({
     if (!punto && !vano) throw erroreUtente('Serve il punto d\'inserimento, oppure il nome di un vano', 'argomento');
     const posto = punto ? libPosa(ctx.doc, punto, { angolo, muro: aggancia && !!b.muro, zoom: 60 }) : libInVano(ctx.doc, b, vano, parete);
     if (!punto) posto.angolo = aNorma(posto.angolo + angolo);
-    if (!ctx.doc.blocchi[b.nome]) ctx.t.blocco.aggiungi(libPerDisegno(ctx.doc, b));
-    const id = ctx.t.aggiungi({ tipo: 'inserimento', blocco: b.nome, pos: posto.pos, angolo: posto.angolo, scala, ...(specchio ? { specchio: true } : {}), ...edilSuLucido(ctx.doc, lucido, b.lucido) });
+    libMetti(ctx, b);
+    const id = ctx.t.aggiungi({ tipo: 'inserimento', blocco: b.nome, pos: posto.pos, angolo: posto.angolo, scala, ...(specchio ? { specchio: true } : {}), ...libSulLucido(ctx, lucido, b.lucido) });
     EDIL_ULTIMI.blocco = b.nome;
-    return { creati: [id], blocco: b.nome, posizione: posto.pos, angolo: posto.angolo, messaggio: (b.titolo || b.nome) + ' in ' + coppia(posto.pos) + (vano ? ', nel vano ' + vano : '') };
+    return { creati: [id], blocco: b.nome, posizione: posto.pos, angolo: posto.angolo, messaggio: (b.titolo || b.nome) + ' in ' + coppia(posto.pos) + (vano ? ', nel vano ' + vano : '') + (libScelta(b, ctx.doc.scala).livello ? '' : '. In scala 1:' + ctx.doc.scala + ' non si disegna') };
   },
   *guida(ctx) {
     const nome = yield chiedi.testo('Nome del blocco', { predefinito: EDIL_ULTIMI.blocco || undefined });
@@ -300,7 +302,7 @@ comando({
 
 // ---------- LIBRERIA: l'elenco dei blocchi, leggibile da una macchina ----------
 comando({
-  nome: 'libreria', sigla: 'LIB', alias: ['LIBRARY'], titolo: 'Libreria', gruppo: 'blocchi', ordine: 20, solaLettura: true, subito: true,
+  nome: 'libreria', sigla: 'LIB', alias: ['LIBRARY'], titolo: 'Libreria', gruppo: 'blocchi', ordine: 20, tavolozza: 'altri', solaLettura: true, subito: true,
   parametri: {
     categoria: { tipo: 'scelta', valori: LIB_CATEGORIE.map(c => c[0]), facoltativo: true, descrizione: 'Solo una categoria: ' + LIB_CATEGORIE.map(c => c[0] + ' (' + c[1].toLowerCase() + ')').join(', ') },
     cerca: { tipo: 'testo', facoltativo: true, descrizione: 'Solo i blocchi che hanno queste parole nel nome o nel titolo' }
@@ -341,7 +343,8 @@ comando({
     if (scelti.some(o => o.tipo === 'inserimento' && o.blocco === pulito)) throw erroreUtente('Un blocco non può contenere se stesso');
     const rq = scelti.reduce((r, o) => rqUnisci(r, oggettoIngombro(doc, o)), rqVuoto()), punto = base || (rqEVuoto(rq) ? [0, 0] : [rq.x1, rq.y1]);
     const dentro = scelti.map(({ id, ...resto }) => EDIL_APERTURE.includes(resto.tipo) ? { ...resto, muro: null } : resto);
-    ctx.t.blocco.aggiungi({ nome: pulito, base: punto, oggetti: copia(dentro), descrizione: descrizione || '', categoria: 'disegno', ...(rqEVuoto(rq) ? {} : { misure: [edilTondo(rq.x2 - rq.x1), edilTondo(rq.y2 - rq.y1)] }) });
+    ctx.t.blocco.aggiungi({ nome: pulito, base: punto, oggetti: copia(dentro), titolo: pulito, categoria: 'disegno', ...(rqEVuoto(rq) ? {} : { misure: [edilTondo(rq.x2 - rq.x1), edilTondo(rq.y2 - rq.y1)] }),
+      descrizione: descrizione || 'Blocco del disegno, ' + conta(scelti.length, 'oggetto', 'oggetti') + (rqEVuoto(rq) ? '' : ', ' + misura(rq.x2 - rq.x1) + ' x ' + misura(rq.y2 - rq.y1) + ' m') });
     const esito = { blocco: pulito, base: punto, messaggio: 'Blocco ' + pulito + ' creato con ' + conta(scelti.length, 'oggetto', 'oggetti') };
     if (!sostituisci) return esito;
     for (const id of oggetti) ctx.t.togli(id);

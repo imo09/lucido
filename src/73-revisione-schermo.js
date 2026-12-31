@@ -60,6 +60,7 @@ puntatore(e => {
   if (e.tipo === 'clic' && REVS.ingoia) return true;
   if (e.tipo === 'destro' && revLibera(e) && (REVS.mira || attiva)) return true;   // un dito fermo a lungo mira, non conferma
   if (!attiva) {
+    if (W.lettura && revLibera(e) && revTieni(e)) return true;
     if (e.tipo !== 'clic' || !W.lettura || (W.tavola && !W.finestra)) return false;
     const id = revVicina(e.mondo, REV_DITO) || (!e.sotto() && (revElenco(W.doc).find(o => o.punti.length > 2 && lucidoUsabile(W.doc, o, true) && poligonoContiene(o.punti, e.mondo)) || {}).id);
     if (!id) return false;
@@ -102,7 +103,44 @@ puntatore(e => {
   }
   return e.tipo === 'clic';
 }, 10);
-alla('pizzico', () => { REVS.mira = null; AREA.schermo = AREA.mondo = AREA.punto = null; ridisegnaSopra(); });
+alla('pizzico', () => { revLascia(); REVS.mira = null; AREA.schermo = AREA.mondo = AREA.punto = null; ridisegnaSopra(); });
+
+// ---------- pressione lunga a riposo: il menu del clic destro (58-contesto.js) ----------
+// Il conto lo tiene l'app, perché non tutti i browser avvisano; dove l'avviso arriva (tipo 'destro') vale il primo dei due.
+// Se il dito si muove, si alza o ne arriva un altro non succede niente: spostare e ingrandire vengono prima.
+const REV_TIENI = 550;   // millisecondi
+let revAttesa = 0;
+function revLascia() { clearTimeout(revAttesa); revAttesa = 0; }
+function revTieni(e) {
+  if (e.tipo === 'giu' && e.tasto === 0) { revLascia(); revAttesa = setTimeout(() => { if (AREA.giu && !AREA.giu.mosso && AREA.tocchi.size < 2 && !W.sessione.attiva()) revMenu(e); }, REV_TIENI); }
+  else if (e.tipo === 'su' || e.tipo === 'clic' || (e.tipo === 'muovi' && AREA.giu && AREA.giu.mosso)) revLascia();
+  else if (e.tipo === 'destro') { if (revAttesa && AREA.giu && !AREA.giu.mosso) revMenu(e); return true; }
+  return false;
+}
+function revMenu(e) {
+  revLascia();
+  AREA.giu = AREA.trascina = null; REVS.ingoia = true;   // alzando il dito non si sceglie e non si trascina altro
+  const { schermo, originale } = e;
+  if (W.tavola && !W.finestra) {
+    const tavola = tavAperta(W), punto = vistaMondo(tavVistaFoglio(W), schermo), finestra = tavola && tavSopra(tavola, punto);
+    if (tavola) contestoApri(finestra ? 'finestra' : 'tavola', { tavola, finestra, punto, schermo }, originale);
+    return;
+  }
+  const mondo = vistaMondo(W.vista, schermo), id = revVicina(mondo, REV_DITO);
+  if (id) W.selezione.solo([id]);
+  contestoApri(id ? 'selezione' : 'vuoto', id ? { punto: mondo, ids: [id], oggetto: id, maniglia: null, schermo } : { punto: mondo, schermo }, originale);
+}
+// revQui('nota', dati): avvia il comando e gli dà come primo punto quello del menu. Dalla finestra di una tavola prima ci entra.
+function revQui(nome, { finestra, punto, schermo }) {
+  avviaComando(nome, 'menu');
+  if (!W.sessione.attiva()) return;
+  if (finestra) { tavEntra(W, finestra.id); REVS.auto = true; W.sessione.punto(revPunto(schermo).punto); } else W.sessione.punto(punto);
+}
+const revUna = ids => (ids.length === 1 && TIPI.nuvola && docOggetto(W.doc, ids[0]) && docOggetto(W.doc, ids[0]).tipo === 'nuvola' ? docOggetto(W.doc, ids[0]) : null);
+voceContesto({ dove: ['selezione', 'vuoto', 'finestra'], id: 'nota-qui', tocco: true, titolo: 'Nota qui', icona: 'nota', ordine: 60, quando: d => !!d.schermo, attiva: () => !comandoAmmesso(W, comandoTrova('nota'), { fonte: 'menu' }), fai: d => revQui('nota', d) });
+voceContesto({ dove: ['selezione', 'vuoto', 'finestra'], id: 'misura-qui', tocco: true, titolo: 'Misura da qui', icona: 'misura', ordine: 61, quando: d => !!d.schermo, fai: d => revQui('misura', d) });
+voceContesto({ dove: 'selezione', id: 'rev-stato', comando: 'cambiarevisione', icona: 'revisioni', ordine: 50, quando: ({ ids }) => !!revUna(ids),
+  titolo: ({ ids }) => (revUna(ids).stato === 'aperta' ? 'Segna chiusa' : 'Riapri') + ' la revisione ' + revUna(ids).numero, argomenti: ({ ids }) => ({ revisione: ids[0], azione: revUna(ids).stato === 'aperta' ? 'chiudi' : 'riapri' }) });
 
 // ---------- lente ----------
 // revLentePosto(dito, area, alto) -> il centro della lente: sopra il dito; se in alto non c'è posto, di fianco, dalla parte più larga
@@ -345,10 +383,11 @@ function revApriChiudi(aperto = !REVS.aperto) {
   REVS.aperto = aperto;
   if (!aperto && REVS.scrive && REVS.scrive.dove === 'elenco') REVS.scrive = null;
   document.body.dataset.revisioni = aperto ? 'aperto' : '';
-  if (aperto) { notizia('laterale', 'revisioni'); pannelliAggiorna('revisioni'); }
+  if (aperto && W && W.lettura && assAperto) assChiudiPannello();   // con il dito c'è posto per un pannello solo
+  notizia('laterale', 'revisioni');
   notizia('revisioni'); revBarraAggiorna();
 }
-alla('laterale', id => { if (id !== 'revisioni' && REVS.aperto) revApriChiudi(false); });
+alla('laterale', id => { if (id === 'assistente' && assAperto && REVS.aperto && W && W.lettura) revApriChiudi(false); });
 // revVai(o): il salto al punto. Su un telefono l'elenco copre il disegno, e si chiude.
 function revVai(o) {
   if (W.sessione.attiva()) W.sessione.termina();
@@ -369,6 +408,7 @@ function revVoceElenco(o) {
 }
 pannello({
   id: 'revisioni', titolo: 'Revisioni', zona: 'laterale', larghezza: 300, ordine: 50, aiuto: 'revisioni', ascolta: ['documento', 'aperto', 'selezione', 'modo', 'revisioni'],
+  visibile: () => REVS.aperto, mostra: si => revApriChiudi(si),
   azioni: () => el('button.bq', { type: 'button', id: 'rev-elenco-chiudi', 'aria-label': 'Chiudi l\'elenco delle revisioni', title: 'Chiudi', onclick: () => revApriChiudi(false) }, icona('rev-chiudi')),
   disegna: () => {
     if (!REVS.aperto) return [];
@@ -386,11 +426,12 @@ pannello({
 alla('revisioni', () => pannelliAggiorna('revisioni'));
 
 // ---------- menu del computer ----------
-voceMenu({ menu: 'Inserisci', id: 'sep-revisione', separatore: true, ordine: 95 });
-voceMenu({ menu: 'Inserisci', comando: 'nuvola', titolo: 'Nuvola di revisione', ordine: 96 });
-voceMenu({ menu: 'Inserisci', comando: 'nota', titolo: 'Nota di revisione', ordine: 97 });
-voceMenu({ menu: 'Strumenti', comando: 'revisioni', ordine: 45 });
+voceMenu({ menu: 'Strumenti', id: 'revisione', titolo: 'Revisione', raccoglie: true, ordine: 45 });
+voceMenu({ menu: 'Strumenti', comando: 'nuvola', titolo: 'Nuvola di revisione', dentro: 'revisione', ordine: 46 });
+voceMenu({ menu: 'Strumenti', comando: 'nota', titolo: 'Nota di revisione', dentro: 'revisione', ordine: 47 });
+voceMenu({ menu: 'Strumenti', comando: 'revisioni', titolo: 'Elenco delle revisioni', dentro: 'revisione', ordine: 48 });
 
 // i gesti nella tabella delle scorciatoie della Guida
 scorcGesto({ gruppo: 'tocco', tasti: 'Un dito, con uno strumento', ordine: 30, guida: 'revMira', titolo: 'Mira: la lente segue il dito, il punto si mette quando si alza' });
 scorcGesto({ gruppo: 'tocco', tasti: 'Tocco su una nuvola', ordine: 40, guida: 'revisioni', titolo: 'Mostra la nota, con i pulsanti per chiuderla o cambiarla' });
+scorcGesto({ gruppo: 'tocco', tasti: 'Dito fermo a lungo', ordine: 50, guida: 'revisioni', titolo: 'Senza strumenti attivi apre il menu di quel punto: Nota qui, Misura da qui' });
