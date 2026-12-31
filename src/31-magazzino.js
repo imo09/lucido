@@ -14,18 +14,18 @@ const NEGOZI = ['indice', 'disegni', 'allegati'];
 let DEPOSITO = null;
 function magazzinoUsa(deposito) { DEPOSITO = deposito; }
 
-function depositoIDB(nome = '{{NOME}}-magazzino') {
+function depositoIDB(nome = '{{NOME}}-magazzino', negozi = NEGOZI) {
   let base = null;
   const apri = () => base || (base = new Promise((ok, no) => {
     const r = indexedDB.open(nome, 1);
-    r.onupgradeneeded = () => { for (const n of NEGOZI) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
+    r.onupgradeneeded = () => { for (const n of negozi) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
     r.onsuccess = () => ok(r.result);
     r.onerror = r.onblocked = () => { base = null; no(r.error || new Error('archivio occupato')); };
   }));
-  const fai = async (modo, negozi, lavoro) => {
+  const fai = async (modo, quali, lavoro) => {
     const db = await apri();
     return new Promise((ok, no) => {
-      const tx = db.transaction(negozi, modo);
+      const tx = db.transaction(quali, modo);
       let esito;
       tx.oncomplete = () => ok(esito);
       tx.onerror = tx.onabort = () => no(tx.error || new Error('scrittura non riuscita'));

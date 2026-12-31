@@ -410,7 +410,7 @@ p.stato               // 'aperta' | 'accettata' | 'rifiutata'        p.superata(
 1. Una proposta alla volta per disegno: `W.registro.proposta`. Aprirne una seconda è un `erroreUtente` con codice `proposta`.
 2. Con una proposta in attesa i comandi che scrivono sono rifiutati (`vietato`); quelli di sola lettura no.
 3. Se il disegno è cambiato lo stesso (un'altra scheda), `accetta()` lancia `erroreUtente` con codice `superata` e non applica nulla: la proposta va preparata di nuovo.
-4. La proposta vive in memoria: ricaricando la pagina si perde. Il modulo dell'assistente tiene la conversazione e può riproporre.
+4. La proposta e la conversazione con l'assistente si salvano da sole e tornano dopo una ricarica (`31-attesa.js`, `68-attesa.js`), chiunque abbia aperto la proposta. Torna solo se il disegno è rimasto com'era: altrimenti si dice che va preparata di nuovo. I passi si rifanno dalle loro operazioni, che quindi devono essere soli dati.
 5. A schermo: la striscia `#proposta` sopra il disegno con `#proposta-accetta` e `#proposta-rifiuta`; da tastiera Invio accetta ed Esc rifiuta quando nessun comando è in corso. Il pannello dell'assistente chiama le stesse funzioni: `propostaAccetta()`, `propostaRifiuta()`.
 6. I comandi dell'assistente finiscono nella storia dei comandi come righe `assistente`.
 
@@ -536,6 +536,7 @@ convertitore({
 | segreti dei moduli (chiave dell'assistente, gettoni di Dropbox) | localStorage, voci proprie `lucido-assistente`, `lucido-dropbox` (e `lucido-dropbox-attesa` mentre si collega); mai in `D`, mai nei disegni, mai nella copia di sicurezza, mai nella cartella su Dropbox | del modulo |
 | memoria della sincronizzazione (revisioni e impronte dell'ultimo allineamento, eliminazioni da portare su Dropbox) | localStorage, voce `lucido-sincronizza`; non entra nella copia di sicurezza | `39-sincronizza.js` |
 | quando si è fatta l'ultima copia di sicurezza e quando la si è ricordata | localStorage, voce `lucido-ultima-copia`; di questo dispositivo, non entra nella copia | `31-copia.js` |
+| proposta in attesa e conversazione con l'assistente, una voce per disegno | IndexedDB `lucido-attesa`, un archivio a parte: non entra nei disegni, nella copia di sicurezza né su Dropbox; mai la chiave | `31-attesa.js` |
 
 ### H3. Magazzino
 

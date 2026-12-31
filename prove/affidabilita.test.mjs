@@ -128,3 +128,49 @@ test('promemoria: solo se si è disegnato dopo l\'ultima copia, dopo i giorni sc
   assert.equal(vecchia([v(10, 99)], { quando: 70 * G, ricordato: 99.5 * G }, 14, ora), 0, 'già detto oggi');
   assert.equal(vecchia([v(10, 99)], { quando: 70 * G }, 0, ora), 0, 'Mai');
 });
+
+// ---------- proposta e conversazione in attesa ----------
+const attesaFinta = () => { const mappa = new Map(); return { mappa, leggi: async (n, k) => mappa.get(k), tutti: async () => [...mappa.values()], scrivi: async voci => { for (const [, k, v] of voci) if (v === undefined) mappa.delete(k); else mappa.set(k, v); } }; };
+
+test('proposta in attesa: scritta e riaperta dà lo stesso disegno, i campi tolti restano tolti, e chi ascolta ha una notizia sola', async () => {
+  const b = banchetto(), { m, lavoro, doc } = b, caso = sorte(7);
+  misto(b, 60, caso);
+  const colorata = doc.oggetti.find(o => o.tipo === 'linea');
+  lavoro.registro.esegui('Colore', t => t.cambia(colorata.id, { colore: 'rosso' }));
+  const p = m('propostaApri')(lavoro.registro, { titolo: 'Assistente: prova', fonte: 'assistente' });
+  p.registro.esegui('Linea', t => { t.aggiungi({ tipo: 'linea', da: [0, 0], a: [3, 0] }); t.op({ su: 'oggetti', fa: 'cambia', id: colorata.id, campi: { colore: undefined } }); });
+  p.registro.esegui('Via', t => t.togli(doc.oggetti[5].id));
+  const testo = JSON.stringify(m('attesaProposta')(p)), voluto = semplice(p.doc.oggetti);
+  // la pagina si ricarica: un altro ambiente, lo stesso disegno riletto
+  const n = nucleo(), altro = n('lavoroNuovo')(n('docControlla')(JSON.parse(JSON.stringify(doc))));
+  let notizie = 0;
+  altro.registro.ascolta(e => { if (e.tipo === 'proposta') notizie++; });
+  const q = n('attesaRiapri')(altro.registro, JSON.parse(testo));
+  assert.deepEqual(semplice(q.doc.oggetti), voluto);
+  assert.equal('colore' in q.doc.oggetti.find(o => o.id === colorata.id), false);
+  assert.deepEqual([q.titolo, q.fonte, q.operazioni(), notizie, q.superata()], ['Assistente: prova', 'assistente', 3, 1, false]);
+  q.accetta();
+  assert.deepEqual(semplice(altro.doc.oggetti), voluto);
+  assert.equal(altro.registro.fatti.length, 1, 'un passo solo da annullare');
+  // un disegno in cui i passi non si applicano più: nessuna proposta, niente a metà
+  const vuoto = n('lavoroNuovo')(n('docNuovo')('Altro'));
+  assert.equal(n('attesaRiapri')(vuoto.registro, JSON.parse(testo)), null);
+  assert.deepEqual([vuoto.registro.proposta, vuoto.doc.oggetti.length], [null, 0]);
+});
+
+test('conversazione in attesa: mai la chiave, un\'immagine una volta sola, si cancella', async () => {
+  const m = nucleo(), dep = attesaFinta(), chiave = 'sk-ant-chiave-di-prova-0123456789', foto = 'A'.repeat(5000);
+  m('attesaUsa')(dep);
+  const conversazione = { titolo: 'x', verifiche: [], allegati: [{ genere: 'immagine', nome: 'foto', dati: foto }], messaggi: [
+    { role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: foto } }, { type: 'text', text: 'la mia chiave è ' + chiave }] },
+    { role: 'assistant', content: [{ type: 'thinking', thinking: 'boh', signature: 'firma' }, { type: 'text', text: 'ok' }] }] };
+  assert.equal(await m('attesaScrivi')({ id: 'd1', proposta: null, conversazione, voci: [{ tipo: 'io', testo: chiave, allegati: [] }] }, chiave), true);
+  const scritto = dep.mappa.get('d1');
+  assert.equal(scritto.includes(chiave), false);
+  assert.ok(scritto.length < 6500, 'l\'immagine è scritta una volta: ' + scritto.length);
+  const letta = await m('attesaLeggi')('d1');
+  assert.equal(letta.conversazione.messaggi[0].content[0].source.data, foto);
+  assert.deepEqual(semplice(letta.conversazione.messaggi[1]), conversazione.messaggi[1], 'i blocchi del servizio tornano com\'erano');
+  assert.equal(await m('attesaSvuota')(), true);
+  assert.deepEqual([dep.mappa.size, await m('attesaLeggi')('d1')], [0, null]);
+});

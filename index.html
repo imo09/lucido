@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-bU3hxchGIE7yOynRgh40s5S+pBW5ayPimux4WWfCql8=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-2UEn/PgFU/5fYscsvOeRQHw6xX3WXOj9HWvCHZ81f6s='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-YKpQz+1h8x/zpUFgSqQ4FTmLlO1ANxShbId3b/pkEp0=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-2UEn/PgFU/5fYscsvOeRQHw6xX3WXOj9HWvCHZ81f6s='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -2712,6 +2712,57 @@ function apriPacchetto(testo) {
   catch (e) { throw new Error('Questo file non è una copia'); }
 }
 
+// ---- 31-attesa.js ----
+// IN ATTESA: la proposta non ancora accettata e la conversazione con l'assistente, che sopravvivono a una ricarica. Motore senza pagina
+// (prove/affidabilita.test.mjs); la parte a schermo è 68-attesa.js.
+// Stanno in un archivio loro, una voce per disegno: { id, quando, impronta, proposta, conversazione, voci }. Restano su questo dispositivo:
+// non entrano nel disegno, nella copia di sicurezza (che legge solo il magazzino dei disegni) né nella cartella su Dropbox.
+//   attesaScrivi(voce, chiave)   attesaLeggi(id)   attesaTogli(id)   attesaSvuota()   attesaElenco()   promesse; non lanciano mai
+
+let ATTESA_DEPOSITO = null;
+function attesaUsa(deposito) { ATTESA_DEPOSITO = deposito; }   // per le prove
+const attesaDeposito = () => ATTESA_DEPOSITO || (ATTESA_DEPOSITO = depositoIDB('lucido-attesa', ['attesa']));
+
+// attesaTesto(voce, chiave) -> il testo da scrivere. La chiave dell'assistente non sta nella conversazione; se qualcuno l'ha incollata in un messaggio
+// qui sparisce. Un'immagine mandata sta sia negli allegati sia nei messaggi: si scrive una volta sola.
+function attesaTesto(voce, chiave = '') {
+  const allegati = voce.conversazione ? voce.conversazione.allegati : [], posto = new Map(allegati.map((a, i) => [a.dati, i]));
+  const testo = JSON.stringify(voce, function (campo, v) { return campo === 'data' && typeof v === 'string' && v.length > 100 && posto.has(v) ? { attesaAllegato: posto.get(v) } : v; });
+  return chiave ? testo.replaceAll(JSON.stringify(chiave).slice(1, -1), '[chiave tolta]') : testo;
+}
+function attesaDaTesto(testo) {
+  const voce = JSON.parse(testo), allegati = voce.conversazione ? voce.conversazione.allegati : [];
+  const scendi = v => { if (Array.isArray(v)) v.forEach(scendi); else if (v && typeof v === 'object') for (const k of Object.keys(v)) { if (k === 'data' && v[k] && Number.isInteger(v[k].attesaAllegato)) v[k] = (allegati[v[k].attesaAllegato] || {}).dati || ''; else scendi(v[k]); } };
+  if (voce.conversazione) scendi(voce.conversazione.messaggi);
+  return voce;
+}
+async function attesaScrivi(voce, chiave) { try { await attesaDeposito().scrivi([['attesa', voce.id, attesaTesto({ ...voce, quando: Date.now() }, chiave)]]); return true; } catch (e) { return false; } }
+async function attesaLeggi(id) { try { const testo = await attesaDeposito().leggi('attesa', id); return testo === undefined ? null : attesaDaTesto(testo); } catch (e) { return null; } }
+async function attesaTogli(id) { try { await attesaDeposito().scrivi([['attesa', id, undefined]]); return true; } catch (e) { return false; } }
+async function attesaElenco() { try { return (await attesaDeposito().tutti('attesa')).map(t => { try { return JSON.parse(t).id; } catch (e) { return null; } }).filter(Boolean); } catch (e) { return []; } }
+async function attesaSvuota() { let bene = true; for (const id of await attesaElenco()) bene = await attesaTogli(id) && bene; return bene; }
+
+// ---------- la proposta ----------
+// attesaProposta(p) -> i dati per rifarla: { titolo, fonte, creata, passi: [{ nome, fonte, ops }] }. In un'operazione "cambia" un campo undefined vuol
+// dire "toglilo", e il JSON lo perderebbe: i campi da togliere si scrivono a parte, in "senza".
+function attesaProposta(p) {
+  const scrivi = op => { const senza = op.campi ? Object.keys(op.campi).filter(k => op.campi[k] === undefined) : []; return senza.length ? { ...op, senza } : op; };
+  return { titolo: p.titolo, fonte: p.fonte, creata: p.creata, passi: p.registro.fatti.map(f => ({ nome: f.nome, fonte: f.fonte, ops: f.ops.map(scrivi) })) };
+}
+// attesaRiapri(registro, dati) -> la proposta di nuovo aperta, con gli stessi passi, o null se non si applica più. Chi ascolta ha una notizia sola, alla fine.
+function attesaRiapri(r, dati) {
+  const avvisa = r.avvisa;
+  let p = null;
+  r.avvisa = () => {};
+  try {
+    p = propostaApri(r, { titolo: dati.titolo, fonte: dati.fonte });
+    p.creata = dati.creata || p.creata;
+    for (const passo of dati.passi) p.registro.esegui(passo.nome, t => { for (const { senza, ...op } of passo.ops) t.op(senza ? { ...op, campi: { ...op.campi, ...Object.fromEntries(senza.map(k => [k, undefined])) } } : op); }, { fonte: passo.fonte });
+  } catch (e) { if (p) p.rifiuta(); p = null; } finally { r.avvisa = avvisa; }
+  if (p) r.avvisa({ tipo: 'proposta', proposta: p });
+  return p;
+}
+
 // ---- 31-copia.js ----
 // COPIA DI SICUREZZA CON GLI ALLEGATI, e promemoria quando la copia è vecchia. Motore senza pagina (prove/affidabilita.test.mjs).
 // La copia senza allegati è il file .json di sempre (pacchetto e apriPacchetto, 30-archivio.js). Quella con gli allegati è un file .lucidocopia:
@@ -2802,18 +2853,18 @@ const NEGOZI = ['indice', 'disegni', 'allegati'];
 let DEPOSITO = null;
 function magazzinoUsa(deposito) { DEPOSITO = deposito; }
 
-function depositoIDB(nome = 'lucido-magazzino') {
+function depositoIDB(nome = 'lucido-magazzino', negozi = NEGOZI) {
   let base = null;
   const apri = () => base || (base = new Promise((ok, no) => {
     const r = indexedDB.open(nome, 1);
-    r.onupgradeneeded = () => { for (const n of NEGOZI) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
+    r.onupgradeneeded = () => { for (const n of negozi) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
     r.onsuccess = () => ok(r.result);
     r.onerror = r.onblocked = () => { base = null; no(r.error || new Error('archivio occupato')); };
   }));
-  const fai = async (modo, negozi, lavoro) => {
+  const fai = async (modo, quali, lavoro) => {
     const db = await apri();
     return new Promise((ok, no) => {
-      const tx = db.transaction(negozi, modo);
+      const tx = db.transaction(quali, modo);
       let esito;
       tx.oncomplete = () => ok(esito);
       tx.onerror = tx.onabort = () => no(tx.error || new Error('scrittura non riuscita'));
@@ -8872,6 +8923,12 @@ function scorcTabella(scorciatoie = {}, stati = {}) {
 // ---- 46-aiuto-affidabilita.js ----
 // AIUTO del modulo affidabilità. Le chiavi che cominciano con "copia" vanno da sole nel capitolo Copia di sicurezza (45b-guida-indice.js).
 Object.assign(AIUTO, {
+  assConversazioni: {
+    titolo: 'Conversazioni salvate',
+    breve: 'La conversazione con l\'assistente e la proposta in attesa restano su questo dispositivo: riaprendo il disegno si ritrovano.',
+    come: 'Si salvano da sole, una per disegno. Nuova conversazione, nel pannello, cancella quella del disegno aperto; il pulsante qui le cancella tutte. Eliminare un disegno cancella la sua.',
+    attenzione: 'Non entrano nel disegno, nella copia di sicurezza né su Dropbox, e non contengono la chiave. Contengono ciò che hai scritto e le immagini che hai allegato. Una proposta torna solo se il disegno non è cambiato.'
+  },
   'copia-promemoria': {
     titolo: 'Promemoria della copia',
     breve: 'Se hai disegnato e l\'ultima copia è più vecchia dei giorni scelti, all\'apertura un avviso propone di farla.',
@@ -8890,7 +8947,7 @@ Object.assign(AIUTO, {
     breve: 'L\'assistente legge il disegno e prepara le modifiche che gli chiedi a parole. Non cambia mai nulla da solo: ogni modifica è una proposta che accetti o rifiuti.',
     serve: 'Chiedere misure, conteggi e verifiche, far preparare modifiche descrivendole, ricalcare uno schizzo o una pianta da una foto o da un PDF. Da tablet e telefono è l\'unico modo di modificare un disegno.',
     come: 'Si apre dal pulsante con la stella in barra, dal menu Strumenti o scrivendo ASS nella riga di comando; su tablet e telefono dal pulsante Assistente sopra il disegno. Scrivi la richiesta e premi Invio. Le domande di sola lettura hanno risposta subito. Le modifiche compaiono sul disegno come proposta: tratteggiato ciò che aggiunge, evidenziato ciò che toglie o cambia; nel pannello c\'è il riassunto a parole, con le verifiche fatte. Accetta la porta nel disegno come un solo passo di Annulla, Rifiuta la butta.',
-    opzioni: 'Ferma: interrompe la richiesta in corso; ciò che era già pronto resta nella proposta. Nuova conversazione: l\'assistente dimentica ciò che vi siete detti, il disegno resta com\'è. Dettatura: il pulsante con il microfono compare se il browser la offre.',
+    opzioni: 'Ferma: interrompe la richiesta in corso; ciò che era già pronto resta nella proposta. Nuova conversazione: l\'assistente dimentica ciò che vi siete detti, il disegno resta com\'è. Senza, la conversazione resta su questo dispositivo e torna quando riapri il disegno. Dettatura: il pulsante con il microfono compare se il browser la offre.',
     esempio: 'Dividi la camera 2 con un tramezzo da 10 cm a 2,80 m dalla parete est. Oppure: quanto misura il perimetro esterno?',
     attenzione: 'È facoltativo e parte spento: senza una chiave tua, salvata nelle Impostazioni, e senza averlo acceso non parte nessuna richiesta. Ogni comando che esegue compare nella storia della riga di comando, con "Assistente:" davanti. Si ferma da solo dopo 12 passi per richiesta. Può sbagliare: guarda la proposta prima di accettarla.'
   },
@@ -15483,7 +15540,7 @@ alla('modo', () => { if (assRadice) assDisegna(); });
 function assNuova() {
   if (assLavora) return;
   assConv = null; assVoci = assVoci.filter(v => v.tipo === 'proposta' && v.stato === 'attesa');
-  assDisegna();
+  assDisegna(); notizia('assistente');
 }
 
 // ---------- aprire e chiudere ----------
@@ -15522,7 +15579,7 @@ async function assManda(testo) {
   const conv = assConvDi(), allegati = assBozza;
   assBozza = [];
   const mia = { tipo: 'io', testo: testo.trim(), allegati: allegati.map(a => a.nome || 'allegato') };
-  assVoci.push(mia);
+  assVoci.push(mia); notizia('assistente');
   let viva = null, daDire = false, riuscita = true;
   const disegnaPoi = () => { if (daDire) return; daDire = true; requestAnimationFrame(() => { daDire = false; assDisegna(); }); };
   assLavora = new AbortController(); inCorso++;
@@ -15550,7 +15607,7 @@ async function assManda(testo) {
     assVoci.splice(assVoci.indexOf(carta), 1); assVoci.push(carta);
     carta.riassunto = assRiassuntoProposta(conv); carta.immagine = assAnteprima();
   }
-  assDisegna(); assInFondo();
+  assDisegna(); assInFondo(); notizia('assistente');
   return riuscita;
 }
 
@@ -15714,7 +15771,8 @@ function assSezione() {
       el('li', { testo: s.richieste ? conta(s.richieste, 'richiesta', 'richieste') + ': ' + numero(s.entrati, 0) + ' gettoni letti, ' + numero(s.usciti, 0) + ' scritti, ' + assSoldi(s.spesa) : 'Nessuna richiesta finora' }))),
     campo('Che cosa esce da qui', info('assInvio'), el('ul.ass-elenco', { id: 'ass-patti' },
       el('li', { testo: 'Solo quando invii una richiesta: ciò che scrivi, gli allegati che aggiungi e le parti del disegno che l\'assistente legge, come dati.' }),
-      el('li', { testo: 'Vanno ad Anthropic, con la tua chiave. La chiave non entra nei disegni, nei file esportati e nella copia di sicurezza.' }))));
+      el('li', { testo: 'Vanno ad Anthropic, con la tua chiave. La chiave non entra nei disegni, nei file esportati e nella copia di sicurezza.' }))),
+    campo('Conversazioni', info('assConversazioni'), el('div.azioni', {}, el('button.btn', { type: 'button', id: 'ass-cancella', testo: 'Cancella le conversazioni', onclick: attesaCancellaTutto }))));
 }
 // Il campo della chiave non ha un id: i testi dei campi con un id finiscono fra le bozze, che si salvano alla ricarica (90-avvio.js)
 function assChiaveNuova(errore, ridisegna) {
@@ -15801,6 +15859,83 @@ comando({
     if (richiesta && String(richiesta).trim()) ctx.esegui({ richiesta: String(richiesta) });
   }
 });
+
+// ---- 68-attesa.js ----
+// IN ATTESA A SCHERMO: scrive da sola la proposta e la conversazione del disegno aperto, e le rimette al loro posto quando il disegno si riapre.
+// Il motore è 31-attesa.js. Una proposta torna solo se il disegno è rimasto com'era quando è stata preparata (impronta del contenuto).
+// Si cancella con "Nuova conversazione" (quella del disegno), dalle Impostazioni (tutte) o eliminando il disegno.
+
+const ATTESA = { orologio: 0, ferma: null, impronte: new WeakMap(), aMeta: false, prossima: Promise.resolve() };
+
+// attesaVoce() -> ciò che c'è da ricordare del disegno aperto, o null se non c'è nulla. Mentre l'assistente lavora la conversazione è a metà di uno scambio,
+// e il servizio non la riprenderebbe: si tiene quella dell'ultimo momento in cui era intera.
+async function attesaVoce() {
+  const lavoro = W, p = lavoro.registro.proposta, conv = assConv && assConv.lavoro === lavoro ? assConv : null;
+  if (!assLavora) ATTESA.ferma = conv && conv.messaggi.length ? { lavoro, dati: { messaggi: [...conv.messaggi], allegati: [...conv.allegati], verifiche: [...conv.verifiche], titolo: conv.titolo } } : null;
+  const conversazione = ATTESA.ferma && ATTESA.ferma.lavoro === lavoro ? ATTESA.ferma.dati : null;
+  if (!p && !conversazione && !assVoci.length) return null;
+  const voci = assVoci.map(v => (v.tipo === 'proposta' ? { ...v, proposta: null, immagine: '', viva: !!p && v.proposta === p } : v));
+  const voce = { id: lavoro.doc.id, impronta: '', proposta: p && p.operazioni() ? attesaProposta(p) : null, sotto: conv ? conv.sotto.map(s => s.allegato) : [], conversazione, voci, aMeta: !!assLavora };
+  if (voce.proposta) {
+    if (!ATTESA.impronte.has(p)) ATTESA.impronte.set(p, p.superata() ? 'superata' : sincImpronta(lavoro.doc));
+    voce.impronta = await ATTESA.impronte.get(p);
+  }
+  return voce;
+}
+// le scritture si fanno in fila, una dopo l'altra: l'ultima cosa vista è l'ultima scritta
+function attesaSalva() {
+  clearTimeout(ATTESA.orologio); ATTESA.orologio = 0;
+  if (!W || archivioChiuso) return ATTESA.prossima;
+  if (W.registro.proposta && disegnoDaSalvare) ATTESA.prossima = Promise.all([ATTESA.prossima, salvaDisegno()]);   // la proposta vale per il disegno com'è adesso: deve essere quello che si ritrova
+  const id = W.doc.id, voce = attesaVoce();
+  return ATTESA.prossima = ATTESA.prossima.then(async () => { const v = await voce; await (v ? attesaScrivi(v, assStato().chiave) : attesaTogli(id)); }).catch(() => {});
+}
+function attesaPoi() { clearTimeout(ATTESA.orologio); ATTESA.orologio = setTimeout(attesaSalva, 150); }
+alla('proposta', p => { if (p) attesaPoi(); });
+alla('assistente', attesaPoi);   // la conversazione è andata avanti (68-assistente.js)
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && ATTESA.orologio) attesaSalva(); });
+alla('eliminato', id => attesaTogli(id));
+
+// Il disegno si è aperto: si rimettono la proposta e la conversazione che aspettavano
+alla('aperto', async () => {
+  clearTimeout(ATTESA.orologio); ATTESA.orologio = 0; ATTESA.ferma = null;
+  const lavoro = W;
+  inCorso++;
+  try {
+    await ATTESA.prossima;
+    const voce = await attesaLeggi(lavoro.doc.id);
+    if (!voce) return;
+    const stessa = !voce.proposta || await sincImpronta(lavoro.doc) === voce.impronta;
+    if (lavoro !== W || lavoro.registro.proposta || lavoro.registro.aperta || assVoci.length || assLavora) return;   // nel frattempo si è andati avanti
+    attesaRimetti(lavoro, voce, stessa);
+  } finally { inCorso--; }
+});
+function attesaRimetti(lavoro, voce, stessa) {
+  const p = voce.proposta && stessa ? attesaRiapri(lavoro.registro, voce.proposta) : null, voci = Array.isArray(voce.voci) ? voce.voci : [], persa = voce.proposta && !p;
+  if (persa) for (const id of voce.sotto || []) if (!lavoro.doc.sottofondi.some(s => s.allegato === id)) allegatoTogli(id);
+  if (voce.conversazione || voci.length) {
+    assConv = { ...assConversazione(lavoro), ...voce.conversazione, sotto: p ? (voce.sotto || []).map(allegato => ({ proposta: p, allegato })) : [] };
+    if (!p) assConv.verifiche = [];
+    assVoci = voci.map(({ viva, ...v }) => (v.tipo !== 'proposta' ? v : viva && p ? { ...v, proposta: p } : v.stato === 'attesa' ? { ...v, stato: 'rifiutata' } : v));
+    if (voce.aMeta) assVoci.push({ tipo: 'nota', testo: 'La pagina si è ricaricata a metà della risposta.' + (p ? ' Ciò che era già pronto è nella proposta.' : '') });
+  }
+  if (persa) { const testo = 'La proposta in attesa non è tornata: il disegno è cambiato. Va preparata di nuovo.'; if (assVoci.length) assVoci.push({ tipo: 'nota', testo }); lavoro.sessione.scrivi('nota', testo); }
+  const carta = p && assVoci.find(v => v.proposta === p);
+  if (p) for (const s of p.doc.sottofondi) if (s.allegato) rifPrepara(s.allegato, s.pagina);
+  if (carta) { carta.riassunto = assRiassuntoProposta(assConv) || carta.riassunto; carta.immagine = assAnteprima(); }
+  if (assRadice) assDisegna();
+}
+
+// ---------- Impostazioni ----------
+async function attesaCancellaTutto() {
+  clearTimeout(ATTESA.orologio); ATTESA.orologio = 0;
+  if (assLavora) return void avviso('L\'assistente sta lavorando: prima fermalo');
+  assNuova();
+  await ATTESA.prossima;
+  const bene = await attesaSvuota();
+  if (W && W.registro.proposta) await attesaSalva();   // una proposta aperta resta: si decide con Accetta e Rifiuta
+  avviso(bene ? 'Conversazioni cancellate' : 'Non cancellate: riprova');
+}
 
 // ---- 69-riferimenti-comandi.js ----
 // COMANDI DEI SOTTOFONDI: mettere sotto il modello un'immagine, una pagina di PDF o un disegno collegato, portarlo in scala,

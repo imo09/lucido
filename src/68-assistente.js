@@ -123,7 +123,7 @@ alla('modo', () => { if (assRadice) assDisegna(); });
 function assNuova() {
   if (assLavora) return;
   assConv = null; assVoci = assVoci.filter(v => v.tipo === 'proposta' && v.stato === 'attesa');
-  assDisegna();
+  assDisegna(); notizia('assistente');
 }
 
 // ---------- aprire e chiudere ----------
@@ -162,7 +162,7 @@ async function assManda(testo) {
   const conv = assConvDi(), allegati = assBozza;
   assBozza = [];
   const mia = { tipo: 'io', testo: testo.trim(), allegati: allegati.map(a => a.nome || 'allegato') };
-  assVoci.push(mia);
+  assVoci.push(mia); notizia('assistente');
   let viva = null, daDire = false, riuscita = true;
   const disegnaPoi = () => { if (daDire) return; daDire = true; requestAnimationFrame(() => { daDire = false; assDisegna(); }); };
   assLavora = new AbortController(); inCorso++;
@@ -190,7 +190,7 @@ async function assManda(testo) {
     assVoci.splice(assVoci.indexOf(carta), 1); assVoci.push(carta);
     carta.riassunto = assRiassuntoProposta(conv); carta.immagine = assAnteprima();
   }
-  assDisegna(); assInFondo();
+  assDisegna(); assInFondo(); notizia('assistente');
   return riuscita;
 }
 
@@ -354,7 +354,8 @@ function assSezione() {
       el('li', { testo: s.richieste ? conta(s.richieste, 'richiesta', 'richieste') + ': ' + numero(s.entrati, 0) + ' gettoni letti, ' + numero(s.usciti, 0) + ' scritti, ' + assSoldi(s.spesa) : 'Nessuna richiesta finora' }))),
     campo('Che cosa esce da qui', info('assInvio'), el('ul.ass-elenco', { id: 'ass-patti' },
       el('li', { testo: 'Solo quando invii una richiesta: ciò che scrivi, gli allegati che aggiungi e le parti del disegno che l\'assistente legge, come dati.' }),
-      el('li', { testo: 'Vanno ad Anthropic, con la tua chiave. La chiave non entra nei disegni, nei file esportati e nella copia di sicurezza.' }))));
+      el('li', { testo: 'Vanno ad Anthropic, con la tua chiave. La chiave non entra nei disegni, nei file esportati e nella copia di sicurezza.' }))),
+    campo('Conversazioni', info('assConversazioni'), el('div.azioni', {}, el('button.btn', { type: 'button', id: 'ass-cancella', testo: 'Cancella le conversazioni', onclick: attesaCancellaTutto }))));
 }
 // Il campo della chiave non ha un id: i testi dei campi con un id finiscono fra le bozze, che si salvano alla ricarica (90-avvio.js)
 function assChiaveNuova(errore, ridisegna) {

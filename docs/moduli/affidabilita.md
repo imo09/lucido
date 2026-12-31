@@ -56,3 +56,13 @@ In più: la resa mette insieme i tratti di fila con lo stesso stile; un oggetto 
 4. **Sostituisci** esporta prima una copia con gli allegati, perché i disegni che toglie li perderebbero alla prima pulizia; Unisci ne esporta una senza.
 5. **Con la sincronizzazione**: gli allegati si scrivono con `allegatoMetti`, stesso id e stessa data, come quelli che arrivano da Dropbox. Le scritture condizionate dei disegni non cambiano.
 6. **Promemoria**: preferenza `promemoria` (14, 7, 30 giorni, 0 mai). Sei secondi dopo l'avvio, al massimo una volta al giorno, se si è disegnato dopo l'ultima copia ed è passato il tempo scelto; se una copia non si è mai fatta contano i giorni dal primo disegno.
+
+## C. Proposta e conversazione in attesa
+
+`src/31-attesa.js` (motore), `src/68-attesa.js` (schermo).
+
+1. **Che cosa si salva**, una voce per disegno, nell'archivio `lucido-attesa`: `{ id, quando, impronta, proposta: { titolo, fonte, creata, passi: [{ nome, fonte, ops }] }, sotto: [id di allegati], conversazione: { messaggi, allegati, verifiche, titolo }, voci, aMeta }`. Si scrive 0,15 secondi dopo ogni novità e quando la pagina va in secondo piano.
+2. **La proposta torna** solo se il contenuto del disegno è lo stesso (l'impronta della sincronizzazione, che non guarda vista e ora). Altrimenti non si applica nulla, si dice nella storia e nel filo, e gli allegati che portava si tolgono. Vale per ogni proposta, anche quella di un elenco di comandi.
+3. **La conversazione torna** com'era, compresi i blocchi del servizio, che vanno rimandati identici. Se la pagina si ricarica a metà di una risposta torna quella di prima, con una nota; ciò che era già pronto resta nella proposta.
+4. **La chiave non c'è**: sta solo nell'intestazione delle richieste. Se qualcuno la incolla in un messaggio, prima di scrivere viene tolta.
+5. **Si cancella** con Nuova conversazione (quella del disegno aperto), con "Cancella le conversazioni" nelle Impostazioni (tutte) ed eliminando il disegno. Non scade da sola.

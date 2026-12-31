@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { pagina, esegui, tela, finche, vai, composta, scarico, finestraAperta, avvisoIntero, quieta } from './banco.mjs';
+import { servizioFinto } from './assistente-banco.mjs';
+import { pagina, esegui, tela, finche, vai, composta, scarico, finestraAperta, avvisoIntero, quieta, senzaAvvio } from './banco.mjs';
 
 for (const tema of ['light', 'dark']) test('resa a gruppi, ' + tema + ': gli stessi punti della resa oggetto per oggetto, con stili, muri, testi, blocchi e proposta', async () => {
   const { p, chiudi } = await pagina({ tema });
@@ -90,4 +91,60 @@ for (const tema of ['light', 'dark']) test('copia di sicurezza, ' + tema + ': di
   await avvisoIntero(q.p, 'Disegni senza copia di sicurezza');
   assert.equal(await q.p.evaluate(() => copRicorda()), false, 'una volta al giorno');
   await q.chiudi();
+});
+
+// ---------- proposta e conversazione che sopravvivono a una ricarica ----------
+const CHIAVE = 'sk-ant-chiave-di-prova-0123456789';
+const finto = p => p.evaluate(`window.__s = (${servizioFinto.toString()})(); window.fetch = __s.fetch; 0`);
+const ricarica = async p => { await finche(p, () => !ATTESA.orologio); await p.evaluate(() => ATTESA.prossima); await p.reload(); await senzaAvvio(p); await finto(p); await quieta(p); await tela(p); };
+const chiedi = async (p, testo) => { await p.fill('#ass-testo', testo); await p.press('#ass-testo', 'Enter'); await quieta(p); await finche(p, () => !assLavora); await tela(p); };
+const inArchivio = p => p.evaluate(async () => { await ATTESA.prossima; return (await attesaDeposito().tutti('attesa')).join(''); });
+
+test('ricarica con una proposta e una conversazione in attesa: tornano, si continua a parlare, si accetta; la chiave non è scritta; si cancella', async () => {
+  const { p, chiudi } = await pagina();
+  await p.evaluate(([posto, chiave]) => localStorage.setItem(posto, JSON.stringify({ chiave, acceso: true })), ['lucido-assistente', CHIAVE]);
+  await esegui(p, 'linea', { punti: [[0, 0], [5, 0]] });
+  await finto(p);
+  await p.click('#azione-assistente');
+  await p.evaluate(() => { const s = __s; s.risposte.push({ messaggio: s.messaggio([s.uso('disegna_cerchio', { centro: [2, 2], raggio: 1 })]) }, { messaggio: s.messaggio([s.testo('Ecco un cerchio.')]) }); });
+  await chiedi(p, 'un cerchio, la chiave è ' + CHIAVE);
+  await p.evaluate(() => attesaSalva());
+  const scritto = await inArchivio(p);
+  assert.ok(scritto.includes('Ecco un cerchio.') && !scritto.includes(CHIAVE), 'la conversazione c\'è, la chiave no');
+  assert.equal(await p.evaluate(async () => { const t = await magazzinoTutti(); return JSON.stringify(t).includes('Ecco un cerchio'); }), false, 'né nel disegno né nella copia');
+  await ricarica(p);
+  assert.match(await p.textContent('#proposta-testo'), /^Assistente: un cerchio, .*, 1 operazione$/);
+  await p.click('#azione-assistente');
+  assert.match(await p.textContent('#ass-filo'), /un cerchio.*Ecco un cerchio\..*Proposta, 1 operazione.*Aggiunge Cerchio su 0 \(1\)/s);
+  // si continua: il servizio riceve la conversazione intera, la proposta cresce
+  await p.evaluate(() => { const s = __s; s.risposte.push({ messaggio: s.messaggio([s.uso('disegna_cerchio', { centro: [4, 2], raggio: 1 })]) }, { messaggio: s.messaggio([s.testo('Due.')]) }); });
+  await chiedi(p, 'un altro');
+  assert.equal(await p.evaluate(() => __s.partite[0].corpo.messages.length), 5);
+  await ricarica(p);
+  await p.click('#proposta-accetta');
+  assert.deepEqual(await p.evaluate(() => [W.doc.oggetti.length, W.registro.fatti.length, W.registro.proposta]), [3, 1, null]);
+  await p.evaluate(() => salvaDisegno()); await p.evaluate(() => attesaSalva());
+  await ricarica(p);
+  assert.equal(await p.isVisible('#proposta'), false, 'accettata: non torna');
+  await p.click('#azione-assistente');
+  assert.match(await p.textContent('#ass-filo'), /Accettata alle/);
+  await p.click('#ass-nuova');
+  await p.evaluate(() => attesaSalva());
+  assert.equal(await inArchivio(p), '');
+  await chiudi();
+});
+
+test('la proposta non torna se il disegno è cambiato, e lo dice; una proposta senza assistente torna lo stesso', async () => {
+  const { p, chiudi } = await pagina();
+  await finto(p);
+  await esegui(p, 'linea', { punti: [[0, 0], [5, 0]] });
+  await p.evaluate(async () => { const q = propostaApri(W.registro, { titolo: 'Elenco', fonte: 'codice' }); comandoEsegui(W, 'linea', { punti: [[0, 1], [5, 1]] }, { proposta: q }); await salvaDisegno(); await attesaSalva(); });
+  await ricarica(p);
+  assert.equal(await p.textContent('#proposta-testo'), 'Elenco, 1 operazione');
+  // un'altra scheda cambia il disegno
+  await p.evaluate(async () => { const letto = await magazzinoLeggi(W.doc.id); letto.doc.oggetti[0] = { ...letto.doc.oggetti[0], a: [9, 9] }; await magazzinoSalva(letto.doc); });
+  await ricarica(p);
+  assert.equal(await p.isVisible('#proposta'), false);
+  assert.match(await p.evaluate(() => W.sessione.storia.map(r => r.testo).join(' ')), /il disegno è cambiato/);
+  await chiudi();
 });
