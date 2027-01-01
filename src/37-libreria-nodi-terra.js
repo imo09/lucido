@@ -339,7 +339,7 @@ const LIB_NODI_PARETI = [
       ...detTronco([0, alto], [p.s, alto], l), ...detTronco([dx, 0], [dx, sotto], l), ...detTronco([0, sotto], [dx, sotto], l),
       ...nodNote(l, 0, -1, [['Battiscopa fissato alla parete', [xs + b * 0.6, 0.075], 0, 4], ['Retro scavato: il legno non si imbarca', [xs + 0.002, 0.045]], ['Spazio per il movimento del legno', [xs + w / 2, -sp / 2], 0, -2], ['Striscia elastica', [xs + w / 2, -sp - 0.03], 1, -5]]),
       ...nodNote(l, dx, 1, [['Scanalature sotto le tavole', [xs + w + asse * 2 + 0.022, -sp + 0.002], 0, -12]]), ...nodElenco(l, f.primi, xs + 0.1), ...detAdattato([0, sotto - detMm(8, l)], l)];
-  }, { fonte: ['allen', 98], nota: 'Misure del battiscopa indicative, non scritte nella fonte', parole: 'zoccolino parquet finitura' })
+  }, { fonte: ['allen', 98], parole: 'zoccolino parquet finitura' })
 ];
 
 // ---------- solai e balconi ----------
@@ -479,4 +479,6 @@ const LIB_NODI_SOLAI = [
       ...nodNote(l, L, 1, [[detStratoTesto(b.posti[0]), [0.3, -rb / 2], 0, 9], ['Pavimenti finiti alla stessa quota', [0.12, 0], 0, 16], ['Profilo sottile fra i due materiali', [0, -Math.max(ra, rb) / 2], 0, 22]]), ...detAdattato([-L, -a.s - detMm(7, l)], l)];
   }, { fonte: ['allen', 130], stato: 'verificare', nota: 'Un dislivello, se c\'è, va smussato: la misura massima dipende dalle regole di accessibilità', parole: 'soglia dislivello parquet piastrelle accessibilità' })
 ];
-const LIB_NODI_TERRA = [...LIB_NODI_ATTACCHI, ...LIB_NODI_SOLAI, ...LIB_NODI_PARETI];
+// le misure che non vengono dagli strati (giunti, profili, scavi, quote) sono scelte qui: ogni voce lo dichiara
+const NOD_INDICATIVE = 'Misure indicative, non scritte nella fonte';
+const LIB_NODI_TERRA = [...LIB_NODI_ATTACCHI, ...LIB_NODI_SOLAI, ...LIB_NODI_PARETI].map(v => [...v.slice(0, 8), { ...v[8], nota: (v[8].nota ? v[8].nota + '. ' : '') + NOD_INDICATIVE }]);

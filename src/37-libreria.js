@@ -79,41 +79,46 @@ const libSegnoOggetti = segno => segno.map(([che, ...c]) => ({
 //     misure: [larghezza, profondità], lucido, muro, simbolo, libreria: true }
 // Per un simbolo le misure sono in millimetri sulla carta. Un livello uguale a quello che lo sostituirebbe non si scrive.
 const LIB_EDIZIONE = 2;   // sale quando cambia il disegno di qualche blocco: AGGIORNABLOCCHI rifà quelli di un'edizione prima
-const LIB_PRONTI = {};
+const LIB_PRONTI = {}, LIB_DATI = new Map();
+// libDati(voce del catalogo) -> tutto ciò che del blocco si sa senza disegnarlo: basta a elencarlo, a cercarlo e a filtrarlo
+function libDati(voce) {
+  if (LIB_DATI.has(voce)) return LIB_DATI.get(voce);
+  const [nome, titolo, categoria, larghezza, profondita, lucido, tipo, , altro = {}] = voce, simbolo = tipo.startsWith('simbolo');
+  const misure = simbolo ? 'simbolo di ' + misura(larghezza, 1) + ' x ' + misura(profondita, 1) + ' mm sulla carta' : misura(larghezza) + ' x ' + misura(profondita) + ' m';
+  const dati = { nome, base: [0, 0], titolo, categoria, finoA: altro.finoA || { misura: simbolo ? 0 : LIB_SOGLIE[categoria], segno: LIB_SOGLIE[categoria] }, descrizione: titolo + ', ' + misure + (altro.nota ? '. ' + altro.nota : ''), misure: [larghezza, profondita], lucido,
+    muro: tipo === 'muro' || tipo === 'simbolo-muro', simbolo, libreria: true, ...(altro.famiglia ? { famiglia: altro.famiglia, variante: altro.variante || {} } : {}), origine: { libreria: '{{NOME}}', nome, edizione: LIB_EDIZIONE }, ...(tipo === 'dettaglio' ? { dettaglio: true } : {}) };
+  for (const [k, v] of Object.entries({ fonte: altro.fonte && libFonti(altro.fonte), vista: altro.vista, stato: altro.stato, parole: altro.parole, ruoli: altro.ruoli, tipologia: altro.tipologia })) if (v) dati[k] = v;
+  LIB_DATI.set(voce, dati);
+  return dati;
+}
 function libBlocco(nome) {
   if (LIB_PRONTI[nome]) return LIB_PRONTI[nome];
   const voce = LIB_CATALOGO.find(v => v[0] === nome);
   if (!voce) return undefined;
-  const [, titolo, categoria, larghezza, profondita, lucido, tipo, disegno, altro = {}] = voce, simbolo = tipo.startsWith('simbolo');
+  const [, , , , , , tipo, disegno, altro = {}] = voce, dati = libDati(voce);
   const pronti = segni => libArrotonda(segni.map(oggettoControlla)), uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const blocco = { nome, base: [0, 0], titolo, categoria };
-  if (simbolo) {   // un disegno solo, in millimetri: a ogni scala prende la sua misura
+  const blocco = {};
+  if (dati.simbolo) {   // un disegno solo, in millimetri: a ogni scala prende la sua misura
     blocco.oggetti = pronti(libMossi(LIB_SEGNI[nome] ? libSegnoOggetti(LIB_SEGNI[nome].disegno) : disegno(100), 0, 0, 0, 0.1));
-    blocco.finoA = altro.finoA || { misura: 0, segno: LIB_SOGLIE[categoria] };
   } else if (tipo === 'dettaglio') {
     blocco.oggetti = pronti(disegno(50)); blocco.dettagli = Object.fromEntries([5, 10, 20].map(l => [l, pronti(disegno(l))]));
-    blocco.finoA = altro.finoA || { misura: LIB_SOGLIE[categoria], segno: LIB_SOGLIE[categoria] };
   } else {
     const livello = l => pronti(disegno(l)), d = blocco.dettagli = {};
-    blocco.finoA = altro.finoA || { misura: LIB_SOGLIE[categoria], segno: LIB_SOGLIE[categoria] };
     blocco.oggetti = livello(100); d[50] = livello(50); d[200] = livello(200);
     if (tipo === 'reale') for (const l of LIB_LIVELLI) d[l] = livello(l);
     else {
       const fine = livello(20), ingombro = pronti(altro.lontano ? disegno(500) : disegno(200).filter(o => o.chiusa || o.tipo === 'cerchio' || o.tipo === 'tratteggio'));
       if (!uguali(fine, d[50])) d[20] = fine;
       if (!uguali(ingombro, d[200])) d[500] = ingombro;
-      if (altro.lontano) for (const l of LIB_LIVELLI) if (l > 500 && l <= libLivello(blocco.finoA.misura)) d[l] = livello(l);
-      const primo = LIB_LIVELLI.find(l => l > blocco.finoA.misura);
+      if (altro.lontano) for (const l of LIB_LIVELLI) if (l > 500 && l <= libLivello(dati.finoA.misura)) d[l] = livello(l);
+      const primo = LIB_LIVELLI.find(l => l > dati.finoA.misura);
       if (altro.segno && primo) d[primo] = pronti(libMossi(libSegnoOggetti(LIB_SEGNI[altro.segno].disegno), 0, 0, 0, primo / 1000));
     }
     delete d[100];
   }
-  const misure = simbolo ? 'simbolo di ' + misura(larghezza, 1) + ' x ' + misura(profondita, 1) + ' mm sulla carta' : misura(larghezza) + ' x ' + misura(profondita) + ' m';
-  for (const [k, v] of Object.entries({ fonte: altro.fonte && libFonti(altro.fonte), vista: altro.vista, stato: altro.stato, parole: altro.parole, ruoli: altro.ruoli, tipologia: altro.tipologia })) if (v) blocco[k] = v;
   const usate = texUsate([], [blocco]);   // le texture che usa viaggiano con lui: entrando in un disegno gliele lascia (texDaBlocco)
   if (usate.length) blocco.texture = Object.fromEntries(usate.map(n => { const d = texPronta(n); if (!d) throw new Error('blocco ' + nome + ': manca la texture ' + n); return [n, d]; }));
-  return LIB_PRONTI[nome] = Object.assign(blocco, { descrizione: titolo + ', ' + misure + (altro.nota ? '. ' + altro.nota : ''), misure: [larghezza, profondita], lucido, muro: tipo === 'muro' || tipo === 'simbolo-muro', simbolo, libreria: true,
-    ...(altro.famiglia ? { famiglia: altro.famiglia, variante: altro.variante || {} } : {}), origine: { libreria: '{{NOME}}', nome, edizione: LIB_EDIZIONE } });
+  return LIB_PRONTI[nome] = { ...dati, ...blocco };
 }
 
 // ---------- la scala sceglie il disegno ----------
@@ -152,14 +157,14 @@ const libChiave = testo => String(testo).normalize('NFD').replace(/[\u0300-\u036
 const libVoce = (b, nelDisegno) => ({ nome: b.nome, titolo: b.titolo || b.nome, categoria: b.libreria ? b.categoria : 'disegno', descrizione: b.descrizione || '', misure: b.misure || null,
   lucido: b.lucido || null, daParete: !!b.muro, simbolo: !!b.simbolo, nelDisegno, famiglia: b.famiglia || null, variante: b.variante || null, finoA: b.finoA || null,
   fonte: b.fonte || [{ testo: b.libreria ? 'propria' : 'disegno' }], vista: b.vista || 'pianta', ...(b.stato ? { stato: b.stato } : {}), ...(b.parole ? { parole: b.parole } : {}), ...(b.ruoli ? { ruoli: b.ruoli } : {}), ...(b.tipologia ? { tipologia: b.tipologia } : {}),
-  scale: [b.dettagli && b.dettagli[5] ? 1 : 20, b.finoA && b.finoA.segno > 0 ? b.finoA.segno : 20000] });
+  scale: [b.dettaglio ? 1 : 20, b.finoA && b.finoA.segno > 0 ? b.finoA.segno : 20000] });
 // libCorrisponde(voce, 'letto matr') -> true se ogni parola cercata è l'inizio di una parola del nome, del titolo o delle parole in più della voce
 const libCorrisponde = (v, cerca) => { const parole = libChiave(v.nome + ' ' + v.titolo + ' ' + (v.parole || '')).split('-'); return libChiave(cerca).split('-').filter(Boolean).every(p => parole.some(x => x.startsWith(p))); };
 // libElenco(doc, { categoria, cerca }) -> tutti i blocchi che si possono inserire: quelli della libreria e quelli salvati nel disegno
 function libElenco(doc, { categoria, cerca } = {}) {
   const suoi = doc ? Object.values(doc.blocchi).filter(b => !b.libreria || !LIB_CATALOGO.some(v => v[0] === b.nome)) : [];
   const personali = Object.values(LIB_PERSONALI.blocchi).filter(b => !(doc && doc.blocchi[b.nome]));
-  const tutti = [...LIB_CATALOGO.map(v => libVoce(libBlocco(v[0]), !!(doc && doc.blocchi[v[0]]))), ...suoi.map(b => libVoce({ ...b, libreria: false }, true)), ...personali.map(b => libVoce({ ...b, categoria: 'personali', libreria: true }, false))];
+  const tutti = [...LIB_CATALOGO.map(v => libVoce(libDati(v), !!(doc && doc.blocchi[v[0]]))), ...suoi.map(b => libVoce({ ...b, libreria: false }, true)), ...personali.map(b => libVoce({ ...b, categoria: 'personali', libreria: true }, false))];
   return tutti.filter(v => (!categoria || v.categoria === categoria) && libCorrisponde(v, cerca || ''));
 }
 // libDi(doc, 'LAVABO') -> il blocco con quel nome: del disegno, della libreria pronta o di quella personale
