@@ -214,7 +214,7 @@ alla('sincronizza', () => {
 // Il ritorno da Dropbox si legge subito, prima che l'app guardi l'indirizzo (90-avvio.js): poi si continua a disegno aperto.
 const SINC_RITORNO = sincPossibile() ? sincRitorno() : null;
 if (sincPossibile()) {
-  voceMenu({ menu: 'File', id: 'sincronizza', titolo: 'Sincronizza ora', ordine: 64, attiva: () => !!sincConto(), fai: () => sincParti(true) });
+  voceMenu({ menu: 'File', id: 'sincronizza', titolo: 'Sincronizza ora', icona: 'sincronizza', ordine: 64, attiva: () => !!sincConto(), fai: () => sincParti(true) });
   if (SINC_RITORNO) sezioniAperte.add('sincronizza');
   let partita = false;
   alla('aperto', async () => {

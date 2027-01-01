@@ -188,6 +188,6 @@ comando({
 });
 
 // ---------- menu Aiuto e pulsante in barra ----------
-voceMenu({ menu: 'Aiuto', id: 'guida', titolo: 'Guida', tasti: 'F1', ordine: 10, aiuto: 'gd-primi-passi', descrizione: 'Apre la Guida completa, con indice e ricerca.', fai: () => gdApri() });
+voceMenu({ menu: 'Aiuto', id: 'guida', titolo: 'Guida', icona: 'guida', tasti: 'F1', ordine: 10, aiuto: 'gd-primi-passi', descrizione: 'Apre la Guida completa, con indice e ricerca.', fai: () => gdApri() });
 voceMenu({ menu: 'Aiuto', comando: 'comandi', ordine: 20 });
 azioneBarra({ id: 'guida', titolo: 'Guida', icona: 'guida', ordine: 90, tasti: 'F1', aiuto: 'gd-primi-passi', descrizione: 'Apre la Guida completa. Con il cursore fermo su un pulsante, F1 apre la voce di quel pulsante.', fai: () => gdApri() });

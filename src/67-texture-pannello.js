@@ -82,8 +82,8 @@ alla('stato', id => {
 // fra i pulsanti stanno con Disegna, accanto al tratteggio: TX in vista, gli altri in "Altri"
 for (const nome of ['texture', 'cambiatexture', 'texturecrea', 'editortexture', 'aggiornatexture', 'texturepersonali']) DISP_COMANDI[nome] = 'disegna';
 azioneBarra({ id: 'texture', titolo: 'Texture', icona: 'texture', ordine: 41, fai: () => texApriChiudi(), premuto: () => statoAcceso('texture') });
-voceMenu({ menu: 'Inserisci', id: 'texture-menu', titolo: 'Menu delle texture', icona: 'texture', dentro: 'texture-gruppo', ordine: 5, gruppo: null, fai: () => texApriChiudi(true) });
-voceMenu({ menu: 'Inserisci', id: 'texture-gruppo', titolo: 'Texture', raccoglie: true, ordine: 50 });
+voceMenu({ menu: 'Inserisci', id: 'texture-menu', titolo: 'Menu delle texture', icona: 'libreria', dentro: 'texture-gruppo', ordine: 5, gruppo: null, fai: () => texApriChiudi(true) });
+voceMenu({ menu: 'Inserisci', id: 'texture-gruppo', titolo: 'Texture', icona: 'texture', raccoglie: true, ordine: 50 });
 [['tratteggio', 3], ['texture', 10], ['cambiatexture', 20], ['texturecrea', 30], ['editortexture', 40], ['aggiornatexture', 50], ['texturepersonali', 60]].forEach(([comando, ordine]) => voceMenu({ menu: 'Inserisci', comando, dentro: 'texture-gruppo', ordine }));
 TEX_PAGINA.menu = () => { if (dispDesktop()) texApriChiudi(true); };
 TEX_PAGINA.scarica = (nome, contenuto) => scarica(nome, contenuto, /\.pat$/.test(nome) ? 'text/plain' : 'application/json');

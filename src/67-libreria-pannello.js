@@ -33,7 +33,7 @@ voceMenu({ menu: 'Inserisci', id: 'sep-edilizia', separatore: true, ordine: 100 
 voceMenu({ menu: 'Inserisci', id: 'sep-libreria', separatore: true, ordine: 190 });
 voceMenu({ menu: 'Inserisci', comando: 'inserisci', ordine: 200 });
 voceMenu({ menu: 'Inserisci', comando: 'blocco', ordine: 210 });
-voceMenu({ menu: 'Inserisci', id: 'libreria', titolo: 'Libreria', ordine: 220, fai: () => libApriChiudi(true) });
+voceMenu({ menu: 'Inserisci', id: 'libreria', titolo: 'Libreria', icona: 'libreria', ordine: 220, fai: () => libApriChiudi(true) });
 voceMenu({ menu: 'Inserisci', comando: 'sostituisciblocco', dentro: 'gestione-blocchi', ordine: 221 });
 voceMenu({ menu: 'Inserisci', comando: 'aggiornablocchi', dentro: 'gestione-blocchi', ordine: 222 });
 voceMenu({ menu: 'Inserisci', comando: 'libreriapersonale', dentro: 'gestione-blocchi', ordine: 223 });

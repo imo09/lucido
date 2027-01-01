@@ -465,10 +465,10 @@ pannello({
 
 // ---------- menu ----------
 voceMenu({ menu: 'Inserisci', id: 'sep-sottofondi', separatore: true, ordine: 290 });
-voceMenu({ menu: 'Inserisci', id: 'sottofondo-file', titolo: 'Immagine o PDF sotto il disegno', ordine: 300, fai: () => rifScegli('file') });
-voceMenu({ menu: 'Inserisci', id: 'sottofondo-disegno', titolo: 'Disegno collegato', tasti: 'SF', ordine: 310, fai: () => rifScegli('disegno') });
+voceMenu({ menu: 'Inserisci', id: 'sottofondo-file', titolo: 'Immagine o PDF sotto il disegno', icona: 'sottofondo-immagine', ordine: 300, fai: () => rifScegli('file') });
+voceMenu({ menu: 'Inserisci', id: 'sottofondo-disegno', titolo: 'Disegno collegato', icona: 'sottofondo', tasti: 'SF', ordine: 310, fai: () => rifScegli('disegno') });
 voceMenu({ menu: 'Strumenti', id: 'sep-sottofondi', separatore: true, ordine: 59 });
 voceMenu({ menu: 'Strumenti', comando: 'sottofondo-scala', ordine: 60 });
 voceMenu({ menu: 'Strumenti', comando: 'sottofondo-allinea', ordine: 61 });
 voceMenu({ menu: 'Strumenti', comando: 'sottofondo-vettori', ordine: 62 });
-voceMenu({ menu: 'File', id: 'scarica-con-allegati', titolo: 'Scarica con allegati', ordine: 61, attiva: () => W.doc.sottofondi.length > 0, fai: () => scaricaDisegno('lucidopacco') });
+voceMenu({ menu: 'File', id: 'scarica-con-allegati', titolo: 'Scarica con allegati', icona: 'allegati', ordine: 61, attiva: () => W.doc.sottofondi.length > 0, fai: () => scaricaDisegno('lucidopacco') });

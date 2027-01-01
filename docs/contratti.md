@@ -530,11 +530,12 @@ pannello({ id: 'assistente', titolo: 'Assistente', zona: 'laterale', larghezza: 
 pannello({ id: 'legenda', titolo: 'Legenda', ordine: 15, quando: () => !!legScelta(), disegna: ... });
 
 // una voce di menu: File, Modifica, Vista, Inserisci, Formato, Strumenti, Aiuto (un menu compare se ha almeno una voce)
-voceMenu({ menu: 'File', id: 'esporta-dxf', titolo: 'Esporta in DXF', ordine: 70, fai: () => scaricaDisegno('dxf') });
+voceMenu({ menu: 'File', id: 'esporta-dxf', titolo: 'Esporta in DXF', icona: 'esportadxf', ordine: 70,   // icona: obbligatoria se non c'è un comando
+  fai: () => scaricaDisegno('dxf') });
 voceMenu({ menu: 'Modifica', comando: 'sposta', ordine: 60 });        // titolo e sigla vengono dal registro dei comandi
 voceMenu({ menu: 'File', id: 'sep-2', separatore: true, ordine: 65 });
-voceMenu({ menu: 'Vista', id: 'pannelli', titolo: 'Pannelli', ordine: 40, sotto: () => [{ titolo, spunta: true, fai }] });   // apre un secondo menu
-voceMenu({ menu: 'Modifica', id: 'altre', titolo: 'Altre modifiche', raccoglie: true, ordine: 290 });    // raccoglie le voci dello stesso menu con dentro: 'altre'
+voceMenu({ menu: 'Vista', id: 'pannelli', titolo: 'Pannelli', icona: 'disposizione', ordine: 40, sotto: () => [{ titolo, spunta: true, fai }] });   // apre un secondo menu
+voceMenu({ menu: 'Modifica', id: 'altre', titolo: 'Altre modifiche', icona: 'altremodifiche', raccoglie: true, ordine: 290 });    // raccoglie le voci dello stesso menu con dentro: 'altre'
 voceMenu({ menu: 'Modifica', comando: 'spezza', dentro: 'altre', ordine: 246 });   // un menu deve stare in uno schermo da 800 px: ci sono già selezione e altre (Modifica), figure, quote, edilizia, esterni e gestione-blocchi (Inserisci), revisione (Strumenti)
 // gruppo: nella disposizione a schede, il gruppo di pulsanti in cui finisce (se manca, quello del suo menu); gruppo: null la lascia solo nel menu
 
@@ -562,8 +563,9 @@ gruppoComandi({ id: 'edilizia', titolo: 'Edilizia', ordine: 15, scheda: 'edilizi
 // una scheda in più nella disposizione a schede: inizio, edilizia, annota, inserisci, tavole, vista ci sono già
 schedaNastro({ id: 'computi', titolo: 'Computi', ordine: 70 });
 // una voce del clic destro (punto 8)
-voceContesto({ dove: 'selezione', id: 'conta', titolo: 'Conta', ordine: 200, quando: dati => true, fai: dati => { ... } });
-// un'icona: Object.assign(ICONE, { nome: 'tracciato su una griglia di 24, un solo path' })
+voceContesto({ dove: 'selezione', id: 'conta', titolo: 'Conta', icona: 'area', ordine: 200, quando: dati => true, fai: dati => { ... } });
+// un'icona: Object.assign(ICONE, { nome: 'tracciato su una griglia di 24, un solo path' }). Ogni comando e ogni voce di menu o del clic destro
+// ne ha una, sua o del suo comando: una prova (icone-schermo.test.mjs) non lascia aggiungerne senza
 ```
 
 **Rifare un contenuto con dei campi**: prima di `replaceChildren` si chiama `const riprendi = campoTieni(nodo)` (con `campoTieni(nodo, 'data-fuoco')` se i campi non hanno `id`), dopo `riprendi()`: restano fuoco, testo non ancora confermato e parte scelta. I pannelli del registro lo fanno da soli; i campi devono avere un `id`.
