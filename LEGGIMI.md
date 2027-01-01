@@ -7,7 +7,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 1. **Costruire**: `node build.mjs`. Nascono `index.html`, `sw.js` e `manifest.webmanifest`. Serve Node 20.11 o più recente, nient'altro.
 2. **Guardare**: dalla cartella, `python3 -m http.server 8000`, poi `http://localhost:8000`.
 3. **Provare**: `node prove/tutte.mjs` (vedi "Prove").
-4. **Pubblicare**: `index.html`, `sw.js`, `manifest.webmanifest`, la cartella `icone/` e la cartella `lib/` (lettore di PDF e convertitore DWG, caricati solo quando servono). Ogni volta: cambia la versione in `versione.json` (l'unico punto in cui nome e versione si scrivono a mano), rifai la build, rifai le prove. Su un indirizzo tutto suo, cioè un sottodominio: l'archivio del browser vale per tutto l'indirizzo.
+4. **Pubblicare**: `index.html`, `sw.js`, `manifest.webmanifest`, la cartella `icone/`, la cartella `skill/` e la cartella `lib/` (lettore di PDF e convertitore DWG, caricati solo quando servono). Con la skill anche main è pubblicato: chi la usa scarica quel ramo. Ogni volta: cambia la versione in `versione.json` (l'unico punto in cui nome e versione si scrivono a mano), rifai la build, rifai le prove. Su un indirizzo tutto suo, cioè un sottodominio: l'archivio del browser vale per tutto l'indirizzo.
 
 ## Documenti
 
@@ -15,7 +15,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 |---|---|
 | `docs/progetto.md` | perimetro, scelte, deroghe a fabbrica, tappe, punti aperti |
 | `docs/contratti.md` | il patto fra i pezzi: forma del documento, comandi, transazioni e proposte, registri dell'interfaccia, formati, intervalli dei file per ogni modulo |
-| `docs/moduli/*.md` | un file per modulo: che cosa fa, come è fatto, limiti e punti aperti (`disegno`, `selezione`, `formati`, `guida`, `assistente`, `libreria`, `riferimenti`, `maniglie`, `legende`, `abaco`, `elenco`, `tavole`, `sincronizza`, `disposizione`, `revisione`, `affidabilita`, `geometria`, `texture`) |
+| `docs/moduli/*.md` | un file per modulo: che cosa fa, come è fatto, limiti e punti aperti (`disegno`, `selezione`, `formati`, `guida`, `assistente`, `libreria`, `riferimenti`, `maniglie`, `legende`, `abaco`, `elenco`, `tavole`, `sincronizza`, `disposizione`, `revisione`, `affidabilita`, `geometria`, `texture`, `skill`) |
 | `docs/piano.md` | i blocchi di lavoro, in ordine, con le scelte già prese per ognuno |
 | `docs/piattaforma.md` | dal disegno al modello: idee, decisioni e blocchi per accesso da una chat, 3D, regole, costi e tempi |
 | `docs/importazione-comandi.md` | analisi e scelte per importare un elenco di comandi (blocco E) |
@@ -86,6 +86,9 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 | `src/70-impostazioni.js` | Impostazioni, esporta e importa |
 | `src/80-aggiornamento.js` `90-avvio.js` | service worker e versione nuova; percorsi, recupero, partenza |
 | `src/servizio/` | service worker e manifest, copiati dalla build |
+| `motore/` | il motore usato da terminale, con node: `node motore/lucido.mjs` |
+| `skill/` | la skill per una chat e il suo pacchetto, fatto dalla build |
+| `.github/workflows/prove.yml` | le prove automatiche su GitHub |
 | `font/` `icone/` | caratteri (licenza OFL) e icone |
 | `lib/pdfjs/` | lettore di PDF (pdf.js, Apache 2.0), con licenza e provenienza |
 | `lib/libredwg/` | LibreDWG compilata in WebAssembly (GPL-3.0) e il suo lavoratore |
@@ -126,6 +129,7 @@ La mappa degli intervalli è in `docs/contratti.md`, sezione B, con i moduli ven
 | `libreria.test.mjs` `libreria-schermo.test.mjs` | modulo 6: muri, aperture, vani, blocchi, pannello Libreria |
 | `riferimenti.test.mjs` `riferimenti-schermo.test.mjs` | modulo 7: immagini, PDF veri letti con il lettore, disegni collegati, pacco con allegati (`riferimenti-pdf.mjs` scrive il PDF di prova) |
 | `libreria-indice.test.mjs` `tipologie.test.mjs` `scale.test.mjs` | fonti, filtri e regole; strati dei muri; scale e rampe |
+| `motore-terminale.test.mjs` | il motore da terminale e il pacchetto della skill |
 | `insieme.test.mjs` | i moduli insieme, senza browser: andata e ritorno in DXF di muri, porta, quota, tratteggio e blocco di libreria; il DXF collegato come riferimento; nessuna parola di due comandi; strumenti per l'assistente da tutti i moduli |
 | `insieme-schermo.test.mjs` | una seduta intera a schermo: muri, porta, blocco, quota, riquadri e filtro, sposta e annulla, Guida da un suggerimento, immagine sotto il disegno in scala, proposta dell'assistente accettata in un passo, DXF esportato, reimportato e collegato, ricarica |
 | `banco.mjs`, `carica.mjs` | aiuti comuni delle prove, da usare anche nelle prove dei moduli (contratti, sezione L) |

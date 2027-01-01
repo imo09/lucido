@@ -234,7 +234,8 @@ test('testi: ciò che si vede sta nel suo ingombro, e l\'ingombro non è molto p
       const d = c.getImageData(0, 0, 3600, 400).data; let x1 = 9999, x2 = 0, y1 = 9999, y2 = 0;
       for (let y = 0; y < 400; y++) for (let x = 0; x < 3600; x++) if (d[(y * 3600 + x) * 4 + 3] > 60) { x1 = Math.min(x1, x); x2 = Math.max(x2, x); y1 = Math.min(y1, y); y2 = Math.max(y2, y); }
       const [a, b] = vistaSchermo(v, [rq.x1, rq.y2]), [e, f] = vistaSchermo(v, [rq.x2, rq.y1]);
-      if (x1 < a - 2 || x2 > e + 2 || y1 < b - 2 || y2 > f + 2 || e - a > (x2 - x1) * 1.08 + 16) fuori.push([testo, all, [x1, y1, x2, y2], [a, b, e, f].map(Math.round)]);
+      // 3 px su lettere alte 72: il bordo sfumato dei segni sottili cambia di un punto da un computer all'altro
+      if (x1 < a - 3 || x2 > e + 3 || y1 < b - 3 || y2 > f + 3 || e - a > (x2 - x1) * 1.08 + 16) fuori.push([testo, all, [x1, y1, x2, y2], [a, b, e, f].map(Math.round)]);
     }
     return fuori;
   }, righe);

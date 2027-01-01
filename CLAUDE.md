@@ -17,6 +17,7 @@ Programma di disegno tecnico in due dimensioni per l'edilizia, di **nautargo**. 
 | solo quelle senza browser | `node prove/tutte.mjs --veloci` |
 | una prova | `node --test prove/nucleo.test.mjs` |
 | un giro solo della dotazione | `SOLO=1280-scuro node --test prove/schermo.test.mjs` |
+| il motore da terminale, come lo usa la skill | `node motore/lucido.mjs` |
 | guardare l'app | `python3 -m http.server 8000`, poi `http://localhost:8000` |
 
 ## Vincoli
@@ -33,6 +34,6 @@ Programma di disegno tecnico in due dimensioni per l'edilizia, di **nautargo**. 
 ## Quando hai finito
 
 1. `node prove/tutte.mjs` verde, con le prove del tuo modulo dentro.
-2. I file costruiti (`index.html`, `sw.js`, `manifest.webmanifest`) rifatti e nel commit: una prova controlla che siano quelli dei sorgenti di adesso.
+2. I file costruiti (`index.html`, `sw.js`, `manifest.webmanifest`, `skill/lucido-skill.zip`) rifatti e nel commit: una prova controlla che siano quelli dei sorgenti di adesso.
 3. Guarda l'app in un browser vero, in chiaro e in scuro.
 4. Aggiorna `docs/handoff.md` e, se serve, contratti, progetto e `LEGGIMI.md`.

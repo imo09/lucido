@@ -168,12 +168,18 @@ test('vani: superficie netta da faccia a faccia, dimensioni, pareti con il loro 
   // i nomi: il testo scritto dentro; EV scrive ciò che manca e rinomina
   c.lavoro.registro.esegui('Testo', t => t.aggiungi({ tipo: 'testo', pos: [3, 3], testo: 'Camera 1' }));
   uguale(c.esegui('vani').esito.vani.map(w => w.nome), ['Vano 1', 'Camera 1']);
+  // dare un nome al primo non rinumera il secondo, e un numero già scritto altrove non si ripete
+  { const { m } = c, d = JSON.parse(JSON.stringify(doc)), testi = d.oggetti.filter(o => o.tipo === 'testo'); testi[0].pos = [1, 1]; uguale(m('edilVani')(d).map(w => w.nome), ['Camera 1', 'Vano 2']); testi[0].testo = 'Vano 2'; uguale(m('edilVani')(d).map(w => w.nome), ['Vano 2', 'Vano 3']); }
   uguale(c.esegui('vani', { punto: [4, 1] }).esito.vani.map(w => w.nome), ['Camera 1']);
   const prima = doc.oggetti.length;
   uguale([c.esegui('etichettavani', {}).messaggio, doc.oggetti.length - prima], ['2 vani etichettati', 3], 'un nome e due superfici');
   assert.deepEqual(semplice(doc.oggetti.slice(-3).map(o => o.testo)), ['Vano 1', '6,66 m²', '10,36 m²']);
   uguale([c.esegui('etichettavani', { vano: 'vano 1', nome: 'Bagno' }).messaggio, c.esegui('vani').esito.vani.map(w => w.nome)], ['Il vano vano 1 ora si chiama Bagno', ['Bagno', 'Camera 1']]);
   assert.equal(c.esegui('etichettavani', {}).codice, 'vuoto');
+  // un vano si indica anche con un punto
+  uguale(c.esegui('etichettavani', { punto: [4, 1], nome: 'Studio' }).messaggio, 'Il vano Camera 1 ora si chiama Studio');
+  assert.match(c.esegui('etichettavani', { punto: [9, 9], nome: 'Studio' }).errore, /non sta in un vano chiuso/);
+  c.lavoro.registro.annulla();
   assert.match(c.esegui('etichettavani', { vano: 'Cucina' }).errore, /Il vano Cucina non c'è\. Vani del disegno: Bagno, Camera 1/);
   // un disegno senza vani chiusi
   const d = cantiere();
@@ -294,7 +300,9 @@ test('inserisci: specchio, appoggio al muro, vano e parete; in proposta è un pa
   uguale([e.esito.posizione, e.esito.angolo], [[4.85, 2], 90]);
   uguale(m('oggettoIngombro')(doc, m('docOggetto')(doc, e.esito.creati[0])), { x1: 4.28, y1: 1.81, x2: 4.85, y2: 2.19 }, 'la cassetta contro il muro a est, il vaso verso la stanza');
   e = c.esegui('inserisci', { blocco: 'WC', punto: [2.5, 2], aggancia: true });
-  uguale([e.esito.posizione, e.esito.angolo], [[2.5, 2], 0], 'lontano dai muri resta dov\'è');
+  uguale([e.ok, e.errore], [false, 'Nessun muro entro 0,50 m da 2,50; 2,00: avvicina il punto alla faccia del muro, oppure togli aggancia'], 'lontano dai muri lo dice');
+  uguale(c.esegui('inserisci', { blocco: 'WC', punto: [2.5, 2] }).esito.posizione, [2.5, 2]);
+  c.lavoro.registro.annulla();
   // in un vano: un blocco da parete va a metà della parete più lunga senza aperture, uno libero al centro
   c.esegui('finestra', { punto: [2.5, 4] });
   e = c.esegui('inserisci', { blocco: 'letto matrimoniale', vano: 'Vano 1' });

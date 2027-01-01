@@ -42,7 +42,7 @@ export const browser = await chromium.launch(process.env.CHROME ? { executablePa
 
 // ---------- banco: copia della cartella, build vera, server locale ----------
 const BANCO = fs.mkdtempSync(path.join(os.tmpdir(), NOME + '-banco-'));
-for (const v of ['src', 'font', 'icone', 'lib', 'build.mjs', 'versione.json', 'marchio.json', 'dropbox.json'].filter(v => fs.existsSync(path.join(RADICE, v)))) fs.cpSync(path.join(RADICE, v), path.join(BANCO, v), { recursive: true });
+for (const v of ['src', 'font', 'icone', 'lib', 'skill', 'build.mjs', 'versione.json', 'marchio.json', 'dropbox.json'].filter(v => fs.existsSync(path.join(RADICE, v)))) fs.cpSync(path.join(RADICE, v), path.join(BANCO, v), { recursive: true });
 let versione = CONF.versione, pubblicazioni = 0;
 export const inLinea = () => versione;
 export const prossimaVersione = largo => '9.' + largo + '.' + (++pubblicazioni);

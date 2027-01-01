@@ -75,7 +75,7 @@ function dxfCoppie(testo) {
   const righe = testo.split(/\r\n|\r|\n/), coppie = [];
   for (let i = 0; i + 1 < righe.length; i += 2) {
     const codice = parseInt(righe[i], 10);
-    if (!Number.isFinite(codice)) { if (righe[i].trim() === '') { i--; continue; } throw erroreUtente('Questo file non si legge come DXF: alla riga ' + (i + 1) + ' manca un codice', 'illeggibile'); }
+    if (!Number.isFinite(codice)) { if (righe[i].trim() === '') { i--; continue; } throw erroreUtente('Questo file non si legge come DXF: riga ' + (i + 1) + ' senza codice', 'illeggibile'); }
     coppie.push([codice, righe[i + 1]]);
   }
   return coppie;
@@ -175,7 +175,7 @@ const dxfSuo = o => Object.fromEntries(['colore', 'tipoLinea', 'penna'].filter(c
 // dxfLeggi(contenuto, { unita: 'auto' | 'm' | 'cm' | 'mm', origine: 'DXF' }) -> { doc, avvisi, rapporto }
 function dxfLeggi(contenuto, opzioni = {}) {
   const s = dxfStruttura(dxfCoppie(dxfTesto(contenuto)));
-  if (!s.oggetti.length && !s.blocchi.length && !Object.keys(s.tabelle).length && !Object.keys(s.testata).length) throw erroreUtente('Questo file non si legge come DXF: non ha le sue sezioni', 'illeggibile');
+  if (!s.oggetti.length && !s.blocchi.length && !Object.keys(s.tabelle).length && !Object.keys(s.testata).length) throw erroreUtente('Questo file non si legge come DXF: non ha sezioni', 'illeggibile');
   const variabile = (nome, codice, senza) => s.testata[nome] ? (codice >= 10 && codice < 60 || codice === 70 || codice === 40 ? dxfN(s.testata[nome], codice, senza) : dxfS(s.testata[nome], codice, senza)) : senza;
   const sigla = variabile('$ACADVER', 1, ''), dichiarata = variabile('$INSUNITS', 70, 0);
   const [k, nomeUnita] = DXF_UNITA_SCELTE[opzioni.unita] || DXF_UNITA[dichiarata] || [1, ''];

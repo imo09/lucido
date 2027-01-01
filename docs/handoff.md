@@ -227,3 +227,34 @@ Solo documenti: nessun codice è cambiato, la versione resta 0.9.0.
 1. Blocchi T, U, V, W, X, Y, in quest'ordine (`piattaforma.md`, M). La prova di node, git e rete in una chat vera è riuscita.
 2. Un blocco alla volta: contratti, codice, prove, documenti, commit. Ogni blocco deve lasciare l'app funzionante e i disegni di prima leggibili.
 3. I blocchi Z, N, N2 e Z2 restano da studiare.
+
+## Blocco T - skill e motore da terminale
+
+### Fatto
+
+1. [fatto] **Motore da terminale** (`motore/`, `moduli/skill.md`): istruzioni a pezzi, ricerca in libreria e fra le regole, disegno da un elenco di comandi in `.lucido`, DWG, DXF, SVG e PNG, lettura di un file.
+2. [fatto] **Skill** (`skill/SKILL.md`): un file solo, che scarica il ramo main e fa partire il motore. Il pacchetto lo fa la build e si scarica dalle Impostazioni, anche senza rete.
+3. [fatto] **Via IS** dall'app: comando, voce del menu File, pulsante nella finestra di EC, icona.
+4. [fatto] **Prove su GitHub** a ogni richiesta di unione e su main (`.github/workflows/prove.yml`).
+
+### Scelte
+
+1. L'anteprima PNG la scrive il motore da sé: non si sa quali programmi ci siano nell'ambiente di una chat.
+2. Chi carica il motore senza pagina è uno solo, `motore/carica.mjs`: lo usano le prove e il programma.
+3. Con un errore nell'elenco non si scrive nessun file: un disegno a metà si scambia per finito.
+4. **Vano N** è il posto fra tutti i vani: dare un nome a uno non rinumera gli altri, come faceva prima. `etichettavani` accetta anche un punto dentro il vano.
+5. `inserisci` con `aggancia` e nessun muro entro 0,50 m ora dà errore: prima metteva il blocco in mezzo alla stanza senza dirlo. Con il mouse non cambia nulla.
+6. Provata da chi aveva solo la skill, con un bilocale: le istruzioni hanno guadagnato l'ordine di lavoro per un alloggio, la scala da scegliere, che cosa perde il DWG e i valori ammessi dei filtri.
+
+7. Il primo giro delle prove su GitHub ha trovato ciò che qui non si vede: un avviso del DXF lungo quasi quanto la sua riga, ora accorciato, e tre attese mancanti nelle prove a schermo.
+
+### Visto e non fatto
+
+1. Arredi uno sopra l'altro, contro un muro o davanti a un'anta: nessun avviso. È una regola del blocco X.
+2. Il nome del vano va al centro e può coprire gli arredi: lo si sposta a mano.
+3. Le scritte dentro i simboli (FR, LS) girano con il blocco.
+
+### Da dove riprendere
+
+1. L'autore prova la skill in una chat nuova, e accende nelle impostazioni della repo il blocco dell'unione con le prove rosse.
+2. Blocco U. I blocchi V, W e X aggiungono i loro verbi a `VERBI` in `motore/lucido.mjs`: la skill non va ricaricata.

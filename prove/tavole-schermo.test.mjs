@@ -70,11 +70,11 @@ for (const tema of ['light', 'dark']) test('la finestra scelta ha la sua barra, 
   await composta(p, 'barra della finestra, ' + tema); await foto(p, 'barra-' + tema);
   // la scala dal menu, una scala scritta, il blocco
   await p.click('#tav-barra-scala'); await p.click('.menu button:has-text("1:50"):not(:has-text("500"))');
-  assert.equal((await scelta()).scala, 50); assert.equal(await p.textContent('#tav-barra-scala'), '1:50'); assert.equal(await p.textContent('#prop-finestra-scala'), '1:50');
+  await tela(p); assert.equal((await scelta()).scala, 50); assert.equal(await p.textContent('#tav-barra-scala'), '1:50'); assert.equal(await p.textContent('#prop-finestra-scala'), '1:50');
   await p.click('#tav-barra-scala'); await p.click('.menu button:has-text("Altra scala")');
   await p.fill('dialog[open] input', '75'); await p.keyboard.press('Enter'); await finche(p, () => tavFinestra(tavAperta(W), W.scelta).scala === 75);
-  await p.click('#tav-barra-blocca'); assert.ok((await scelta()).bloccata); assert.ok(await p.isDisabled('#tav-barra-scala'));
-  await p.click('#tav-barra-blocca');
+  await p.click('#tav-barra-blocca'); await tela(p); assert.ok((await scelta()).bloccata); assert.ok(await p.isDisabled('#tav-barra-scala'));
+  await p.click('#tav-barra-blocca'); await tela(p);
   await p.click('#prop-finestra-scala'); await p.click('.menu button:has-text("1:200")'); assert.equal((await scelta()).scala, 200);
   // Sposta con due punti, Scala e Cancella dalla riga: valgono per la finestra
   const prima = await scelta();

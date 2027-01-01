@@ -78,7 +78,8 @@ Il lavoro è diviso in blocchi, con le scelte e l'ordine in `piano.md`. Le versi
 | 0.7 | texture con editor, stili di quota da scegliere e modificare | S, L |
 | 0.8 | libreria arricchita: fonti e filtri, stratigrafie e muri a strati, nodi costruttivi, ambienti tipo, scale e rampe, regole | R |
 | 0.9 | seconda fase della libreria, tipologie di porte e finestre, abaco, nodi che seguono gli strati, barra delle finestre di tavola, scelte su una riga | R, Q |
-| 0.10 e oltre | skill per la chat, icone, modello dell'edificio, viste e 3D, regole, oggetti in 3D, computi e costi, tempi (`piattaforma.md`, sezione M) | T, U, V, W, X, Y, Z, N |
+| 0.10 | motore da terminale, skill per una chat, prove automatiche su GitHub | T |
+| 0.11 e oltre | icone, modello dell'edificio, viste e 3D, regole, oggetti in 3D, computi e costi, tempi (`piattaforma.md`, sezione M) | U, V, W, X, Y, Z, N |
 | 1.0 | dopo la prova fisica su computer, tablet e telefono e la revisione indipendente prevista dal Metodo di fabbrica | - |
 
 ## F. Punti aperti
@@ -124,7 +125,7 @@ I blocchi di `piano.md` le riprendono, tranne la 23 (più schede), che per ora r
 27. **Lettura su finestre strette**: sotto 1000 px di larghezza o 560 di altezza, o su un dispositivo solo a tocco, tavolozza e menu spariscono e lo dice solo la parola "Lettura" nella barra di stato. L'autore ha creduto che i pulsanti mancassero. Fatto: la parola è un pulsante che spiega perché e come riavere gli strumenti. Resta da decidere il lavoro completo su tablet con tastiera o penna.
 28. **Computi**: l'autore li vuole; come farli è da definire con lui (piano, blocco N). Superfici dei vani, conteggio dei blocchi, metri di muro, da esportare in foglio di calcolo.
 29. **Attributi dei blocchi e modello informativo**: l'autore vuole amalgamare disegno, computo, stima e modello informativo. Se qui o in più app si decide nel blocco P del piano; fino ad allora gli attributi sono sospesi.
-30. **Peso delle istruzioni per gli assistenti**: l'elenco degli strumenti sta sotto 128.000 caratteri, le istruzioni da incollare sotto 100.000 (i limiti delle prove erano 120.000 e 75.000). Crescono con i comandi e con le voci della libreria. Se una chat non le accetta vanno divise, o va tolto l'elenco dei blocchi.
+30. **Peso delle istruzioni per gli assistenti**: l'elenco degli strumenti dell'assistente sta sotto 128.000 caratteri e cresce con i comandi. Le istruzioni per la skill si leggono a pezzi: l'indice sta sotto 16.000.
 31. **Vani fra muri curvi**: negli angoli molto acuti la superficie può sbagliare fino allo 0,90%.
 32. **Texture**: il fondo tenue non va in DXF; un motivo fatto di righe (`.pat`, DXF) non si ridisegna nell'editor; la sola tinta prende il posto dei tratti troppo fitti (`moduli/texture.md`).
 33. **Nodi e strati**: il nodo segue le tipologie del disegno (comando NODO). Un nodo accetta solo le stratigrafie che rispettano i suoi criteri; quando una tipologia cambia in un modo che non si può disegnare, il nodo resta com'era e la riga di comando lo dice.

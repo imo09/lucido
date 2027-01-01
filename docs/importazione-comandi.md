@@ -1,6 +1,6 @@
 # lucido - importazione di un elenco di comandi
 
-Analisi e scelte per il blocco E di `piano.md`. Non c'è ancora codice.
+Analisi e scelte per il blocco E di `piano.md`, poi fatto (`moduli/elenco.md`). Dal blocco T le istruzioni non si copiano più dall'app: le dà la skill (`moduli/skill.md`).
 
 ## A. Che cosa si vuole
 

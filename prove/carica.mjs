@@ -1,13 +1,7 @@
 // Aiuto per le prove senza browser: carica i file di src/ in un ambiente isolato, senza pagina, e ne restituisce i nomi.
-// I sorgenti sono script semplici (niente import): qui si eseguono in fila, come farà la pagina.
-import fs from 'node:fs';
-import path from 'node:path';
-import vm from 'node:vm';
-
-export const RADICE = path.join(import.meta.dirname, '..');
-export const leggi = f => fs.readFileSync(path.join(RADICE, f), 'utf8');
-export const CONF = JSON.parse(leggi('versione.json'));
-export const SORGENTI = fs.readdirSync(path.join(RADICE, 'src')).filter(f => f.endsWith('.js')).sort();
+// Il caricamento vero sta in motore/carica.mjs, che serve anche al programma da terminale.
+import { RADICE, CONF, SORGENTI, NUCLEO, leggi, carica as caricaFile } from '../motore/carica.mjs';
+export { RADICE, CONF, SORGENTI, NUCLEO, leggi };
 
 // Un localStorage finto, con due guasti a comando: pieno (non scrive) e chiuso (non legge né scrive).
 export function depositoFinto(iniziale = {}) {
@@ -22,19 +16,10 @@ export function depositoFinto(iniziale = {}) {
 }
 
 // carica(['20-formati.js', ...], { localStorage }) -> prendi('nome'): il valore di una funzione o costante dei file caricati
-export function carica(file, ambiente = {}) {
-  const contesto = vm.createContext({ console, ...ambiente });
-  for (const f of file) vm.runInContext(leggi('src/' + f), contesto, { filename: f });
-  return nome => vm.runInContext(nome, contesto);
-}
+export const carica = (file, ambiente = {}) => caricaFile(file.map(f => 'src/' + f), { ambiente });
 
 // ---------- il nucleo di lucido ----------
-// NUCLEO: i file che non toccano la pagina, nell'ordine in cui li unisce la build. Sono quelli da 20 a 39, più i file dei comandi
-// (da 60 a 79) che dichiarano in testa "si provano con node". Un modulo che aggiunge un file di motore o di comandi
-// non deve fare nulla: viene preso da solo, se rispetta la regola di non toccare la pagina mentre viene letto.
-const eNucleo = f => /^(2\d|3\d)-/.test(f) || (/^[67]\d-/.test(f) && /si provano con node/.test(leggi('src/' + f).slice(0, 600)));
-export const NUCLEO = SORGENTI.filter(eNucleo);
-
+// NUCLEO (motore/carica.mjs): i file che non toccano la pagina, nell'ordine in cui li unisce la build
 // nucleo({ localStorage, ... }) -> prendi: tutto il nucleo caricato in un ambiente pulito
 export const nucleo = (ambiente = {}) => carica(NUCLEO, ambiente);
 

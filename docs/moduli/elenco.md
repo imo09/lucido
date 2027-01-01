@@ -6,7 +6,7 @@ Che cosa fa, come è fatto, che cosa devono sapere gli altri moduli, limiti. Le 
 
 | File | Contenuto |
 |---|---|
-| `src/34-elenco.js` | motore senza pagina: istruzioni, lettura, prova su una copia, errori, proposta; togliere e spostare in una proposta |
+| `src/34-elenco.js` | motore senza pagina: lettura, prova su una copia, errori, proposta; togliere e spostare in una proposta |
 | `src/64-elenco-comandi.js` | comandi, provati con node |
 | `src/64-elenco-schermo.js` | finestra di importazione, pannello Proposta, evidenza sul disegno, voci del menu File |
 | `src/16-elenco.css`, `src/46-aiuto-elenco.js` | stile; voci di aiuto `assistente-esterno` e `proposta-oggetti` |
@@ -17,7 +17,6 @@ Che cosa fa, come è fatto, che cosa devono sapere gli altri moduli, limiti. Le 
 | Comando | Sigla | Che cosa fa |
 |---|---|---|
 | `elenco` | EC | apre la finestra; con `testo` importa in un colpo, con `punto` e `conErrori` |
-| `istruzioni` | IS | copia il testo per un assistente esterno; senza appunti lo fa scaricare |
 | `proposta-togli` | PTG | leva oggetti dalla proposta in attesa, per id o per lucido |
 | `proposta-sposta` | PSP | sposta tutto ciò che la proposta aggiunge |
 
@@ -25,7 +24,7 @@ Sono di sola lettura, perché il disegno cambia solo con Accetta, e l'assistente
 
 ## C. Come funziona
 
-1. **Istruzioni**: `elcIstruzioni(doc)` le scrive dal registro dei comandi, con i lucidi del disegno e i blocchi della libreria. Un comando nuovo ci entra da solo. L'esempio che contengono è provato.
+1. **Istruzioni**: non stanno più nell'app. Le dà a pezzi il motore da terminale (`moduli/skill.md`), dal registro dei comandi; l'esempio, `ELC_ESEMPIO`, è provato.
 2. **Lettura**: `elcLeggi` accetta anche una risposta con parole intorno, una recinzione di codice, una virgola di troppo.
 3. **Prova**: `elcProva` esegue ogni comando su una copia. Un errore non ferma gli altri; chi indicava un oggetto mancato lo dice. `elcErrori` ne fa il testo da rimandare.
 4. **Punto**: si somma ai punti prima di eseguire, non dopo. Così una porta messa per punto cerca il muro nel posto giusto e non si attacca a ciò che sta in 0;0.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-AOmtWO9l5IQj4JoxuzTLtqIXc3VJUysc1QkfecKs3sE=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-fQiYuknchjZ4/LQNqBCJVz7m6Lv5L7FdES4urKArATY='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-lcniiyxMDpGgjhQ7Vrhlx+2lNGsOAIzPWlZqIUyqYn4=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-fQiYuknchjZ4/LQNqBCJVz7m6Lv5L7FdES4urKArATY='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -1254,7 +1254,7 @@ function applicaTema(nuovo) {
   <svg viewBox="0 0 64 64" width="128" height="128" aria-hidden="true"><path class="tratto elle" d="M12 8V52H56" pathLength="100"/><path class="tratto quarto" d="M20 26A18 18 0 0 1 38 44" pathLength="100"/></svg>
   <span class="nome-app">lucido</span>
   <button type="button" class="avvio-entra">Tocca per continuare</button>
-  <p class="avvio-piede"><span class="mono">versione 0.9.0</span><b>nautargo</b></p>
+  <p class="avvio-piede"><span class="mono">versione 0.10.0</span><b>nautargo</b></p>
 </div>
 <script>
 // ---- 20-formati.js ----
@@ -3432,7 +3432,7 @@ function datiDaParte() { try { return localStorage.getItem(CHIAVE_DA_PARTE); } c
 //   dati          le preferenze;   disegni   tutti i documenti;   illeggibili   [{ id, testo }] dei disegni che l'archivio non riesce a leggere, così come sono
 //   libreria      i blocchi personali (37-libreria-unione.js), se ce ne sono;   texture   le texture personali (37-texture-personale.js), se ce ne sono
 function pacchetto(dati, disegni = [], illeggibili = [], quando = new Date(), libreria = undefined, texture = undefined) {
-  return JSON.stringify({ app: 'lucido', versione: '0.9.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(texture ? { texture } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
+  return JSON.stringify({ app: 'lucido', versione: '0.10.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(texture ? { texture } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
 }
 
 // apriPacchetto(testo) -> { dati, disegni, libreria?, texture? }: preferenze (null se il file non le porta), documenti, controllati, blocchi e texture personali se ci sono. Se il file non va bene
@@ -5750,7 +5750,7 @@ function modEsplodi(doc, o) {
 
 // ---- 34-elenco.js ----
 // ELENCO DI COMANDI: un disegno scritto come elenco di comandi in JSON (contratti, H6). Nucleo, senza pagina (prove/elenco.test.mjs).
-//   elcIstruzioni(doc)          il testo da dare a un assistente esterno, generato dal registro dei comandi
+// Le istruzioni per scriverne uno le dà il motore da terminale (motore/istruzioni.js; contratti, H8).
 //   elcLeggi(testo)             legge l'elenco, anche con parole intorno, e controlla la forma di ogni voce
 //   elcProva(doc, voci, punto)  esegue tutto su una copia e raccoglie gli errori
 //   elcProponi(lavoro, prova)   ne fa una proposta, da accettare in un passo solo
@@ -5759,44 +5759,11 @@ function modEsplodi(doc, o) {
 const ELC_GRUPPI_FUORI = ['file', 'vista', 'tavole', 'sottofondi'], ELC_MASSIMO = 2000;
 const elcAmmesso = def => !def.solaLettura && !def.senzaPasso && def.assistente !== false && def.elenco !== false && !ELC_GRUPPI_FUORI.includes(def.gruppo);
 const ELC_ESEMPIO = [
-  { nome: 'perimetro', comando: 'muro', argomenti: { punti: [[0, 0], [6, 0], [6, 4], [0, 4]], chiudi: true, spessore: 0.3 } },
+  { nome: 'perimetro', comando: 'muro', argomenti: { punti: [[0, 0], [6, 0], [6, 4], [0, 4]], chiudi: true, spessore: 0.3, filo: 'destra' } },
   { nome: 'ingresso', comando: 'porta', argomenti: { muro: '$perimetro.0', distanza: 1.5, larghezza: 0.9, lato: [2, 1] } },
   { comando: 'finestra', argomenti: { muro: '$perimetro.2', distanza: 2, larghezza: 1.2 } },
   { comando: 'quota', argomenti: { da: [0, 0], a: [6, 0], linea: [3, -1], lucido: 'QUOTE' } }
 ];
-
-// ---------- istruzioni ----------
-// tipo di parametro -> [come si chiama nelle righe dei comandi, che cosa vuol dire]: il significato si scrive una volta sola, in testa ai comandi
-const ELC_TIPI = { punto: ['punto', '[x, y]'], punti: ['punti', 'elenco di punti [[x, y], ...]'], distanza: ['misura', 'numero maggiore di zero, in metri'], numero: ['numero', 'numero'], angolo: ['angolo', 'gradi'], numeri: ['numeri', 'elenco di numeri [0, 180, ...]'],
-  testo: ['testo', 'testo'], booleano: ['sì o no', 'true o false'], oggetti: ['oggetti', 'elenco di riferimenti ["$nome.0", ...], oppure "$nome" per tutti'], oggetto: ['oggetto', 'riferimento "$nome.0"'], lucido: ['lucido', 'nome di un lucido'] };
-// elcComandoTesto(comando, detti) -> le righe che lo descrivono: a che cosa serve e i suoi argomenti. detti: ciò che si è già spiegato, così
-// un argomento uguale a quello di un comando precedente rimanda a quello
-function elcComandoTesto(def, detti = new Map()) {
-  const spiega = (chiave, p) => { const k = chiave + '|' + p.descrizione, primo = detti.get(k); if (!primo) detti.set(k, def.nome); return primo && p.descrizione.length > primo.length + 10 ? 'come in ' + primo : p.descrizione; };
-  const scelte = (chiave, p) => { const k = chiave + '|' + p.valori, primo = detti.get(k); if (!primo) detti.set(k, def.nome); return primo && String(p.valori).length > primo.length + 10 ? 'valori come in ' + primo : 'uno fra ' + p.valori.join(', '); };
-  const riga = ([chiave, p]) => [`${chiave} (${p.tipo === 'scelta' ? scelte(chiave, p) : ELC_TIPI[p.tipo][0]}${p.predefinito !== undefined ? ' = ' + JSON.stringify(p.predefinito) : p.facoltativo ? '' : ' *'})`, spiega(chiave, p)];
-  // gli argomenti che rimandano allo stesso comando stanno in una riga sola
-  const righe = Object.entries(def.parametri).map(riga).reduce((fatte, [testo, cosa]) => { const u = cosa.startsWith('come in ') && fatte.find(x => x[1] === cosa); if (u) u[0] += ', ' + testo; else fatte.push([testo, cosa]); return fatte; }, []);
-  return [`### ${def.nome}`, def.aiuto.breve + (def.aiuto.attenzione ? ' ' + def.aiuto.attenzione : ''), ...righe.map(([testo, cosa]) => '- ' + testo + ': ' + cosa)].join('\n');
-}
-// di simboli, sezioni e ambienti basta il nome: la misura non serve a scegliere, e le istruzioni devono stare in una chat
-const ELC_SOLO_NOMI = ['stratigrafie', 'nodi', 'ambienti', 'sport', 'mezzi', 'strade'];
-// elcBloccoTesto(voce) -> 'LAVABO 0,60 x 0,48'. Una misura che sta già nel nome non si ripete; un blocco del disegno porta la sua descrizione
-const elcBloccoTesto = v => { const m = v.simbolo || ELC_SOLO_NOMI.includes(v.categoria) ? null : v.misure, detta = m && m.every(n => v.nome.includes(String(Math.round(n * 100)))); return v.nome + (v.categoria === 'disegno' && v.descrizione && v.descrizione !== v.nome ? ' (' + v.descrizione + ')' : '') + (m && !detta ? ' ' + misura(m[0]) + ' x ' + misura(m[1]) : ''); };
-function elcIstruzioni(doc) {
-  return ['# Istruzioni per preparare un disegno',
-    'Prepara un disegno tecnico in due dimensioni come elenco di comandi, da importare in un programma di disegno per l\'edilizia. Segui le specifiche che trovi dopo queste istruzioni. Se manca una misura necessaria, chiedila prima di scrivere l\'elenco.',
-    '## Forma della risposta',
-    ['1. Rispondi con un solo elenco JSON, senza commenti dentro.', '2. Ogni voce è { "nome", "comando", "argomenti" }. "nome" è facoltativo: serve solo se un comando successivo deve indicare ciò che questo ha creato.',
-      '3. "$perimetro.0" è il primo oggetto creato dal comando chiamato "perimetro", "$perimetro.1" il secondo. Un muro con più punti crea un oggetto per ogni tratto, nell\'ordine dei punti.', '4. I comandi si eseguono nell\'ordine in cui sono scritti: si può indicare solo ciò che viene prima.'].join('\n'),
-    '## Misure', '1. Le lunghezze sono in metri, con il punto per i decimali.\n2. L\'asse X va a destra e l\'asse Y in alto. Gli angoli sono in gradi, in senso antiorario dall\'asse X.\n3. Parti da 0, 0: il disegno si sposta poi dove serve.',
-    '## Lucidi', 'Un lucido è un foglio trasparente con un nome. Ci sono già: ' + doc.lucidi.map(l => l.nome).join(', ') + '. Per usarne un altro, crealo prima con il comando lucido, azione nuovo.',
-    '## Esempio', '```json\n[\n' + ELC_ESEMPIO.map(v => '  ' + JSON.stringify(v)).join(',\n') + '\n]\n```',
-    '## Comandi', 'Accanto a ogni argomento c\'è il tipo. Con l\'asterisco è obbligatorio; dopo = c\'è il valore se manca.\n' + Object.values(ELC_TIPI).filter(([nome, cosa]) => nome !== cosa).map(([nome, cosa]) => `- ${nome}: ${cosa}`).join('\n'), ...comandiElenco().filter(elcAmmesso).map((detti => def => elcComandoTesto(def, detti))(new Map())),
-    '## Blocchi per il comando inserisci', 'Dopo il nome, larghezza x altezza in metri. I simboli non l\'hanno: sulla carta restano sempre uguali. Le stratigrafie che cominciano con M o T valgono anche come tipologia del comando muro.', LIB_CATEGORIE.map(([id, titolo]) => { const voci = libElenco(doc, { categoria: id }); return voci.length ? titolo + ': ' + voci.map(elcBloccoTesto).join('; ') + '.' : ''; }).filter(Boolean).join('\n\n'),
-    '## Texture per il comando texture', texVociPronte(doc).filter(v => v.genere !== 'superficie').map(v => v.nome).join(', ') + '; e le superfici del comando superficie.'
-  ].join('\n\n') + '\n';
-}
 
 // ---------- lettura ----------
 // elcTesta(testo) -> la parte che è JSON: dentro una recinzione di codice, oppure dalla prima parentesi all'ultima
@@ -6287,7 +6254,7 @@ function dwgChiedi(fai, dati) {
     }
     const n = ++dwgConto;
     dwgAttese.set(n, { ok, no });
-    dwgLavoratore.postMessage({ n, fai, dati, memoria: 'lucido-0.9.0-' });
+    dwgLavoratore.postMessage({ n, fai, dati, memoria: 'lucido-0.10.0-' });
   })).then(esito => {
     // la libreria occupa decine di MB: un minuto dopo l'ultimo uso il lavoratore si chiude, e alla prossima richiesta riparte
     if (dwgLavoratore) { clearTimeout(dwgRiposo); dwgRiposo = setTimeout(() => { if (dwgLavoratore && !dwgAttese.size) { dwgLavoratore.terminate(); dwgLavoratore = null; } }, 60000); }
@@ -6525,7 +6492,7 @@ function dxfCoppie(testo) {
   const righe = testo.split(/\r\n|\r|\n/), coppie = [];
   for (let i = 0; i + 1 < righe.length; i += 2) {
     const codice = parseInt(righe[i], 10);
-    if (!Number.isFinite(codice)) { if (righe[i].trim() === '') { i--; continue; } throw erroreUtente('Questo file non si legge come DXF: alla riga ' + (i + 1) + ' manca un codice', 'illeggibile'); }
+    if (!Number.isFinite(codice)) { if (righe[i].trim() === '') { i--; continue; } throw erroreUtente('Questo file non si legge come DXF: riga ' + (i + 1) + ' senza codice', 'illeggibile'); }
     coppie.push([codice, righe[i + 1]]);
   }
   return coppie;
@@ -6625,7 +6592,7 @@ const dxfSuo = o => Object.fromEntries(['colore', 'tipoLinea', 'penna'].filter(c
 // dxfLeggi(contenuto, { unita: 'auto' | 'm' | 'cm' | 'mm', origine: 'DXF' }) -> { doc, avvisi, rapporto }
 function dxfLeggi(contenuto, opzioni = {}) {
   const s = dxfStruttura(dxfCoppie(dxfTesto(contenuto)));
-  if (!s.oggetti.length && !s.blocchi.length && !Object.keys(s.tabelle).length && !Object.keys(s.testata).length) throw erroreUtente('Questo file non si legge come DXF: non ha le sue sezioni', 'illeggibile');
+  if (!s.oggetti.length && !s.blocchi.length && !Object.keys(s.tabelle).length && !Object.keys(s.testata).length) throw erroreUtente('Questo file non si legge come DXF: non ha sezioni', 'illeggibile');
   const variabile = (nome, codice, senza) => s.testata[nome] ? (codice >= 10 && codice < 60 || codice === 70 || codice === 40 ? dxfN(s.testata[nome], codice, senza) : dxfS(s.testata[nome], codice, senza)) : senza;
   const sigla = variabile('$ACADVER', 1, ''), dichiarata = variabile('$INSUNITS', 70, 0);
   const [k, nomeUnita] = DXF_UNITA_SCELTE[opzioni.unita] || DXF_UNITA[dichiarata] || [1, ''];
@@ -8961,13 +8928,19 @@ function edilVani(doc) {
   // i nomi: il testo scritto dentro, altrimenti un numero, dall'alto in basso e da sinistra a destra
   const testi = doc.oggetti.filter(o => o.tipo === 'testo' && lucidoUsabile(doc, o, true) && !/m²\s*$/.test(o.testo) && o.testo.trim());
   vani.sort((a, b) => Math.round((b.centro[1] - a.centro[1]) * 2) || a.centro[0] - b.centro[0]);
-  let numero = 0;
-  const usati = new Set();
+  // il numero è il posto fra tutti i vani: dare un nome a uno non rinumera gli altri. Un numero già scritto in un altro vano si salta
+  const usati = new Set(), scritti = new Set();
   for (const v of vani) {
     const dentro = testi.find(o => !usati.has(o.id) && poligonoContiene(v.contorno, o.pos));
-    if (dentro) { usati.add(dentro.id); v.nome = dentro.testo.trim(); v.etichetta = dentro.id; } else v.nome = 'Vano ' + (++numero);
+    if (dentro) { usati.add(dentro.id); v.nome = dentro.testo.trim(); v.etichetta = dentro.id; scritti.add(v.nome.toLowerCase()); }
     v.superficieScritta = doc.oggetti.some(o => o.tipo === 'testo' && /m²\s*$/.test(o.testo) && poligonoContiene(v.contorno, o.pos));
   }
+  vani.forEach((v, i) => {
+    if (v.nome) return;
+    let n = i + 1;
+    if (scritti.has('vano ' + n)) for (n = vani.length + 1; scritti.has('vano ' + n);) n++;
+    v.nome = 'Vano ' + n; scritti.add('vano ' + n);
+  });
   return vani;
 }
 function edilVanoDaMaglia(doc, giro, nodi) {
@@ -20367,7 +20340,7 @@ gdCapitolo({ id: 'sottofondi', titolo: 'Sottofondi e riferimenti esterni', ordin
 gdCapitolo({ id: 'libreria', titolo: 'Libreria edilizia', ordine: 110, intro: 'Muri, porte, finestre, blocchi pronti per impianti e arredi, texture per riempire le aree.',
   voci: ['gd-libreria'], parole: ['legend', 'lib', 'edil', 'blocc', 'mur', 'port', 'finestr', 'textur'] });
 gdCapitolo({ id: 'assistente', titolo: 'Assistente', ordine: 120, intro: 'Chiedere le modifiche a parole: l\'assistente le prepara come proposta e tu decidi.',
-  voci: ['gd-assistente', 'proposta', 'gd-assistente-allegati', 'gd-assistente-chiave'], parole: ['ass', 'propost', 'chiave'] });
+  voci: ['gd-assistente', 'proposta', 'gd-assistente-allegati', 'gd-assistente-chiave'], parole: ['ass', 'propost', 'chiave', 'skill'] });
 gdCapitolo({ id: 'tablet', titolo: 'Tablet e telefono', ordine: 130, intro: 'Sugli schermi piccoli il disegno si legge e si rivede; le modifiche passano dall\'assistente.',
   voci: ['lettura', 'gd-tablet-revisione'], parole: ['rev', 'tablet', 'telefon', 'tocco', 'nuvol', 'lettur'] });
 gdCapitolo({ id: 'copia', titolo: 'Copia di sicurezza', ordine: 140, intro: 'Tenere al sicuro i disegni, che stanno solo su questo dispositivo.',
@@ -20601,16 +20574,25 @@ Object.assign(AIUTO, {
 });
 
 // ---- 46-aiuto-elenco.js ----
-// AIUTO dell'elenco di comandi e del pannello Proposta. I comandi portano i loro testi nella registrazione (64-elenco-comandi.js).
+// AIUTO dell'elenco di comandi, della skill e del pannello Proposta. I comandi portano i loro testi nella registrazione (64-elenco-comandi.js).
 Object.assign(AIUTO, {
   'assistente-esterno': {
     titolo: 'Assistente esterno',
-    breve: 'Un disegno può prepararlo un assistente in una chat qualsiasi: gli dai le istruzioni dell\'app e le tue specifiche, e incolli qui l\'elenco di comandi che risponde.',
-    serve: 'Avere in poco tempo una parte nuova, per esempio una pianta da un elenco di misure, fatta di muri, porte e quote veri.',
-    come: 'IS copia le istruzioni, che nascono dai comandi di questa versione. Incollale nella chat, aggiungi le specifiche e chiedi l\'elenco. Poi EC: incolla la risposta o scegli il file. Ogni comando viene provato su una copia. Se tutto va bene scegli 0;0 oppure un punto con un clic, e la proposta compare sul disegno.',
-    opzioni: 'Se ci sono errori, Copia gli errori prepara il testo da rimandare nella chat per avere l\'elenco corretto. Si possono anche inserire solo i comandi riusciti.',
-    esempio: 'IS Invio, poi nella chat: una stanza di 6 per 4 metri, porta da 90 a 1,5 m dall\'angolo, quote esterne. La risposta si importa con EC.',
-    attenzione: 'L\'assistente esterno non vede il disegno e non controlla il risultato: verifica le misure prima di accettare. I lucidi con lo stesso nome sono quelli che ci sono già.'
+    breve: 'Una parte di disegno può prepararla un assistente in una chat, con la skill di lucido: qui entra il suo elenco di comandi, dentro il disegno aperto.',
+    serve: 'Aggiungere a un disegno che c\'è già una parte nuova, fatta di muri, porte e quote veri.',
+    come: 'Chiedi alla chat l\'elenco di comandi, poi EC: incolla la risposta o scegli il file. Ogni comando viene provato su una copia. Se tutto va bene scegli 0;0 oppure un punto con un clic, e la proposta compare sul disegno.',
+    opzioni: 'Se ci sono errori, Copia gli errori prepara il testo da rimandare nella chat per avere l\'elenco corretto. Si possono anche inserire solo i comandi riusciti. Un disegno intero non passa da qui: la skill dà il file, che si apre dal menu File.',
+    esempio: 'Nella chat: con lucido, una stanza di 6 per 4 metri, porta da 90 a 1,5 m dall\'angolo; dammi l\'elenco di comandi. La risposta si importa con EC.',
+    attenzione: 'L\'assistente esterno non vede il disegno aperto: verifica le misure prima di accettare. I lucidi con lo stesso nome sono quelli che ci sono già.'
+  },
+  skill: {
+    titolo: 'Skill per una chat',
+    breve: 'Un piccolo pacchetto che insegna a un assistente in una chat a usare il motore di lucido: si descrive il disegno a parole e si riceve il file DWG.',
+    serve: 'Avere una pianta da una richiesta scritta, senza aprire l\'app.',
+    come: 'Scarica la skill. Nella chat apri le impostazioni, la parte delle skill, e carica il file così com\'è. Poi chiedi un disegno nominando lucido. L\'assistente scarica il motore, prepara il disegno e dà il DWG, il file che si apre qui e un\'anteprima.',
+    opzioni: 'La skill usa sempre la versione pubblicata: quando lucido si aggiorna non va ricaricata.',
+    esempio: 'Con lucido disegna un bilocale di 50 m², con misure, arredi e quote, e dammi il DWG.',
+    attenzione: 'La chat deve poter eseguire codice e usare la rete. Le misure vanno controllate prima di usare il disegno.'
   },
   'proposta-oggetti': {
     titolo: 'Oggetti della proposta',
@@ -21067,7 +21049,6 @@ const ICONE = {
   'legenda-imposta': 'M4 4h4v4H4zM4 10h4v4H4zM4 16h4v4H4zM11 6h9M11 12h9M11 18h9M14 4.2v3.6M17.5 10.2v3.6M13 16.2v3.6',
   'legenda-voce': 'M4 4h4v4H4zM4 11h4v4H4zM11 6h9M11 13h3M12 20l.6-2.7L18.3 11.6l2.1 2.1L14.7 19.4z',
   'legenda-aggiungi': 'M4 4h4v4H4zM4 10h4v4H4zM11 6h9M11 12h9M4 17.5h6M16.5 14.5v6M13.5 17.5h6',
-  istruzioni: 'M5 3.5h10l4 4v13H5zM15 3.5v4h4M8.5 11h7M8.5 14h7M8.5 17h4',
 
   // ---- sottofondi: il quadro con l'angolo piegato è il foglio che sta sotto ----
   sottofondi: 'M12 3l8 4-8 4-8-4zM4 12h16M4 16h16M4 20h16',
@@ -26161,11 +26142,11 @@ comando({
 });
 
 // ---- 64-elenco-comandi.js ----
-// COMANDI DELL'ELENCO: elenco, istruzioni, proposta-togli, proposta-sposta. Non toccano la pagina: si provano con node (prove/elenco.test.mjs).
+// COMANDI DELL'ELENCO: elenco, proposta-togli, proposta-sposta. Non toccano la pagina: si provano con node (prove/elenco.test.mjs).
 // Non cambiano il disegno: preparano o correggono una proposta. Perciò sono di sola lettura e funzionano anche con una proposta in attesa.
 // Il lavoro sta in 34-elenco.js; la finestra e il pannello in 64-elenco-schermo.js, che riempie i ganci qui sotto.
 
-const ELC = { testo: '', conErrori: false, apri: null, consegna: null };   // testo: l'elenco già letto dalla finestra, in attesa del punto
+const ELC = { testo: '', conErrori: false, apri: null };   // testo: l'elenco già letto dalla finestra, in attesa del punto
 const elcProposta = ctx => { const p = ctx.proposta || ctx.registro.proposta; if (!p) throw erroreUtente('Non c\'è una proposta in attesa'); return p; };
 
 comando({
@@ -26197,21 +26178,6 @@ comando({
     const oggetti = elcControlla(ctx.doc, testo).oggetti;
     const r = yield chiedi.punto('Dove va lo 0;0 dell\'elenco', { opzioni: ['Origine'], anteprima: p => { const m = matTrasla(p[0], p[1]); return oggetti.map(o => oggettoTrasformato(ctx.doc, o, m)); } });
     ctx.esegui({ testo, conErrori, punto: r.opzione ? [0, 0] : r });
-  }
-});
-
-comando({
-  nome: 'istruzioni', sigla: 'IS', titolo: 'Istruzioni per un assistente esterno', gruppo: 'file', ordine: 13, tavolozza: 'altri', solaLettura: true, subito: true, assistente: false,
-  aiuto: {
-    breve: 'Copia il testo che spiega a un assistente esterno come preparare un disegno per questa app.',
-    passi: ['Scrivi IS e Invio: il testo va negli appunti.', 'Incollalo in una chat con un assistente e aggiungi le specifiche del disegno.', 'Importa la risposta con EC.'],
-    esempio: 'IS Invio',
-    attenzione: 'L\'assistente esterno non vede il disegno: va bene per parti nuove. Le misure vanno controllate prima di accettare.'
-  },
-  esegui(ctx) {
-    const testo = elcIstruzioni(ctx.doc);
-    if (ELC.consegna) ELC.consegna(testo);
-    return { testo, messaggio: 'Istruzioni pronte, con ' + conta(comandiElenco().filter(elcAmmesso).length, 'comando', 'comandi') };
   }
 });
 
@@ -26254,7 +26220,6 @@ comando({
 
 Object.assign(ICONE, { elenco: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01' });
 voceMenu({ menu: 'File', comando: 'elenco', titolo: 'Importa un elenco di comandi', ordine: 72 });
-voceMenu({ menu: 'File', comando: 'istruzioni', titolo: 'Istruzioni per un assistente esterno', ordine: 74 });
 
 // elcCopia(testo, detto): negli appunti; se il browser non lo permette lo fa scaricare
 async function elcCopia(testo, detto, nomeFile) {
@@ -26262,7 +26227,6 @@ async function elcCopia(testo, detto, nomeFile) {
   try { await navigator.clipboard.writeText(testo); di(detto); }
   catch (e) { scarica(nomeFile, testo, 'text/plain'); di('Scaricato: ' + nomeFile); }
 }
-ELC.consegna = testo => elcCopia(testo, 'Istruzioni copiate: incollale in una chat', 'istruzioni.txt');
 ELC.apri = () => elcFinestra();
 
 function elcFinestra() {
@@ -26293,8 +26257,8 @@ function elcFinestra() {
     if (faiComando('elenco', { testo: dati, conErrori }, 'finestra').ok) elcInquadra(W.registro.proposta.differenze().aggiunti);
   }
   const f = finestra('Importa un elenco di comandi', el('div.finestra-testa', {}, el('h2', { testo: 'Importa un elenco di comandi' }), info('assistente-esterno')),
-    el('p', { testo: 'Dai le istruzioni e le tue specifiche a un assistente esterno, poi incolla qui la sua risposta.' }),
-    el('div.azioni.elc-inizio', {}, el('button.btn', { type: 'button', id: 'elc-istruzioni', testo: 'Copia le istruzioni', onclick: () => faiComando('istruzioni', {}, 'finestra') }), el('button.btn', { type: 'button', id: 'elc-scegli', testo: 'Scegli un file', onclick: () => scelta.click() }), scelta),
+    el('p', { testo: 'Incolla un elenco di comandi, o scegli il suo file: lo prepara un assistente esterno con la skill che si scarica dalle Impostazioni.' }),
+    el('div.azioni.elc-inizio', {}, el('button.btn', { type: 'button', id: 'elc-scegli', testo: 'Scegli un file', onclick: () => scelta.click() }), scelta),
     el('p.elc-nota', { id: 'elc-detto', role: 'status' }),
     el('label', { for: 'elc-testo', testo: 'Elenco' }), testo, esito,
     el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Annulla', onclick: () => f.close() }), origine, punto));
@@ -28637,7 +28601,7 @@ function edilPosto(doc, { muro, punto, distanza }, larghezza, modo) {
 }
 const EDIL_POSTO = {
   muro: { tipo: 'oggetto', facoltativo: true, descrizione: 'Il muro del vano; se manca, il più vicino al punto' },
-  distanza: { tipo: 'numero', min: 0, facoltativo: true, descrizione: 'Al posto del punto: quanto dista il vano dall\'inizio del muro ("da")' }
+  distanza: { tipo: 'numero', min: 0, facoltativo: true, descrizione: 'Al posto del punto: quanto dista il bordo più vicino dell\'apertura dal primo punto del muro ("da")' }
 };
 // edilMettiPorta(ctx, argomenti) -> l'esito: una porta o una portafinestra nel suo muro
 function edilMettiPorta(ctx, { muro, punto, distanza, larghezza, anta, vetrata, altezza, tipologia, mano, verso, lato, lucido }) {
@@ -28787,8 +28751,9 @@ comando({
 comando({
   nome: 'etichettavani', sigla: 'EV', titolo: 'Etichetta i vani', gruppo: 'edilizia', ordine: 60,
   parametri: {
-    vano: { tipo: 'testo', facoltativo: true, descrizione: 'Il nome di un vano solo, come lo dà il comando vani; se manca, tutti' },
-    nome: { tipo: 'testo', facoltativo: true, descrizione: 'Con vano: il nuovo nome da dargli, per esempio Camera 2' },
+    vano: { tipo: 'testo', facoltativo: true, descrizione: 'Il nome di un vano solo. Senza una scritta dentro si chiama Vano 1, Vano 2, dall\'alto in basso e da sinistra a destra; se mancano vano e punto, tutti' },
+    punto: { tipo: 'punto', facoltativo: true, descrizione: 'In alternativa a vano: un punto qualsiasi dentro il vano' },
+    nome: { tipo: 'testo', facoltativo: true, descrizione: 'Con vano o con punto: il nome da dargli, per esempio Camera 2' },
     lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido dei testi; se manca, TESTI' }
   },
   aiuto: {
@@ -28797,10 +28762,10 @@ comando({
     esempio: 'EV Invio Invio',
     attenzione: 'La superficie scritta è un testo: se poi sposti i muri non cambia da sola. Cancellala e ripeti il comando. Le scritte sono in millimetri di carta: 2 il nome, 1,60 la superficie, a ogni scala.'
   },
-  esegui(ctx, { vano, nome, lucido }) {
-    if (nome && !vano) throw erroreUtente('Per dare un nome serve dire a quale vano', 'argomento');
-    const vani = vano ? [edilVanoDi(ctx.doc, vano)] : edilVani(ctx.doc), dove = edilSuLucido(ctx.doc, lucido, 'TESTI'), creati = [], cambiati = [];
-    if (!vani.length) throw erroreUtente('Nessun vano chiuso dai muri');
+  esegui(ctx, { vano, punto, nome, lucido }) {
+    if (nome && !vano && !punto) throw erroreUtente('Per dare un nome serve dire a quale vano: il suo nome di adesso, oppure un punto al suo interno', 'argomento');
+    const vani = vano ? [edilVanoDi(ctx.doc, vano)] : edilVani(ctx.doc).filter(v => !punto || poligonoContiene(v.contorno, punto)), dove = edilSuLucido(ctx.doc, lucido, 'TESTI'), creati = [], cambiati = [];
+    if (!vani.length) throw erroreUtente(punto ? 'Il punto ' + coppia(punto) + ' non sta in un vano chiuso dai muri' : 'Nessun vano chiuso dai muri');
     // altezze in millimetri di carta: 2 per il nome, 1,6 per la superficie. I due testi hanno lo stesso punto e si scostano con "riga"
     const scrivi = (v, testo, mm, riga) => creati.push(ctx.t.aggiungi({ tipo: 'testo', pos: v.centro, testo, altezza: edilTondo(mm * ctx.doc.scala / 1000), altezzaCarta: mm, riga, all: 'centro', ...dove }));
     for (const v of vani) {
@@ -28809,7 +28774,7 @@ comando({
       if (!v.superficieScritta) scrivi(v, misura(v.area) + ' m²', 1.6, 1.375);
     }
     if (!creati.length && !cambiati.length) throw erroreUtente('I vani hanno già nome e superficie', 'vuoto');
-    return { creati, cambiati, messaggio: nome ? 'Il vano ' + vano + ' ora si chiama ' + nome.trim() : conta(vani.length, 'vano etichettato', 'vani etichettati') };
+    return { creati, cambiati, messaggio: nome ? 'Il vano ' + (vano || vani[0].nome) + ' ora si chiama ' + nome.trim() : conta(vani.length, 'vano etichettato', 'vani etichettati') };
   },
   *guida(ctx) {
     const vano = yield chiedi.testo('Nome del vano (Invio per tutti)', { facoltativo: true });
@@ -28821,8 +28786,9 @@ comando({
 
 // ---------- INSERISCI: un blocco della libreria o del disegno ----------
 // libPosa(doc, punto, { angolo, muro, zoom }) -> { pos, angolo }: dove va il blocco. Un blocco da parete vicino a un muro ci si appoggia.
+const libRaggio = zoom => Math.min(1, Math.max(0.3, 30 / zoom));   // entro quanti metri un blocco da parete sente il muro
 function libPosa(doc, punto, { angolo = 0, muro = false, zoom = 60 } = {}) {
-  const preso = muro ? edilAggancioMuro(doc, punto, Math.min(1, Math.max(0.3, 30 / zoom))) : null;
+  const preso = muro ? edilAggancioMuro(doc, punto, libRaggio(zoom)) : null;
   return preso ? { pos: preso.pos, angolo: aNorma(preso.angolo + angolo), muro: preso.muro } : { pos: punto, angolo: aNorma(angolo), muro: null };
 }
 // libInVano(doc, blocco, nomeVano, parete) -> { pos, angolo }: al centro del vano, oppure a metà di una sua parete per i blocchi da parete
@@ -28839,10 +28805,10 @@ comando({
   parametri: {
     blocco: { tipo: 'testo', descrizione: 'Il nome del blocco, della libreria o del disegno, per esempio LETTO-MATRIMONIALE. L\'elenco lo dà il comando libreria' },
     punto: { tipo: 'punto', facoltativo: true, descrizione: 'Il punto d\'inserimento. Per i blocchi da parete è il punto di contatto con il muro' },
-    angolo: { tipo: 'angolo', predefinito: 0, descrizione: 'La rotazione. Un blocco da parete a 0 gradi ha il muro sotto di sé, lungo l\'asse X' },
+    angolo: { tipo: 'angolo', predefinito: 0, descrizione: 'La rotazione. Un blocco da parete a 0 gradi ha il muro a sud, a 90 a est, a 180 a nord, a 270 a ovest. Con aggancia o vano si aggiunge a quella del muro' },
     scala: { tipo: 'distanza', predefinito: 1, descrizione: 'Il fattore di scala: 1 lascia le misure reali' },
     specchio: { tipo: 'booleano', predefinito: false, descrizione: 'true ribalta il blocco da destra a sinistra' },
-    aggancia: { tipo: 'booleano', predefinito: false, descrizione: 'true porta un blocco da parete sulla faccia del muro più vicino al punto e lo ruota di conseguenza' },
+    aggancia: { tipo: 'booleano', predefinito: false, descrizione: 'true porta un blocco da parete sulla faccia del muro più vicino, entro 0,50 m dal punto, e lo ruota di conseguenza' },
     vano: { tipo: 'testo', facoltativo: true, descrizione: 'In alternativa al punto: il nome di un vano. Il blocco va al centro, oppure contro una parete se è un blocco da parete' },
     parete: { tipo: 'scelta', valori: ['nord', 'est', 'sud', 'ovest'], facoltativo: true, descrizione: 'Con vano: contro quale parete appoggiarlo' },
     lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, quello consigliato dal blocco (ARREDI, IMPIANTI, VERDE, ...), creato se non c\'è' }
@@ -28859,6 +28825,7 @@ comando({
     if (!b) throw erroreUtente('Il blocco ' + blocco + ' non c\'è, oppure il nome ne indica più di uno. L\'elenco lo dà il comando LIBRERIA', 'argomento');
     if (!punto && !vano) throw erroreUtente('Serve il punto d\'inserimento, oppure il nome di un vano', 'argomento');
     const posto = punto ? libPosa(ctx.doc, punto, { angolo, muro: aggancia && !!b.muro, zoom: 60 }) : libInVano(ctx.doc, b, vano, parete);
+    if (punto && aggancia && b.muro && !posto.muro) throw erroreUtente('Nessun muro entro ' + misura(libRaggio(60)) + ' m da ' + coppia(punto) + ': avvicina il punto alla faccia del muro, oppure togli aggancia', 'argomento');
     if (!punto) posto.angolo = aNorma(posto.angolo + angolo);
     libMetti(ctx, b);
     const id = ctx.t.aggiungi({ tipo: 'inserimento', blocco: b.nome, pos: posto.pos, angolo: posto.angolo, scala, ...(specchio ? { specchio: true } : {}), ...libSulLucido(ctx, lucido, b.lucido) });
@@ -29615,8 +29582,8 @@ const LIB_FILTRI = {
   vista: { tipo: 'scelta', valori: Object.keys(LIB_VISTE), facoltativo: true, descrizione: 'Solo le voci disegnate da quella parte' },
   scala: { tipo: 'numero', facoltativo: true, descrizione: 'Solo le voci che a quella scala si disegnano: 20 vuol dire 1:20' },
   stato: { tipo: 'scelta', valori: ['confermato', 'verificare'], facoltativo: true, descrizione: 'verificare: solo le voci con misure da verificare con la norma in uso' },
-  larga: { tipo: 'distanza', facoltativo: true, descrizione: 'Solo le voci larghe al massimo così' },
-  profonda: { tipo: 'distanza', facoltativo: true, descrizione: 'Solo le voci profonde, o alte, al massimo così' }
+  larga: { tipo: 'distanza', facoltativo: true, descrizione: 'Solo le voci larghe al massimo così, in metri' },
+  profonda: { tipo: 'distanza', facoltativo: true, descrizione: 'Solo le voci profonde, o alte, al massimo così, in metri' }
 };
 // libAccorcia(voci, testo, limite) -> quante ne stanno nel limite, una per riga, e che cosa fare per le altre: un elenco intero non entra in una risposta
 function libAccorcia(voci, testo, limite) {
@@ -33316,7 +33283,7 @@ function vistaImpostazioni() {
 
     // versione e firma in fondo (R2, R7): lo stesso numero della schermata di avvio, perché arriva dalla stessa fonte (R11).
     // Se una versione nuova aspetta, qui resta il pulsante per passarci anche dopo che l'avviso è andato via (R9).
-    el('footer.piede', {}, el('span', { testo: 'lucido' }), el('span.mono', { id: 'versione', testo: 'versione 0.9.0' }), el('b', { testo: 'nautargo' }),
+    el('footer.piede', {}, el('span', { testo: 'lucido' }), el('span.mono', { id: 'versione', testo: 'versione 0.10.0' }), el('b', { testo: 'nautargo' }),
       aggiorna && el('button.btn', { type: 'button', id: 'aggiorna', testo: 'Aggiorna alla versione nuova', onclick: aggiorna }))
   ];
 }
@@ -33404,6 +33371,17 @@ async function applicaImportazione(nuovi, sostituisci) {
 }
 
 schermata({ nome: 'impostazioni', titolo: 'Impostazioni', vista: vistaImpostazioni });
+
+// ---- 70-skill.js ----
+// LA SKILL PER UNA CHAT: la sezione delle Impostazioni da cui si scarica. Il pacchetto lo fa la build da skill/SKILL.md (contratti, H8) e sta fra i
+// file che l'app tiene in memoria: si scarica anche senza rete.
+const SKL_FILE = 'lucido-skill.zip';
+async function sklScarica() {
+  try { const r = await fetch('skill/' + SKL_FILE); if (!r.ok) throw new Error(String(r.status)); scarica(SKL_FILE, await r.blob(), 'application/zip'); avviso('Scaricata: ' + SKL_FILE); }
+  catch (e) { avviso('La skill non si è scaricata: serve la rete'); }
+}
+sezioneImpostazioni({ id: 'skill', ordine: 55, vista: () => sezione('skill', 'Skill', 'Per una chat',
+  campo('Disegnare da una chat', info('skill'), el('div.azioni', {}, el('button.btn', { type: 'button', id: 'skill-scarica', testo: 'Scarica la skill', onclick: sklScarica })))) });
 
 // ---- 72-sincronizza.js ----
 // SINCRONIZZAZIONE, la pagina: quando parte un giro, che cosa succede al disegno aperto, la sezione delle Impostazioni, gli avvisi.
@@ -34334,7 +34312,7 @@ let aggiorna = null;   // quando una versione nuova è pronta: la funzione che c
 function servizio() {
   // dopo un aggiornamento chiesto da qui, la pagina ricaricata lo conferma
   try {
-    if (sessionStorage.getItem('lucido-aggiornata')) { sessionStorage.removeItem('lucido-aggiornata'); avviso('Aggiornata alla versione 0.9.0'); }
+    if (sessionStorage.getItem('lucido-aggiornata')) { sessionStorage.removeItem('lucido-aggiornata'); avviso('Aggiornata alla versione 0.10.0'); }
   } catch (e) {}
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   const sw = navigator.serviceWorker;

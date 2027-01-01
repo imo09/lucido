@@ -86,7 +86,6 @@ const ICONE = {
   'legenda-imposta': 'M4 4h4v4H4zM4 10h4v4H4zM4 16h4v4H4zM11 6h9M11 12h9M11 18h9M14 4.2v3.6M17.5 10.2v3.6M13 16.2v3.6',
   'legenda-voce': 'M4 4h4v4H4zM4 11h4v4H4zM11 6h9M11 13h3M12 20l.6-2.7L18.3 11.6l2.1 2.1L14.7 19.4z',
   'legenda-aggiungi': 'M4 4h4v4H4zM4 10h4v4H4zM11 6h9M11 12h9M4 17.5h6M16.5 14.5v6M13.5 17.5h6',
-  istruzioni: 'M5 3.5h10l4 4v13H5zM15 3.5v4h4M8.5 11h7M8.5 14h7M8.5 17h4',
 
   // ---- sottofondi: il quadro con l'angolo piegato è il foglio che sta sotto ----
   sottofondi: 'M12 3l8 4-8 4-8-4zM4 12h16M4 16h16M4 20h16',
