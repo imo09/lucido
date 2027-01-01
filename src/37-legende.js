@@ -47,8 +47,8 @@ function datiVoce(doc, o) {
   if (tipologia) return { chiave: 'tipologia:' + tipologia.id + suo, codice: tipologia.codice, titolo: tipologia.codice + ' ' + tipologia.titolo, descrizione: tipologia.codice + ' ' + tipologia.titolo + ', ' + misura(o.spessore) + ' m', categoria: 'muri' };
   if (o.tipo === 'muro') { const titolo = lucido || 'Muro'; return { chiave: 'muro:' + o.lucido + '|' + Math.round(o.spessore * 1000) + suo, codice: '', titolo, descrizione: titolo + ', ' + misura(o.spessore) + ' m', categoria: 'muri' }; }
   if (['porta', 'finestra', 'pilastro'].includes(o.tipo)) {
-    const titolo = edilNome(o), tondo = o.forma === 'circolare', misure = misura(o.larghezza) + (o.tipo === 'pilastro' && !tondo ? ' x ' + misura(o.profondita) : '') + ' m';
-    return { chiave: o.tipo + ':' + [o.anta || o.forma || '', o.vetrata ? 'vetrata' : '', ...[o.larghezza, tondo ? 0 : o.profondita || 0].map(v => Math.round(v * 1000))].join('|') + suo, codice: '', titolo, descrizione: titolo + ', ' + (tondo ? 'diametro ' : '') + misure, categoria: o.tipo === 'pilastro' ? 'muri' : 'aperture' };
+    const sua = tplDelPezzo(doc, o), titolo = sua ? sua.codice + ' ' + sua.titolo : edilNome(o), tondo = o.forma === 'circolare', misure = misura(o.larghezza) + (o.tipo === 'pilastro' && !tondo ? ' x ' + misura(o.profondita) : '') + ' m';
+    return { chiave: sua ? 'tipologia:' + sua.id + suo : o.tipo + ':' + [o.anta || o.forma || '', o.vetrata ? 'vetrata' : '', ...[o.larghezza, tondo ? 0 : o.profondita || 0].map(v => Math.round(v * 1000))].join('|') + suo, codice: sua ? sua.codice : '', titolo, descrizione: titolo + ', ' + (tondo ? 'diametro ' : '') + misure, categoria: o.tipo === 'pilastro' ? 'muri' : 'aperture' };
   }
   if (o.tipo === 'scala' || o.tipo === 'rampa') {
     const titolo = o.tipo === 'rampa' ? 'Rampa' : 'Scala';
