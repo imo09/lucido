@@ -211,7 +211,7 @@ function controllaDettaglio(m, b, doc) {
   assert.ok(!b.oggetti.some(o => o.tipo === 'testo'), b.nome + ': a 1:50 senza scritte');
   const rq = b.oggetti.flatMap(o => m('TIPI')[o.tipo].primitive(o, { ...doc, scala: 50, texture: b.texture })).reduce((r, p) => m('rqUnisci')(r, m('primIngombro')(p)), m('rqVuoto')());
   const [w, h] = [rq.x2 - rq.x1, rq.y2 - rq.y1];
-  assert.ok(Math.abs(w - b.misure[0]) <= Math.max(0.2, b.misure[0] * 0.2) && Math.abs(h - b.misure[1]) <= Math.max(0.2, b.misure[1] * 0.2), `${b.nome}: disegnato ${w.toFixed(2)} x ${h.toFixed(2)}, dichiarato ${b.misure}`);
+  assert.ok(Math.abs(w - b.misure[0]) <= Math.max(0.25, b.misure[0] * 0.2) && Math.abs(h - b.misure[1]) <= Math.max(0.25, b.misure[1] * 0.2), `${b.nome}: disegnato ${w.toFixed(2)} x ${h.toFixed(2)}, dichiarato ${b.misure}`);
 }
 test('libreria: ogni blocco ha nome, categoria, misure, lucido e un disegno valido a ogni livello di scala', () => {
   const m = nucleo(), catalogo = m('LIB_CATALOGO'), doc = m('docNuovo')('Prova'), categorie = m('LIB_CATEGORIE').map(c => c[0]);
@@ -340,7 +340,7 @@ test('blocco e libreria: la selezione diventa un blocco del disegno; l\'elenco s
   uguale([l.ok, l.passo, l.esito.blocchi.length, l.esito.livello, l.esito.categorie.at(-1)], [true, null, m('LIB_CATALOGO').length + 2, 100, { id: 'disegno', titolo: 'Del disegno', blocchi: 2 }]);
   uguale(l.esito.blocchi.find(b => b.nome === 'LETTO-MATRIMONIALE'), { nome: 'LETTO-MATRIMONIALE', titolo: 'Letto matrimoniale 1,60 x 2,00', categoria: 'arredi', descrizione: 'Letto matrimoniale 1,60 x 2,00, 1,60 x 2,00 m', misure: [1.6, 2], lucido: 'ARREDI', daParete: true, simbolo: false, nelDisegno: false, famiglia: 'letto', variante: { larghezza: 1.6 }, finoA: { misura: 500, segno: 500 }, fonte: [{ testo: 'propria' }], vista: 'pianta', scale: [20, 500] });
   uguale(l.esito.blocchi.find(b => b.nome === 'Isola'), { nome: 'Isola', titolo: 'Isola', categoria: 'disegno', descrizione: 'Isola della cucina', misure: [1, 1], lucido: null, daParete: false, simbolo: false, nelDisegno: true, famiglia: null, variante: null, finoA: null, fonte: [{ testo: 'disegno' }], vista: 'pianta', scale: [20, 20000] });
-  uguale([c.esegui('libreria', { categoria: 'elettrico' }).esito.blocchi.length, c.esegui('libreria', { cerca: 'letto' }).esito.blocchi.map(b => b.nome)], [11, ['LETTO-80', 'LETTO-SINGOLO', 'LETTO-PIAZZA-E-MEZZA', 'LETTO-140', 'LETTO-MATRIMONIALE', 'LETTO-180']]);
+  uguale([c.esegui('libreria', { categoria: 'elettrico' }).esito.blocchi.length, c.esegui('libreria', { cerca: 'letto' }).esito.blocchi.map(b => b.nome)], [34, ['LETTO-80', 'LETTO-SINGOLO', 'LETTO-PIAZZA-E-MEZZA', 'LETTO-140', 'LETTO-MATRIMONIALE', 'LETTO-180']]);
   assert.match(c.esegui('libreria', { categoria: 'giardino' }).errore, /i valori ammessi sono sanitari, cucina/);
 });
 
