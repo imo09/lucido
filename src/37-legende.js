@@ -43,6 +43,8 @@ function datiVoce(doc, o) {
     const titolo = b.titolo && b.titolo !== o.blocco ? b.titolo : propria || legNome(o.blocco);
     return { chiave: 'blocco:' + o.blocco + suo, codice: o.blocco, titolo, descrizione: b.descrizione || titolo, categoria: nota[0] };
   }
+  const tipologia = o.tipo === 'muro' && tplDelMuro(doc, o);   // con una tipologia la voce è la sua, su qualunque lucido stia
+  if (tipologia) return { chiave: 'tipologia:' + tipologia.id + suo, codice: tipologia.codice, titolo: tipologia.codice + ' ' + tipologia.titolo, descrizione: tipologia.codice + ' ' + tipologia.titolo + ', ' + misura(o.spessore) + ' m', categoria: 'muri' };
   if (o.tipo === 'muro') { const titolo = lucido || 'Muro'; return { chiave: 'muro:' + o.lucido + '|' + Math.round(o.spessore * 1000) + suo, codice: '', titolo, descrizione: titolo + ', ' + misura(o.spessore) + ' m', categoria: 'muri' }; }
   if (['porta', 'finestra', 'pilastro'].includes(o.tipo)) {
     const titolo = edilNome(o), tondo = o.forma === 'circolare', misure = misura(o.larghezza) + (o.tipo === 'pilastro' && !tondo ? ' x ' + misura(o.profondita) : '') + ' m';

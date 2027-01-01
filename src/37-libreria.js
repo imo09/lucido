@@ -11,11 +11,15 @@
 
 const LIB_CATEGORIE = [['sanitari', 'Sanitari e bagno'], ['cucina', 'Cucina e arredi fissi'], ['arredi', 'Arredi mobili'], ['elettrico', 'Impianto elettrico'],
   ['idrico', 'Impianto idrico e termico'], ['verde', 'Verde'], ['mezzi', 'Sosta e mezzi'], ['strade', 'Strade'], ['urbano', 'Arredo urbano'], ['esterni', 'Spazi privati esterni'],
-  ['territorio', 'Scala urbana e territorio'], ['simboli', 'Simboli di disegno'], ['disegno', 'Del disegno'], ['personali', 'Libreria personale']];
+  ['territorio', 'Scala urbana e territorio'], ['simboli', 'Simboli di disegno'], ['persone', 'Persone e ingombri'], ['accessibilita', 'Accessibilità'], ['antincendio', 'Antincendio'], ['scale', 'Scale, rampe, ascensori'],
+  ['ambienti', 'Ambienti tipo'], ['stratigrafie', 'Stratigrafie'], ['nodi', 'Nodi costruttivi'], ['disegno', 'Del disegno'], ['personali', 'Libreria personale']];
 const LIB_LIVELLI = [20, 50, 100, 200, 500, 1000, 2000, 5000];
 const LIB_SOGLIE_LIVELLI = [35, 70, 150, 350, 700, 1500, 3500, Infinity];   // fin dove vale ogni livello
 // libLivello(100) -> 100: il livello di dettaglio che vale per una scala
 const libLivello = scala => LIB_LIVELLI[LIB_SOGLIE_LIVELLI.findIndex(s => scala <= s)] || 100;
+// Nodi e stratigrafie hanno anche i livelli dei dettagli: 5, 10 e 20, e oltre vale quello di 1:50. Chi non li ha usa il suo più fine.
+const LIB_FINI = [[3.5, 2], [7, 5], [15, 10]];
+const libLivelloFine = scala => (LIB_FINI.find(([fino]) => scala <= fino) || [0, libLivello(scala)])[1];
 
 // ---------- i segni con cui sono disegnati i blocchi ----------
 const libCoppie = c => { const punti = []; for (let i = 0; i + 1 < c.length; i += 2) punti.push([c[i], c[i + 1]]); return punti; };
@@ -48,12 +52,15 @@ function libScalaGrafica(liv) {
 
 // ---------- il catalogo ----------
 // [nome, titolo, categoria, larghezza, profondità, lucido, tipo, disegno(livello) -> segni, { nota, famiglia, variante, finoA, segno }]
-//   tipo      'muro' (da parete), 'centro', 'simbolo-muro' e 'simbolo' (in millimetri sulla carta), 'reale' (misure proprie a ogni livello)
+//   tipo      'muro' (da parete), 'centro', 'simbolo-muro' e 'simbolo' (in millimetri sulla carta), 'reale' (misure proprie a ogni livello),
+//             'dettaglio' (nodi e stratigrafie: livelli 5, 10, 20 e 50; oltre 1:150 non si disegna)
+//   in più, facoltativi: fonte ['neufert', 130], vista 'prospetto' | 'fianco' | 'sezione', stato 'verificare', parole per la ricerca,
+//             ruoli { parete: 'M-CAPPOTTO', ... }: le tipologie che un nodo mette insieme (docs/contratti.md, sezione M)
 //   finoA     le soglie, se non sono quelle della categoria (LIB_SOGLIE)
 //   segno     l'id del segno (LIB_SEGNI) che prende il posto del disegno oltre finoA.misura
 // Le voci stanno in 37-libreria-interni.js (interni e impianti) e 37-libreria-urbana.js (urbanistica e spazi esterni).
-const LIB_CATALOGO = [...LIB_INTERNI, ...LIB_URBANA];
-const LIB_SOGLIE = { sanitari: 500, cucina: 500, arredi: 500, idrico: 500, elettrico: 200, simboli: 20000, verde: 500, mezzi: 500, strade: 1000, urbano: 500, esterni: 1000, territorio: 1000 };
+const LIB_CATALOGO = [...LIB_INTERNI, ...LIB_URBANA, ...LIB_PERSONE, ...LIB_SIMBOLI, ...LIB_SCALE_BLOCCHI, ...LIB_AMBIENTI, ...Object.keys(TPL_PRONTE).map(id => tplVoceBlocco(id)), ...LIB_NODI_TERRA, ...LIB_NODI_ALTI];
+const LIB_SOGLIE = { sanitari: 500, cucina: 500, arredi: 500, idrico: 500, elettrico: 200, simboli: 20000, verde: 500, mezzi: 500, strade: 1000, urbano: 500, esterni: 1000, territorio: 1000, persone: 200, accessibilita: 500, antincendio: 5000, scale: 1000, ambienti: 500, nodi: 150, stratigrafie: 150 };
 
 // libArrotonda(oggetti): numeri a quattro decimali, per non riempire il disegno di cifre
 function libArrotonda(oggetti) {
@@ -83,6 +90,9 @@ function libBlocco(nome) {
   if (simbolo) {   // un disegno solo, in millimetri: a ogni scala prende la sua misura
     blocco.oggetti = pronti(libMossi(LIB_SEGNI[nome] ? libSegnoOggetti(LIB_SEGNI[nome].disegno) : disegno(100), 0, 0, 0, 0.1));
     blocco.finoA = altro.finoA || { misura: 0, segno: LIB_SOGLIE[categoria] };
+  } else if (tipo === 'dettaglio') {
+    blocco.oggetti = pronti(disegno(50)); blocco.dettagli = Object.fromEntries([5, 10, 20].map(l => [l, pronti(disegno(l))]));
+    blocco.finoA = altro.finoA || { misura: LIB_SOGLIE[categoria], segno: LIB_SOGLIE[categoria] };
   } else {
     const livello = l => pronti(disegno(l)), d = blocco.dettagli = {};
     blocco.finoA = altro.finoA || { misura: LIB_SOGLIE[categoria], segno: LIB_SOGLIE[categoria] };
@@ -99,6 +109,9 @@ function libBlocco(nome) {
     delete d[100];
   }
   const misure = simbolo ? 'simbolo di ' + misura(larghezza, 1) + ' x ' + misura(profondita, 1) + ' mm sulla carta' : misura(larghezza) + ' x ' + misura(profondita) + ' m';
+  for (const [k, v] of Object.entries({ fonte: altro.fonte && libFonti(altro.fonte), vista: altro.vista, stato: altro.stato, parole: altro.parole, ruoli: altro.ruoli, tipologia: altro.tipologia })) if (v) blocco[k] = v;
+  const usate = texUsate([], [blocco]);   // le texture che usa viaggiano con lui: entrando in un disegno gliele lascia (texDaBlocco)
+  if (usate.length) blocco.texture = Object.fromEntries(usate.map(n => { const d = texPronta(n); if (!d) throw new Error('blocco ' + nome + ': manca la texture ' + n); return [n, d]; }));
   return LIB_PRONTI[nome] = Object.assign(blocco, { descrizione: titolo + ', ' + misure + (altro.nota ? '. ' + altro.nota : ''), misure: [larghezza, profondita], lucido, muro: tipo === 'muro' || tipo === 'simbolo-muro', simbolo, libreria: true,
     ...(altro.famiglia ? { famiglia: altro.famiglia, variante: altro.variante || {} } : {}), origine: { libreria: '{{NOME}}', nome, edizione: LIB_EDIZIONE } });
 }
@@ -110,7 +123,7 @@ function libScelta(blocco, scala) {
   const f = blocco.finoA || {}, misuraFino = f.misura >= 0 ? f.misura : Infinity, segno = scala > misuraFino;
   if (f.segno > 0 && scala > f.segno) return { livello: 0, segno, fattore: 1 };
   if (misuraFino === 0) return { livello: 100, segno, fattore: scala / 100 };
-  const cerca = libLivello(scala), suoi = [100, ...Object.keys(blocco.dettagli || {}).map(Number)].filter(l => l > 0 && l > misuraFino === segno).sort((a, b) => a - b);
+  const cerca = libLivelloFine(scala), suoi = [100, ...Object.keys(blocco.dettagli || {}).map(Number)].filter(l => l > 0 && l > misuraFino === segno).sort((a, b) => a - b);
   if (!suoi.length) return { livello: 100, segno: false, fattore: 1 };
   const livello = suoi.find(l => l >= cerca) || suoi[suoi.length - 1];
   return { livello, segno, fattore: segno ? scala / livello : 1 };
@@ -137,9 +150,11 @@ function libPerDisegno(doc, blocco) {
 const libChiave = testo => String(testo).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 // libVoce(blocco, delDisegno) -> la riga dell'elenco leggibile da una macchina
 const libVoce = (b, nelDisegno) => ({ nome: b.nome, titolo: b.titolo || b.nome, categoria: b.libreria ? b.categoria : 'disegno', descrizione: b.descrizione || '', misure: b.misure || null,
-  lucido: b.lucido || null, daParete: !!b.muro, simbolo: !!b.simbolo, nelDisegno, famiglia: b.famiglia || null, variante: b.variante || null, finoA: b.finoA || null });
-// libCorrisponde(voce, 'letto matr') -> true se ogni parola cercata è l'inizio di una parola del nome o del titolo
-const libCorrisponde = (v, cerca) => { const parole = libChiave(v.nome + ' ' + v.titolo).split('-'); return libChiave(cerca).split('-').filter(Boolean).every(p => parole.some(x => x.startsWith(p))); };
+  lucido: b.lucido || null, daParete: !!b.muro, simbolo: !!b.simbolo, nelDisegno, famiglia: b.famiglia || null, variante: b.variante || null, finoA: b.finoA || null,
+  fonte: b.fonte || [{ testo: b.libreria ? 'propria' : 'disegno' }], vista: b.vista || 'pianta', ...(b.stato ? { stato: b.stato } : {}), ...(b.parole ? { parole: b.parole } : {}), ...(b.ruoli ? { ruoli: b.ruoli } : {}), ...(b.tipologia ? { tipologia: b.tipologia } : {}),
+  scale: [b.dettagli && b.dettagli[5] ? 1 : 20, b.finoA && b.finoA.segno > 0 ? b.finoA.segno : 20000] });
+// libCorrisponde(voce, 'letto matr') -> true se ogni parola cercata è l'inizio di una parola del nome, del titolo o delle parole in più della voce
+const libCorrisponde = (v, cerca) => { const parole = libChiave(v.nome + ' ' + v.titolo + ' ' + (v.parole || '')).split('-'); return libChiave(cerca).split('-').filter(Boolean).every(p => parole.some(x => x.startsWith(p))); };
 // libElenco(doc, { categoria, cerca }) -> tutti i blocchi che si possono inserire: quelli della libreria e quelli salvati nel disegno
 function libElenco(doc, { categoria, cerca } = {}) {
   const suoi = doc ? Object.values(doc.blocchi).filter(b => !b.libreria || !LIB_CATALOGO.some(v => v[0] === b.nome)) : [];
@@ -173,7 +188,8 @@ tipoOggetto({
     if (!blocco || livello > 8) return [];
     const base = blocco.base || [0, 0];
     const m = matComponi(matTrasla(-base[0], -base[1]), matScala(o.scala), o.specchio ? [-1, 0, 0, 1, 0, 0] : matIdentita(), matRuota(o.angolo), matTrasla(o.pos[0], o.pos[1]));
-    return libOggettiPerScala(blocco, doc ? doc.scala : 100).flatMap(dentro => { const messo = oggettoTrasformato(doc, dentro, m), tipo = TIPI[messo.tipo]; const suoi = tipo ? tipo.primitive(messo, doc, livello + 1) : []; return messo.tipoLinea ? suoi.map(x => x.tipoLinea ? x : { ...x, tipoLinea: messo.tipoLinea }) : suoi; });
+    if (blocco.texture && doc && !doc.blocchi[o.blocco]) doc = { ...doc, texture: { ...blocco.texture, ...doc.texture } };   // in anteprima: le sue texture nel disegno non ci sono ancora
+    return libOggettiPerScala(blocco, doc ? doc.scala : 100).flatMap(dentro => { const messo = oggettoTrasformato(doc, dentro, m), tipo = TIPI[messo.tipo]; const suoi = tipo ? tipo.primitive(messo, doc, livello + 1) : []; const veste = {}; for (const k of ['tipoLinea', 'penna']) if (messo[k]) veste[k] = messo[k]; return messo.tipoLinea || messo.penna ? suoi.map(x => ({ ...veste, ...x })) : suoi; });
   },
   dopoSpecchio: o => ({ specchio: !o.specchio, angolo: aNorma(o.angolo + 180) })
 });

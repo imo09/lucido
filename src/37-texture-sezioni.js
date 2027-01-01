@@ -1,0 +1,32 @@
+// TEXTURE DEI MATERIALI IN SEZIONE: si aggiungono a TEX_PRONTE (37-texture-pronte.js). Misure in millimetri sulla carta, segni propri di {{NOME}}: non sono i
+// simboli di una norma. Quelle con un verso (isolanti in pannello, legno in lungo, lastre) sono disegnate stese: chi le usa le gira con l'angolo.
+Object.assign(TEX_PRONTE, {
+  'MURATURA-PARAMENTO': TEX_M('Mattoni a vista', 'materiali', 'carta', { tipo: 'diagonali', passo: 1.4, quante: 1 }),
+  'BLOCCHI-LATERIZIO': TEX_D('Blocchi di laterizio', 'materiali', 'carta', 6, 6, 0, [texLinea(0, 0, 6, 6), texLinea(3, 0, 6, 3), texLinea(0, 3, 3, 6), texLinea(0.9, 1.9, 1.9, 0.9), texLinea(3.9, 4.9, 4.9, 3.9)]),
+  'BLOCCHI-CALCESTRUZZO': TEX_D('Blocchi di calcestruzzo', 'materiali', 'carta', 8, 8, 0, [texLinea(0, 0, 8, 8), ...[[2, 4.6], [5.4, 2], [6.4, 7.2], [1, 6.8], [3.6, 1.2], [7.2, 4.4], [4.6, 6.2]].map(p => texPunto(...p))]),
+  'SOLAIO-PIGNATTE': TEX_D('Solaio a pignatte', 'materiali', 'carta', 10, 8, 0, [texLinea(0, 0, 8, 8), texLinea(5, 0, 10, 5), texLinea(0, 5, 3, 8), texSpezzata([[3.4, 1.4], [6.6, 1.4], [6.6, 4], [3.4, 4]], true)]),
+  'CALCESTRUZZO-LEGGERO': TEX_D('Calcestruzzo leggero', 'materiali', 'carta', 9, 9, 0, [texCerchio(2, 2.2, 0.7), texCerchio(6.4, 1.6, 0.5), texCerchio(5, 5.2, 0.8), texCerchio(1.4, 6.8, 0.5), texCerchio(7.6, 7.2, 0.6), ...[[4, 2.6], [8.2, 4], [2.6, 4.6], [3.6, 7.8], [6.2, 8.2], [0.6, 0.6]].map(p => texPunto(...p))]),
+  MASSETTO: TEX_D('Massetto', 'materiali', 'carta', 8, 6, 0, [[0.8, 0.9], [2.4, 2.2], [4.1, 0.7], [5.6, 2.6], [7.1, 1.2], [1.3, 3.9], [3.3, 4.7], [5, 4.3], [6.8, 5.2], [7.5, 3.5], [0.5, 5.5], [3, 3.3]].map(p => texPunto(...p))),
+  'LEGNO-LAMELLARE': TEX_D('Legno lamellare', 'materiali', 'carta', 12, 6, 0, [texLinea(0, 0, 12, 0), texLinea(0, 3, 12, 3), texSpezzata([[1, 1.1], [5, 1.8], [10, 1.2]]), texSpezzata([[2, 4.8], [7, 4.2], [11, 4.9]])]),
+  'LEGNO-INCROCIATO': TEX_D('Legno a strati incrociati', 'materiali', 'carta', 6, 6, 0, [texLinea(0, 0, 6, 0), texLinea(0, 3, 6, 3), ...texFila(3, i => [texLinea(0.6 + i * 2, 3.5, 1.4 + i * 2, 5.5)]), texLinea(0.5, 1, 5, 1), texLinea(1.5, 2, 5.8, 2)]),
+  'LEGNO-MULTISTRATO': TEX_D('Multistrato', 'materiali', 'carta', 4, 1.6, 0, [texLinea(0, 0, 4, 0), texLinea(0.4, 0.8, 1.4, 0.8), texLinea(2.4, 0.8, 3.4, 0.8)]),
+  'PANNELLO-SCAGLIE': TEX_D('Pannello di scaglie', 'materiali', 'carta', 7, 3, 2.5, [texLinea(0.3, 0.6, 2.4, 1.1), texLinea(3, 0.5, 5.2, 0.3), texLinea(1.6, 2.2, 3.9, 1.8), texLinea(4.8, 1.6, 6.6, 2.3), texLinea(0.2, 2.5, 1, 2.1)]),
+  CARTONGESSO: TEX_D('Cartongesso', 'materiali', 'carta', 3, 3, 0, [texPunto(0.6, 0.6), texPunto(2.1, 2.1), texLinea(1.5, 0.3, 2.1, 0.9)]),
+  FIBROCEMENTO: TEX_D('Fibrocemento', 'materiali', 'carta', 3, 1.4, 1.5, [texLinea(0.3, 0.4, 1.8, 0.4), texPunto(2.5, 1)]),
+  ALLUMINIO: TEX_D('Alluminio', 'materiali', 'carta', 2.4, 2.4, 0, [texLinea(0, 0, 2.4, 2.4), texLinea(0.6, 0, 2.4, 1.8), texLinea(0, 1.8, 0.6, 2.4), texLinea(0.3, 1.5, 0.9, 0.9)]),
+  'ISOLANTE-LANA-PANNELLO': TEX_D('Lana minerale in pannello', 'materiali', 'carta', 3, 6, 0, [texSpezzata([[0, 1], [1.5, 5], [3, 1]]), texLinea(1.5, 0.4, 1.5, 2)]),
+  'ISOLANTE-FIBRA-LEGNO': TEX_D('Fibra di legno', 'materiali', 'carta', 6, 4, 3, [texSpezzata([[0.4, 0.8], [1.6, 1.6], [2.8, 0.8]]), texSpezzata([[3.4, 2.6], [4.6, 3.4], [5.8, 2.6]]), texLinea(4, 0.9, 5.2, 0.9), texLinea(0.8, 3, 2, 3)]),
+  'ISOLANTE-SUGHERO': TEX_D('Sughero', 'materiali', 'carta', 6, 6, 0, [texSasso(1.4, 1.4, 0.9, 5, 10), texSasso(4.3, 1.1, 0.7, 5, 50), texSasso(3, 3.3, 1, 5, 80), texSasso(5.3, 4.4, 0.8, 5, 20), texSasso(1.1, 4.9, 0.8, 5, 60)]),
+  'ISOLANTE-ESTRUSO': TEX_D('Polistirene estruso', 'materiali', 'carta', 4, 4, 0, [texLinea(0, 0, 4, 4), texLinea(0, 4, 4, 0), texLinea(0, 2, 4, 2)]),
+  'ISOLANTE-SCHIUMA': TEX_D('Schiuma isolante', 'materiali', 'carta', 5, 5, 0, [texCerchio(1.2, 1.2, 0.8), texCerchio(3.6, 1.4, 1), texCerchio(2.2, 3.5, 0.9), texCerchio(4.4, 3.9, 0.6), texCerchio(0.5, 4.3, 0.4)]),
+  'ISOLANTE-VETRO-CELLULARE': TEX_D('Vetro cellulare', 'materiali', 'carta', 3, 3, 0, [texSpezzata([[0.4, 0.4], [2.6, 0.4], [2.6, 2.6], [0.4, 2.6]], true), texLinea(1, 1, 2, 2)]),
+  'ISOLANTE-CALPESTIO': TEX_D('Isolante contro il calpestio', 'materiali', 'carta', 2, 2, 0, [texSpezzata([[0, 0.4], [1, 1.6], [2, 0.4]])]),
+  'STRATO-DRENANTE': TEX_D('Strato drenante', 'materiali', 'carta', 3, 1.8, 0, [texArco(1.5, 0.2, 1.1, 0, 180), texLinea(0, 0.2, 0.4, 0.2), texLinea(2.6, 0.2, 3, 0.2)]),
+  'TERRENO-RIPORTO': TEX_D('Terreno di riporto', 'materiali', 'carta', 14, 8, 7, [...texFila(3, i => [texLinea(1 + i * 1.3, 1, 3.4 + i * 1.3, 3.4)]), texSasso(9.5, 2.4, 0.9, 5, 20), texSasso(12, 5.8, 0.7, 5, 60), texPunto(7.4, 5.6), texPunto(5.8, 6.6), texPunto(11.6, 1), texPunto(2.4, 6)]),
+  'TERRA-COLTIVO': TEX_D('Terra di coltivo', 'materiali', 'carta', 8, 6, 4, [texSpezzata([[1, 1], [1.6, 2.2], [2.2, 1]]), texSpezzata([[5, 3.6], [5.6, 4.8], [6.2, 3.6]]), texPunto(3.8, 1.6), texPunto(7.2, 1.4), texPunto(2.6, 4.4)]),
+  'SABBIA-SEZIONE': TEX_D('Sabbia', 'materiali', 'carta', 5, 4, 0, [[0.6, 0.6], [1.8, 1.5], [3, 0.5], [4.2, 1.6], [0.9, 2.7], [2.4, 3.1], [3.7, 2.7], [4.6, 3.6], [1.5, 3.7]].map(p => texPunto(...p))),
+  'PIASTRELLE-SEZIONE': TEX_M('Piastrelle in sezione', 'materiali', 'carta', { tipo: 'diagonali', passo: 0.9, quante: 1 }),
+  'TEGOLE-SEZIONE': TEX_D('Tegole in sezione', 'materiali', 'carta', 9, 2.6, 0, [texLinea(0, 0.5, 8.4, 1.9), texLinea(0, 1.1, 8.4, 2.5), texLinea(8.4, 1.9, 8.4, 2.5)]),
+  'ARIA-VENTILATA': TEX_D('Aria ventilata', 'materiali', 'carta', 12, 4, 6, [texLinea(1, 2, 5, 2), texSpezzata([[4.2, 2.5], [5, 2], [4.2, 1.5]])]),
+  'LISTELLI-SEZIONE': TEX_D('Listelli e aria', 'materiali', 'carta', 20, 4, 0, [texSpezzata([[1, 0.2], [5, 0.2], [5, 3.8], [1, 3.8]], true), texLinea(1, 0.2, 5, 3.8), texLinea(1, 3.8, 5, 0.2)])
+});

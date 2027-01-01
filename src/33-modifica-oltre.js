@@ -190,7 +190,7 @@ function modPrendi(doc, ids, base) {
   const oggetti = ids.map(id => docOggetto(doc, id)).filter(o => o && TIPI[o.tipo]), blocchi = {}, lucidi = new Set();
   const guarda = o => { if (o.lucido !== undefined) lucidi.add(o.lucido); const b = o.tipo === 'inserimento' && doc.blocchi[o.blocco]; if (b && !blocchi[o.blocco]) { blocchi[o.blocco] = b; modDentro(b).forEach(guarda); } };
   oggetti.forEach(guarda);
-  return copia({ formato: MOD_FORMATO_APPUNTI, versione: VERSIONE_DOC, base, oggetti, blocchi, lucidi: doc.lucidi.filter(l => lucidi.has(l.id)), ...texScelte(doc.texture, texUsate(oggetti, Object.values(blocchi))), ...disStiliScelti(doc, oggetti, Object.values(blocchi)) });
+  return copia({ formato: MOD_FORMATO_APPUNTI, versione: VERSIONE_DOC, base, oggetti, blocchi, lucidi: doc.lucidi.filter(l => lucidi.has(l.id)), ...texScelte(doc.texture, texUsate(oggetti, Object.values(blocchi))), ...disStiliScelti(doc, oggetti, Object.values(blocchi)), ...tplScelte(doc, [oggetti, ...Object.values(blocchi).map(modDentro)].flat()) });
 }
 // modAppuntiLeggi(testo) -> gli stessi dati, controllati; null se il testo non viene dagli appunti dell'app
 function modAppuntiLeggi(testo) {
@@ -236,7 +236,7 @@ function modPosa(ctx, dati, punto) {
     nomi.set(nome, scelto);
     if (scelto !== nome) rinominati.push(scelto);
   }
-  const texture = texAccogli(ctx, dati.texture), stili = disStiliAccogli(ctx, dati.stiliQuota), vesti = o => stili(texture(o));
+  const texture = texAccogli(ctx, dati.texture), stili = disStiliAccogli(ctx, dati.stiliQuota), tipologie = tplAccogli(ctx, dati.tipologie), vesti = o => tipologie(stili(texture(o)));
   const traduci = o => ({ ...vesti(o), ...(o.lucido === undefined ? {} : { lucido: qui.get(o.lucido) || doc.corrente }), ...(o.tipo === 'inserimento' && nomi.has(o.blocco) ? { blocco: nomi.get(o.blocco) } : {}) });
   let nuoviBlocchi = 0;
   for (const [nome, b] of Object.entries(dati.blocchi)) {

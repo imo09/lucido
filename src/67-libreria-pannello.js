@@ -23,11 +23,12 @@ voceMenu({ menu: 'Inserisci', comando: 'finestra', dentro: 'edilizia', ordine: 1
 voceMenu({ menu: 'Inserisci', comando: 'portafinestra', dentro: 'edilizia', ordine: 135 });
 voceMenu({ menu: 'Inserisci', comando: 'aprimuro', dentro: 'edilizia', ordine: 140 });
 voceMenu({ menu: 'Inserisci', comando: 'pilastro', dentro: 'edilizia', ordine: 145 });
+voceMenu({ menu: 'Inserisci', comando: 'tipologia', dentro: 'edilizia', ordine: 150 });
 voceMenu({ menu: 'Inserisci', id: 'sep-edilizia', separatore: true, ordine: 100 });
 voceMenu({ menu: 'Inserisci', id: 'sep-libreria', separatore: true, ordine: 190 });
 voceMenu({ menu: 'Inserisci', comando: 'inserisci', ordine: 200 });
 voceMenu({ menu: 'Inserisci', comando: 'blocco', ordine: 210 });
-voceMenu({ menu: 'Inserisci', id: 'libreria', titolo: 'Libreria dei blocchi', ordine: 220, fai: () => libApriChiudi(true) });
+voceMenu({ menu: 'Inserisci', id: 'libreria', titolo: 'Libreria', ordine: 220, fai: () => libApriChiudi(true) });
 voceMenu({ menu: 'Inserisci', comando: 'sostituisciblocco', dentro: 'gestione-blocchi', ordine: 221 });
 voceMenu({ menu: 'Inserisci', comando: 'aggiornablocchi', dentro: 'gestione-blocchi', ordine: 222 });
 voceMenu({ menu: 'Inserisci', comando: 'libreriapersonale', dentro: 'gestione-blocchi', ordine: 223 });
@@ -39,9 +40,36 @@ voceMenu({ menu: 'Strumenti', comando: 'vani', ordine: 40 });
 voceMenu({ menu: 'Strumenti', comando: 'etichettavani', ordine: 41 });
 
 // ---------- pannello ----------
-const LIB_STATO = { categoria: 'sanitari', cerca: '', scelta: '' };
+const LIB_PAGINE = 90;   // quante miniature per volta: una ricerca larga ne trova centinaia
+const LIB_STATO = { categoria: 'sanitari', cerca: '', scelta: '', filtri: {}, aperti: false, quante: LIB_PAGINE };
+// Cercando o filtrando si guarda in tutta la libreria; altrimenti si sfoglia una categoria. Scegliere una categoria azzera ricerca e filtri.
+const libFiltriAttivi = () => Object.values(LIB_STATO.filtri).filter(v => v !== '' && v !== undefined).length;
+const libSfoglia = () => !LIB_STATO.cerca.trim() && !libFiltriAttivi();
+function libSegnaCategorie() { for (const b of document.querySelectorAll('.lib-categorie .lib-cat')) b.setAttribute('aria-pressed', String(libSfoglia() && b.dataset.categoria === LIB_STATO.categoria)); }
+// i campi dei filtri: [chiave, titolo, [[valore, testo], ...]]; un valore vuoto vuol dire tutti
+const LIB_CAMPI_FILTRO = [
+  ['genere', 'Genere', Object.entries(LIB_GENERI)],
+  ['fonte', 'Fonte', Object.entries(LIB_FONTI).map(([id, f]) => [id, f.breve])],
+  ['vista', 'Vista', Object.entries(LIB_VISTE)],
+  ['scala', 'Si disegna a', [5, 10, 20, 50, 100, 200, 500, 1000].map(n => [String(n), '1:' + n])],
+  ['larga', 'Largo al massimo', [0.5, 0.75, 1, 1.5, 2, 3, 5].map(n => [String(n), misura(n) + ' m'])],
+  ['profonda', 'Profondo al massimo', [0.3, 0.5, 0.75, 1, 1.5, 2, 3].map(n => [String(n), misura(n) + ' m'])],
+  ['stato', 'Misure', [['confermato', 'senza riserve'], ['verificare', 'da verificare']]]
+];
+const LIB_FILTRI_NUMERI = ['scala', 'larga', 'profonda'];
+function libFiltriCambia(chiave, valore) {
+  LIB_STATO.filtri = { ...LIB_STATO.filtri, [chiave]: valore === '' ? '' : LIB_FILTRI_NUMERI.includes(chiave) ? Number(valore) : valore };
+  libAggiornaVoci(); libSegnaCategorie();
+  document.getElementById('lib-filtri-apri').textContent = 'Filtri' + (libFiltriAttivi() ? ' ' + libFiltriAttivi() : '');
+  document.getElementById('lib-filtri-togli').disabled = !libFiltriAttivi();
+}
+const libFiltriVista = () => el('div.lib-filtri', { id: 'lib-filtri', role: 'group', 'aria-label': 'Filtri della libreria' },
+  LIB_CAMPI_FILTRO.map(([chiave, titolo, scelte]) => el('label', {}, el('span', { testo: titolo }), el('select', { id: 'lib-filtro-' + chiave, onchange: e => libFiltriCambia(chiave, e.target.value), onkeydown: e => e.stopPropagation() },
+    [['', 'Tutto'], ...scelte].map(([v, testo]) => el('option', { value: v, selected: String(LIB_STATO.filtri[chiave] ?? '') === v, testo }))))),
+  el('button.btn', { type: 'button', id: 'lib-filtri-togli', disabled: !libFiltriAttivi(), testo: 'Togli i filtri', onclick: () => { LIB_STATO.filtri = {}; notizia('libreria'); document.getElementById('lib-filtri-apri').focus(); } }));
 // libAggiornaVoci(): rifà solo l'elenco, lasciando al suo posto la casella di ricerca e il fuoco
-function libAggiornaVoci() {
+function libAggiornaVoci(altre) {
+  if (!altre) LIB_STATO.quante = LIB_PAGINE;
   const posto = document.getElementById('lib-voci');
   if (posto && W) posto.replaceChildren(...libVoci());
 }
@@ -63,16 +91,17 @@ pannello({
   azioni: () => [el('button.bq', { type: 'button', id: 'lib-nuovo', 'aria-label': 'Crea blocco dalla selezione', title: 'Crea blocco dalla selezione (B)', 'data-comando': 'blocco', onclick: () => avviaComando('blocco', 'pannello') }, icona('aggiungi')),
     el('button.bq', { type: 'button', id: 'lib-chiudi', 'aria-label': 'Chiudi la libreria', title: 'Chiudi la libreria', onclick: () => libApriChiudi(false) }, icona('indietro'))],
   disegna: () => [
-    el('div.lib-cerca', {}, el('input', { type: 'search', id: 'lib-cerca', 'aria-label': 'Cerca nella libreria', placeholder: 'Cerca blocchi e linee', autocomplete: 'off', value: LIB_STATO.cerca,
-      oninput: e => { LIB_STATO.cerca = e.target.value; libAggiornaVoci(); for (const b of document.querySelectorAll('.lib-cat')) b.setAttribute('aria-pressed', String(!LIB_STATO.cerca.trim() && b.dataset.categoria === LIB_STATO.categoria)); },
-      onkeydown: e => e.stopPropagation() })),
+    el('div.lib-cerca', {}, el('input', { type: 'search', id: 'lib-cerca', 'aria-label': 'Cerca nella libreria', placeholder: 'Cerca in tutta la libreria', autocomplete: 'off', value: LIB_STATO.cerca,
+      oninput: e => { LIB_STATO.cerca = e.target.value; libAggiornaVoci(); libSegnaCategorie(); }, onkeydown: e => e.stopPropagation() }),
+      el('button.lib-cat', { type: 'button', id: 'lib-filtri-apri', 'aria-expanded': String(LIB_STATO.aperti), 'aria-controls': 'lib-filtri', testo: 'Filtri' + (libFiltriAttivi() ? ' ' + libFiltriAttivi() : ''), onclick: () => { LIB_STATO.aperti = !LIB_STATO.aperti; notizia('libreria'); document.getElementById('lib-filtri-apri').focus(); } })),
+    LIB_STATO.aperti ? libFiltriVista() : null,
     el('div.lib-categorie', { role: 'group', 'aria-label': 'Categorie della libreria' }, libCategorie().map(([id, titolo, breve]) =>
-      el('button.lib-cat', { type: 'button', id: 'lib-cat-' + id, 'data-categoria': id, 'aria-pressed': String(!LIB_STATO.cerca.trim() && id === LIB_STATO.categoria), title: titolo, testo: breve,
-        onclick: () => { LIB_STATO.categoria = id; LIB_STATO.cerca = ''; notizia('libreria'); } }))),
+      el('button.lib-cat', { type: 'button', id: 'lib-cat-' + id, 'data-categoria': id, 'aria-pressed': String(libSfoglia() && id === LIB_STATO.categoria), title: titolo, testo: breve,
+        onclick: () => { LIB_STATO.categoria = id; LIB_STATO.cerca = ''; LIB_STATO.filtri = {}; LIB_STATO.quante = LIB_PAGINE; notizia('libreria'); } }))),
     el('div', { id: 'lib-voci' }, libVoci()),
     el('div', { id: 'lib-scheda' }, libScheda())
-  ]
+  ].filter(Boolean)
 });
 alla('libreria', () => pannelliAggiorna('libreria'));
 // i blocchi salvati nel disegno cambiano con il disegno
-alla('documento', () => { if (LIB_STATO.categoria === 'disegno' || LIB_STATO.cerca.trim()) libAggiornaVoci(); });
+alla('documento', () => { if (LIB_STATO.categoria === 'disegno' || !libSfoglia()) libAggiornaVoci(); });

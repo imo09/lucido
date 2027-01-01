@@ -199,6 +199,20 @@ test('vani: muri a filo interno, vano a L, muri in fila sullo stesso lato', () =
   uguale(f.esegui('vani').esito.vani.map(w => [w.area, w.contorno.length]), [[17.39, 4]]);
 });
 
+// nodi e stratigrafie: livelli 5, 10, 20 e, per il resto, quello di 1:50; le texture che usano viaggiano con loro
+function controllaDettaglio(m, b, doc) {
+  uguale([Object.keys(b.dettagli), b.vista], [['5', '10', '20'], 'sezione'], b.nome);
+  const usate = new Set();
+  for (const oggetti of [b.oggetti, ...Object.values(b.dettagli)]) {
+    assert.ok(oggetti.length > 2, b.nome);
+    for (const o of oggetti) { m('oggettoControlla')(o); if (o.texture) usate.add(o.texture); }
+  }
+  uguale(Object.keys(b.texture || {}).sort(), [...usate].sort(), b.nome + ': texture');
+  assert.ok(!b.oggetti.some(o => o.tipo === 'testo'), b.nome + ': a 1:50 senza scritte');
+  const rq = b.oggetti.flatMap(o => m('TIPI')[o.tipo].primitive(o, { ...doc, scala: 50, texture: b.texture })).reduce((r, p) => m('rqUnisci')(r, m('primIngombro')(p)), m('rqVuoto')());
+  const [w, h] = [rq.x2 - rq.x1, rq.y2 - rq.y1];
+  assert.ok(Math.abs(w - b.misure[0]) <= Math.max(0.2, b.misure[0] * 0.2) && Math.abs(h - b.misure[1]) <= Math.max(0.2, b.misure[1] * 0.2), `${b.nome}: disegnato ${w.toFixed(2)} x ${h.toFixed(2)}, dichiarato ${b.misure}`);
+}
 test('libreria: ogni blocco ha nome, categoria, misure, lucido e un disegno valido a ogni livello di scala', () => {
   const m = nucleo(), catalogo = m('LIB_CATALOGO'), doc = m('docNuovo')('Prova'), categorie = m('LIB_CATEGORIE').map(c => c[0]);
   assert.ok(catalogo.length >= 170, 'numero di blocchi: ' + catalogo.length);
@@ -211,6 +225,7 @@ test('libreria: ogni blocco ha nome, categoria, misure, lucido e un disegno vali
     assert.ok(titolo.length <= 42 && b.descrizione.startsWith(titolo), nome + ': titolo breve e descrizione');
     assert.ok(categorie.includes(categoria) && (m('docLucido')(doc, b.lucido) || m('LIB_LUCIDI')[b.lucido]), nome + ': categoria e lucido consigliato esistono');
     uguale([b.nome, b.base, b.libreria, b.origine.nome, b.simbolo === !b.dettagli], [nome, [0, 0], true, nome, true]);
+    if (b.dettagli && b.dettagli[5]) { controllaDettaglio(m, b, doc); continue; }   // nodi e stratigrafie
     const livelli = b.simbolo ? { 50: b.oggetti, 100: b.oggetti, 200: b.oggetti } : { ...b.dettagli, 100: b.oggetti };
     for (const [livello, oggetti] of Object.entries(livelli)) {
       assert.ok(oggetti.length > 0, nome + ' a 1:' + livello + ': ha dei segni');
@@ -219,7 +234,7 @@ test('libreria: ogni blocco ha nome, categoria, misure, lucido e un disegno vali
     assert.ok(livelli[50].length >= livelli[100].length && (livelli[100].length >= livelli[200].length || b.finoA.misura < 200), nome + ': il dettaglio cala con la scala');
     if (livelli[20]) assert.ok(livelli[20].length >= livelli[50].length, nome + ': a 1:20 ce n\'è almeno quanto a 1:50');
     // l'ingombro disegnato corrisponde alle misure dichiarate (per i simboli: millimetri sulla carta, cioè decimetri a 1:100)
-    const rq = livelli[100].flatMap(o => m('TIPI')[o.tipo].primitive(o, doc)).filter(p => p.p !== 'testo').reduce((r, p) => m('rqUnisci')(r, m('primIngombro')(p)), m('rqVuoto')());
+    const rq = livelli[100].flatMap(o => m('TIPI')[o.tipo].primitive(o, { ...doc, texture: b.texture })).filter(p => p.p !== 'testo').reduce((r, p) => m('rqUnisci')(r, m('primIngombro')(p)), m('rqVuoto')());
     const k = b.simbolo ? 0.1 : 1, largo = (rq.x2 - rq.x1) / k, alto = (rq.y2 - rq.y1) / k;
     if (nome !== 'SCALA-GRAFICA') assert.ok(Math.abs(largo - b.misure[0]) <= Math.max(0.12, b.misure[0] * 0.2) && Math.abs(alto - b.misure[1]) <= Math.max(0.12, b.misure[1] * 0.2), `${nome}: disegnato ${largo.toFixed(2)} x ${alto.toFixed(2)}, dichiarato ${b.misure}`);
     if (b.muro) assert.ok(rq.y1 >= -1e-9 && (b.simbolo || Math.abs(rq.x1 + rq.x2) <= 0.1), nome + ': un blocco da parete sta sopra l\'asse X, a cavallo del punto d\'inserimento');
@@ -323,8 +338,8 @@ test('blocco e libreria: la selezione diventa un blocco del disegno; l\'elenco s
   // LIBRERIA: sola lettura, con i blocchi della libreria e quelli del disegno
   const l = c.esegui('libreria');
   uguale([l.ok, l.passo, l.esito.blocchi.length, l.esito.livello, l.esito.categorie.at(-1)], [true, null, m('LIB_CATALOGO').length + 2, 100, { id: 'disegno', titolo: 'Del disegno', blocchi: 2 }]);
-  uguale(l.esito.blocchi.find(b => b.nome === 'LETTO-MATRIMONIALE'), { nome: 'LETTO-MATRIMONIALE', titolo: 'Letto matrimoniale 1,60 x 2,00', categoria: 'arredi', descrizione: 'Letto matrimoniale 1,60 x 2,00, 1,60 x 2,00 m', misure: [1.6, 2], lucido: 'ARREDI', daParete: true, simbolo: false, nelDisegno: false, famiglia: 'letto', variante: { larghezza: 1.6 }, finoA: { misura: 500, segno: 500 } });
-  uguale(l.esito.blocchi.find(b => b.nome === 'Isola'), { nome: 'Isola', titolo: 'Isola', categoria: 'disegno', descrizione: 'Isola della cucina', misure: [1, 1], lucido: null, daParete: false, simbolo: false, nelDisegno: true, famiglia: null, variante: null, finoA: null });
+  uguale(l.esito.blocchi.find(b => b.nome === 'LETTO-MATRIMONIALE'), { nome: 'LETTO-MATRIMONIALE', titolo: 'Letto matrimoniale 1,60 x 2,00', categoria: 'arredi', descrizione: 'Letto matrimoniale 1,60 x 2,00, 1,60 x 2,00 m', misure: [1.6, 2], lucido: 'ARREDI', daParete: true, simbolo: false, nelDisegno: false, famiglia: 'letto', variante: { larghezza: 1.6 }, finoA: { misura: 500, segno: 500 }, fonte: [{ testo: 'propria' }], vista: 'pianta', scale: [20, 500] });
+  uguale(l.esito.blocchi.find(b => b.nome === 'Isola'), { nome: 'Isola', titolo: 'Isola', categoria: 'disegno', descrizione: 'Isola della cucina', misure: [1, 1], lucido: null, daParete: false, simbolo: false, nelDisegno: true, famiglia: null, variante: null, finoA: null, fonte: [{ testo: 'disegno' }], vista: 'pianta', scale: [20, 20000] });
   uguale([c.esegui('libreria', { categoria: 'elettrico' }).esito.blocchi.length, c.esegui('libreria', { cerca: 'letto' }).esito.blocchi.map(b => b.nome)], [11, ['LETTO-80', 'LETTO-SINGOLO', 'LETTO-PIAZZA-E-MEZZA', 'LETTO-140', 'LETTO-MATRIMONIALE', 'LETTO-180']]);
   assert.match(c.esegui('libreria', { categoria: 'giardino' }).errore, /i valori ammessi sono sanitari, cucina/);
 });
@@ -335,7 +350,7 @@ test('comandi guidati dalla riga di comando: muro con opzioni, porta con due cli
   c.riga('MU 0;0 5;0 @0;4', '');
   uguale([doc.oggetti.map(o => [o.tipo, o.da, o.a, o.spessore]), lavoro.registro.fatti.length, s.attiva()], [[['muro', [0, 0], [5, 0], 0.3], ['muro', [5, 0], [5, 4], 0.3]], 1, null]);
   c.riga('MU T F S');
-  assert.match(s.invito(), /^MURO {2}Primo punto \(spessore 0,10, filo sinistra\) \[Spessore\/Filo\/Perimetrale\/Tramezzo\]:$/);
+  assert.match(s.invito(), /^MURO {2}Primo punto \(spessore 0,10, filo sinistra\) \[Spessore\/Filo\/Perimetrale\/Tramezzo\/Strati\]:$/);
   assert.equal(s.anteprima([1, 1]).length, 0);
   c.riga('5;4 0;4');
   uguale(s.anteprima([0, 0]), [{ tipo: 'muro', da: [0, 4], a: [0, 0], spessore: 0.1, filo: 'sinistra' }]);
@@ -388,7 +403,7 @@ test('comandi guidati dalla riga di comando: muro con opzioni, porta con due cli
   c.riga('VA');
   assert.match(c.storia().at(-1), /^esito: 1 vano\. Vano 1: /);
   c.riga('LIB');
-  assert.match(c.storia().at(-1), /^esito: \d+ blocchi: Sanitari e bagno 23/);
+  assert.match(c.storia().at(-1), /^esito: \d+ voci: Sanitari e bagno 23/);
   c.riga('EV', '');
   assert.match(c.storia().at(-1), /^esito: 1 vano etichettato/);
 });
@@ -409,6 +424,6 @@ test('i comandi dell\'edilizia si descrivono da soli: sigle, esempi, strumenti p
   uguale(m('comandoSchema')(m('COMANDI').inserisci).required, ['blocco']);
   uguale(m('GRUPPI').edilizia, { ordine: 15, tavolozza: true, id: 'edilizia', titolo: 'Edilizia' });
   // tipi con i campi del contratto
-  uguale(['muro', 'porta', 'finestra', 'pilastro'].map(t => Object.keys(m('TIPI')[t].campi)), [['da', 'a', 'spessore', 'filo', 'arco', 'altezza'], ['pos', 'larghezza', 'angolo', 'mano', 'verso', 'anta', 'vetrata', 'altezza', 'muro'], ['pos', 'larghezza', 'angolo', 'spessore', 'altezza', 'davanzale', 'muro'], ['pos', 'forma', 'larghezza', 'profondita', 'angolo']]);
+  uguale(['muro', 'porta', 'finestra', 'pilastro'].map(t => Object.keys(m('TIPI')[t].campi)), [['da', 'a', 'spessore', 'filo', 'arco', 'altezza', 'tipologia', 'rovescio'], ['pos', 'larghezza', 'angolo', 'mano', 'verso', 'anta', 'vetrata', 'altezza', 'muro'], ['pos', 'larghezza', 'angolo', 'spessore', 'altezza', 'davanzale', 'muro'], ['pos', 'forma', 'larghezza', 'profondita', 'angolo']]);
   uguale(m('oggettoDescrivi')(m('docNuovo')('x'), { id: 'o1', tipo: 'muro', lucido: 'l2', da: [0, 0], a: [4.4, 0], spessore: 0.3, filo: 'asse' }), 'Muro su MURI, 4,40 m');
 });

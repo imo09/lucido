@@ -25,9 +25,9 @@ function libPersonale(argomenti) {
 }
 
 // ---------- categorie ----------
-const LIB_BREVI = { sanitari: 'Sanitari', cucina: 'Cucina', arredi: 'Arredi', elettrico: 'Elettrico', idrico: 'Idrico', verde: 'Verde', mezzi: 'Sosta', strade: 'Strade', urbano: 'Urbano', esterni: 'Esterni', territorio: 'Territorio', simboli: 'Simboli', personali: 'Personali', disegno: 'Disegno' };
+const LIB_BREVI = { sanitari: 'Sanitari', cucina: 'Cucina', arredi: 'Arredi', elettrico: 'Elettrico', idrico: 'Idrico', verde: 'Verde', mezzi: 'Sosta', strade: 'Strade', urbano: 'Urbano', esterni: 'Esterni', territorio: 'Territorio', simboli: 'Simboli', personali: 'Personali', disegno: 'Disegno', persone: 'Persone', accessibilita: 'Accessibile', antincendio: 'Antincendio', scale: 'Scale', ambienti: 'Ambienti', stratigrafie: 'Strati', nodi: 'Nodi' };
 // libCategorie() -> [[id, titolo, titolo breve]]: quelle della libreria, poi le scorciatoie di chi disegna
-const libCategorie = () => [...LIB_CATEGORIE.map(([id, titolo]) => [id, titolo, LIB_BREVI[id] || titolo]), ['preferiti', 'I tuoi preferiti', 'Preferiti'], ['recenti', 'Usati di recente', 'Recenti']];
+const libCategorie = () => [...LIB_CATEGORIE.map(([id, titolo]) => [id, titolo, LIB_BREVI[id] || titolo]), ['regole', 'Regole e misure', 'Regole'], ['preferiti', 'I tuoi preferiti', 'Preferiti'], ['recenti', 'Usati di recente', 'Recenti']];
 const libMiei = () => { const m = D.imp.libreria && typeof D.imp.libreria === 'object' ? D.imp.libreria : {}; return { preferiti: Array.isArray(m.preferiti) ? m.preferiti : [], recenti: Array.isArray(m.recenti) ? m.recenti : [] }; };
 function libMieiCambia(campi) { D.imp.libreria = { ...libMiei(), ...campi }; salva(); }
 
@@ -41,13 +41,15 @@ function libVoceBlocco(v) {
   return { ...v, chiave: v.nome, sotto: misure, prim: scala => { const b = libDi(W.doc, v.nome); return b ? TIPI.inserimento.primitive({ tipo: 'inserimento', blocco: v.nome, pos: b.base || [0, 0], angolo: 0, scala: 1 }, { ...W.doc, scala, ...(b.texture ? { texture: b.texture } : {}) }) : []; }, avvia: () => libInserisci(v.nome) };
 }
 const libVociSegni = () => [
-  ...Object.entries(LIB_LINEE).map(([id, l]) => ({ chiave: 'linea:' + id, nome: id, titolo: l.titolo, sotto: 'linea', categoria: l.categoria, famiglia: null,
+  ...Object.entries(LIB_LINEE).map(([id, l]) => ({ chiave: 'linea:' + id, nome: id, titolo: l.titolo, sotto: 'linea', categoria: l.categoria, famiglia: null, vista: 'pianta',
     prim: scala => libTracciatoPrimitive({ segno: id, punti: libLineaDiProva(scala), larghezza: l.larghezza || undefined, morbida: !!l.morbida, ...(l.quota ? { quota: 100 } : {}) }, scala), avvia: () => libAvvia('tracciato', id) }))];
+// una regola: non si inserisce, si legge nella scheda
+const libVociRegole = () => LIB_REGOLE.map(libRegola).map(r => ({ ...r, regola: true, sotto: r.descrizione, prim: () => [], avvia() {} }));
 // l'elenco intero si rifà solo quando cambiano i blocchi del disegno o quelli personali
 const LIB_ELENCO = { chiave: '', voci: [] };
 function libTutte() {
   const chiave = Object.keys(W.doc.blocchi).join('|') + '#' + Object.keys(LIB_PERSONALI.blocchi).join('|') + '#' + W.doc.id;
-  if (LIB_ELENCO.chiave !== chiave) Object.assign(LIB_ELENCO, { chiave, voci: [...libElenco(W.doc).map(libVoceBlocco), ...libVociSegni()] });
+  if (LIB_ELENCO.chiave !== chiave) Object.assign(LIB_ELENCO, { chiave, voci: [...libElenco(W.doc).map(libVoceBlocco), ...libVociSegni(), ...libVociRegole()] });
   return LIB_ELENCO.voci;
 }
 const libVoceDi = chiave => libTutte().find(v => v.chiave === chiave);
@@ -91,9 +93,9 @@ function libMiniatura(prim) {
   for (const x of prim.filter(x => x.p === 'testo')) { const t = nodo('text', { x: X(x.pos), y: Y(x.pos), 'font-size': n(x.h * k / 0.72), 'text-anchor': x.all === 'centro' ? 'middle' : x.all === 'dx' ? 'end' : 'start', ...(x.angolo ? { transform: `rotate(${-n(x.angolo)} ${X(x.pos)} ${Y(x.pos)})` } : {}) }); t.textContent = x.testo; svg.append(t); }
   return svg;
 }
-// la miniatura di un riquadro è a 1:100; ciò che a 1:100 non si vede bene (strade, ferrovie) si mostra a una scala più lontana
+// di nodi e stratigrafie si vedono i contorni, senza le campiture; il resto è a 1:100; ciò che a 1:100 non si vede bene (strade, ferrovie) si mostra a una scala più lontana
 const LIB_MINI_SCALA = { linea: 500 };
-const libMini = v => { const scala = LIB_MINI_SCALA[v.chiave.split(':')[0]] || 100; return libMiniatura(v.prim(scala)) || el('span.lib-niente'); };
+const libMini = v => { const fine = v.scale && v.scale[0] === 1, scala = fine ? 50 : LIB_MINI_SCALA[v.chiave.split(':')[0]] || 100, prim = v.prim(scala); return libMiniatura(fine ? prim.filter(x => x.penna !== 0.05) : prim) || el('span.lib-niente'); };
 
 // ---------- riquadri ----------
 function libRiquadro(v, insieme) {
@@ -102,35 +104,57 @@ function libRiquadro(v, insieme) {
   return el('button.lib-voce', { type: 'button', id: 'lib-voce-' + v.chiave.replace(':', '-'), 'data-blocco': v.chiave, 'aria-pressed': String(!!scelta), 'aria-label': (v.chiave.includes(':') ? 'Disegna ' : 'Inserisci ') + nome + (altre ? '. Altre varianti: ' + altre : ''),
     title: nome + ' (' + v.nome + ')', onclick: () => libScegli(v) }, libMini(v), el('span', { testo: titolo }), altre ? el('b.lib-quante', { 'aria-hidden': 'true', testo: String(fratelli.length) }) : null);
 }
+// una regola è una riga di testo: titolo e valore, con la fonte nella scheda
+const libRigaRegola = r => el('button.lib-regola', { type: 'button', 'data-regola': r.nome, 'aria-pressed': String(LIB_STATO.scelta === r.chiave), onclick: () => { LIB_STATO.scelta = r.chiave; libAggiornaScheda(); } }, el('span', { testo: r.titolo }), el('small', { testo: r.descrizione }));
+function libVociRegoleVista(regole) {
+  const temi = [...new Set(regole.map(r => r.tema))];
+  return temi.flatMap(t => [el('h3.lib-tema', { testo: t[0].toUpperCase() + t.slice(1) }), ...regole.filter(r => r.tema === t).map(libRigaRegola)]);
+}
 function libVoci() {
-  const cerca = LIB_STATO.cerca.trim(), tutte = libTutte(), miei = libMiei(), scelta = LIB_STATO.categoria, viste = new Set();
+  const cerca = LIB_STATO.cerca.trim(), tutte = libTutte(), miei = libMiei(), scelta = LIB_STATO.categoria, viste = new Set(), filtri = libFiltriAttivi();
   let voci, insieme = false;
-  if (cerca) voci = tutte.filter(v => libCorrisponde(v, cerca));
+  if (cerca || filtri) voci = libFiltra(tutte, { ...LIB_STATO.filtri, cerca });
   else if (scelta === 'preferiti' || scelta === 'recenti') voci = miei[scelta].map(libVoceDi).filter(Boolean);
   else {
     insieme = true;
     voci = tutte.filter(v => v.categoria === scelta).flatMap(v => { if (!v.famiglia) return [v]; if (viste.has(v.famiglia)) return []; viste.add(v.famiglia); const f = libFratelli(v); return [f.find(x => x.nome === LIB_CAPI[v.famiglia]) || f[0]]; });
   }
-  const vuoto = cerca ? 'Nessun blocco con questo nome' : { preferiti: 'Nessun preferito. Scegli una voce e tocca la stella', recenti: 'Qui compaiono le voci che usi', personali: 'Nessun blocco personale. Salva un blocco del disegno, oppure importa una libreria' }[scelta] || 'Nessun blocco salvato in questo disegno';
+  const disegni = voci.filter(v => !v.regola);
+  const vuoto = cerca || filtri ? 'Nessuna voce con questo nome o con questi filtri' : { preferiti: 'Nessun preferito. Scegli una voce e tocca la stella', recenti: 'Qui compaiono le voci che usi', personali: 'Nessun blocco personale. Salva un blocco del disegno, oppure importa una libreria' }[scelta] || 'Nessun blocco salvato in questo disegno';
   return [...(scelta === 'personali' && !cerca ? [el('div.lib-azioni', {}, el('button.btn', { type: 'button', id: 'lib-importa', testo: 'Importa', onclick: () => libPersonale({ azione: 'importa' }) }), el('button.btn', { type: 'button', id: 'lib-esporta', disabled: !Object.keys(LIB_PERSONALI.blocchi).length, testo: 'Esporta', onclick: () => libPersonale({ azione: 'esporta' }) }))] : []),
-    voci.length ? el('div.lib-griglia', { id: 'lib-griglia' }, voci.map(v => libRiquadro(v, insieme))) : el('p.pannello-nota', { id: 'lib-vuoto', testo: vuoto })];
+    ...(cerca || filtri ? [el('p.lib-conto', { role: 'status', testo: conta(voci.length, 'voce', 'voci') + ' in tutta la libreria' })] : []),
+    ...(voci.length ? [disegni.length ? el('div.lib-griglia', { id: 'lib-griglia' }, disegni.slice(0, LIB_STATO.quante).map(v => libRiquadro(v, insieme))) : null,
+      disegni.length > LIB_STATO.quante ? el('div.lib-azioni', {}, el('button.btn', { type: 'button', id: 'lib-altre', testo: 'Mostra altre ' + Math.min(LIB_PAGINE, disegni.length - LIB_STATO.quante), onclick: () => { LIB_STATO.quante += LIB_PAGINE; libAggiornaVoci(true); } })) : null, ...libVociRegoleVista(voci.filter(v => v.regola))] : [el('p.pannello-nota', { id: 'lib-vuoto', testo: vuoto })])].filter(Boolean);
 }
 
 // ---------- scheda della voce scelta ----------
+const libChiudiScheda = () => el('button.bq', { type: 'button', id: 'lib-scheda-chiudi', 'aria-label': 'Chiudi la scheda', title: 'Chiudi la scheda', onclick: () => { LIB_STATO.scelta = ''; libAggiornaScheda(); } }, icona('lib-giu'));
+// da dove viene una voce, e se le sue misure sono da verificare
+const libRigheFonte = v => [el('p.lib-nota.lib-fonte', { testo: 'Fonte: ' + ((v.fonte || [{ testo: 'propria' }]).some(f => f.testo === 'disegno') ? 'questo disegno' : libFonteTesto((v.fonte || [{ testo: 'propria' }]).map(f => [f.testo, f.pagina]))) + (v.ruoli ? '. Schema adattato, ridisegnato con stratigrafie proprie' : '') }),
+  v.nota ? el('p.lib-nota', { testo: v.nota[0].toUpperCase() + v.nota.slice(1) }) : null, v.stato ? el('p.lib-nota.lib-verificare', { testo: 'Da verificare con la norma in uso' }) : null].filter(Boolean);
+const libSchedaRegola = r => [el('div.lib-testa', {}, el('div', {}, el('strong', { testo: r.titolo }), el('small', { testo: r.tema[0].toUpperCase() + r.tema.slice(1) })), libChiudiScheda()), el('p.lib-nota.lib-valore', { testo: r.descrizione }), ...libRigheFonte(r)];
+// gli strati di una stratigrafia, o le stratigrafie che un nodo mette insieme
+function libSchedaStrati(v) {
+  if (v.tipologia) { const t = tplPronta(v.tipologia); return [el('ol.lib-strati', {}, t.strati.map(s => el('li', { testo: detStratoTesto(s) }))), el('p.lib-nota', { testo: 'In tutto ' + misura(tplSpessore(t) * 100) + ' cm. Spessori indicativi' })]; }
+  return v.ruoli ? [el('p.lib-nota', { testo: 'Mette insieme: ' + Object.values(v.ruoli).map(id => TPL_PRONTE[id][0].toLowerCase()).join('; ') })] : [];
+}
 function libScheda() {
   const v = LIB_STATO.scelta && libVoceDi(LIB_STATO.scelta);
   if (!v) return [];
+  if (v.regola) return libSchedaRegola(v);
   const preferita = libMiei().preferiti.includes(v.chiave), fratelli = libFratelli(v), blocco = v.chiave.includes(':') ? null : libDi(W.doc, v.nome), adesso = libLivello(W.doc.scala);
   const scelti = blocco ? W.selezione.elenco().map(id => docOggetto(W.doc, id)).filter(o => o && o.tipo === 'inserimento' && o.blocco !== v.nome).length : 0;
   return [
     el('div.lib-testa', {}, el('div', {}, el('strong', { testo: v.titolo }), v.sotto ? el('small', { testo: v.sotto }) : null),
       el('button.bq', { type: 'button', id: 'lib-preferito', 'aria-pressed': String(preferita), 'aria-label': preferita ? 'Togli dai preferiti' : 'Metti fra i preferiti', title: preferita ? 'Togli dai preferiti' : 'Metti fra i preferiti',
         onclick: () => { libPreferito(v.chiave); document.getElementById('lib-preferito').focus(); } }, icona('stella')),
-      el('button.bq', { type: 'button', id: 'lib-scheda-chiudi', 'aria-label': 'Chiudi la scheda', title: 'Chiudi la scheda', onclick: () => { LIB_STATO.scelta = ''; libAggiornaScheda(); } }, icona('lib-giu'))),
+      libChiudiScheda()),
     fratelli.length > 1 ? el('div.lib-varianti', { role: 'group', 'aria-label': 'Varianti' }, fratelli.map(x => el('button.lib-cat', { type: 'button', id: 'lib-variante-' + x.nome, 'aria-pressed': String(x.chiave === v.chiave), title: x.titolo + (x.sotto ? ', ' + x.sotto : ''), testo: libVarianteTesto(x), onclick: () => libScegli(x) }))) : null,
     v.simbolo && (!v.finoA || v.finoA.misura === 0) ? el('p.lib-nota', { testo: 'Ha la stessa misura sulla carta a ogni scala' + (v.finoA && v.finoA.segno < 5000 ? ', fino a 1:' + v.finoA.segno : '') })
-      : el('div.lib-scale', { role: 'group', 'aria-label': 'Come si disegna a ogni scala' }, LIB_LIVELLI.map(l => { const disegno = libMiniatura(v.prim(l)); return el('div.lib-scala', { 'data-scala': l, 'aria-current': l === adesso ? 'true' : false, title: disegno ? 'In scala 1:' + l : 'In scala 1:' + l + ' non si disegna' }, disegno || el('span.lib-niente', { testo: 'no' }), el('small', { testo: '1:' + l })); })),
+      : el('div.lib-scale', { role: 'group', 'aria-label': 'Come si disegna a ogni scala' }, (v.scale && v.scale[0] === 1 ? DET_LIVELLI.filter(l => l > 2) : LIB_LIVELLI).map(l => { const disegno = libMiniatura(v.prim(l)); return el('div.lib-scala', { 'data-scala': l, 'aria-current': l === adesso ? 'true' : false, title: disegno ? 'In scala 1:' + l : 'In scala 1:' + l + ' non si disegna' }, disegno || el('span.lib-niente', { testo: 'no' }), el('small', { testo: '1:' + l })); })),
+    ...libSchedaStrati(v), ...libRigheFonte(v),
     el('div.lib-azioni', {},
+      v.tipologia && TPL_IN_PIEDI.includes(TPL_PRONTE[v.tipologia][1]) ? el('button.btn', { type: 'button', id: 'lib-muro', testo: 'Disegna muri così', onclick: () => { tplScegli(W.doc, v.tipologia); avviaComando('muro', 'pannello'); } }) : null,
       scelti ? el('button.btn', { type: 'button', id: 'lib-sostituisci', testo: 'Al posto dei selezionati', onclick: () => { faiComando('sostituisciblocco', { oggetti: W.selezione.elenco(), blocco: v.nome }, 'pannello'); } }) : null,
       blocco && v.categoria === 'disegno' ? el('button.btn', { type: 'button', id: 'lib-salva', testo: 'Tieni fra i personali', onclick: () => libPersonale({ azione: 'salva', blocco: v.nome }) }) : null,
       blocco && v.categoria === 'personali' ? el('button.btn', { type: 'button', id: 'lib-togli', testo: 'Togli dai personali', onclick: () => { LIB_STATO.scelta = ''; libPersonale({ azione: 'togli', blocco: v.nome }); } }) : null)

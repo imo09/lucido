@@ -4,7 +4,7 @@
 gruppoComandi({ id: 'edilizia', titolo: 'Edilizia', ordine: 15, tavolozza: true });
 
 // ciò che il comando guidato ricorda fra una volta e l'altra, finché l'app resta aperta
-const EDIL_ULTIMI = { spessore: 0.3, filo: 'asse', anta: 'battente', porta: 0.8, portafinestra: 1.2, antaVetrata: 'doppia', finestra: 1.2, vano: 0.9, blocco: '' };
+const EDIL_ULTIMI = { spessore: 0.3, tipologia: '', filo: 'asse', anta: 'battente', porta: 0.8, portafinestra: 1.2, antaVetrata: 'doppia', finestra: 1.2, vano: 0.9, blocco: '' };
 // edilLucido(doc, 'MURI') -> l'id del lucido consigliato, se c'è e non è bloccato; altrimenti undefined, cioè il lucido corrente
 const edilLucido = (doc, nome) => { const l = nome && docLucido(doc, nome); return l && !l.bloccato ? l.id : undefined; };
 const edilSuLucido = (doc, scelto, consigliato) => { const id = scelto || edilLucido(doc, consigliato); return id ? { lucido: id } : {}; };
@@ -29,41 +29,48 @@ comando({
     filo: { tipo: 'scelta', valori: ['asse', 'sinistra', 'destra'], predefinito: 'asse', descrizione: 'asse: i punti stanno in mezzeria; sinistra o destra: i punti stanno su quella faccia del muro, guardando dal primo punto al secondo' },
     chiudi: { tipo: 'booleano', facoltativo: true, descrizione: 'Aggiunge il tratto che dall\'ultimo punto torna al primo' },
     passa: { tipo: 'punto', facoltativo: true, descrizione: 'Con due punti: il muro è un arco che passa di qui' },
+    tipologia: { tipo: 'testo', facoltativo: true, descrizione: 'Di quali strati è fatto: una stratigrafia della libreria (nome) o del disegno (codice, M01). Lo spessore è il suo' },
     altezza: EDIL_ALTEZZA,
     lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, MURI oppure MURI-TRAMEZZI fino a 0.15 di spessore' }
   },
   aiuto: {
     breve: 'Disegna muri con uno spessore, un tratto di seguito all\'altro. Agli angoli e negli incontri a T i muri si uniscono da soli.',
     passi: ['Se serve, scegli prima Spessore, Filo, Perimetrale (0,30) o Tramezzo (0,10).', 'Indica il primo punto, poi i successivi: a ogni punto nasce un tratto di muro.', 'Invio, Spazio o il tasto destro per finire.'],
-    opzioni: 'Arco: il tratto successivo è curvo; indichi un punto per cui passa, poi dove finisce. Spessore: la misura del muro. Filo: Asse, Sinistra o Destra, cioè dove passano i punti che indichi. Perimetrale e Tramezzo: gli spessori più usati. Chiudi: torna al primo punto. Indietro: toglie l\'ultimo tratto.',
+    opzioni: 'Arco: il tratto successivo è curvo; indichi un punto per cui passa, poi dove finisce. Spessore: la misura del muro. Filo: Asse, Sinistra o Destra, cioè dove passano i punti che indichi. Perimetrale e Tramezzo: gli spessori più usati. Strati: una tipologia, che dà anche lo spessore; il primo strato sta a sinistra di chi disegna. Chiudi: torna al primo punto. Indietro: toglie l\'ultimo tratto.',
     esempio: 'MU 0;0 5;0 @0;4 Invio',
     attenzione: 'Un muro che arriva sul fianco di un altro si unisce a T se il suo punto finale cade sull\'asse o sulla faccia dell\'altro. Due muri fanno angolo pulito quando finiscono nello stesso punto. Porte, finestre e vani funzionano anche nei muri curvi.'
   },
-  esegui(ctx, { punti, spessore, filo, chiudi, passa, altezza, lucido }) {
+  esegui(ctx, { punti, spessore, filo, chiudi, passa, tipologia, altezza, lucido }) {
+    const tipo = tipologia ? tplMetti(ctx, tipologia) : null;
+    if (tipo) { tplPerMuri(tipo); spessore = tplSpessore(tipo); if (passa) throw erroreUtente('Gli strati per ora si disegnano solo nei muri dritti', 'argomento'); }
     if (passa) return edilMuroCurvo(ctx, { punti, spessore, filo, chiudi, passa, altezza, lucido });
     const giro = chiudi && punti.length > 2 ? [...punti, punti[0]] : punti, creati = [], dove = edilSuLucido(ctx.doc, lucido, spessore <= 0.15 ? 'MURI-TRAMEZZI' : 'MURI');
+    // il primo strato è l'esterno: in un giro chiuso va fuori, altrimenti sta a sinistra di chi va dal primo punto al secondo
+    const strati = tipo ? { tipologia: tipo.id, ...(chiudi && giro.length > 3 && disAreaGiro(disGiro(punti, null, true)) > 0 ? { rovescio: true } : {}) } : {};
     let lunga = 0;
-    for (let i = 0; i + 1 < giro.length; i++) if (!pUguali(giro[i], giro[i + 1])) { creati.push(ctx.t.aggiungi({ tipo: 'muro', da: giro[i], a: giro[i + 1], spessore, filo, ...(altezza ? { altezza } : {}), ...dove })); lunga += pDist(giro[i], giro[i + 1]); }
+    for (let i = 0; i + 1 < giro.length; i++) if (!pUguali(giro[i], giro[i + 1])) { creati.push(ctx.t.aggiungi({ tipo: 'muro', da: giro[i], a: giro[i + 1], spessore, filo, ...strati, ...(altezza ? { altezza } : {}), ...dove })); lunga += pDist(giro[i], giro[i + 1]); }
     if (!creati.length) throw erroreUtente('I punti coincidono: nessun muro da disegnare');
-    return { creati, messaggio: conta(creati.length, 'muro', 'muri') + ' da ' + misura(spessore) + ' m, ' + misura(lunga) + ' m in tutto' };
+    return { creati, messaggio: conta(creati.length, 'muro', 'muri') + ' da ' + misura(spessore) + ' m, ' + misura(lunga) + ' m in tutto' + (tipo ? ', tipologia ' + tipo.codice : '') };
   },
   *guida(ctx) {
     let primo;
     for (;;) {
-      const r = yield chiedi.punto('Primo punto (spessore ' + misura(EDIL_ULTIMI.spessore) + ', filo ' + EDIL_ULTIMI.filo + ')', { opzioni: ['Spessore', 'Filo', 'Perimetrale', 'Tramezzo'] });
-      if (r.opzione === 'Spessore') EDIL_ULTIMI.spessore = yield chiedi.distanza('Spessore del muro', { predefinito: EDIL_ULTIMI.spessore });
+      const r = yield chiedi.punto('Primo punto (' + (EDIL_ULTIMI.tipologia ? 'tipologia ' + EDIL_ULTIMI.tipologia + ', ' : '') + 'spessore ' + misura(EDIL_ULTIMI.spessore) + ', filo ' + EDIL_ULTIMI.filo + ')', { opzioni: ['Spessore', 'Filo', 'Perimetrale', 'Tramezzo', 'Strati'] });
+      if (r.opzione && r.opzione !== 'Filo' && r.opzione !== 'Strati') EDIL_ULTIMI.tipologia = '';
+      if (r.opzione === 'Strati') { const nome = yield chiedi.testo('Tipologia: un codice del disegno o un nome della libreria'); tplScegli(ctx.doc, nome); }
+      else if (r.opzione === 'Spessore') EDIL_ULTIMI.spessore = yield chiedi.distanza('Spessore del muro', { predefinito: EDIL_ULTIMI.spessore });
       else if (r.opzione === 'Filo') EDIL_ULTIMI.filo = (yield chiedi.opzione('Filo', ['Asse', 'Sinistra', 'Destra'], { predefinito: 'Asse' })).toLowerCase();
       else if (r.opzione === 'Perimetrale') EDIL_ULTIMI.spessore = 0.3;
       else if (r.opzione === 'Tramezzo') EDIL_ULTIMI.spessore = 0.1;
       else { primo = r; break; }
     }
-    const { spessore, filo } = EDIL_ULTIMI, fatti = [];
+    const { spessore, filo, tipologia } = EDIL_ULTIMI, fatti = [], strati = tipologia ? { tipologia } : {};
     let da = primo;
     for (;;) {
-      const r = yield chiedi.punto('Punto successivo', { da, facoltativo: true, opzioni: ['Arco', ...(fatti.length >= 2 ? ['Chiudi', 'Indietro'] : fatti.length ? ['Indietro'] : [])],
+      const r = yield chiedi.punto('Punto successivo', { da, facoltativo: true, opzioni: [...(tipologia ? [] : ['Arco']), ...(fatti.length >= 2 ? ['Chiudi', 'Indietro'] : fatti.length ? ['Indietro'] : [])],
         anteprima: p => pUguali(p, da) ? [] : [{ tipo: 'muro', da, a: p, spessore, filo }] });
       if (r === null) return;
-      if (r.opzione === 'Chiudi') { ctx.esegui({ punti: [da, primo], spessore, filo }, { zitto: true }); return; }
+      if (r.opzione === 'Chiudi') { ctx.esegui({ punti: [da, primo], spessore, filo, ...strati }, { zitto: true }); return; }
       if (r.opzione === 'Indietro') { const ultimo = fatti.pop(); ctx.t.tornaA(ultimo.segno); da = ultimo.da; continue; }
       const segno = ctx.t.ops.length;
       if (r.opzione === 'Arco') {
@@ -71,7 +78,7 @@ comando({
         if (ctx.esegui({ punti: [da, fine], passa, spessore, filo }, { zitto: true })) { fatti.push({ segno, da }); da = fine; }
         continue;
       }
-      if (ctx.esegui({ punti: [da, r], spessore, filo }, { zitto: true })) { fatti.push({ segno, da }); da = r; }
+      if (ctx.esegui({ punti: [da, r], spessore, filo, ...strati }, { zitto: true })) { fatti.push({ segno, da }); da = r; }
     }
   }
 });
@@ -337,24 +344,7 @@ comando({
   }
 });
 
-// ---------- LIBRERIA: l'elenco dei blocchi, leggibile da una macchina ----------
-comando({
-  nome: 'libreria', sigla: 'LIB', alias: ['LIBRARY'], titolo: 'Libreria', gruppo: 'blocchi', ordine: 20, tavolozza: 'altri', solaLettura: true, subito: true,
-  parametri: {
-    categoria: { tipo: 'scelta', valori: LIB_CATEGORIE.map(c => c[0]), facoltativo: true, descrizione: 'Solo una categoria: ' + LIB_CATEGORIE.map(c => c[0] + ' (' + c[1].toLowerCase() + ')').join(', ') },
-    cerca: { tipo: 'testo', facoltativo: true, descrizione: 'Solo i blocchi che hanno queste parole nel nome o nel titolo' }
-  },
-  aiuto: {
-    breve: 'Elenca i blocchi che si possono inserire: quelli della libreria, per categoria, e quelli salvati nel disegno. Di ognuno dà nome, titolo, misure, lucido consigliato e se si appoggia a una parete.',
-    passi: ['Scrivi LIB e Invio: il riassunto compare nella storia dei comandi.', 'Per sfogliare i blocchi con le miniature usa il pannello Libreria, a destra.'],
-    esempio: 'LIB Invio',
-    attenzione: 'I nomi dell\'elenco sono quelli da dare al comando Inserisci.'
-  },
-  esegui(ctx, { categoria, cerca }) {
-    const blocchi = libElenco(ctx.doc, { categoria, cerca }), categorie = LIB_CATEGORIE.map(([id, titolo]) => ({ id, titolo, blocchi: blocchi.filter(b => b.categoria === id).length })).filter(c => c.blocchi);
-    return { blocchi, categorie, livello: libLivello(ctx.doc.scala), messaggio: conta(blocchi.length, 'blocco', 'blocchi') + (categorie.length ? ': ' + categorie.map(c => c.titolo + ' ' + c.blocchi).join(', ') : '') };
-  }
-});
+// Il comando LIBRERIA, con i filtri, sta in 67-libreria-consulta.js.
 
 // ---------- BLOCCO: salva la selezione come blocco del disegno ----------
 comando({
