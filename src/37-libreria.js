@@ -55,7 +55,8 @@ function libScalaGrafica(liv) {
 //   tipo      'muro' (da parete), 'centro', 'simbolo-muro' e 'simbolo' (in millimetri sulla carta), 'reale' (misure proprie a ogni livello),
 //             'dettaglio' (nodi e stratigrafie: livelli 5, 10, 20 e 50; oltre 1:150 non si disegna)
 //   in più, facoltativi: fonte ['neufert', 130], vista 'prospetto' | 'fianco' | 'sezione', stato 'verificare', parole per la ricerca,
-//             ruoli { parete: 'M-CAPPOTTO', ... }: le tipologie che un nodo mette insieme (docs/contratti.md, sezione M)
+//             ruoli { parete: 'M-CAPPOTTO', ... }: le tipologie che un nodo mette insieme (docs/contratti.md, sezione M); il disegno riceve anche quelle
+//             scelte al posto loro: disegno(livello, { parete: tipologia }). serve { parete: 'muro fuori' }: che cosa devono avere (NOS_CRITERI, 37-nodi.js)
 //   finoA     le soglie, se non sono quelle della categoria (LIB_SOGLIE)
 //   segno     l'id del segno (LIB_SEGNI) che prende il posto del disegno oltre finoA.misura
 // Le voci stanno in 37-libreria-interni.js (interni e impianti) e 37-libreria-urbana.js (urbanistica e spazi esterni).
@@ -91,17 +92,25 @@ function libDati(voce) {
   LIB_DATI.set(voce, dati);
   return dati;
 }
+const libPronti = segni => libArrotonda(segni.map(oggettoControlla));
+// libDettagli(disegno) -> { oggetti, dettagli } di un nodo o di una stratigrafia;   libConTexture(blocco) -> il blocco con le texture che usa: viaggiano
+// con lui, ed entrando in un disegno gliele lascia (texDaBlocco)
+const libDettagli = disegno => ({ oggetti: libPronti(disegno(50)), dettagli: Object.fromEntries([5, 10, 20].map(l => [l, libPronti(disegno(l))])) });
+function libConTexture(blocco, nome = blocco.origine.nodo) {
+  const usate = texUsate([], [blocco]);
+  return usate.length ? { ...blocco, texture: Object.fromEntries(usate.map(n => { const d = texPronta(n); if (!d) throw new Error('blocco ' + nome + ': manca la texture ' + n); return [n, d]; })) } : blocco;
+}
 function libBlocco(nome) {
   if (LIB_PRONTI[nome]) return LIB_PRONTI[nome];
   const voce = LIB_CATALOGO.find(v => v[0] === nome);
   if (!voce) return undefined;
   const [, , , , , , tipo, disegno, altro = {}] = voce, dati = libDati(voce);
-  const pronti = segni => libArrotonda(segni.map(oggettoControlla)), uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const pronti = libPronti, uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const blocco = {};
   if (dati.simbolo) {   // un disegno solo, in millimetri: a ogni scala prende la sua misura
     blocco.oggetti = pronti(libMossi(LIB_SEGNI[nome] ? libSegnoOggetti(LIB_SEGNI[nome].disegno) : disegno(100), 0, 0, 0, 0.1));
   } else if (tipo === 'dettaglio') {
-    blocco.oggetti = pronti(disegno(50)); blocco.dettagli = Object.fromEntries([5, 10, 20].map(l => [l, pronti(disegno(l))]));
+    Object.assign(blocco, libDettagli(disegno));
   } else {
     const livello = l => pronti(disegno(l)), d = blocco.dettagli = {};
     blocco.oggetti = livello(100); d[50] = livello(50); d[200] = livello(200);
@@ -116,9 +125,7 @@ function libBlocco(nome) {
     }
     delete d[100];
   }
-  const usate = texUsate([], [blocco]);   // le texture che usa viaggiano con lui: entrando in un disegno gliele lascia (texDaBlocco)
-  if (usate.length) blocco.texture = Object.fromEntries(usate.map(n => { const d = texPronta(n); if (!d) throw new Error('blocco ' + nome + ': manca la texture ' + n); return [n, d]; }));
-  return LIB_PRONTI[nome] = { ...dati, ...blocco };
+  return LIB_PRONTI[nome] = { ...dati, ...libConTexture(blocco, nome) };
 }
 
 // ---------- la scala sceglie il disegno ----------

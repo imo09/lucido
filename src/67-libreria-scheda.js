@@ -144,13 +144,51 @@ const libChiudiScheda = () => el('button.bq', { type: 'button', id: 'lib-scheda-
 const libRigheFonte = v => [el('p.lib-nota.lib-fonte', { testo: 'Fonte: ' + ((v.fonte || [{ testo: 'propria' }]).some(f => f.testo === 'disegno') ? 'questo disegno' : libFonteTesto((v.fonte || [{ testo: 'propria' }]).map(f => [f.testo, f.pagina]))) + (v.categoria === 'nodi' ? '. Schema adattato, ridisegnato con segni e stratigrafie propri' : '') }),
   v.nota ? el('p.lib-nota', { testo: v.nota[0].toUpperCase() + v.nota.slice(1) }) : null, v.stato ? el('p.lib-nota.lib-verificare', { testo: 'Da verificare con la norma in uso' }) : null].filter(Boolean);
 const libSchedaRegola = r => [el('div.lib-testa', {}, el('div', {}, el('strong', { testo: r.titolo }), el('small', { testo: r.tema[0].toUpperCase() + r.tema.slice(1) })), libChiudiScheda()), el('p.lib-nota.lib-valore', { testo: r.descrizione }), ...libRigheFonte(r)];
-// gli strati di una stratigrafia, o le stratigrafie che un nodo mette insieme
+// gli strati di una stratigrafia, o i menu con cui si scelgono quelli di un nodo
 function libSchedaStrati(v) {
   if (v.tipologia) { const t = tplPronta(v.tipologia); return [el('ol.lib-strati', {}, t.strati.map(s => el('li', { testo: detStratoTesto(s) }))), el('p.lib-nota', { testo: 'In tutto ' + misura(tplSpessore(t) * 100) + ' cm. Spessori indicativi' })]; }
-  return v.ruoli ? [el('p.lib-nota', { testo: 'Mette insieme: ' + Object.values(v.ruoli).map(id => TPL_PRONTE[id][0].toLowerCase()).join('; ') })] : [];
+  return v.ruoli && nosDellaVoce(v) ? nosSchedaRuoli(v) : [];
 }
+// ---------- la scheda di un nodo: un menu per ruolo (37-nodi.js) ----------
+Object.assign(ICONE, { nodo: 'M4 4v16M9 4v6h11M9 20v-6h11' });
+voceMenu({ menu: 'Inserisci', comando: 'nodo', dentro: 'gestione-blocchi', ordine: 220.5 });
+const NOS_SCHEDA = { chiave: '', ruoli: {}, tipologie: null, disegni: new Map() };   // la voce aperta, gli strati scelti nei menu, i nodi già disegnati
+const nosDellaVoce = v => (v && v.ruoli && nosNodo(libDi(W.doc, v.nome)) ? libDi(W.doc, v.nome) : null);
+// nosVoceScelta(voce) -> la stessa, ma se è un nodo con altri strati scelti le sue miniature sono quelle del nodo rifatto
+function nosVoceScelta(v) {
+  const b = nosDellaVoce(v), S = NOS_SCHEDA;
+  if (!b) return v;
+  if (S.chiave !== v.chiave + W.doc.id) Object.assign(S, { chiave: v.chiave + W.doc.id, ruoli: { ...b.ruoli } });
+  if (S.tipologie !== W.doc.tipologie) { S.tipologie = W.doc.tipologie; S.disegni.clear(); }
+  if (nosStessi(b.ruoli, S.ruoli)) return v;
+  try {
+    const chiave = nosNodo(b) + JSON.stringify(S.ruoli);
+    if (!S.disegni.has(chiave)) S.disegni.set(chiave, nosBlocco(W.doc, nosNodo(b), S.ruoli, b));
+    const n = S.disegni.get(chiave);
+    return { ...v, sotto: n.misure.map(x => misura(x)).join(' x ') + ' m', prim: scala => TIPI.inserimento.primitive({ tipo: 'inserimento', blocco: 'nodo', pos: [0, 0], angolo: 0, scala: 1 }, { ...W.doc, scala, blocchi: { nodo: n }, texture: n.texture }) };
+  } catch (e) { if (!e.utente) throw e; S.ruoli = { ...b.ruoli }; return v; }   // la tipologia scelta non c'è più, o non va più bene
+}
+const nosRuoliTesto = ruoli => Object.entries(ruoli).map(([r, id]) => r + ' ' + id).join('; ');
+function nosSchedaRuoli(v) {
+  const b = nosDellaVoce(v), nodo = nosNodo(b), voce = nosVoce(nodo), S = NOS_SCHEDA, scelti = nosScelti(W.doc, W.selezione.elenco()).filter(x => x.nodo === nodo && !nosStessi(x.b.ruoli, S.ruoli));
+  const opzione = (id, testo, r) => el('option', { value: id, selected: S.ruoli[r] === id, testo });
+  return [el('div.lib-filtri', { id: 'lib-ruoli', role: 'group', 'aria-label': 'Strati del nodo' }, Object.keys(voce[8].ruoli).map(r => {
+    const { disegno, libreria } = nosScelte(W.doc, voce, r), sua = nosTipologia(W.doc, S.ruoli[r], b), fuori = ![...disegno.map(t => t.id), ...libreria].includes(S.ruoli[r]);
+    return el('label', {}, el('span', { testo: r[0].toUpperCase() + r.slice(1) }), el('select', { id: 'lib-ruolo-' + r, title: sua ? nosTitolo(sua) : '', onkeydown: e => e.stopPropagation(), onchange: e => nosScegliRuolo(v, r, e.target.value) },
+      fuori && sua ? opzione(S.ruoli[r], nosTitolo(sua), r) : null, disegno.length ? el('optgroup', { label: 'In questo disegno' }, disegno.map(t => opzione(t.id, nosTitolo(t), r))) : null, el('optgroup', { label: 'Libreria' }, libreria.map(id => opzione(id, TPL_PRONTE[id][0], r)))));
+  })), scelti.length ? el('div.lib-azioni', {}, el('button.btn', { type: 'button', id: 'lib-nodo-cambia', testo: 'Strati ai nodi selezionati', onclick: () => { faiComando('nodo', { azione: 'cambia', oggetti: scelti.flatMap(x => x.ids), ruoli: nosRuoliTesto(S.ruoli) }, 'pannello'); libAggiornaScheda(); } })) : null].filter(Boolean);
+}
+// scelto un altro strato: la scheda si rifà, e il comando riparte con il nodo nuovo, pronto da posare
+function nosScegliRuolo(v, ruolo, id) {
+  const b = nosDellaVoce(v), S = NOS_SCHEDA;
+  S.ruoli = { ...S.ruoli, [ruolo]: id };
+  if (nosStessi(b.ruoli, S.ruoli)) libInserisci(v.nome);
+  else if (avviaComando('nodo', 'pannello')) for (const riga of [v.nome, ...Object.keys(b.ruoli).map(r => (nosTipologia(W.doc, S.ruoli[r], b) || {}).codice || S.ruoli[r])]) W.sessione.riga(riga);
+  libAggiornaScheda(); document.getElementById('lib-ruolo-' + ruolo).focus();
+}
+alla('documento', () => { if (NOS_SCHEDA.tipologie !== W.doc.tipologie && document.getElementById('lib-ruoli')) libAggiornaScheda(); });
 function libScheda() {
-  const v = LIB_STATO.scelta && libVoceDi(LIB_STATO.scelta);
+  const v = nosVoceScelta(LIB_STATO.scelta && libVoceDi(LIB_STATO.scelta));
   if (!v) return [];
   if (v.regola) return libSchedaRegola(v);
   const preferita = libMiei().preferiti.includes(v.chiave), fratelli = libFratelli(v), blocco = v.chiave.includes(':') ? null : libDi(W.doc, v.nome), adesso = (libFine(v) ? libLivelloFine : libLivello)(W.doc.scala);

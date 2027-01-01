@@ -6,7 +6,7 @@
 
 // come libNodo, che in questo punto non c'è ancora
 const naltNodo = (nome, titolo, [w, h], ruoli, disegno, altro = {}) => [nome, titolo, 'nodi', w, h, 'DETTAGLI', 'dettaglio',
-  l => disegno(l, Object.fromEntries(Object.entries(ruoli).map(([ruolo, id]) => { const t = tplPronta(id); if (!t) throw new Error(nome + ': manca la stratigrafia ' + id); return [ruolo, { strati: t.strati, s: tplSpessore(t), id }]; }))), { vista: 'sezione', ruoli, ...altro }];
+  (l, scelte) => disegno(l, nosRisolvi(nome, ruoli, scelte)), { vista: 'sezione', ruoli, ...altro }];
 const NALT_INDICATIVE = 'misure indicative, non scritte nella fonte', NALT_PIANTA = 'Sezione orizzontale, con l\'esterno in alto; ' + NALT_INDICATIVE;
 
 // ---------- gli strati di un nodo ----------
@@ -21,8 +21,9 @@ const naltPorta = (posti, dopo) => posti.map((s, i) => ({ ...s, i })).filter(s =
 // naltMuro(strati) -> { p, iso, porta, est, mezzo, int, s, paramento }: dall'esterno, che sta a zero, verso l'interno
 function naltMuro(strati) {
   const p = detPosti(strati), iso = naltIsolante(p), porta = naltPorta(p, iso.i), est = p.slice(0, Math.max(0, iso.i));
-  return { p, iso, porta, est, mezzo: p.slice(iso.i + 1, porta.i), int: p.slice(porta.i + 1), s: detSpesso(strati), paramento: est.find(s => naltGenere(s) === 'murature') || null };
+  return { p, iso, porta, est, mezzo: p.slice(iso.i + 1, porta.i), int: p.slice(porta.i + 1), s: detSpesso(strati), paramento: est.find(s => naltGenere(s) === 'murature') || null, cappotto: est.every(s => naltGenere(s) === 'malte') };
 }
+const naltIlCappotto = m => (m.cappotto ? 'Il cappotto' : 'L\'isolante');
 // naltTetto(strati) -> { p, iso, gua, porta, sopra, mezzo, sotto, s }: dall'alto, che sta a zero, verso il basso
 function naltTetto(strati) {
   const p = detPosti(strati), iso = naltIsolante(p), gua = naltGuaina(p), porta = naltPorta(p, iso.i);
@@ -37,7 +38,7 @@ function naltTelo(posti, i, l) {
 // ---------- il foglio su cui si disegna un nodo ----------
 // naltTavola(l, f) -> i modi di disegnare. f porta i punti del nodo in quelli del disegno: serve a girare una sezione in pianta o lungo una falda.
 //   taglio(a, b)    dove il nodo si interrompe: va detto per primo, perché i pezzi lì non hanno bordo
-//   pezzo, rett, telo, stesi, inpiedi, vista, pieno, tondo      i segni; nota('sx' | 'dx', testo, punta)      un richiamo: il posto lo sceglie fine()
+//   pezzo, rett, telo, stesi, inpiedi, vista, pieno, tondo      i segni; nota('sx' | 'dx', testo, punta)      un richiamo: il posto lo sceglie fine(); senza testo non c'è (nosDi)
 function naltTavola(l, f = p => p, base = { segni: [], note: [], tagli: [] }) {
   const { segni, note, tagli } = base, zero = f([0, 0]), carta = 1000 / l;
   const gira = g => { const a = pMeno(f([Math.cos(disRad(g)), Math.sin(disRad(g))]), zero); return disGradi(Math.atan2(a[1], a[0])); };
@@ -83,7 +84,7 @@ function naltTavola(l, f = p => p, base = { segni: [], note: [], tagli: [] }) {
       posti.forEach((s, i) => { if (mtrDi(s.materiale).linea) { const x = naltTelo(posti, i, l); t.telo(s.materiale, [x, y1], [x, y2]); } else t.rett(s.materiale, s.da, y1, s.a, y2, 90); });
     },
     scritta(testo, pos) { if (l <= 20) segni.push({ tipo: 'testo', pos: f(pos), testo, altezza: detMm(DET_TESTO, l), altezzaCarta: DET_TESTO, angolo: 0, all: 'centro' }); },
-    nota(lato, testo, punta, minore = false) { if (l < 20 || (l === 20 && !minore)) note.push({ lato, testo: [].concat(testo), punta: f(punta) }); },
+    nota(lato, testo, punta, minore = false) { if (testo && (l < 20 || (l === 20 && !minore))) note.push({ lato, testo: [].concat(testo), punta: f(punta) }); },
     fine: (elenco = null) => naltFine(t, elenco)
   };
   return t;
@@ -175,7 +176,7 @@ function naltDavanzale(l, n) {
   t.vista([0, su(0)], [0, alto]); t.vista([m.s, ym + 0.03], [m.s, alto]);
   t.nota('sx', 'Davanzale in pendenza, con gocciolatoio', [piano ? 0.02 : 0.1, su(piano ? 0.02 : 0.1) - 0.012]);
   t.nota('sx', piano ? ['Guaina sotto il davanzale: esce', 'dal paramento e risvolta dietro'] : ['Guaina sotto il davanzale,', 'risvoltata contro il telaio'], [piano ? (iso.da + xr) / 2 : iso.da + 0.02, giu(piano ? 0 : iso.da + 0.02)]);
-  t.nota('sx', piano ? 'Isolante fino sotto il davanzale' : 'Cappotto fino sotto il davanzale', [(iso.da + iso.a) / 2, -0.1]);
+  t.nota('sx', nosDi(piano ? 'Isolante fino sotto il davanzale' : 'Cappotto fino sotto il davanzale', iso), [(iso.da + iso.a) / 2, -0.1]);
   t.nota('dx', 'Doppio vetro', [u0 + 0.061, 0.34]);
   t.nota('dx', 'Anta e telaio fisso in legno', [u0 + 0.082, hb + 0.055]);
   t.nota('dx', 'Davanzale interno', [m.s - 0.02, ym + 0.015]);
@@ -201,7 +202,7 @@ function naltImbotte(l, n, { spalla = false, alto = 0.45, basso = -0.38, blocco 
       t.telo('GUAINA', [a, 0.16], [a, ya], [u0, ya]);
       t.nota('sx', 'Paramento che fa da battuta al telaio', [a / 2, 0.02]);
       t.nota('sx', ['Striscia impermeabile fra', 'paramento e isolante'], [a, 0.13]);
-      t.nota('sx', 'Isolante fino al telaio', [(xi + u0) / 2, 0.015]);
+      t.nota('sx', nosDi('Isolante fino al telaio', iso), [(xi + u0) / 2, 0.015]);
     } else {        // l'angolare porta il paramento; la scossalina scende dal muro interno, passa l'isolante e butta fuori l'acqua
       const q = 0.008, xs = Math.max(xi, a + q), y1 = 0.2, y2 = 0.085, sc = x => y1 - (xp - x) * (y1 - y2) / (xp - a - q);
       t.pezzo(iso.materiale, [[xi, alto], [xp, alto], [xp, y1], [xs, sc(xs)], [xi, sc(xs)]], 90);
@@ -212,7 +213,7 @@ function naltImbotte(l, n, { spalla = false, alto = 0.45, basso = -0.38, blocco 
       t.nota('sx', ['Scossalina dal muro interno', 'al filo esterno, con gocciolatoio'], [(xi + xp) / 2, sc((xi + xp) / 2)]);
       t.nota('sx', ['Fori di scarico nel primo corso,', 'sopra la scossalina'], [0.03, b + 0.01]);
       t.nota('sx', 'Angolare che porta il paramento', [a + q / 2, 0.03]);
-      t.nota('sx', 'Isolante fino al telaio', [(xs + u0) / 2, -0.03], true);
+      t.nota('sx', nosDi('Isolante fino al telaio', iso), [(xs + u0) / 2, -0.03], true);
     }
   } else {          // il cappotto passa davanti al controtelaio e copre il bordo del telaio
     if (blocco) { t.rett(iso.materiale, xi, yi, xp, blocco[0], 90); t.rett('PUR', xi, blocco[0], xp, blocco[1], 90); t.rett(iso.materiale, xi, blocco[1], xp, alto, 90); } else t.rett(iso.materiale, xi, yi, xp, alto, 90);
@@ -222,7 +223,7 @@ function naltImbotte(l, n, { spalla = false, alto = 0.45, basso = -0.38, blocco 
       t.inpiedi(m.est.slice(1), yi, alto);
       if (!spalla) t.pieno([0, yi - e.spessore], [0.014, yi - e.spessore], [0.004, yi - e.spessore - 0.008], [0, yi - e.spessore - 0.008]);
     }
-    t.nota('sx', ['Cappotto sul bordo del telaio:', 'ponte termico ridotto'], [(xi + xp) / 2, yi + 0.03]);
+    t.nota('sx', nosDi(['Cappotto sul bordo del telaio:', 'ponte termico ridotto'], iso), [(xi + xp) / 2, yi + 0.03]);
     if (!spalla && e && !altro) t.nota('sx', 'Paraspigolo con gocciolatoio', [0.006, yi - e.spessore - 0.004]);
   }
   t.rett('LEGNO-TESTA', u0, -0.025, u0 + NALT_TELAIO, 0, 90); t.rett('PUR', u0, yf, u0 + NALT_TELAIO, -0.025);
@@ -309,7 +310,7 @@ function naltCassonetto(l, n) {
   for (const x of [xa + 0.006, xs + 0.014]) t.tondo([x, yi + 0.006], 0.004, { pieno: true });
   naltInfisso(t.con(([x, y]) => [u0 + x, -y]), -basso);
   t.vista([0, yi], [0, basso]); t.vista([m.s, -0.016], [m.s, basso]);
-  t.nota('sx', 'Isolante davanti al cassonetto', [(iso.da + xa) / 2, 0.16]);
+  t.nota('sx', nosDi('Isolante davanti al cassonetto', iso), [(iso.da + xa) / 2, 0.16]);
   t.nota('sx', 'Rullo e telo avvolgibile', [c[0] - 0.05, c[1] + 0.06]);
   t.nota('sx', 'Telo nelle guide, con spazzolini', [xs - 0.006, -0.1]);
   t.nota('dx', 'Cordolo in calcestruzzo armato', [(xp + xq) / 2, hl + 0.08]);
@@ -345,8 +346,8 @@ function naltPortafinestra(l, n) {
   t.stesi(E.sotto, [-L, bx + detSpesso(E.sotto)], { cima: ye }); t.stesi(sottoI, [bx + (i2 > e2 ? detSpesso(E.sotto) : 0), D]);
   if (i2 > e2) for (const s of E.sotto) t.rett(s.materiale, bx + alza(s), e2, bx + alza(s) + s.spessore, i2, 90);
   t.nota('sx', ['Canaletta con griglia: l\'acqua', 'non si ferma contro la soglia'], [-0.15, ye - 0.011]);
-  t.nota('sx', 'Isolante del tetto', [-0.3, ye - (E.iso.da + E.iso.a) / 2]);
-  t.nota('sx', 'Soletta ribassata', [-0.3, (e1 + e2) / 2]);
+  t.nota('sx', nosDi('Isolante del tetto', E.iso), [-0.3, ye - (E.iso.da + E.iso.a) / 2]);
+  t.nota('sx', nosDi('Soletta ribassata', E.porta, 'calcestruzzi'), [-0.3, (e1 + e2) / 2]);
   t.nota('dx', 'Portafinestra', [0.084, 0.04]);
   t.nota('dx', ['Guaina risvoltata', 'fin sotto il telaio'], [0.03, hb]);
   t.nota('dx', ['Blocco isolante: unisce il tetto', 'al serramento'], [NALT_TELAIO - 0.02, (i1 + hb) / 2]);
@@ -376,7 +377,7 @@ function naltIngresso(l, n) {
   t.nota('sx', 'Listello che allontana l\'acqua', [-0.005, 0.028]);
   t.nota('sx', 'Soglia in pietra, in pendenza', [-0.05, -0.02]);
   t.nota('sx', 'Isolante davanti alla fondazione', [-v / 2, -0.28]);
-  t.nota('sx', ['Percorso esterno su', 'sabbia e ghiaia'], [-0.3, ye - detSpesso(pE) * 0.7]);
+  t.nota('sx', nosStrato(pE, 'SABBIA') && nosStrato(pE, 'GHIAIA') ? ['Percorso esterno su', 'sabbia e ghiaia'] : 'Percorso esterno', [-0.3, ye - detSpesso(pE) * 0.7]);
   t.nota('dx', 'Guarnizione a terra', [0.05, 0.004]);
   t.nota('dx', ['Blocco isolante', 'sotto la soglia'], [0.06, (yc + hs) / 2]);
   t.nota('dx', 'Trave di fondazione', [0.14, yc - 0.12]);
@@ -455,7 +456,7 @@ function naltParapetto(l, n) {
     t.pezzo('LASTRE-PIETRA', [[a, yt], [a + 0.01, yt], [a + 0.01, yt + 0.008], [a + 0.018, yt + 0.008], [a + 0.018, yt], [b - 0.018, yt], [b - 0.018, yt + 0.008], [b - 0.01, yt + 0.008], [b - 0.01, yt], [b, yt], [b, s2], [a, s1]]);
   } else t.telo('LAMIERA', [-0.03, sopra(0) - 0.082], [-0.018, sopra(0) - 0.07], [-0.018, sopra(0) + 0.01], [xr + 0.018, sopra(xr) + 0.01], [xr + 0.018, sopra(xr) - 0.07], [xr + 0.03, sopra(xr) - 0.082]);
   t.nota('sx', pietra ? ['Copertina in pietra, in pendenza', 'verso il tetto, con due gocciolatoi'] : ['Copertina in lamiera, in pendenza', 'verso il tetto'], [0.06, pietra ? yt + 0.035 : sopra(0.06) + 0.01]);
-  t.nota('sx', pietra ? 'Isolante nell\'intercapedine' : 'Cappotto fino in cima', [(iso.da + iso.a) / 2, 0.1]);
+  t.nota('sx', nosDi(pietra ? 'Isolante nell\'intercapedine' : 'Cappotto fino in cima', iso), [(iso.da + iso.a) / 2, 0.1]);
   t.nota('sx', getto ? 'Parapetto in calcestruzzo armato' : 'Parapetto in muratura', [(xp + xq) / 2, -0.03]);
   t.nota('sx', 'Cordolo sul bordo del solaio', [(xp + xq) / 2, (y1 + y2) / 2]);
   t.nota('dx', rovescio ? ['Guaina sotto l\'isolante,', 'risvoltata fino alla copertina'] : ['Guaina risvoltata', 'fin sotto la copertina'], [xg, 0.14]);
@@ -468,10 +469,10 @@ function naltTettoParete(l, n) {
   const t = naltTavola(l), m = naltMuro(n.parete.strati), c = naltTetto(n.tetto.strati), pS = detPosti(n.solaio.strati), pS0 = naltPorta(pS, -1), { iso, porta } = m, xp = porta.da, xq = porta.a, L = 0.46, R = m.s + 0.28, alto = 0.42, hz = 0.18, basso = -c.s - 0.16, y1 = -c.porta.da, y2 = -c.porta.a, yS = y1 + pS0.da, xz = iso.da + 0.02, yg = -naltTelo(c.p, Math.max(0, c.gua.i), l), sm = 0.03;
   const sS = detSpesso(n.solaio.strati), intS = pS.slice(pS0.i + 1), x1 = xp - detSpesso(m.int);
   t.taglio([0, alto], [m.s, alto]); t.taglio([x1, basso], [m.s, basso]); t.taglio([-L, 0], [-L, -c.s]); t.taglio([R, yS], [R, yS - sS]);
-  t.rett(porta.materiale, xp, basso, xq, y2, 90); t.rett(porta.materiale, xp, y1, xq, alto, 90);
-  const pari = c.porta.materiale === 'CLS-ARMATO' && pS0.materiale === 'CLS-ARMATO' && Math.abs(c.porta.spessore - pS0.spessore) < 1e-6;
+  const pari = c.porta.materiale === 'CLS-ARMATO' && pS0.materiale === 'CLS-ARMATO' && Math.abs(c.porta.spessore - pS0.spessore) < 1e-6, yb = pari ? y2 : Math.min(y2, y1 - pS0.spessore);
+  t.rett(porta.materiale, xp, basso, xq, yb, 90); t.rett(porta.materiale, xp, y1, xq, alto, 90);
   if (pari) t.rett('CLS-ARMATO', -L, y2, R, y1);
-  else { t.rett('CLS-ARMATO', xp, Math.min(y2, y1 - pS0.spessore), xq, y1); t.stesi([c.porta], [-L, xp]); t.stesi([pS0], [xq, R], { cima: yS }); }
+  else { t.rett('CLS-ARMATO', xp, yb, xq, y1); t.stesi([c.porta], [-L, xp]); t.stesi([pS0], [xq, R], { cima: yS }); }
   // la parete sopra il tetto: al piede uno zoccolo di isolante che non teme l'acqua, poi il cappotto
   t.rett('XPS', xz, y1, xp, hz, 90);
   t.inpiedi([...m.est, iso], hz, alto); t.inpiedi(m.mezzo, y1, alto); t.inpiedi(m.int, yS, alto); t.inpiedi(m.int, basso, y1 - pS0.spessore - detSpesso(intS));
@@ -489,7 +490,7 @@ function naltTettoParete(l, n) {
   if (l <= 10) t.metti(detQuota(t.punto([-0.06, 0]), t.punto([-0.06, hz]), 0, l));
   t.nota('sx', 'Scossalina sopra il risvolto', [-0.012, 0.12]);
   t.nota('sx', ['Guaina risvoltata e fermata', 'con una barra, almeno 15 cm'], [xz, 0.05]);
-  t.nota('dx', 'Cappotto della parete', [(iso.da + iso.a) / 2, 0.32]);
+  t.nota('dx', nosDi('Cappotto della parete', iso), [(iso.da + iso.a) / 2, 0.32]);
   t.nota('dx', ['Zoccolo in polistirene estruso:', 'unisce i due isolanti'], [(xz + xp) / 2, 0.02]);
   t.nota('dx', 'Cordolo in calcestruzzo armato', [(xp + xq) / 2, (y1 + y2) / 2]);
   return t.fine({ asse: 'o', strati: n.tetto.strati, da: 0, verso: -1, lungo: -L + 0.08, cima: hz + 0.02, lato: 'sx' });
@@ -520,9 +521,9 @@ function naltScarico(l, n) {
   t.taglio([-r - 0.01, basso], [r + 0.01, basso]);
   t.segni.push({ tipo: 'linea', da: [0, basso - 0.03], a: [0, 0.06], penna: DET_PENNE.fine, tipoLinea: 'tratto-punto' });
   for (const v of [-1, 1]) { const y = 0.075, a = v * (L - 0.05), b = v * (L - 0.16); t.vista([a, y], [b, y]); t.vista([b + v * 0.02, y + 0.007], [b, y], [b + v * 0.02, y - 0.007]); }
-  t.nota('sx', 'Paraghiaia', [-0.06, 0.022]);
+  t.nota('sx', nosStrato(c.sopra, 'GHIAIA') ? 'Paraghiaia' : 'Griglia dello scarico', [-0.06, 0.022]);
   t.nota('sx', ['Imbuto di sopra, con la flangia', 'saldata alla guaina'], [-fl + 0.02, yg]);
-  t.nota('sx', ['Imbuto di sotto, con la flangia', 'sulla barriera al vapore'], [-fl + 0.02, yb]);
+  t.nota('sx', ib >= 0 && nosDi(['Imbuto di sotto, con la flangia', 'sulla barriera al vapore'], c.p[ib]), [-fl + 0.02, yb]);
   t.nota('sx', ['Isolante intorno al tubo,', 'contro la condensa'], [-(r + f) / 2, -c.porta.da - c.porta.spessore / 2]);
   t.nota('sx', 'Tubo di scarico', [-r - 0.003, basso + 0.04]);
   t.nota('sx', 'Pendenza verso lo scarico, almeno 2%', [-L + 0.1, 0.075]);
@@ -597,9 +598,9 @@ function naltGronda(l, n) {
   if (aria) t.segni.push({ tipo: 'polilinea', chiusa: false, tipoLinea: 'tratti-fitti', penna: DET_PENNE.taglio, punti: [D - aria.a, D - aria.da].map(y => F.punto([F.su(xf)(y), y])) });
   t.nota('sx', 'Canale di gronda', [g[0] - 0.03, g[1] - 0.058]);
   if (aria) t.nota('sx', ['Ingresso dell\'aria, con rete', 'contro insetti e uccelli'], [xf, q(xf, D - (aria.da + aria.a) / 2)]);
-  t.nota('sx', ['Lamiera: porta nel canale', 'l\'acqua del telo'], [xf - 0.012, q(xf - 0.012, yt) - 0.02]);
+  t.nota('sx', nosDi(['Lamiera: porta nel canale', 'l\'acqua del telo'], nosStrato(c.sopra, 'teli')), [xf - 0.012, q(xf - 0.012, yt) - 0.02]);
   t.nota('sx', 'Travetto che sporge', [-0.2, q(-0.2, sp / 2)]);
-  t.nota('sx', ['Il cappotto sale fra i travetti e', 'incontra l\'isolante del tetto'], [(iso.da + iso.a) / 2, 0.02]);
+  t.nota('sx', nosDi([naltIlCappotto(m) + ' sale fra i travetti e', 'incontra l\'isolante del tetto'], iso), [(iso.da + iso.a) / 2, 0.02]);
   t.nota('dx', 'Dormiente', [(x1 + x2) / 2, yc + 0.05]);
   t.nota('dx', 'Cordolo in calcestruzzo armato', [(xp + xq) / 2, yc - 0.12]);
   const X = X2 - 0.16;
@@ -623,9 +624,9 @@ function naltGrondaPesante(l, n) {
   const yt = i2 + detMm(0.5, l), a = F.punto([F.su(0)(yt) + 0.16, yt]);
   t.telo('LAMIERA', a, [-0.012, q(-0.012, yt)], [-0.012, g[1] - 0.012]);
   t.nota('sx', 'Canale di gronda', [g[0] - 0.03, g[1] - 0.058]);
-  t.nota('sx', ['Lamiera: porta nel canale', 'l\'acqua della guaina'], [-0.012, q(-0.012, yt) - 0.03]);
+  t.nota('sx', nosDi(['Lamiera: porta nel canale', 'l\'acqua della guaina'], c.gua), [-0.012, q(-0.012, yt) - 0.03]);
   t.nota('sx', 'Listello di bordo', [xb / 2, q(xb / 2, (i1 + i2) / 2)]);
-  t.nota('sx', ['Cappotto e isolante del tetto', 'si toccano: ponte termico ridotto'], [(iso.da + iso.a) / 2, q((iso.da + iso.a) / 2, i1) - 0.03]);
+  t.nota('sx', nosDi([(m.cappotto ? 'Cappotto' : 'Isolante della parete') + ' e isolante del tetto', 'si toccano: ponte termico ridotto'], iso), [(iso.da + iso.a) / 2, q((iso.da + iso.a) / 2, i1) - 0.03]);
   t.nota('dx', 'Cordolo in calcestruzzo armato', [(xp + xq) / 2, 0.06]);
   const X = X2 - 0.16;
   return t.fine({ asse: 'o', strati: n.tetto.strati, da: q(X, D), verso: -1, lungo: X, cima: F.punto([S, D])[1] + 0.02, pendenza: Math.tan(disRad(NALT_PENDENZA)) });
@@ -652,7 +653,7 @@ function naltColmo(l, n) {
   t.nota('sx', 'Tegola di colmo', [-0.07, ys + 0.085]);
   t.nota('sx', ['Sottocolmo traforato:', 'da qui esce l\'aria'], [-0.08, ys + 0.03]);
   if (aria) t.nota('sx', 'Aria ventilata sotto le tegole', [-0.32, q(-0.32, D - (aria.da + aria.a) / 2)]);
-  t.nota('sx', 'Telo continuo sopra il colmo', [-0.03, yl - 0.03 * Math.tan(disRad(NALT_PENDENZA))]);
+  t.nota('sx', nosDi('Telo continuo sopra il colmo', nosStrato(c.sopra, 'teli')), [-0.03, yl - 0.03 * Math.tan(disRad(NALT_PENDENZA))]);
   t.nota('sx', 'Travetto in vista', [-0.38, q(-0.38, -hr / 2)]);
   t.nota('dx', 'Trave di colmo in legno lamellare', [0.05, -0.24]);
   return t.fine({ asse: 'o', strati: n.tetto.strati, da: q(-0.42, D), verso: -1, lungo: 0.42, cima: ys + r + 0.02, pendenza: Math.tan(disRad(NALT_PENDENZA)) });
@@ -685,7 +686,7 @@ function naltBordo(l, n) {
   t.nota('sx', ['Scossalina laterale, risvoltata', 'sotto le tegole'], [xG - 0.034, D - 0.04]);
   t.nota('sx', 'Tavola di bordo', [xG - 0.011, sp - 0.1]);
   t.nota('sx', ['Travetti corti di traverso', 'che portano lo sporto'], [-0.12, sp - 0.07]);
-  t.nota('sx', ['Il cappotto sale fino al tavolato', 'e incontra l\'isolante del tetto'], [(iso.da + iso.a) / 2, 0.02]);
+  t.nota('sx', nosDi([naltIlCappotto(m) + ' sale fino al tavolato', 'e incontra l\'isolante del tetto'], iso), [(iso.da + iso.a) / 2, 0.02]);
   t.nota('dx', 'Travetto', [travi[travi.length - 1] + w / 2, sp / 2]);
   t.nota('dx', 'Cordolo in calcestruzzo armato', [(xp + xq) / 2, -0.1]);
   return t.fine({ asse: 'o', strati: n.tetto.strati, da: D, verso: -1, lungo: R - 0.2, cima: D + 0.04 });
@@ -791,7 +792,7 @@ function naltGiuntoMuro(l, n) {
   for (const v of [-1, 1]) {
     const q = t.con(([x, y]) => [v * x, y]);
     q.taglio([L, 0], [L, m.s]);
-    m.p.forEach((s, i) => { if (mtrDi(s.materiale).linea) q.telo(s.materiale, [j, naltTelo(m.p, i, l)], [L, naltTelo(m.p, i, l)]); else q.pezzo(s.materiale, [[j, s.da], [L, s.da], [L, s.a], [j, s.a]], 0); });
+    m.p.forEach((s, i) => { if (mtrDi(s.materiale).linea) q.telo(s.materiale, [j, naltTelo(m.p, i, l)], [L, naltTelo(m.p, i, l)]); else { const x = m.est.includes(s) && naltGenere(s) === 'aria' ? j + 0.05 : j; q.pezzo(s.materiale, [[x, s.da], [L, s.da], [L, s.a], [x, s.a]], 0); } });
     for (const s of m.est) if (naltGenere(s) === 'aria' && s.spessore > 0) q.rett('XPS', j, s.da, j + 0.05, s.a);   // l'intercapedine si chiude sul giunto
   }
   t.rett('LANA', -j, f.da + 0.035, j, xp - 0.005, 90); t.rett('LANA', -j, xp + 0.035, j, porta.a, 90);
@@ -884,35 +885,35 @@ function naltCorrimano(l, n) {
 }
 
 const LIB_NODI_ALTI = [
-  naltNodo('NODO-DAVANZALE-CAPPOTTO', 'Davanzale con cappotto', [0.61, 0.97], { parete: 'M-CAPPOTTO-LATERIZIO' }, naltDavanzale, { fonte: [['allen', 7], ['allen', 285], ['allen', 305]], nota: NALT_INDICATIVE, parole: 'finestra soglia gocciolatoio isolamento esterno' }),
-  naltNodo('NODO-DAVANZALE-DOPPIO-STRATO', 'Davanzale con muro a doppio strato', [0.72, 0.97], { parete: 'M-DOPPIO-ARIA' }, naltDavanzale, { fonte: [['allen', 7], ['allen', 340]], nota: NALT_INDICATIVE, parole: 'finestra soglia gocciolatoio cassavuota intercapedine' }),
-  naltNodo('NODO-ARCHITRAVE-CAPPOTTO', 'Architrave della finestra con cappotto', [0.61, 0.98], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => naltImbotte(l, n), { fonte: [['allen', 285], ['allen', 305]], nota: NALT_INDICATIVE, parole: 'isolamento esterno voltino' }),
-  naltNodo('NODO-ARCHITRAVE-DOPPIO-STRATO', 'Architrave con muro a doppio strato', [0.72, 0.98], { parete: 'M-DOPPIO-ARIA' }, (l, n) => naltImbotte(l, n), { fonte: [['allen', 12], ['allen', 340]], nota: NALT_INDICATIVE, parole: 'finestra scossalina angolare cassavuota intercapedine' }),
-  naltNodo('NODO-SPALLA-CAPPOTTO', 'Spalla della finestra con cappotto', [0.98, 0.61], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => naltImbotte(l, n, { spalla: true }), { fonte: [['neufert', 99], ['allen', 285]], nota: NALT_PIANTA, parole: 'pianta mazzetta imbotte' }),
-  naltNodo('NODO-SPALLA-DOPPIO-STRATO', 'Spalla con muro a doppio strato', [0.98, 0.72], { parete: 'M-DOPPIO-ARIA' }, (l, n) => naltImbotte(l, n, { spalla: true }), { fonte: [['neufert', 99], ['allen', 250], ['allen', 340]], nota: NALT_PIANTA, parole: 'pianta finestra mazzetta imbotte battuta cassavuota' }),
-  naltNodo('NODO-CASSONETTO', 'Cassonetto della tapparella con cappotto', [0.61, 1.01], { parete: 'M-CAPPOTTO-LATERIZIO' }, naltCassonetto, { fonte: [['neufert', 500]], nota: NALT_INDICATIVE, parole: 'avvolgibile rullo oscuramento finestra' }),
-  naltNodo('NODO-PERSIANA', 'Persiana sulla spalla della finestra', [0.98, 0.61], { parete: 'M-CAPPOTTO-LATERIZIO' }, naltPersiana, { fonte: [['neufert', 500]], nota: NALT_PIANTA, parole: 'scuro oscuramento cardine pianta' }),
-  naltNodo('NODO-PENSILINA', 'Pensilina sopra un\'apertura', [1.36, 0.79], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => naltSporgente(l, n, 'vetro'), { fonte: [['neufert', 500], ['allen', 18]], nota: NALT_INDICATIVE, parole: 'sporto schermo sole pioggia vetro acciaio' }),
-  naltNodo('NODO-LAMELLE', 'Lamelle fisse sopra la finestra', [1.13, 0.79], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => naltSporgente(l, n, 'lamelle'), { fonte: [['neufert', 500]], nota: NALT_INDICATIVE, parole: 'frangisole schermo sole brise soleil' }),
-  naltNodo('NODO-SOGLIA-PORTAFINESTRA', 'Soglia della portafinestra in terrazza', [1.12, 1.09], { terrazza: 'C-TERRAZZA', solaio: 'S-SOLETTA-GALLEGGIANTE' }, naltPortafinestra, { fonte: [['neufert', 92], ['allen', '34-35']], nota: NALT_INDICATIVE, stato: 'verificare', parole: 'canaletta griglia guaina risvolto accessibilita' }),
-  naltNodo('NODO-SOGLIA-INGRESSO', 'Soglia della porta di ingresso', [1.2, 1.27], { percorso: 'F-LASTRE-SU-SABBIA', pavimento: 'F-VESPAIO-AERATO' }, naltIngresso, { fonte: [['allen', '16-18'], ['allen', 130]], nota: NALT_INDICATIVE, stato: 'verificare', parole: 'portoncino gradino vespaio accessibilita' }),
-  naltNodo('NODO-PORTA-INTERNA-FORATI', 'Telaio di porta interna in muratura', [0.79, 0.3], { tramezzo: 'T-FORATI-8' }, naltPortaInterna, { fonte: [['neufert', 114], ['allen', 98]], nota: NALT_PIANTA, parole: 'pianta falso telaio mostrina coprifilo' }),
-  naltNodo('NODO-PORTA-INTERNA-LASTRE', 'Telaio di porta interna in parete leggera', [0.79, 0.3], { tramezzo: 'T-LASTRE-LANA' }, naltPortaInterna, { fonte: [['neufert', 114], ['allen', 98]], nota: NALT_PIANTA, parole: 'pianta cartongesso mostrina coprifilo montante' }),
-  naltNodo('NODO-PARAPETTO-CAPPOTTO', 'Parapetto in muratura con cappotto', [1.09, 1.17], { parete: 'M-CAPPOTTO-LATERIZIO', tetto: 'C-PIANO-PIGNATTE' }, naltParapetto, { fonte: [['neufert', 92], ['allen', 8], ['allen', 149]], nota: NALT_INDICATIVE, parole: 'tetto piano copertina scossalina risvolto attico' }),
-  naltNodo('NODO-PARAPETTO-DOPPIO-STRATO', 'Parapetto con muro a doppio strato', [1.2, 1.19], { parete: 'M-DOPPIO-ARIA', tetto: 'C-PIANO-CALDO' }, naltParapetto, { fonte: [['neufert', 92], ['allen', 8], ['allen', 341]], nota: NALT_INDICATIVE, parole: 'tetto piano copertina pietra risvolto attico cassavuota' }),
-  naltNodo('NODO-PARAPETTO-ROVESCIO', 'Parapetto in calcestruzzo, tetto rovescio', [0.96, 1.13], { parete: 'M-CLS-CAPPOTTO', tetto: 'C-PIANO-ROVESCIO' }, naltParapetto, { fonte: [['allen', 306], ['neufert', 92], ['allen', '16-18']], nota: NALT_INDICATIVE, parole: 'tetto piano copertina scossalina risvolto attico' }),
-  naltNodo('NODO-TETTO-PARETE', 'Tetto piano contro una parete', [1.3, 1.21], { parete: 'M-CAPPOTTO-LATERIZIO', tetto: 'C-PIANO-CALDO', solaio: 'S-SOLETTA-GALLEGGIANTE' }, naltTettoParete, { fonte: [['neufert', 92]], nota: NALT_INDICATIVE, parole: 'risvolto zoccolo scossalina guaina' }),
-  naltNodo('NODO-SCARICO-TETTO', 'Scarico del tetto piano', [1.15, 0.79], { tetto: 'C-PIANO-CALDO' }, naltScarico, { fonte: [['neufert', 92]], nota: NALT_INDICATIVE, parole: 'pluviale bocchettone messicano paraghiaia pozzetto' }),
-  naltNodo('NODO-GRONDA-TRAVETTI', 'Gronda con travetti, tetto caldo', [1.45, 1.24], { parete: 'M-CAPPOTTO-LATERIZIO', tetto: 'C-INCLINATO-TRAVETTI' }, naltGronda, { fonte: [['neufert', 90], ['allen', 281]], nota: NALT_INDICATIVE, parole: 'sporto canale falda dormiente legno' }),
-  naltNodo('NODO-GRONDA-PIGNATTE', 'Gronda con solaio inclinato a pignatte', [1.23, 1.4], { parete: 'M-CAPPOTTO-LATERIZIO', tetto: 'C-PIGNATTE-INCLINATO' }, naltGrondaPesante, { fonte: [['neufert', 90]], nota: NALT_INDICATIVE, parole: 'tetto caldo canale falda cordolo laterocemento' }),
-  naltNodo('NODO-GRONDA-VENTILATA', 'Gronda con travetti, tetto ventilato', [1.44, 1.31], { parete: 'M-CAPPOTTO-LATERIZIO', tetto: 'C-INCLINATO-VENTILATO' }, naltGronda, { fonte: [['neufert', 90], ['allen', '22-23'], ['allen', 281]], nota: NALT_INDICATIVE, parole: 'sporto canale falda dormiente legno tetto freddo' }),
-  naltNodo('NODO-COLMO', 'Colmo ventilato con trave in vista', [1.48, 0.82], { tetto: 'C-TRAVI-A-VISTA' }, naltColmo, { fonte: [['neufert', 90], ['allen', 282]], nota: NALT_INDICATIVE, parole: 'falda tetto inclinato tegole legno' }),
-  naltNodo('NODO-BORDO-LATERALE', 'Bordo laterale del tetto', [1.27, 0.95], { parete: 'M-CAPPOTTO-LATERIZIO', tetto: 'C-INCLINATO-VENTILATO' }, naltBordo, { fonte: [['allen', 283]], nota: NALT_INDICATIVE, parole: 'timpano sporto scossalina falda' }),
-  naltNodo('NODO-CANNA-SOLAIO', 'Canna fumaria che attraversa il solaio', [1.47, 1.03], { solaio: 'S-LEGNO-TRAVETTI' }, naltCannaSolaio, { fonte: [['neufert', 537]], nota: 'Distacco di 5,00 cm dalla fonte; il resto misure indicative', stato: 'verificare', parole: 'camino distacco fuoco' }),
-  naltNodo('NODO-CANNA-TETTO', 'Canna fumaria che attraversa il tetto', [1.51, 1.23], { tetto: 'C-INCLINATO-VENTILATO' }, naltCannaTetto, { fonte: [['neufert', 537]], nota: 'Distacco di 5,00 cm dalla fonte; il resto misure indicative', stato: 'verificare', parole: 'camino comignolo distacco fuoco scossalina' }),
-  naltNodo('NODO-GIUNTO-TETTO', 'Giunto fra due edifici, sul tetto', [1.27, 0.82], { tetto: 'C-PIANO-CALDO' }, naltGiuntoTetto, { fonte: [['allen', 111]], nota: NALT_INDICATIVE, stato: 'verificare', parole: 'giunto sismico dilatazione copertura corpi di fabbrica' }),
-  naltNodo('NODO-GIUNTO-MURO', 'Giunto fra due edifici, nel muro', [0.91, 0.72], { parete: 'M-DOPPIO-ARIA' }, naltGiuntoMuro, { fonte: [['allen', 112]], nota: NALT_PIANTA, stato: 'verificare', parole: 'pianta giunto sismico dilatazione facciata corpi di fabbrica' }),
-  naltNodo('NODO-GIUNTO-PAVIMENTO', 'Giunto fra due edifici, nel pavimento', [1.15, 0.56], { solaio: 'S-SOLETTA-GALLEGGIANTE' }, naltGiuntoPavimento, { fonte: [['allen', 112]], nota: NALT_INDICATIVE, stato: 'verificare', parole: 'giunto sismico dilatazione coprigiunto solaio corpi di fabbrica' }),
+  naltNodo('NODO-DAVANZALE-CAPPOTTO', 'Davanzale con cappotto', [0.61, 0.97], { parete: 'M-CAPPOTTO-LATERIZIO' }, naltDavanzale, { serve: { parete: 'cappotto' }, fonte: [['allen', 7], ['allen', 285], ['allen', 305]], nota: NALT_INDICATIVE, parole: 'finestra soglia gocciolatoio isolamento esterno' }),
+  naltNodo('NODO-DAVANZALE-DOPPIO-STRATO', 'Davanzale con muro a doppio strato', [0.72, 0.97], { parete: 'M-DOPPIO-ARIA' }, naltDavanzale, { serve: { parete: 'paramento' }, fonte: [['allen', 7], ['allen', 340]], nota: NALT_INDICATIVE, parole: 'finestra soglia gocciolatoio cassavuota intercapedine' }),
+  naltNodo('NODO-ARCHITRAVE-CAPPOTTO', 'Architrave della finestra con cappotto', [0.61, 0.98], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => naltImbotte(l, n), { serve: { parete: 'cappotto muratura' }, fonte: [['allen', 285], ['allen', 305]], nota: NALT_INDICATIVE, parole: 'isolamento esterno voltino' }),
+  naltNodo('NODO-ARCHITRAVE-DOPPIO-STRATO', 'Architrave con muro a doppio strato', [0.72, 0.98], { parete: 'M-DOPPIO-ARIA' }, (l, n) => naltImbotte(l, n), { serve: { parete: 'paramento' }, fonte: [['allen', 12], ['allen', 340]], nota: NALT_INDICATIVE, parole: 'finestra scossalina angolare cassavuota intercapedine' }),
+  naltNodo('NODO-SPALLA-CAPPOTTO', 'Spalla della finestra con cappotto', [0.98, 0.61], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => naltImbotte(l, n, { spalla: true }), { serve: { parete: 'cappotto' }, fonte: [['neufert', 99], ['allen', 285]], nota: NALT_PIANTA, parole: 'pianta mazzetta imbotte' }),
+  naltNodo('NODO-SPALLA-DOPPIO-STRATO', 'Spalla con muro a doppio strato', [0.98, 0.72], { parete: 'M-DOPPIO-ARIA' }, (l, n) => naltImbotte(l, n, { spalla: true }), { serve: { parete: 'paramento' }, fonte: [['neufert', 99], ['allen', 250], ['allen', 340]], nota: NALT_PIANTA, parole: 'pianta finestra mazzetta imbotte battuta cassavuota' }),
+  naltNodo('NODO-CASSONETTO', 'Cassonetto della tapparella con cappotto', [0.61, 1.01], { parete: 'M-CAPPOTTO-LATERIZIO' }, naltCassonetto, { serve: { parete: 'cappotto muratura grosso' }, fonte: [['neufert', 500]], nota: NALT_INDICATIVE, parole: 'avvolgibile rullo oscuramento finestra' }),
+  naltNodo('NODO-PERSIANA', 'Persiana sulla spalla della finestra', [0.98, 0.61], { parete: 'M-CAPPOTTO-LATERIZIO' }, naltPersiana, { serve: { parete: 'cappotto' }, fonte: [['neufert', 500]], nota: NALT_PIANTA, parole: 'scuro oscuramento cardine pianta' }),
+  naltNodo('NODO-PENSILINA', 'Pensilina sopra un\'apertura', [1.36, 0.79], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => naltSporgente(l, n, 'vetro'), { serve: { parete: 'cappotto muratura' }, fonte: [['neufert', 500], ['allen', 18]], nota: NALT_INDICATIVE, parole: 'sporto schermo sole pioggia vetro acciaio' }),
+  naltNodo('NODO-LAMELLE', 'Lamelle fisse sopra la finestra', [1.13, 0.79], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => naltSporgente(l, n, 'lamelle'), { serve: { parete: 'cappotto muratura' }, fonte: [['neufert', 500]], nota: NALT_INDICATIVE, parole: 'frangisole schermo sole brise soleil' }),
+  naltNodo('NODO-SOGLIA-PORTAFINESTRA', 'Soglia della portafinestra in terrazza', [1.12, 1.09], { terrazza: 'C-TERRAZZA', solaio: 'S-SOLETTA-GALLEGGIANTE' }, naltPortafinestra, { serve: { terrazza: 'piano caldo sopra', solaio: 'soletta finito alto' }, fonte: [['neufert', 92], ['allen', '34-35']], nota: NALT_INDICATIVE, stato: 'verificare', parole: 'canaletta griglia guaina risvolto accessibilita' }),
+  naltNodo('NODO-SOGLIA-INGRESSO', 'Soglia della porta di ingresso', [1.2, 1.27], { percorso: 'F-LASTRE-SU-SABBIA', pavimento: 'F-VESPAIO-AERATO' }, naltIngresso, { serve: { percorso: 'esterno', pavimento: 'soletta isolante finito' }, fonte: [['allen', '16-18'], ['allen', 130]], nota: NALT_INDICATIVE, stato: 'verificare', parole: 'portoncino gradino vespaio accessibilita' }),
+  naltNodo('NODO-PORTA-INTERNA-FORATI', 'Telaio di porta interna in muratura', [0.79, 0.3], { tramezzo: 'T-FORATI-8' }, naltPortaInterna, { serve: { tramezzo: 'muro' }, fonte: [['neufert', 114], ['allen', 98]], nota: NALT_PIANTA, parole: 'pianta falso telaio mostrina coprifilo' }),
+  naltNodo('NODO-PORTA-INTERNA-LASTRE', 'Telaio di porta interna in parete leggera', [0.79, 0.3], { tramezzo: 'T-LASTRE-LANA' }, naltPortaInterna, { serve: { tramezzo: 'telaio' }, fonte: [['neufert', 114], ['allen', 98]], nota: NALT_PIANTA, parole: 'pianta cartongesso mostrina coprifilo montante' }),
+  naltNodo('NODO-PARAPETTO-CAPPOTTO', 'Parapetto in muratura con cappotto', [1.09, 1.17], { parete: 'M-CAPPOTTO-LATERIZIO', tetto: 'C-PIANO-PIGNATTE' }, naltParapetto, { serve: { parete: 'cappotto muratura', tetto: 'piano' }, fonte: [['neufert', 92], ['allen', 8], ['allen', 149]], nota: NALT_INDICATIVE, parole: 'tetto piano copertina scossalina risvolto attico' }),
+  naltNodo('NODO-PARAPETTO-DOPPIO-STRATO', 'Parapetto con muro a doppio strato', [1.2, 1.19], { parete: 'M-DOPPIO-ARIA', tetto: 'C-PIANO-CALDO' }, naltParapetto, { serve: { parete: 'paramento', tetto: 'piano' }, fonte: [['neufert', 92], ['allen', 8], ['allen', 341]], nota: NALT_INDICATIVE, parole: 'tetto piano copertina pietra risvolto attico cassavuota' }),
+  naltNodo('NODO-PARAPETTO-ROVESCIO', 'Parapetto in calcestruzzo, tetto rovescio', [0.96, 1.13], { parete: 'M-CLS-CAPPOTTO', tetto: 'C-PIANO-ROVESCIO' }, naltParapetto, { serve: { parete: 'cappotto muratura', tetto: 'piano rovescio' }, fonte: [['allen', 306], ['neufert', 92], ['allen', '16-18']], nota: NALT_INDICATIVE, parole: 'tetto piano copertina scossalina risvolto attico' }),
+  naltNodo('NODO-TETTO-PARETE', 'Tetto piano contro una parete', [1.3, 1.21], { parete: 'M-CAPPOTTO-LATERIZIO', tetto: 'C-PIANO-CALDO', solaio: 'S-SOLETTA-GALLEGGIANTE' }, naltTettoParete, { serve: { parete: 'cappotto muratura', tetto: 'piano', solaio: 'soletta finito alto' }, fonte: [['neufert', 92]], nota: NALT_INDICATIVE, parole: 'risvolto zoccolo scossalina guaina' }),
+  naltNodo('NODO-SCARICO-TETTO', 'Scarico del tetto piano', [1.15, 0.79], { tetto: 'C-PIANO-CALDO' }, naltScarico, { serve: { tetto: 'piano' }, fonte: [['neufert', 92]], nota: NALT_INDICATIVE, parole: 'pluviale bocchettone messicano paraghiaia pozzetto' }),
+  naltNodo('NODO-GRONDA-TRAVETTI', 'Gronda con travetti, tetto caldo', [1.45, 1.24], { parete: 'M-CAPPOTTO-LATERIZIO', tetto: 'C-INCLINATO-TRAVETTI' }, naltGronda, { serve: { parete: 'muratura fuori', tetto: 'telaio tegole' }, fonte: [['neufert', 90], ['allen', 281]], nota: NALT_INDICATIVE, parole: 'sporto canale falda dormiente legno' }),
+  naltNodo('NODO-GRONDA-PIGNATTE', 'Gronda con solaio inclinato a pignatte', [1.23, 1.4], { parete: 'M-CAPPOTTO-LATERIZIO', tetto: 'C-PIGNATTE-INCLINATO' }, naltGrondaPesante, { serve: { parete: 'muratura fuori', tetto: 'muro fuori tegole' }, fonte: [['neufert', 90]], nota: NALT_INDICATIVE, parole: 'tetto caldo canale falda cordolo laterocemento' }),
+  naltNodo('NODO-GRONDA-VENTILATA', 'Gronda con travetti, tetto ventilato', [1.44, 1.31], { parete: 'M-CAPPOTTO-LATERIZIO', tetto: 'C-INCLINATO-VENTILATO' }, naltGronda, { serve: { parete: 'muratura fuori', tetto: 'telaio tegole aria' }, fonte: [['neufert', 90], ['allen', '22-23'], ['allen', 281]], nota: NALT_INDICATIVE, parole: 'sporto canale falda dormiente legno tetto freddo' }),
+  naltNodo('NODO-COLMO', 'Colmo ventilato con trave in vista', [1.48, 0.82], { tetto: 'C-TRAVI-A-VISTA' }, naltColmo, { serve: { tetto: 'isolante travi tegole aria' }, fonte: [['neufert', 90], ['allen', 282]], nota: NALT_INDICATIVE, parole: 'falda tetto inclinato tegole legno' }),
+  naltNodo('NODO-BORDO-LATERALE', 'Bordo laterale del tetto', [1.27, 0.95], { parete: 'M-CAPPOTTO-LATERIZIO', tetto: 'C-INCLINATO-VENTILATO' }, naltBordo, { serve: { parete: 'muratura fuori', tetto: 'telaio tegole' }, fonte: [['allen', 283]], nota: NALT_INDICATIVE, parole: 'timpano sporto scossalina falda' }),
+  naltNodo('NODO-CANNA-SOLAIO', 'Canna fumaria che attraversa il solaio', [1.47, 1.03], { solaio: 'S-LEGNO-TRAVETTI' }, naltCannaSolaio, { serve: { solaio: 'telaio isolante' }, fonte: [['neufert', 537]], nota: 'Distacco di 5,00 cm dalla fonte; il resto misure indicative', stato: 'verificare', parole: 'camino distacco fuoco' }),
+  naltNodo('NODO-CANNA-TETTO', 'Canna fumaria che attraversa il tetto', [1.51, 1.23], { tetto: 'C-INCLINATO-VENTILATO' }, naltCannaTetto, { serve: { tetto: 'telaio tegole' }, fonte: [['neufert', 537]], nota: 'Distacco di 5,00 cm dalla fonte; il resto misure indicative', stato: 'verificare', parole: 'camino comignolo distacco fuoco scossalina' }),
+  naltNodo('NODO-GIUNTO-TETTO', 'Giunto fra due edifici, sul tetto', [1.27, 0.82], { tetto: 'C-PIANO-CALDO' }, naltGiuntoTetto, { serve: { tetto: 'piano' }, fonte: [['allen', 111]], nota: NALT_INDICATIVE, stato: 'verificare', parole: 'giunto sismico dilatazione copertura corpi di fabbrica' }),
+  naltNodo('NODO-GIUNTO-MURO', 'Giunto fra due edifici, nel muro', [0.91, 0.72], { parete: 'M-DOPPIO-ARIA' }, naltGiuntoMuro, { serve: { parete: 'muro fuori' }, fonte: [['allen', 112]], nota: NALT_PIANTA, stato: 'verificare', parole: 'pianta giunto sismico dilatazione facciata corpi di fabbrica' }),
+  naltNodo('NODO-GIUNTO-PAVIMENTO', 'Giunto fra due edifici, nel pavimento', [1.15, 0.56], { solaio: 'S-SOLETTA-GALLEGGIANTE' }, naltGiuntoPavimento, { serve: { solaio: 'soletta alto posto' }, fonte: [['allen', 112]], nota: NALT_INDICATIVE, stato: 'verificare', parole: 'giunto sismico dilatazione coprigiunto solaio corpi di fabbrica' }),
   naltNodo('NODO-GRADINO', 'Gradini di una rampa, in sezione', [1.09, 1.03], {}, naltGradino, { fonte: [['neufert', 122], ['allen', 140]], nota: NALT_INDICATIVE, stato: 'verificare', parole: 'scala pedata alzata antiscivolo pietra' }),
-  naltNodo('NODO-CORRIMANO', 'Corrimano su una parete', [0.35, 0.49], { parete: 'T-FORATI-12' }, naltCorrimano, { fonte: [['neufert', 122]], nota: 'Distacco di 5,00 cm e diametro di 4,00 cm dalla fonte; il resto misure indicative', stato: 'verificare', parole: 'scala staffa mancorrente' })
+  naltNodo('NODO-CORRIMANO', 'Corrimano su una parete', [0.35, 0.49], { parete: 'T-FORATI-12' }, naltCorrimano, { serve: { parete: '' }, fonte: [['neufert', 122]], nota: 'Distacco di 5,00 cm e diametro di 4,00 cm dalla fonte; il resto misure indicative', stato: 'verificare', parole: 'scala staffa mancorrente' })
 ];
