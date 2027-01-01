@@ -179,7 +179,7 @@ function naltDavanzale(l, n) {
   t.nota('dx', 'Doppio vetro', [u0 + 0.061, 0.34]);
   t.nota('dx', 'Anta e telaio fisso in legno', [u0 + 0.082, hb + 0.055]);
   t.nota('dx', 'Davanzale interno', [m.s - 0.02, ym + 0.015]);
-  t.nota('dx', ['Blocco isolante sotto il telaio:', 'niente ponte termico'], [xb - 0.02, 0.018]);
+  t.nota('dx', ['Blocco isolante sotto il telaio:', 'ponte termico ridotto'], [xb - 0.02, 0.018]);
   return t.fine({ strati: n.parete.strati, lungo: basso + 0.07 });
 }
 
@@ -222,7 +222,7 @@ function naltImbotte(l, n, { spalla = false, alto = 0.45, basso = -0.38, blocco 
       t.inpiedi(m.est.slice(1), yi, alto);
       if (!spalla) t.pieno([0, yi - e.spessore], [0.014, yi - e.spessore], [0.004, yi - e.spessore - 0.008], [0, yi - e.spessore - 0.008]);
     }
-    t.nota('sx', ['Cappotto sul bordo del telaio:', 'niente ponte termico'], [(xi + xp) / 2, yi + 0.03]);
+    t.nota('sx', ['Cappotto sul bordo del telaio:', 'ponte termico ridotto'], [(xi + xp) / 2, yi + 0.03]);
     if (!spalla && e && !altro) t.nota('sx', 'Paraspigolo con gocciolatoio', [0.006, yi - e.spessore - 0.004]);
   }
   t.rett('LEGNO-TESTA', u0, -0.025, u0 + NALT_TELAIO, 0, 90); t.rett('PUR', u0, yf, u0 + NALT_TELAIO, -0.025);
@@ -241,7 +241,7 @@ function naltImbotte(l, n, { spalla = false, alto = 0.45, basso = -0.38, blocco 
   return t.fine(spalla ? { asse: 'o', strati: n.parete.strati, da: 0, verso: -1, lungo: -alto + 0.08, cima } : { strati: n.parete.strati, lungo: alto - 0.07 });
 }
 
-// Ciò che si fissa alla parete passando il cappotto ha dietro un blocco isolante che regge: niente ponte termico. tipo: 'vetro' (pensilina) o 'lamelle'
+// Ciò che si fissa alla parete passando il cappotto ha dietro un blocco isolante che regge: ponte termico ridotto. tipo: 'vetro' (pensilina) o 'lamelle'
 function naltSporgente(l, n, tipo) {
   return naltImbotte(l, n, { alto: 0.4, basso: -0.24, blocco: [0.02, 0.2], altro: (t, m) => {
     const vetro = tipo === 'vetro', L = vetro ? 0.8 : 0.62, xp = m.porta.da;
@@ -625,7 +625,7 @@ function naltGrondaPesante(l, n) {
   t.nota('sx', 'Canale di gronda', [g[0] - 0.03, g[1] - 0.058]);
   t.nota('sx', ['Lamiera: porta nel canale', 'l\'acqua della guaina'], [-0.012, q(-0.012, yt) - 0.03]);
   t.nota('sx', 'Listello di bordo', [xb / 2, q(xb / 2, (i1 + i2) / 2)]);
-  t.nota('sx', ['Cappotto e isolante del tetto', 'si toccano: niente ponte termico'], [(iso.da + iso.a) / 2, q((iso.da + iso.a) / 2, i1) - 0.03]);
+  t.nota('sx', ['Cappotto e isolante del tetto', 'si toccano: ponte termico ridotto'], [(iso.da + iso.a) / 2, q((iso.da + iso.a) / 2, i1) - 0.03]);
   t.nota('dx', 'Cordolo in calcestruzzo armato', [(xp + xq) / 2, 0.06]);
   const X = X2 - 0.16;
   return t.fine({ asse: 'o', strati: n.tetto.strati, da: q(X, D), verso: -1, lungo: X, cima: F.punto([S, D])[1] + 0.02, pendenza: Math.tan(disRad(NALT_PENDENZA)) });

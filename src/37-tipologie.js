@@ -73,6 +73,13 @@ function tplScelte(doc, oggetti) { const ids = new Set(oggetti.map(o => o.tipolo
 
 // tplDelMuro(doc, muro) -> la sua tipologia se vale ancora: il muro ha lo spessore degli strati. Cambiato a mano, resta com'è e si disegna senza strati
 function tplDelMuro(doc, o) { const t = tplDi(doc, o.tipologia); return t && Math.abs(tplSpessore(t) - o.spessore) < TPL_TOLL ? t : undefined; }
+// tplFinoA(a, b, altri) -> dove finiscono gli strati di un muro che arriva dentro un altro: il bordo a-b tagliato dove entra nel suo corpo
+function tplFinoA(a, b, altri) {
+  const dentro = altri.filter(x => !x.pilastro && poligonoContiene(x.poligono, b) && !poligonoContiene(x.poligono, a));
+  let fine = b;
+  for (const x of dentro) x.poligono.forEach((p, i) => { const q = segIncrocio(a, b, p, x.poligono[(i + 1) % x.poligono.length]); if (q && pDist(a, q) < pDist(a, fine)) fine = q; });
+  return fine;
+}
 // tplMuroSegni(doc, muro, tratti, scala) -> le primitive degli strati. tratti: i pezzi pieni fra un vano e l'altro, [destra inizio, destra fine, sinistra fine, sinistra inizio].
 // Fino a 1:35 ogni strato ha la sua campitura; a 1:50 restano le linee, e solo se fra loro ci stanno 0,4 mm sulla carta.
 function tplMuroSegni(doc, o, tratti, scala) {

@@ -73,6 +73,8 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 | `src/64-filtro-comandi.js` `64-riquadri.js` `64-proprieta.js` | modulo 2: SELEZIONA, FILTRO, SELEZIONA-SIMILI, PROPRIETA; riquadri con il mouse; pannello Proprietà |
 | `src/65-formati.js` | modulo 3: IMPORTA, ESPORTA, STAMPA, voci del menu File, finestra della stampa, immagine del disegno |
 | `src/66-guida.js` `66-scorciatoie.js` `66-suggerimenti.js` | modulo 4: Guida completa, catalogo dei comandi, finestra delle scorciatoie, scheda al passaggio |
+| `src/37-libreria-*.js` `37-tipologie.js` `37-dettagli.js` `37-scale.js` | modulo 6, libreria arricchita: fonti, materiali, stratigrafie, nodi, ambienti tipo, persone, simboli, regole; strati dei muri; scale e rampe (`docs/moduli/libreria.md`, sezione G) |
+| `src/67-tipologie-comandi.js` `67-scale-comandi.js` `67-libreria-consulta.js` | TIPOLOGIA, SCALAGRADINI, RAMPA, LIBRERIA, REGOLE |
 | `src/67-edilizia-comandi.js` `67-libreria-pannello.js` | modulo 6: MURO, PORTA, FINESTRA, APRIMURO, VANI, INSERISCI, BLOCCO; pannello Libreria |
 | `src/68-assistente.js` | modulo 5: pannello, allegati, sezione delle Impostazioni con la chiave |
 | `src/69-riferimenti-comandi.js` `69-riferimenti-schermo.js` | modulo 7: i comandi SF, lettura dei file, lettore di PDF a richiesta, resa, pannello Sottofondi |
@@ -118,6 +120,7 @@ La mappa degli intervalli è in `docs/contratti.md`, sezione B, con i moduli ven
 | `assistente.test.mjs` `assistente-schermo.test.mjs` | modulo 5, con il servizio finto di `assistente-banco.mjs`: richiesta, flusso, strumenti, proposta, chiave, allegati, tablet e telefono |
 | `libreria.test.mjs` `libreria-schermo.test.mjs` | modulo 6: muri, aperture, vani, blocchi, pannello Libreria |
 | `riferimenti.test.mjs` `riferimenti-schermo.test.mjs` | modulo 7: immagini, PDF veri letti con il lettore, disegni collegati, pacco con allegati (`riferimenti-pdf.mjs` scrive il PDF di prova) |
+| `libreria-indice.test.mjs` `tipologie.test.mjs` `scale.test.mjs` | fonti, filtri e regole; strati dei muri; scale e rampe |
 | `insieme.test.mjs` | i moduli insieme, senza browser: andata e ritorno in DXF di muri, porta, quota, tratteggio e blocco di libreria; il DXF collegato come riferimento; nessuna parola di due comandi; strumenti per l'assistente da tutti i moduli |
 | `insieme-schermo.test.mjs` | una seduta intera a schermo: muri, porta, blocco, quota, riquadri e filtro, sposta e annulla, Guida da un suggerimento, immagine sotto il disegno in scala, proposta dell'assistente accettata in un passo, DXF esportato, reimportato e collegato, ricarica |
 | `banco.mjs`, `carica.mjs` | aiuti comuni delle prove, da usare anche nelle prove dei moduli (contratti, sezione L) |

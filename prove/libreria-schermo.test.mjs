@@ -81,7 +81,7 @@ for (const tema of ['dark', 'light']) test('pannello Libreria in tema ' + tema +
   // il pannello: testata con la "i", ricerca, categorie, un riquadro per famiglia, miniature della prima
   assert.deepEqual(await p.evaluate(() => [document.querySelector('#pannello-libreria h2').textContent, !!document.querySelector('#pannello-libreria [data-i="libreria"]'), [...document.querySelectorAll('.lib-cat')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')),
     document.querySelectorAll('.lib-voce').length, document.querySelector('#lib-voce-WC').getAttribute('aria-label'), document.querySelector('#lib-voce-WC svg path').getAttribute('d').length > 50]),
-    ['Libreria', true, ['Filtri', 'Interni*', 'Impianti', 'Esterni', 'Costruzione', 'Simboli e tuoi', 'Sanitari*', 'Cucina', 'Arredi', 'Serramenti', 'Persone', 'Accessibile', 'Ambienti'], 6, 'Inserisci Vaso con cassetta, 0,38 x 0,57 m. Altre varianti: 2', true]);
+    ['Libreria', true, ['Filtri', 'Interni*', 'Impianti', 'Esterni', 'Costruzione', 'Altro', 'Sanitari*', 'Cucina', 'Arredi', 'Serramenti', 'Persone', 'Accessibile', 'Ambienti'], 6, 'Inserisci Vaso con cassetta, 0,38 x 0,57 m. Altre varianti: 2', true]);
   await composta(p, 'pannello Libreria, sanitari, ' + tema);
   // la ricerca vale su tutte le categorie e lascia il fuoco nella casella
   await p.fill('#lib-cerca', 'letto');
@@ -90,9 +90,12 @@ for (const tema of ['dark', 'light']) test('pannello Libreria in tema ' + tema +
   assert.equal(await p.textContent('#lib-vuoto'), 'Nessuna voce con questo nome o con questi filtri');
   await composta(p, 'pannello Libreria, ricerca senza esito, ' + tema);
   // ogni categoria ha le sue miniature, tutte disegnate
-  for (const [quale, quanti] of [['cucina', 8], ['arredi', 11], ['elettrico', 11], ['idrico', 10], ['verde', 7], ['mezzi', 5], ['strade', 9], ['urbano', 9], ['esterni', 11], ['territorio', 8], ['simboli', 6]]) {
+  // (una famiglia di varianti vale un riquadro)
+  for (const quale of await p.evaluate(() => LIB_CATEGORIE.map(c => c[0]).filter(c => !['disegno', 'personali'].includes(c)))) {
+    const quanti = await p.evaluate(c => Math.min(LIB_PAGINE, new Set(libTutte().filter(v => v.categoria === c).map(v => v.famiglia || v.chiave)).size), quale);
+    assert.ok(quanti >= 3, quale);
     await categoria(p, quale);
-    assert.deepEqual(await p.evaluate(() => [document.querySelectorAll('.lib-voce').length, [...document.querySelectorAll('.lib-voce svg')].every(s => s.getBoundingClientRect().width > 30 && s.querySelector('path').getAttribute('d').length > 20), document.getElementById('lib-cerca').value]), [quanti, true, ''], quale);
+    assert.deepEqual(await p.evaluate(() => [document.querySelectorAll('.lib-voce').length, [...document.querySelectorAll('.lib-voce svg')].every(s => s.getBoundingClientRect().width > 30 && [...s.querySelectorAll('path')].map(x => x.getAttribute('d')).join('').length > 20), document.getElementById('lib-cerca').value]), [quanti, true, ''], quale);
   }
   await composta(p, 'pannello Libreria, simboli, ' + tema);
   // inserimento: un tocco sulla miniatura avvia il comando; vicino al muro l'anteprima si appoggia; un clic posa il blocco

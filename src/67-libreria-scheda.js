@@ -28,7 +28,7 @@ function libPersonale(argomenti) {
 const LIB_BREVI = { sanitari: 'Sanitari', cucina: 'Cucina', arredi: 'Arredi', elettrico: 'Elettrico', idrico: 'Idrico', verde: 'Verde', mezzi: 'Sosta', strade: 'Strade', urbano: 'Urbano', esterni: 'Esterni', territorio: 'Territorio', simboli: 'Simboli', personali: 'Personali', disegno: 'Disegno', serramenti: 'Serramenti', persone: 'Persone', accessibilita: 'Accessibile', antincendio: 'Antincendio', scale: 'Scale', ambienti: 'Ambienti', stratigrafie: 'Strati', nodi: 'Nodi' };
 // I reparti: le categorie sono troppe per stare tutte insieme. Si sceglie il reparto, e sotto compaiono le sue categorie.
 const LIB_REPARTI = [['interni', 'Interni', ['sanitari', 'cucina', 'arredi', 'serramenti', 'persone', 'accessibilita', 'ambienti']], ['impianti', 'Impianti', ['elettrico', 'idrico', 'antincendio']],
-  ['esterni', 'Esterni', ['verde', 'mezzi', 'strade', 'urbano', 'esterni', 'territorio']], ['costruzione', 'Costruzione', ['stratigrafie', 'nodi', 'scale', 'regole']], ['tuoi', 'Simboli e tuoi', ['simboli', 'disegno', 'personali', 'preferiti', 'recenti']]];
+  ['esterni', 'Esterni', ['verde', 'mezzi', 'strade', 'urbano', 'esterni', 'territorio']], ['costruzione', 'Costruzione', ['stratigrafie', 'nodi', 'scale', 'regole']], ['tuoi', 'Altro', ['simboli', 'disegno', 'personali', 'preferiti', 'recenti']]];
 const libReparto = categoria => (LIB_REPARTI.find(r => r[2].includes(categoria)) || LIB_REPARTI[0])[0];
 // libCategorie() -> [[id, titolo, titolo breve]]: quelle della libreria, poi le scorciatoie di chi disegna
 const libCategorie = () => [...LIB_CATEGORIE.map(([id, titolo]) => [id, titolo, LIB_BREVI[id] || titolo]), ['regole', 'Regole e misure', 'Regole'], ['preferiti', 'I tuoi preferiti', 'Preferiti'], ['recenti', 'Usati di recente', 'Recenti']];
@@ -135,7 +135,7 @@ function libVoci() {
 // ---------- scheda della voce scelta ----------
 const libChiudiScheda = () => el('button.bq', { type: 'button', id: 'lib-scheda-chiudi', 'aria-label': 'Chiudi la scheda', title: 'Chiudi la scheda', onclick: () => { LIB_STATO.scelta = ''; libAggiornaScheda(); } }, icona('lib-giu'));
 // da dove viene una voce, e se le sue misure sono da verificare
-const libRigheFonte = v => [el('p.lib-nota.lib-fonte', { testo: 'Fonte: ' + ((v.fonte || [{ testo: 'propria' }]).some(f => f.testo === 'disegno') ? 'questo disegno' : libFonteTesto((v.fonte || [{ testo: 'propria' }]).map(f => [f.testo, f.pagina]))) + (v.ruoli ? '. Schema adattato, ridisegnato con stratigrafie proprie' : '') }),
+const libRigheFonte = v => [el('p.lib-nota.lib-fonte', { testo: 'Fonte: ' + ((v.fonte || [{ testo: 'propria' }]).some(f => f.testo === 'disegno') ? 'questo disegno' : libFonteTesto((v.fonte || [{ testo: 'propria' }]).map(f => [f.testo, f.pagina]))) + (v.categoria === 'nodi' ? '. Schema adattato, ridisegnato con segni e stratigrafie propri' : '') }),
   v.nota ? el('p.lib-nota', { testo: v.nota[0].toUpperCase() + v.nota.slice(1) }) : null, v.stato ? el('p.lib-nota.lib-verificare', { testo: 'Da verificare con la norma in uso' }) : null].filter(Boolean);
 const libSchedaRegola = r => [el('div.lib-testa', {}, el('div', {}, el('strong', { testo: r.titolo }), el('small', { testo: r.tema[0].toUpperCase() + r.tema.slice(1) })), libChiudiScheda()), el('p.lib-nota.lib-valore', { testo: r.descrizione }), ...libRigheFonte(r)];
 // gli strati di una stratigrafia, o le stratigrafie che un nodo mette insieme

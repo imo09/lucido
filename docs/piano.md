@@ -185,7 +185,7 @@ Rispondono alla sezione F di `modello-dati.md`.
 
 1. **Richiesta dell'autore**: strati dei muri con raccordi ad angolo, casi particolari e ponti termici; poi i dati tecnici e ambientali: andamento della temperatura dall'esterno all'interno, diagramma di Glaser per l'umidità, punto di rugiada.
 2. **Fonti** (scelte dall'autore): Neufert, Architects' Data, quarta edizione inglese, 2012; Allen e Rand, Architectural Detailing, terza edizione, 2016. Servono per schemi e misure; le figure non si copiano, ogni voce cita la pagina.
-3. **Fatto** (ramo `claude/libreria-arricchita`): materiali, tipologie con strati, muri che le usano, stratigrafie pronte, nodi, ambienti tipo, regole, scale e rampe, filtri della libreria. Com'è fatto: `contratti.md`, sezione M; `moduli/libreria.md`, sezione G.
+3. **Fatto**: materiali, tipologie con strati, muri che le usano, stratigrafie pronte, nodi, ambienti tipo, regole, scale e rampe, filtri della libreria. Com'è fatto: `contratti.md`, sezione M; `moduli/libreria.md`, sezione G.
 4. **Scelte dell'autore**:
    - "tipologia" è di che cosa è fatto un pezzo (M01, P01); "ambiente tipo" è un bagno o una cucina già composti;
    - i nodi prendono lo schema dalla fonte e gli strati dalle stratigrafie della libreria, con la scritta "Schema adattato";

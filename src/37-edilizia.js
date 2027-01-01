@@ -122,7 +122,7 @@ function edilMuroPrimitive(o, doc, scala = doc ? doc.scala : 100) {
   if (!(m.L > EPS) || !(m.t > 0)) return [];
   if (libLivello(scala) >= 500) return [{ p: 'linea', chiusa: true, riempi: 'pieno', punti: edilContorno(m, [m.capi[0].lo, m.capi[0].hi], [m.capi[1].lo, m.capi[1].hi]) }];
   if (m.curva) return edilMuroCurvoPrimitive(m, altri);
-  const tratti = [], prim = [], pieni = [];
+  const tratti = [], prim = [], pieni = [], strati = !!doc && libLivello(scala) <= 50 && (!!o.tipologia || altri.some(x => x.o.tipologia));
   let s = 0;
   for (const v of m.vani) { if (v.s0 > s + EDIL_TOLL) tratti.push([s, v.s0]); s = Math.max(s, v.s1); }
   if (s < m.L - EDIL_TOLL) tratti.push([s, m.L]);
@@ -130,8 +130,10 @@ function edilMuroPrimitive(o, doc, scala = doc ? doc.scala : 100) {
   const bordo = (a, b, fuori) => { for (const pezzo of edilVisibili(a, b, fuori, altri)) prim.push({ p: 'linea', punti: pezzo }); };
   for (const [s0, s1] of tratti) {
     const q = [angolo(s0, 'lo'), angolo(s1, 'lo'), angolo(s1, 'hi'), angolo(s0, 'hi')];
-    pieni.push(q);
-    prim.push({ p: 'linea', chiusa: true, riempi: 'campitura', tipoLinea: 'nessuna', punti: q });
+    // dove ci sono strati un muro non entra nel corpo di quello che incontra: la sua campitura li coprirebbe
+    const corpo = strati ? [tplFinoA(q[1], q[0], m.capi[0].unito ? [] : altri), tplFinoA(q[0], q[1], m.capi[1].unito ? [] : altri), tplFinoA(q[3], q[2], m.capi[1].unito ? [] : altri), tplFinoA(q[2], q[3], m.capi[0].unito ? [] : altri)] : q;
+    pieni.push(corpo);
+    prim.push({ p: 'linea', chiusa: true, riempi: 'campitura', tipoLinea: 'nessuna', punti: corpo });
     bordo(q[0], q[1], pPer(m.n, -1)); bordo(q[3], q[2], m.n);
     if (s0 > EDIL_TOLL) prim.push({ p: 'linea', punti: [q[0], q[3]] }); else if (!m.capi[0].unito) bordo(q[0], q[3], pPer(m.dir, -1));
     if (s1 < m.L - EDIL_TOLL) prim.push({ p: 'linea', punti: [q[1], q[2]] }); else if (!m.capi[1].unito) bordo(q[1], q[2], m.dir);

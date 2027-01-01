@@ -28,8 +28,10 @@ function elcComandoTesto(def, detti = new Map()) {
   const righe = Object.entries(def.parametri).map(riga).reduce((fatte, [testo, cosa]) => { const u = cosa.startsWith('come in ') && fatte.find(x => x[1] === cosa); if (u) u[0] += ', ' + testo; else fatte.push([testo, cosa]); return fatte; }, []);
   return [`### ${def.nome}`, def.aiuto.breve + (def.aiuto.attenzione ? ' ' + def.aiuto.attenzione : ''), ...righe.map(([testo, cosa]) => '- ' + testo + ': ' + cosa)].join('\n');
 }
+// di simboli, sezioni e ambienti basta il nome: la misura non serve a scegliere, e le istruzioni devono stare in una chat
+const ELC_SOLO_NOMI = ['stratigrafie', 'nodi', 'ambienti'];
 // elcBloccoTesto(voce) -> 'LAVABO 0,60 x 0,48'. Una misura che sta già nel nome non si ripete; un blocco del disegno porta la sua descrizione
-const elcBloccoTesto = v => { const m = v.misure, detta = m && m.every(n => v.nome.includes(String(Math.round(n * 100)))); return v.nome + (v.categoria === 'disegno' && v.descrizione && v.descrizione !== v.nome ? ' (' + v.descrizione + ')' : '') + (m && !detta ? ' ' + misura(m[0]) + ' x ' + misura(m[1]) + (v.simbolo ? ' mm' : '') : ''); };
+const elcBloccoTesto = v => { const m = v.simbolo || ELC_SOLO_NOMI.includes(v.categoria) ? null : v.misure, detta = m && m.every(n => v.nome.includes(String(Math.round(n * 100)))); return v.nome + (v.categoria === 'disegno' && v.descrizione && v.descrizione !== v.nome ? ' (' + v.descrizione + ')' : '') + (m && !detta ? ' ' + misura(m[0]) + ' x ' + misura(m[1]) : ''); };
 function elcIstruzioni(doc) {
   return ['# Istruzioni per preparare un disegno',
     'Prepara un disegno tecnico in due dimensioni come elenco di comandi, da importare in un programma di disegno per l\'edilizia. Segui le specifiche che trovi dopo queste istruzioni. Se manca una misura necessaria, chiedila prima di scrivere l\'elenco.',
@@ -40,7 +42,7 @@ function elcIstruzioni(doc) {
     '## Lucidi', 'Un lucido è un foglio trasparente con un nome. Ci sono già: ' + doc.lucidi.map(l => l.nome).join(', ') + '. Per usarne un altro, crealo prima con il comando lucido, azione nuovo.',
     '## Esempio', '```json\n[\n' + ELC_ESEMPIO.map(v => '  ' + JSON.stringify(v)).join(',\n') + '\n]\n```',
     '## Comandi', 'Accanto a ogni argomento c\'è il tipo. Con l\'asterisco è obbligatorio; dopo = c\'è il valore se manca.\n' + Object.values(ELC_TIPI).filter(([nome, cosa]) => nome !== cosa).map(([nome, cosa]) => `- ${nome}: ${cosa}`).join('\n'), ...comandiElenco().filter(elcAmmesso).map((detti => def => elcComandoTesto(def, detti))(new Map())),
-    '## Blocchi per il comando inserisci', 'Dopo il nome, larghezza x altezza in metri; "mm" se è un simbolo, che ha quella misura sulla carta.', LIB_CATEGORIE.map(([id, titolo]) => { const voci = libElenco(doc, { categoria: id }); return voci.length ? titolo + ': ' + voci.map(elcBloccoTesto).join('; ') + '.' : ''; }).filter(Boolean).join('\n\n'),
+    '## Blocchi per il comando inserisci', 'Dopo il nome, larghezza x altezza in metri. I simboli non l\'hanno: sulla carta restano sempre uguali. Le stratigrafie che cominciano con M o T valgono anche come tipologia del comando muro.', LIB_CATEGORIE.map(([id, titolo]) => { const voci = libElenco(doc, { categoria: id }); return voci.length ? titolo + ': ' + voci.map(elcBloccoTesto).join('; ') + '.' : ''; }).filter(Boolean).join('\n\n'),
     '## Texture per il comando texture', texVociPronte(doc).filter(v => v.genere !== 'superficie').map(v => v.nome).join(', ') + '; e le superfici del comando superficie.'
   ].join('\n\n') + '\n';
 }

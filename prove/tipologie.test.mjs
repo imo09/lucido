@@ -70,3 +70,11 @@ test('apertura: una tipologia scritta male si salta, il muro resta; specchiando 
   assert.ok(m('edilMuroPrimitive')(rotto.oggetti[0], rotto, 20).length);
   assert.equal(m('oggettoTrasformato')(b.doc, muro(b), [-1, 0, 0, 1, 0, 0]).rovescio, true);
 });
+
+test('incontro a T: gli strati del tramezzo si fermano alla faccia del muro', () => {
+  const b = banchetto(), { m, doc } = b;
+  b.esegui('muro', { punti: [[0, 0], [4, 0]], spessore: 0.4 });
+  b.esegui('muro', { punti: [[2, 0], [2, 3]], tipologia: 'T-FORATI-8' });
+  const vista = { ...doc, scala: 20 }, tramezzo = doc.oggetti[1], bassa = Math.min(...m('edilMuroPrimitive')(tramezzo, vista, 20).filter(x => !x.riempi).flatMap(x => x.punti.map(p => p[1])));
+  assert.ok(Math.abs(bassa - 0.2) < 1e-6, String(bassa));
+});
