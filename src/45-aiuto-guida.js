@@ -128,7 +128,7 @@ Object.assign(AIUTO, {
   'gd-lucidi-stile': {
     titolo: 'Inchiostri, linee e penne',
     breve: 'Ogni lucido ha un inchiostro, un tipo di linea e una penna, e gli oggetti li prendono da lui. Un oggetto può averne di suoi, che vincono su quelli del lucido.',
-    come: 'Gli inchiostri sono dodici e hanno un nome: nero, grigio, piombo, rosso, arancio, giallo, verde, acqua, azzurro, blu, magenta, marrone. I tipi di linea sono continua, tratteggiata, puntinata, tratto-punto, tratto-due-punti, tratti-lunghi e tratti-fitti. Le penne sono spessori in millimetri sulla carta: 0,13, 0,18, 0,25, 0,35, 0,50, 0,70 e 1,00.',
+    come: 'Gli inchiostri sono dodici e hanno un nome: nero, grigio, piombo, rosso, arancio, giallo, verde, acqua, azzurro, blu, magenta, marrone. I tipi di linea sono continua, tratteggiata, puntinata, tratto-punto, tratto-due-punti, tratti-lunghi e tratti-fitti. Le penne sono spessori in millimetri sulla carta: 0,05, 0,09, 0,13, 0,18, 0,25, 0,35, 0,50, 0,70 e 1,00.',
     opzioni: 'L\'interruttore PENNE, nella barra di stato, mostra gli spessori alla scala del disegno.',
     attenzione: 'Un inchiostro è un nome, non una tinta fissa: il nero è chiaro sul tavolo scuro e scuro sul foglio chiaro.'
   },

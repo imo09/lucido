@@ -11,7 +11,7 @@ const VERSIONE_DOC = 2;   // sale di uno quando cambia la forma del documento; d
 // "nero" è l'inchiostro di base: scuro sul chiaro, chiaro sullo scuro.
 const INCHIOSTRI = ['nero', 'grigio', 'piombo', 'rosso', 'arancio', 'giallo', 'verde', 'acqua', 'azzurro', 'blu', 'magenta', 'marrone'];
 const TIPI_LINEA = ['continua', 'tratteggiata', 'puntinata', 'tratto-punto'];
-const PENNE = [0.13, 0.18, 0.25, 0.35, 0.5, 0.7, 1];   // spessori in millimetri sulla carta
+const PENNE = [0.05, 0.09, 0.13, 0.18, 0.25, 0.35, 0.5, 0.7, 1];   // spessori in millimetri sulla carta
 
 // I lucidi con cui nasce un disegno nuovo: quelli di una pianta. [nome, inchiostro, penna, tipo di linea]
 const LUCIDI_DI_PARTENZA = [['0', 'nero', 0.25], ['MURI', 'nero', 0.5], ['MURI-TRAMEZZI', 'nero', 0.35], ['APERTURE', 'azzurro', 0.25],

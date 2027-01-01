@@ -120,8 +120,8 @@ test('testo su più righe e direttrice: guidati, in un colpo, righe vuote, resa 
   b.riga('LE 5;5 6;6', '', 'Nota', 'due', ''); assert.deepEqual(b.errori(), []);
   const n = b.oggetti()[1]; uguale([n.tipo, n.punti, n.testo, n.punta], ['direttrice', [[5, 5], [6, 6]], 'Nota\ndue', 'freccia']);
   b.riga('LE P N 8;5 7;6', '', 'Altra', ''); uguale([b.oggetti()[2].punta, b.errori()], ['nessuna', []]);
-  // sulla carta: senza altezza in metri, testo e nota restano alti uguali a ogni scala (2 e 1,50 mm)
-  b.riga('LE 5;5 6;6', '', 'Nota', ''); uguale(b.oggetti()[3].altezzaCarta, 1.5);
+  // sulla carta: senza altezza in metri, testo e nota restano alti uguali a ogni scala (2 e 1,80 mm)
+  b.riga('LE 5;5 6;6', '', 'Nota', ''); uguale(b.oggetti()[3].altezzaCarta, 1.8);
   b.fai('paragrafo', { pos: [0, 0], testo: 'Uno\nDue', carta: 2.5 });
   const alto = scala => b.m('oggettoPrimitive')({ ...b.doc, scala }, b.doc.oggetti[4])[0].h;
   uguale([alto(100), alto(50)].map(x => Math.round(x * 1e6) / 1e6), [0.25, 0.125]);

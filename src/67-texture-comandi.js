@@ -1,7 +1,8 @@
 // COMANDI DELLE TEXTURE: texture, cambiatexture, texturecrea, aggiornatexture, texturepersonali. Non toccano la pagina: si provano con node
 // (prove/texture-comandi.test.mjs). Il motore sta in 37-texture*.js; il menu e l'editor in 67-texture-menu.js e 67-texture-editor.js.
 
-const TEX_ULTIMI = { texture: 'texture:PIASTRELLE-60X60', scala: 1, angolo: undefined, misura: undefined, parte: 'origine', partenza: undefined, fondo: 'nessuno', colore: undefined, penna: undefined };
+const TEX_PENNA = 0.05;   // la penna di una texture nuova, in millimetri: con quella del lucido i disegni minuti diventano una macchia
+const TEX_ULTIMI = { texture: 'texture:PIASTRELLE-60X60', scala: 1, angolo: undefined, misura: undefined, parte: 'origine', partenza: undefined, fondo: 'nessuno', colore: undefined, penna: TEX_PENNA };
 // La pagina ci mette le sue funzioni: salvare un file, sceglierne uno, aprire il menu.
 const TEX_PAGINA = { scarica: null, scegli: null, menu: null };
 const TEX_PARTI = ['origine', 'angolo', 'centro'];
@@ -12,7 +13,7 @@ const TEX_PAR = {
   partenza: { tipo: 'punto', facoltativo: true, descrizione: 'Il punto da cui parte il disegno' },
   parte: { tipo: 'scelta', valori: TEX_PARTI, facoltativo: true, descrizione: 'Al posto di partenza: origine del disegno, angolo in basso a sinistra o centro dell\'area' },
   colore: { tipo: 'scelta', valori: [...INCHIOSTRI, PROP_DA_LUCIDO], facoltativo: true, descrizione: 'Il colore dei tratti' },
-  penna: { tipo: 'numero', min: 0, facoltativo: true, descrizione: 'Spessore in millimetri; 0: quello del lucido' },
+  penna: { tipo: 'numero', min: 0, facoltativo: true, descrizione: 'Spessore in millimetri; 0: quello del lucido. In una texture nuova, se manca, 0,05' },
   fondo: { tipo: 'scelta', valori: ['nessuno', ...TEX_FONDI], facoltativo: true, descrizione: 'Il fondo sotto i tratti: tenue o pieno' }
 };
 // da dove parte la texture in un'area
@@ -53,7 +54,7 @@ comando({
   esegui(ctx, { texture, dentro, oggetti, punti, isole, lucido, ...modi }) {
     const voce = texTrova(ctx.doc, texture), { aree, aperti } = disAree(ctx.doc, { dentro, oggetti, punti, isole });
     texMetti(ctx, voce);
-    const dove = voce.genere === 'superficie' ? libSulLucido(ctx, lucido, LIB_SUPERFICI[voce.nome].lucido) : disSu(lucido), nuovi = aree.map(a => ({ ...texTratteggio(voce, a, modi), ...dove }));
+    const dove = voce.genere === 'superficie' ? libSulLucido(ctx, lucido, LIB_SUPERFICI[voce.nome].lucido) : disSu(lucido), nuovi = aree.map(a => ({ ...texTratteggio(voce, a, { penna: TEX_PENNA, ...modi }), ...dove }));
     const creati = nuovi.map(o => ctx.t.aggiungi(o)), area = aree.reduce((s, a) => s + disAreaNetta(a), 0);
     return { creati, area, texture: voce.nome, messaggio: voce.titolo + ', ' + misura(area) + ' m²' + (aperti ? '. ' + conta(aperti, 'giro non chiuso lasciato', 'giri non chiusi lasciati') + ' fuori' : '') + texNota(ctx.doc, nuovi) };
   },

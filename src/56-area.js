@@ -116,9 +116,11 @@ function traccia(c, prim, v, stile) {
   }
   c.stroke();
 }
+// pennaLarga(mm, doc, vista) -> i punti dello schermo di una linea: uno, o la misura vera con PENNE acceso; le penne sottilissime (le texture) mezzo, così si distinguono sempre
+const pennaLarga = (mm, doc, v) => { const minimo = mm < 0.1 ? 0.5 : 1; return statoAcceso('penne') ? Math.max(minimo, mm / 1000 * doc.scala * v.zoom) : minimo; };
 // tracciaOggetto(c, doc, oggetto, vista, stile, resa): tutte le primitive di un oggetto. Senza stile vale quello dell'oggetto e del suo lucido,
 // tradotto da resa(stile) -> { colore, tratto, largo }: chi disegna su un altro piano (il foglio) ne dà una sua.
-function tracciaOggetto(c, doc, o, v, stile, resa = s => ({ colore: inchiostro(s.colore), tratto: TRATTI[s.tipoLinea], largo: statoAcceso('penne') ? Math.max(1, s.penna / 1000 * doc.scala * v.zoom) : 1 })) {
+function tracciaOggetto(c, doc, o, v, stile, resa = s => ({ colore: inchiostro(s.colore), tratto: TRATTI[s.tipoLinea], largo: pennaLarga(s.penna, doc, v) })) {
   const diOggetto = oggettoStile(doc, o), suo = stile || resa(diOggetto);
   for (const prim of oggettoPrimitive(doc, o)) traccia(c, prim, v, !stile && (prim.tipoLinea || prim.colore || prim.penna) ? resa(primStile(prim, diOggetto)) : suo);
 }

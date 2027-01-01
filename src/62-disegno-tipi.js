@@ -54,7 +54,7 @@ comando({
   parametri: {
     punti: { tipo: 'punti', min: 2, descrizione: 'Dalla punta, sull\'oggetto da indicare, fino a dove comincia la nota' },
     testo: { tipo: 'testo', descrizione: 'La nota; le righe si separano con un a capo (\\n)' },
-    carta: disCartaTipi(1.5), altezza: DIS_ALTEZZA_TIPI,
+    carta: disCartaTipi(DIS_QUOTA_CARTA), altezza: DIS_ALTEZZA_TIPI,
     punta: { tipo: 'scelta', valori: ['freccia', 'punto', 'nessuna'], predefinito: 'freccia', descrizione: 'Come finisce la linea sull\'oggetto: punto si usa per indicare una superficie' },
     lucido: DIS_LUCIDO_TIPI
   },
@@ -69,7 +69,7 @@ comando({
     const vertici = modSenzaDoppi(punti), pulito = disPulito(testo);
     if (vertici.length < 2) throw erroreUtente('Direttrice: servono almeno due punti diversi');
     if (!pulito.trim()) throw erroreUtente('Direttrice: manca la nota');
-    const id = ctx.t.aggiungi({ tipo: 'direttrice', punti: vertici, testo: pulito, ...disAltezza(ctx.doc, { altezza, carta }, 1.5), punta, ...disSu(lucido) });
+    const id = ctx.t.aggiungi({ tipo: 'direttrice', punti: vertici, testo: pulito, ...disAltezza(ctx.doc, { altezza, carta }, DIS_QUOTA_CARTA), punta, ...disSu(lucido) });
     return { creati: [id], messaggio: 'Nota "' + disRighe(pulito)[0] + '"' };
   },
   *guida(ctx) {
@@ -81,7 +81,7 @@ comando({
     }
     const punti = [primo];
     for (;;) {
-      const p = yield chiedi.punto(punti.length > 1 ? 'Punto successivo, oppure Invio per scrivere la nota' : 'Punto successivo', { da: punti[punti.length - 1], facoltativo: punti.length > 1, anteprima: q => [{ tipo: 'direttrice', punti: [...punti, q], testo: 'Nota', altezzaCarta: 1.5, punta }] });
+      const p = yield chiedi.punto(punti.length > 1 ? 'Punto successivo, oppure Invio per scrivere la nota' : 'Punto successivo', { da: punti[punti.length - 1], facoltativo: punti.length > 1, anteprima: q => [{ tipo: 'direttrice', punti: [...punti, q], testo: 'Nota', altezzaCarta: DIS_QUOTA_CARTA, punta }] });
       if (p === null) break;
       if (!pUguali(p, punti[punti.length - 1])) punti.push(p);
     }

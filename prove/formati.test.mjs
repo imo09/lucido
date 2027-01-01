@@ -62,7 +62,7 @@ test('colori, tipi di linea e penne fra i nomi di AutoCAD e quelli dell\'app', (
   assert.equal(m('dxfAci')(colore(42)), 42, 'un colore della tavolozza torna al suo numero');
   const tl = m('dxfTipoLinea');
   assert.deepEqual([tl('Continuous'), tl('HIDDEN2'), tl('DASHED'), tl('DOT'), tl('CENTER'), tl('ACAD_ISO10W100'), tl('ByLayer'), tl('BATTING')], ['continua', 'tratteggiata', 'tratteggiata', 'puntinata', 'tratto-punto', 'tratto-punto', null, undefined]);
-  assert.deepEqual([m('dxfPenna')(50), m('dxfPenna')(30), m('dxfPenna')(0), m('dxfPenna')(-1), m('dxfPenna')(211)], [0.5, 0.25, 0.13, null, 1]);
+  assert.deepEqual([m('dxfPenna')(50), m('dxfPenna')(30), m('dxfPenna')(0), m('dxfPenna')(-1), m('dxfPenna')(211), m('dxfPenna')(5), m('dxfPenna')(9)], [0.5, 0.25, 0.05, null, 1, 0.05, 0.09]);
 });
 
 test('testi: segni speciali, codici di formato dei testi lunghi, caratteri fuori dalla tabella', () => {

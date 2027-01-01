@@ -9,7 +9,7 @@
 const RESA_INSIEME = 60;     // quanti tratti al massimo in un colpo: di più, il browser rallenta
 const RESA_BLOCCO = 4;       // punti sullo schermo sotto cui un oggetto fatto di molti segni si vede come un riquadro
 const RESA_FITTA = 1500;    // da quanti tratti in su una texture si guarda se sullo schermo si leggerebbe ancora
-const RESA_NORMALE = v => doc => s => ({ colore: inchiostro(s.colore), tratto: TRATTI[s.tipoLinea], largo: statoAcceso('penne') ? Math.max(1, s.penna / 1000 * doc.scala * v.zoom) : 1 });
+const RESA_NORMALE = v => doc => s => ({ colore: inchiostro(s.colore), tratto: TRATTI[s.tipoLinea], largo: pennaLarga(s.penna, doc, v) });
 
 function resaOggetti(c, doc, oggetti, v, { via = null, stileVia = null, stile = null, resa = RESA_NORMALE(v)(doc), insieme = RESA_INSIEME } = {}) {
   const pronti = new Map(), giro = v.giro || 0, k = v.zoom, girato = giro !== 0, ox = v.largo / 2 - v.cx * k, oy = v.alto / 2 + v.cy * k;

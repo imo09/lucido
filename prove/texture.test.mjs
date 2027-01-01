@@ -309,3 +309,11 @@ test('legende: una texture è una voce con il suo nome e il suo campione; scala,
   assert.ok(b.prim(l).some(p => p.testo && p.testo.startsWith('Piastrelline')), 'la legenda si rifà quando cambia la texture');
   assert.ok(prima > 20);
 });
+
+test('spessore: una texture nuova parte con la penna sottile; si sceglie un\'altra penna o quella del lucido', () => {
+  const b = banchetto(), { m } = b, punti = [[0, 0], [3, 0], [3, 3], [0, 3]], metti = altro => { const r = b.esegui('texture', { texture: 'texture:PIASTRELLE-60X60', punti, ...altro }); assert.ok(r.ok, r.errore); return b.doc.oggetti.at(-1); };
+  assert.equal(metti({}).penna, 0.05); assert.equal(metti({ penna: 0.18 }).penna, 0.18);
+  const dalLucido = metti({ penna: 0 }); assert.equal('penna' in dalLucido && dalLucido.penna !== undefined, false);
+  // cambiare solo la scala non tocca lo spessore
+  b.esegui('cambiatexture', { oggetti: [dalLucido.id], scala: 2 }); assert.equal(m('docOggetto')(b.doc, dalLucido.id).penna, undefined);
+});

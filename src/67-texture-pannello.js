@@ -175,7 +175,7 @@ function texApplica(comando, argomenti) {
 function texPrendi(o) {
   const { chiave, scala, angolo, misura: come, partenza, fondo } = texModi(W.doc, o);
   if (!texVoceDi(chiave)) return void avviso('Quella texture non c\'è più');
-  Object.assign(TEX_ULTIMI, { texture: chiave, scala, angolo, misura: come, partenza, parte: partenza ? undefined : 'origine', fondo, colore: o.colore, penna: o.penna });
+  Object.assign(TEX_ULTIMI, { texture: chiave, scala, angolo, misura: come, partenza, parte: partenza ? undefined : 'origine', fondo, colore: o.colore, penna: o.penna || 0 });
   TEX_STATO.scelta = chiave; texApriChiudi(true); notizia('texture');
 }
 
@@ -219,7 +219,7 @@ function texScheda() {
       scelta('tex-parte', 'Parte da', [['origine', 'Origine'], ['angolo', 'Angolo area'], ['centro', 'Centro area'], ...(u.partenza ? [['punto', coppia(u.partenza)]] : []), ['scegli', 'Un punto...']], parte, valore => { if (valore === 'scegli') { texSchedaAggiorna(); return texScegliPunto(); } if (valore !== 'punto') { texModo({ parte: valore, partenza: undefined }); texSchedaAggiorna(); } }),
       scelta('tex-fondo', 'Fondo', [['nessuno', 'Nessuno'], ['tenue', 'Tenue'], ...inchiostri], u.fondo || 'nessuno', fondo => texModo({ fondo })),
       scelta('tex-colore', 'Colore', [['', 'Dal lucido'], ...inchiostri], u.colore || '', c => texModo({ colore: c || undefined })),
-      scelta('tex-penna', 'Spessore', [['', 'Dal lucido'], ...PENNE.map(mm => [String(mm), misura(mm) + ' mm'])], u.penna ? String(u.penna) : '', p => texModo({ penna: p ? Number(p) : undefined }))),
+      scelta('tex-penna', 'Spessore', [['', 'Dal lucido'], ...PENNE.map(mm => [String(mm), misura(mm) + ' mm'])], u.penna ? String(u.penna) : '', p => texModo({ penna: p ? Number(p) : 0 }))),
     el('div.lib-azioni', {},
       el('button.btn' + (hatch || altri ? '' : '.principale'), { type: 'button', id: 'tex-riempi', testo: 'Riempi un\'area', title: 'Un clic dentro ogni area (TX)', onclick: texAvvia }),
       hatch ? el('button.btn.principale', { type: 'button', id: 'tex-ai-scelti', testo: hatch === 1 ? 'Al tratteggio scelto' : 'Ai ' + hatch + ' tratteggi scelti', onclick: () => texApplica('cambiatexture', { oggetti: texScelti().map(o => o.id), ...(u.colore ? {} : { colore: PROP_DA_LUCIDO }), ...(u.penna ? {} : { penna: 0 }) }) }) : null,

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-7gq6cZdF0VNZFXJoCIb0p1crOvKmxJVABli4UN8KdbY=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-A+PTQ/TaH85Q3REEE210PEO+4SfxxHooCedw2bp5nAM='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-4nt6ulyEk0Ac76pupijg9a6xAdzrAh0uuueB2GgJ0pc=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-A+PTQ/TaH85Q3REEE210PEO+4SfxxHooCedw2bp5nAM='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -1713,7 +1713,7 @@ const VERSIONE_DOC = 2;   // sale di uno quando cambia la forma del documento; d
 // "nero" è l'inchiostro di base: scuro sul chiaro, chiaro sullo scuro.
 const INCHIOSTRI = ['nero', 'grigio', 'piombo', 'rosso', 'arancio', 'giallo', 'verde', 'acqua', 'azzurro', 'blu', 'magenta', 'marrone'];
 const TIPI_LINEA = ['continua', 'tratteggiata', 'puntinata', 'tratto-punto'];
-const PENNE = [0.13, 0.18, 0.25, 0.35, 0.5, 0.7, 1];   // spessori in millimetri sulla carta
+const PENNE = [0.05, 0.09, 0.13, 0.18, 0.25, 0.35, 0.5, 0.7, 1];   // spessori in millimetri sulla carta
 
 // I lucidi con cui nasce un disegno nuovo: quelli di una pianta. [nome, inchiostro, penna, tipo di linea]
 const LUCIDI_DI_PARTENZA = [['0', 'nero', 0.25], ['MURI', 'nero', 0.5], ['MURI-TRAMEZZI', 'nero', 0.35], ['APERTURE', 'azzurro', 0.25],
@@ -12240,7 +12240,7 @@ Object.assign(AIUTO, {
   'gd-lucidi-stile': {
     titolo: 'Inchiostri, linee e penne',
     breve: 'Ogni lucido ha un inchiostro, un tipo di linea e una penna, e gli oggetti li prendono da lui. Un oggetto può averne di suoi, che vincono su quelli del lucido.',
-    come: 'Gli inchiostri sono dodici e hanno un nome: nero, grigio, piombo, rosso, arancio, giallo, verde, acqua, azzurro, blu, magenta, marrone. I tipi di linea sono continua, tratteggiata, puntinata, tratto-punto, tratto-due-punti, tratti-lunghi e tratti-fitti. Le penne sono spessori in millimetri sulla carta: 0,13, 0,18, 0,25, 0,35, 0,50, 0,70 e 1,00.',
+    come: 'Gli inchiostri sono dodici e hanno un nome: nero, grigio, piombo, rosso, arancio, giallo, verde, acqua, azzurro, blu, magenta, marrone. I tipi di linea sono continua, tratteggiata, puntinata, tratto-punto, tratto-due-punti, tratti-lunghi e tratti-fitti. Le penne sono spessori in millimetri sulla carta: 0,05, 0,09, 0,13, 0,18, 0,25, 0,35, 0,50, 0,70 e 1,00.',
     opzioni: 'L\'interruttore PENNE, nella barra di stato, mostra gli spessori alla scala del disegno.',
     attenzione: 'Un inchiostro è un nome, non una tinta fissa: il nero è chiaro sul tavolo scuro e scuro sul foglio chiaro.'
   },
@@ -14431,9 +14431,11 @@ function traccia(c, prim, v, stile) {
   }
   c.stroke();
 }
+// pennaLarga(mm, doc, vista) -> i punti dello schermo di una linea: uno, o la misura vera con PENNE acceso; le penne sottilissime (le texture) mezzo, così si distinguono sempre
+const pennaLarga = (mm, doc, v) => { const minimo = mm < 0.1 ? 0.5 : 1; return statoAcceso('penne') ? Math.max(minimo, mm / 1000 * doc.scala * v.zoom) : minimo; };
 // tracciaOggetto(c, doc, oggetto, vista, stile, resa): tutte le primitive di un oggetto. Senza stile vale quello dell'oggetto e del suo lucido,
 // tradotto da resa(stile) -> { colore, tratto, largo }: chi disegna su un altro piano (il foglio) ne dà una sua.
-function tracciaOggetto(c, doc, o, v, stile, resa = s => ({ colore: inchiostro(s.colore), tratto: TRATTI[s.tipoLinea], largo: statoAcceso('penne') ? Math.max(1, s.penna / 1000 * doc.scala * v.zoom) : 1 })) {
+function tracciaOggetto(c, doc, o, v, stile, resa = s => ({ colore: inchiostro(s.colore), tratto: TRATTI[s.tipoLinea], largo: pennaLarga(s.penna, doc, v) })) {
   const diOggetto = oggettoStile(doc, o), suo = stile || resa(diOggetto);
   for (const prim of oggettoPrimitive(doc, o)) traccia(c, prim, v, !stile && (prim.tipoLinea || prim.colore || prim.penna) ? resa(primStile(prim, diOggetto)) : suo);
 }
@@ -14624,7 +14626,7 @@ interruttoreStato({ id: 'penne', titolo: 'PENNE', ordine: 90, descrizione: 'Most
 const RESA_INSIEME = 60;     // quanti tratti al massimo in un colpo: di più, il browser rallenta
 const RESA_BLOCCO = 4;       // punti sullo schermo sotto cui un oggetto fatto di molti segni si vede come un riquadro
 const RESA_FITTA = 1500;    // da quanti tratti in su una texture si guarda se sullo schermo si leggerebbe ancora
-const RESA_NORMALE = v => doc => s => ({ colore: inchiostro(s.colore), tratto: TRATTI[s.tipoLinea], largo: statoAcceso('penne') ? Math.max(1, s.penna / 1000 * doc.scala * v.zoom) : 1 });
+const RESA_NORMALE = v => doc => s => ({ colore: inchiostro(s.colore), tratto: TRATTI[s.tipoLinea], largo: pennaLarga(s.penna, doc, v) });
 
 function resaOggetti(c, doc, oggetti, v, { via = null, stileVia = null, stile = null, resa = RESA_NORMALE(v)(doc), insieme = RESA_INSIEME } = {}) {
   const pronti = new Map(), giro = v.giro || 0, k = v.zoom, girato = giro !== 0, ox = v.largo / 2 - v.cx * k, oy = v.alto / 2 + v.cy * k;
@@ -15780,7 +15782,7 @@ comando({
   parametri: {
     punti: { tipo: 'punti', min: 2, descrizione: 'Dalla punta, sull\'oggetto da indicare, fino a dove comincia la nota' },
     testo: { tipo: 'testo', descrizione: 'La nota; le righe si separano con un a capo (\\n)' },
-    carta: disCartaTipi(1.5), altezza: DIS_ALTEZZA_TIPI,
+    carta: disCartaTipi(DIS_QUOTA_CARTA), altezza: DIS_ALTEZZA_TIPI,
     punta: { tipo: 'scelta', valori: ['freccia', 'punto', 'nessuna'], predefinito: 'freccia', descrizione: 'Come finisce la linea sull\'oggetto: punto si usa per indicare una superficie' },
     lucido: DIS_LUCIDO_TIPI
   },
@@ -15795,7 +15797,7 @@ comando({
     const vertici = modSenzaDoppi(punti), pulito = disPulito(testo);
     if (vertici.length < 2) throw erroreUtente('Direttrice: servono almeno due punti diversi');
     if (!pulito.trim()) throw erroreUtente('Direttrice: manca la nota');
-    const id = ctx.t.aggiungi({ tipo: 'direttrice', punti: vertici, testo: pulito, ...disAltezza(ctx.doc, { altezza, carta }, 1.5), punta, ...disSu(lucido) });
+    const id = ctx.t.aggiungi({ tipo: 'direttrice', punti: vertici, testo: pulito, ...disAltezza(ctx.doc, { altezza, carta }, DIS_QUOTA_CARTA), punta, ...disSu(lucido) });
     return { creati: [id], messaggio: 'Nota "' + disRighe(pulito)[0] + '"' };
   },
   *guida(ctx) {
@@ -15807,7 +15809,7 @@ comando({
     }
     const punti = [primo];
     for (;;) {
-      const p = yield chiedi.punto(punti.length > 1 ? 'Punto successivo, oppure Invio per scrivere la nota' : 'Punto successivo', { da: punti[punti.length - 1], facoltativo: punti.length > 1, anteprima: q => [{ tipo: 'direttrice', punti: [...punti, q], testo: 'Nota', altezzaCarta: 1.5, punta }] });
+      const p = yield chiedi.punto(punti.length > 1 ? 'Punto successivo, oppure Invio per scrivere la nota' : 'Punto successivo', { da: punti[punti.length - 1], facoltativo: punti.length > 1, anteprima: q => [{ tipo: 'direttrice', punti: [...punti, q], testo: 'Nota', altezzaCarta: DIS_QUOTA_CARTA, punta }] });
       if (p === null) break;
       if (!pUguali(p, punti[punti.length - 1])) punti.push(p);
     }
@@ -21528,7 +21530,8 @@ sincVoce({
 // COMANDI DELLE TEXTURE: texture, cambiatexture, texturecrea, aggiornatexture, texturepersonali. Non toccano la pagina: si provano con node
 // (prove/texture-comandi.test.mjs). Il motore sta in 37-texture*.js; il menu e l'editor in 67-texture-menu.js e 67-texture-editor.js.
 
-const TEX_ULTIMI = { texture: 'texture:PIASTRELLE-60X60', scala: 1, angolo: undefined, misura: undefined, parte: 'origine', partenza: undefined, fondo: 'nessuno', colore: undefined, penna: undefined };
+const TEX_PENNA = 0.05;   // la penna di una texture nuova, in millimetri: con quella del lucido i disegni minuti diventano una macchia
+const TEX_ULTIMI = { texture: 'texture:PIASTRELLE-60X60', scala: 1, angolo: undefined, misura: undefined, parte: 'origine', partenza: undefined, fondo: 'nessuno', colore: undefined, penna: TEX_PENNA };
 // La pagina ci mette le sue funzioni: salvare un file, sceglierne uno, aprire il menu.
 const TEX_PAGINA = { scarica: null, scegli: null, menu: null };
 const TEX_PARTI = ['origine', 'angolo', 'centro'];
@@ -21539,7 +21542,7 @@ const TEX_PAR = {
   partenza: { tipo: 'punto', facoltativo: true, descrizione: 'Il punto da cui parte il disegno' },
   parte: { tipo: 'scelta', valori: TEX_PARTI, facoltativo: true, descrizione: 'Al posto di partenza: origine del disegno, angolo in basso a sinistra o centro dell\'area' },
   colore: { tipo: 'scelta', valori: [...INCHIOSTRI, PROP_DA_LUCIDO], facoltativo: true, descrizione: 'Il colore dei tratti' },
-  penna: { tipo: 'numero', min: 0, facoltativo: true, descrizione: 'Spessore in millimetri; 0: quello del lucido' },
+  penna: { tipo: 'numero', min: 0, facoltativo: true, descrizione: 'Spessore in millimetri; 0: quello del lucido. In una texture nuova, se manca, 0,05' },
   fondo: { tipo: 'scelta', valori: ['nessuno', ...TEX_FONDI], facoltativo: true, descrizione: 'Il fondo sotto i tratti: tenue o pieno' }
 };
 // da dove parte la texture in un'area
@@ -21580,7 +21583,7 @@ comando({
   esegui(ctx, { texture, dentro, oggetti, punti, isole, lucido, ...modi }) {
     const voce = texTrova(ctx.doc, texture), { aree, aperti } = disAree(ctx.doc, { dentro, oggetti, punti, isole });
     texMetti(ctx, voce);
-    const dove = voce.genere === 'superficie' ? libSulLucido(ctx, lucido, LIB_SUPERFICI[voce.nome].lucido) : disSu(lucido), nuovi = aree.map(a => ({ ...texTratteggio(voce, a, modi), ...dove }));
+    const dove = voce.genere === 'superficie' ? libSulLucido(ctx, lucido, LIB_SUPERFICI[voce.nome].lucido) : disSu(lucido), nuovi = aree.map(a => ({ ...texTratteggio(voce, a, { penna: TEX_PENNA, ...modi }), ...dove }));
     const creati = nuovi.map(o => ctx.t.aggiungi(o)), area = aree.reduce((s, a) => s + disAreaNetta(a), 0);
     return { creati, area, texture: voce.nome, messaggio: voce.titolo + ', ' + misura(area) + ' m²' + (aperti ? '. ' + conta(aperti, 'giro non chiuso lasciato', 'giri non chiusi lasciati') + ' fuori' : '') + texNota(ctx.doc, nuovi) };
   },
@@ -22384,7 +22387,7 @@ function texApplica(comando, argomenti) {
 function texPrendi(o) {
   const { chiave, scala, angolo, misura: come, partenza, fondo } = texModi(W.doc, o);
   if (!texVoceDi(chiave)) return void avviso('Quella texture non c\'è più');
-  Object.assign(TEX_ULTIMI, { texture: chiave, scala, angolo, misura: come, partenza, parte: partenza ? undefined : 'origine', fondo, colore: o.colore, penna: o.penna });
+  Object.assign(TEX_ULTIMI, { texture: chiave, scala, angolo, misura: come, partenza, parte: partenza ? undefined : 'origine', fondo, colore: o.colore, penna: o.penna || 0 });
   TEX_STATO.scelta = chiave; texApriChiudi(true); notizia('texture');
 }
 
@@ -22428,7 +22431,7 @@ function texScheda() {
       scelta('tex-parte', 'Parte da', [['origine', 'Origine'], ['angolo', 'Angolo area'], ['centro', 'Centro area'], ...(u.partenza ? [['punto', coppia(u.partenza)]] : []), ['scegli', 'Un punto...']], parte, valore => { if (valore === 'scegli') { texSchedaAggiorna(); return texScegliPunto(); } if (valore !== 'punto') { texModo({ parte: valore, partenza: undefined }); texSchedaAggiorna(); } }),
       scelta('tex-fondo', 'Fondo', [['nessuno', 'Nessuno'], ['tenue', 'Tenue'], ...inchiostri], u.fondo || 'nessuno', fondo => texModo({ fondo })),
       scelta('tex-colore', 'Colore', [['', 'Dal lucido'], ...inchiostri], u.colore || '', c => texModo({ colore: c || undefined })),
-      scelta('tex-penna', 'Spessore', [['', 'Dal lucido'], ...PENNE.map(mm => [String(mm), misura(mm) + ' mm'])], u.penna ? String(u.penna) : '', p => texModo({ penna: p ? Number(p) : undefined }))),
+      scelta('tex-penna', 'Spessore', [['', 'Dal lucido'], ...PENNE.map(mm => [String(mm), misura(mm) + ' mm'])], u.penna ? String(u.penna) : '', p => texModo({ penna: p ? Number(p) : 0 }))),
     el('div.lib-azioni', {},
       el('button.btn' + (hatch || altri ? '' : '.principale'), { type: 'button', id: 'tex-riempi', testo: 'Riempi un\'area', title: 'Un clic dentro ogni area (TX)', onclick: texAvvia }),
       hatch ? el('button.btn.principale', { type: 'button', id: 'tex-ai-scelti', testo: hatch === 1 ? 'Al tratteggio scelto' : 'Ai ' + hatch + ' tratteggi scelti', onclick: () => texApplica('cambiatexture', { oggetti: texScelti().map(o => o.id), ...(u.colore ? {} : { colore: PROP_DA_LUCIDO }), ...(u.penna ? {} : { penna: 0 }) }) }) : null,

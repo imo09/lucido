@@ -23,7 +23,7 @@ Il menu è l'elenco unico di ciò che riempie un'area: le texture, i motivi di `
 
 | Comando | Sigla | Che cosa fa |
 |---|---|---|
-| `texture` | TX | riempie: punti dentro le aree, contorni scelti, o un contorno per punti; scala, angolo, misura, partenza, fondo, colore, penna |
+| `texture` | TX | riempie: punti dentro le aree, contorni scelti, o un contorno per punti; scala, angolo, misura, partenza, fondo, colore, penna. Una texture nuova parte con la penna da 0,05 mm, che a schermo è un segno più leggero: si cambia in Spessore, anche con quella del lucido (`penna` 0) |
 | `cambiatexture` | TXC | cambia texture e modi ai tratteggi già fatti; contorno, isole e lucido restano |
 | `texturecrea` | TXN | crea o ridefinisce una texture del disegno: da un modello con le misure, da una copia, da oggetti, da una definizione; la toglie se nessuno la usa |
 | `editortexture` | TXE | apre l'editor: nuova, una del disegno, o la copia di una pronta |
