@@ -215,20 +215,20 @@ function modPosa(ctx, dati, punto) {
     if (suo) qui.set(l.id, suo.id);
     else { const { id, visibile, bloccato, ...stile } = l; qui.set(id, ctx.t.lucido.aggiungi(stile)); nuoviLucidi.push(l.nome); }
   }
-  // la firma dice com'è fatto un blocco senza guardare gli id dei lucidi né i nomi dei blocchi che contiene: di quelli guarda il disegno
-  const firme = (blocchi, lucidi) => {
+  // la firma dice com'è fatto un blocco senza guardare gli id dei lucidi né i nomi dei blocchi e degli stili di quota che contiene: di quelli guarda il disegno
+  const firme = ({ blocchi, lucidi, stiliQuota }) => {
     const nota = new Map(), nomeDi = id => { const l = lucidi.find(x => x.id === id); return l ? l.nome.toLowerCase() : id; };
     const firma = nome => {
       if (nota.has(nome) || !blocchi[nome]) return nota.get(nome) || nome;
       nota.set(nome, nome);
       const b = blocchi[nome], testo = JSON.stringify([b.base || [0, 0], b.oggetti.map(({ id, lucido, ...o }) => [lucido === undefined ? null : nomeDi(lucido),
-        Object.entries(o).map(([k, v]) => [k, o.tipo === 'inserimento' && k === 'blocco' ? firma(v) : v]).sort(([x], [y]) => (x < y ? -1 : 1))])]);
+        Object.entries(o).map(([k, v]) => [k, o.tipo === 'inserimento' && k === 'blocco' ? firma(v) : k === 'stile' && disEQuota(o) ? disStileFirma({ stiliQuota }, v) : v]).sort(([x], [y]) => (x < y ? -1 : 1))])]);
       nota.set(nome, testo);
       return testo;
     };
     return firma;
   };
-  const suoi = firme(doc.blocchi, doc.lucidi), portati = firme(dati.blocchi, dati.lucidi);
+  const suoi = firme(doc), portati = firme(dati);
   for (const nome of Object.keys(dati.blocchi)) {
     // il primo nome libero, o quello di un blocco disegnato nello stesso modo: incollando due volte non nascono doppioni
     let scelto = nome;

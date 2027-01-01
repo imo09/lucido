@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-jlWIwxGPfo6qgKlX3XfsM89rjj6PlXIZhS5PyvvIfo0=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-9nSA5JsDjCT4OgyLn4Eb1re+iK+k5cVv3w9JImO/34w='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-IQd06tUjstCsyXi9qffbTvszC2db+zcjvY9kl+G/OnQ=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-9nSA5JsDjCT4OgyLn4Eb1re+iK+k5cVv3w9JImO/34w='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -4011,7 +4011,9 @@ function disStiliScelti(doc, oggetti, blocchi = []) {
   const nomi = new Set(disQuoteTutte({ oggetti, blocchi: Object.fromEntries(blocchi.map((b, i) => [i, b])) }).map(o => o.stile)), stiliQuota = disStili(doc).filter(s => nomi.has(s.nome));
   return stiliQuota.length ? { stiliQuota } : {};
 }
-const disStiliUguali = (a, b) => { const x = s => JSON.stringify(Object.entries(s).filter(([k, v]) => k !== 'nome' && v !== undefined).sort(([i], [j]) => (i < j ? -1 : 1))); return x(a) === x(b); };
+// disStiliUguali(a, b) -> true se dicono le stesse cose, nome a parte; disStileFirma(doc, nome) -> le stesse cose in un testo
+const disStileDice = s => JSON.stringify(Object.entries(s).filter(([k, v]) => k !== 'nome' && v !== undefined).sort(([i], [j]) => (i < j ? -1 : 1)));
+const disStiliUguali = (a, b) => disStileDice(a) === disStileDice(b), disStileFirma = (doc, nome) => { const s = disStileDi(doc, nome); return s ? disStileDice(s) : null; };
 // disStiliAccogli({ doc, t }, stili) -> (oggetto => oggetto): gli stili portati entrano nel disegno. Uno uguale si riusa; uno con lo stesso nome ma
 // diverso entra con un nome nuovo, e la funzione che torna lo scrive nelle quote. Il suo campo rinominati dice quali.
 function disStiliAccogli(ctx, stili) {
@@ -5441,20 +5443,20 @@ function modPosa(ctx, dati, punto) {
     if (suo) qui.set(l.id, suo.id);
     else { const { id, visibile, bloccato, ...stile } = l; qui.set(id, ctx.t.lucido.aggiungi(stile)); nuoviLucidi.push(l.nome); }
   }
-  // la firma dice com'è fatto un blocco senza guardare gli id dei lucidi né i nomi dei blocchi che contiene: di quelli guarda il disegno
-  const firme = (blocchi, lucidi) => {
+  // la firma dice com'è fatto un blocco senza guardare gli id dei lucidi né i nomi dei blocchi e degli stili di quota che contiene: di quelli guarda il disegno
+  const firme = ({ blocchi, lucidi, stiliQuota }) => {
     const nota = new Map(), nomeDi = id => { const l = lucidi.find(x => x.id === id); return l ? l.nome.toLowerCase() : id; };
     const firma = nome => {
       if (nota.has(nome) || !blocchi[nome]) return nota.get(nome) || nome;
       nota.set(nome, nome);
       const b = blocchi[nome], testo = JSON.stringify([b.base || [0, 0], b.oggetti.map(({ id, lucido, ...o }) => [lucido === undefined ? null : nomeDi(lucido),
-        Object.entries(o).map(([k, v]) => [k, o.tipo === 'inserimento' && k === 'blocco' ? firma(v) : v]).sort(([x], [y]) => (x < y ? -1 : 1))])]);
+        Object.entries(o).map(([k, v]) => [k, o.tipo === 'inserimento' && k === 'blocco' ? firma(v) : k === 'stile' && disEQuota(o) ? disStileFirma({ stiliQuota }, v) : v]).sort(([x], [y]) => (x < y ? -1 : 1))])]);
       nota.set(nome, testo);
       return testo;
     };
     return firma;
   };
-  const suoi = firme(doc.blocchi, doc.lucidi), portati = firme(dati.blocchi, dati.lucidi);
+  const suoi = firme(doc), portati = firme(dati);
   for (const nome of Object.keys(dati.blocchi)) {
     // il primo nome libero, o quello di un blocco disegnato nello stesso modo: incollando due volte non nascono doppioni
     let scelto = nome;
@@ -6283,6 +6285,118 @@ convertitore({
   scrivi: async (doc, opzioni) => (await dwgScrivi(doc, opzioni)).dati
 });
 
+// ---- 35-dxf-quote.js ----
+// DXF E STILI DI QUOTA: uno stile di quota è una voce DIMSTYLE con lo stesso nome. Motore, senza pagina: lo usa 35-dxf.js.
+// Nel file le misure stanno in millimetri sulla carta e DIMSCALE le porta alla scala del disegno (1:100 in metri: 0,1). Ciò che DIMSTYLE non ha, la
+// lunghezza fissa delle linee di riferimento, lo spessore del segno, i colori e le penne esatti, sta nei dati estesi della voce, sotto il nome LUCIDO:
+// gli altri programmi li ignorano, ma la quota è disegnata nel suo blocco e la mostrano com'è finché non la rigenerano.
+
+// le variabili: [codice in DIMSTYLE, nome nella testata, genere: n misura, i intero, t testo, b blocco della freccia]
+const DXF_DIM = { scala: [40, '$DIMSCALE', 'n'], freccia: [41, '$DIMASZ', 'n'], distacco: [42, '$DIMEXO', 'n'], oltre: [44, '$DIMEXE', 'n'], prosegue: [46, '$DIMDLE', 'n'], testo: [140, '$DIMTXT', 'n'], tratto: [142, '$DIMTSZ', 'n'], fattore: [144, '$DIMLFAC', 'n'], stacco: [147, '$DIMGAP', 'n'],
+  scritta: [3, '$DIMPOST', 't'], blocco: [342, '$DIMBLK', 'b'], colore: [176, '$DIMCLRD', 'i'], coloreRif: [177, '$DIMCLRE', 'i'], coloreTesto: [178, '$DIMCLRT', 'i'], penna: [371, '$DIMLWD', 'i'], pennaRif: [372, '$DIMLWE', 'i'], decimali: [271, '$DIMDEC', 'i'], gradi: [179, '$DIMADEC', 'i'] };
+// sempre uguali: testo lungo la linea e sopra, linea anche quando i segni sono fuori, zeri e virgola
+const DXF_DIM_FISSE = [[73, '$DIMTIH', 0], [74, '$DIMTOH', 0], [77, '$DIMTAD', 1], [78, '$DIMZIN', 0], [172, '$DIMTOFL', 1], [277, '$DIMLUNIT', 2], [278, '$DIMDSEP', 44]];
+const DXF_PENNE = [0, 5, 9, 13, 15, 18, 20, 25, 30, 35, 40, 50, 53, 60, 70, 80, 90, 100, 106, 120, 140, 158, 200, 211];   // gli spessori che il formato ammette, in centesimi
+const dxfPennaFile = mm => DXF_PENNE.reduce((a, b) => (Math.abs(b - mm * 100) < Math.abs(a - mm * 100) ? b : a));
+const DXF_TRATTO = 2 * Math.SQRT2;   // un tratto obliquo è lungo tanto per ogni unità di DIMTSZ
+// i blocchi dei segni, grandi uno e con la punta nell'origine, e che segno sono
+const DXF_SEGNI = { _OPEN30: 'aperta', _OPEN: 'aperta', _OPEN90: 'aperta', _DOT: 'punto', _DOTSMALL: 'punto', _DOTBLANK: 'punto', _SMALL: 'punto', _ORIGIN: 'punto', _ORIGIN2: 'punto', _NONE: 'nessuno', _ARCHTICK: 'tratto', _OBLIQUE: 'tratto', _CLOSED: 'freccia', _CLOSEDBLANK: 'freccia', _CLOSEDFILLED: 'freccia', _BOXFILLED: 'freccia', _BOXBLANK: 'freccia', _DATUMFILLED: 'freccia', _DATUMBLANK: 'freccia', _INTEGRAL: 'tratto' };
+const DXF_SEGNO_PRIM = { _OPEN30: [{ p: 'linea', punti: [[-1, 0.26794919], [0, 0], [-1, -0.26794919]] }, { p: 'linea', punti: [[-1, 0], [0, 0]] }], _DOT: [{ p: 'linea', punti: [[0.5, 0], [-0.5, 0]], archi: [1, 1], chiusa: true, riempi: 'pieno' }, { p: 'linea', punti: [[-0.5, 0], [-1, 0]] }], _NONE: [] };
+const dxfSegnoBlocco = s => (s.segno === 'freccia' && s.aperta ? '_OPEN30' : { punto: '_DOT', nessuno: '_NONE' }[s.segno] || '');
+
+// dxfDimVariabili(stile, scala, tonda) -> { scala: 0.1, freccia: 1.98, ... }: le variabili del file per quello stile. tonda: angoli e raggi, dove al tratto
+// obliquo si sostituisce la freccia
+function dxfDimVariabili(stile, scala, tonda) {
+  const s = disStileIntero(stile), tratto = s.segno === 'tratto', a = s.segnoLungo / DIS_LUNGO[s.segno], tinta = c => (c ? dxfAci(c) : 0), penna = p => (p ? dxfPennaFile(p) : -2);
+  return { scala: scala / 1000, freccia: tratto ? a * DIS_LUNGO.freccia : s.segnoLungo, distacco: s.distacco, oltre: s.oltre, prosegue: tratto && !tonda ? s.prosegue : 0, testo: s.altezzaCarta, tratto: tratto && !tonda ? s.segnoLungo / DXF_TRATTO : 0, fattore: DIS_UNITA[s.unita], stacco: s.stacco,
+    scritta: s.prefisso || s.suffisso ? (s.prefisso || '') + '<>' + (s.suffisso || '') : '', blocco: dxfSegnoBlocco(s), colore: tinta(s.colore), coloreRif: tinta(s.coloreRif), coloreTesto: tinta(s.coloreTesto), penna: penna(s.penna), pennaRif: penna(s.pennaRif), decimali: s.decimali, gradi: s.decimali };
+}
+// dxfDimStili(doc, { w, nuova, perLibreDWG }) -> ciò che serve a scriverli, o null se il disegno non ne ha
+//   nome(quota)      il nome da dare alla quota (codice 3): "Standard" per una senza stile
+//   scosta(quota)    gli scostamenti suoi, se ha un'altezza del testo propria o se un tratto obliquo lì è una freccia (ACAD, DSTYLE)
+//   blocchi          i blocchi dei segni da scrivere: { nome, record, primitive }; soloNostri: gli stili con misure che il formato non ha
+//   voci(voce, madre, caratteri), testata(variabile)   le voci della tabella; le variabili dello stile corrente
+function dxfDimStili(doc, { w, nuova, perLibreDWG }) {
+  const stili = disStiliScritti(doc);
+  if (!stili.length) return null;
+  const scala = doc.scala > 0 ? doc.scala : 100, nomi = new Map(), presi = new Set(['standard']), blocchi = [], variabili = new Map(stili.map(s => [s.nome, dxfDimVariabili(s, scala)]));
+  for (const s of stili) { let n = dxfNome(s.nome); while (presi.has(n.toLowerCase())) n += '_'; presi.add(n.toLowerCase()); nomi.set(s.nome, n); }
+  for (const s of stili) { const nome = dxfSegnoBlocco(s); if (nome && !blocchi.some(b => b.nome === nome)) blocchi.push({ nome, record: nuova(), primitive: DXF_SEGNO_PRIM[nome] }); }
+  const record = nome => (blocchi.find(b => b.nome === nome) || {}).record, suo = o => (o.stile && nomi.has(o.stile) ? disStileDi(doc, o.stile) : null);
+  const scrivi = v => dxfSemplice(v.replace(/⌀/g, '%%c').replace(/°/g, '%%d'));
+  const estesi = s => [['segnoPenna', s.segnoPenna], ['lungoRif', s.lungoRif], ...['penna', 'pennaRif'].map(k => [k, s[k] && dxfPennaFile(s[k]) / 100 !== s[k] ? s[k] : 0]), ...['colore', 'coloreRif', 'coloreTesto'].map(k => [k, perLibreDWG || /^#/.test(s[k] || '') ? s[k] : 0])].filter(x => x[1]);
+  return {
+    blocchi,
+    nome: o => (suo(o) ? nomi.get(o.stile) : 'Standard'),
+    scosta(o) {
+      const s = suo(o), h = s && altezzaVera(o, doc) * 1000 / scala;
+      if (!s) return;
+      const base = variabili.get(s.nome), qui = dxfDimVariabili({ ...s, altezzaCarta: h }, scala, o.tipo !== 'quota'), altre = Object.keys(DXF_DIM).filter(k => (typeof qui[k] === 'number' ? Math.abs(qui[k] - base[k]) > 1e-6 : qui[k] !== base[k]));
+      if (!altre.length) return;
+      w(1001, 'ACAD'); w(1000, 'DSTYLE'); w(1002, '{');
+      for (const k of altre) { const [codice, , genere] = DXF_DIM[k]; w(1070, codice); if (genere === 'n') w(1040, dxfNumero(qui[k])); else if (genere === 'i') w(1070, qui[k]); else w(1000, qui[k]); }
+      w(1002, '}');
+    },
+    quante: stili.length,
+    soloNostri: stili.filter(s => s.segnoPenna || s.lungoRif).map(s => s.nome),   // con misure che il formato non ha
+    voci(voce, madre, caratteri) {
+      for (const s of stili) {
+        const v = variabili.get(s.nome);
+        voce('DIMSTYLE', nuova(), madre, 'AcDbDimStyleTableRecord', 105); w(2, nomi.get(s.nome)); w(70, 0);
+        if (v.scritta) w(3, scrivi(v.scritta));
+        for (const [k, [codice, , genere]] of Object.entries(DXF_DIM)) if (genere === 'n' || genere === 'i') w(codice, v[k]);
+        for (const [codice, , valore] of DXF_DIM_FISSE) w(codice, valore);
+        w(340, caratteri);
+        if (v.blocco) w(342, record(v.blocco));
+        w(1001, 'LUCIDO'); w(1000, 'stile di quota'); for (const [k, x] of estesi(s)) w(1000, k + '=' + x);
+      }
+    },
+    testata(variabile) {
+      const s = nomi.has(doc.stileQuota) ? variabili.get(doc.stileQuota) : null;
+      if (!s) return false;
+      for (const [k, [, nome, genere]] of Object.entries(DXF_DIM)) variabile(nome, { n: 40, i: 70, t: 1, b: 1 }[genere], genere === 't' ? scrivi(s[k]) : s[k]);
+      for (const [, nome, valore] of DXF_DIM_FISSE) variabile(nome, 70, valore);
+      variabile('$DIMSTYLE', 2, nomi.get(doc.stileQuota));
+      return true;
+    }
+  };
+}
+
+// dxfDimLettore(struttura, k, dwg) -> chi legge gli stili del file, con k i metri di un'unità. dwg: il file viene da LibreDWG, che perde i colori di
+// una voce DIMSTYLE e non scrive gli zeri; i colori allora si prendono dai dati estesi.
+//   scala            la scala del disegno che ne risulta, o null se il file non la dice
+//   di(nome)         lo stile di lucido che ha quel nome nel file, o null per "Standard" e per chi non c'è
+//   stili()          quelli da mettere nel disegno: gli usati, e tutti se il file viene da lucido
+function dxfDimLettore(s, k, dwg) {
+  const voci = new Map(), usati = new Set(), quote = [...s.oggetti, ...s.blocchi.flatMap(b => b.oggetti)].filter(v => v.tipo === 'DIMENSION').map(v => dxfS(v, 3).toLowerCase());
+  for (const v of s.tabelle.DIMSTYLE || []) { const n = dxfS(v, 2); if (v.tipo === 'DIMSTYLE' && n && n.toLowerCase() !== 'standard' && !voci.has(n.toLowerCase())) voci.set(n.toLowerCase(), v); }
+  const nostro = v => v.c.some(x => x[0] === 1001 && x[1].trim() === 'LUCIDO'), blocchi = new Map((s.tabelle.BLOCK_RECORD || []).map(v => [dxfS(v, 5).toUpperCase(), dxfS(v, 2).toUpperCase()]));
+  const fattore = v => dxfN(v, 40, 1) || 1, comeScala = v => { const x = Math.round(fattore(v) * k * 1e6) / 1e3, h = dxfN(v, 140, 0); return x >= 1 && x <= 5000 && h >= 0.5 && h <= 20 ? x : null; };
+  const scale = [...voci].filter(([n, v]) => quote.includes(n) || nostro(v)).map(([, v]) => comeScala(v)).filter(Boolean), scala = scale.length ? scale.reduce((a, b) => (scale.filter(x => x === b).length > scale.filter(x => x === a).length ? b : a)) : null;
+  const letti = new Map(), leggi = v => {
+    const mm = n => Math.round(n * fattore(v) * k * 1e6 / (scala || 100) * 10) / 1e4, c = codice => (v.c.some(x => x[0] === codice) ? dxfN(v, codice) : undefined), vale = (codice, per = 1) => (c(codice) === undefined ? undefined : mm(c(codice) * per));
+    const blocco = (blocchi.get(dxfS(v, 342).toUpperCase()) || dxfS(v, 5)).toUpperCase(), scelto = c(142) > 0 ? 'tratto' : DXF_SEGNI[blocco] || DXF_SEGNI['_' + blocco] || 'freccia', segno = scelto === 'aperta' ? 'freccia' : scelto, cifre = (c(144) || 1) / k;
+    const unita = Object.keys(DIS_UNITA).find(u => Math.abs(cifre / DIS_UNITA[u] - 1) < 1e-6) || 'm', [prima, ...dopo] = dxfScritta(v.c.filter(x => x[0] === 3).map(x => dxfUni(x[1])).join('')).split('<>'), tinta = codice => dxfColore(c(codice) === undefined ? NaN : c(codice), NaN) || undefined, penna = codice => (c(codice) >= 5 ? c(codice) / 100 : undefined);
+    const stile = { nome: dxfS(v, 2).slice(0, 40), altezzaCarta: vale(140) > 0 ? vale(140) : DIS_QUOTA_CARTA, segno, unita, decimali: Math.max(0, Math.min(3, c(271) === undefined ? (dwg ? 0 : 2) : c(271))), ...(scelto === 'aperta' ? { aperta: true } : {}),
+      segnoLungo: segno === 'nessuno' ? undefined : c(142) > 0 ? vale(142, DXF_TRATTO) : vale(41, segno === 'tratto' ? Math.SQRT2 : blocco === '_DOTSMALL' ? 0.5 : 1), prosegue: segno === 'tratto' ? vale(46) || 0 : undefined, distacco: vale(42), oltre: vale(44), stacco: c(147) < 0 ? undefined : vale(147),
+      prefisso: dopo.length ? prima : undefined, suffisso: dopo.length ? dopo.join('<>') : prima || undefined, colore: tinta(176), coloreRif: tinta(177), coloreTesto: tinta(178), penna: penna(371), pennaRif: penna(372) };
+    if (nostro(v)) for (const [, riga] of v.c.slice(v.c.findIndex(x => x[0] === 1001)).filter(x => x[0] === 1000)) {
+      const [campo, valore] = riga.trim().split('='), genere = (DIS_STILE_CAMPI[campo] || {}).genere;
+      // un colore o una penna esatti valgono solo se la voce dice ancora ciò che ne avevamo scritto: altrimenti li ha cambiati un altro programma
+      if (genere === 'colore') { const scritto = c({ colore: 176, coloreRif: 177, coloreTesto: 178 }[campo]); if (disStileCampo(campo, valore) && (scritto === dxfAci(valore) || dwg && !scritto)) stile[campo] = valore; }
+      else if (genere === 'mm') { const n = parseFloat(valore), codice = { penna: 371, pennaRif: 372 }[campo]; if (!codice || c(codice) === dxfPennaFile(n)) stile[campo] = n; }
+    }
+    // ciò che è uguale alla proporzione con l'altezza del testo si lascia automatico
+    const p = disProporzioni(segno), via = Object.keys(p).filter(x => stile[x] !== undefined && Math.abs(stile[x] - p[x] * stile.altezzaCarta) < 2e-4);
+    if (!(stile.altezzaCarta >= 0.1 && stile.altezzaCarta <= 50)) return null;   // misure di un'altra scala: le sue quote restano com'erano, con la loro altezza
+    return disStilePulito(Object.fromEntries(Object.entries(stile).filter(([x, valore]) => valore !== undefined && valore !== '' && !via.includes(x))));
+  };
+  const di = nome => { const n = String(nome).toLowerCase(), v = voci.get(n); if (!v) return null; if (!letti.has(n)) letti.set(n, leggi(v)); if (letti.get(n)) usati.add(n); return letti.get(n); };
+  return { scala, di, stili: () => { for (const [n, v] of voci) if (nostro(v)) di(n); return [...voci.keys()].filter(n => usati.has(n)).map(n => letti.get(n)); } };
+}
+// dxfEUnSegno('_Open30') -> true per i blocchi dei segni di quota: servono agli stili, non sono blocchi del disegno
+const dxfEUnSegno = nome => Object.hasOwn(DXF_SEGNI, String(nome).toUpperCase());
+
 // ---- 35-dxf.js ----
 // DXF: lettura e scrittura del formato di scambio dei CAD, scritte qui senza librerie. Nucleo, senza pagina: si prova con node.
 //   dxfLeggi(contenuto, { unita })  -> { doc, avvisi, rapporto }   contenuto: testo, ArrayBuffer o Uint8Array. DXF in testo, da R12 a 2018
@@ -6466,7 +6580,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
   const sigla = variabile('$ACADVER', 1, ''), dichiarata = variabile('$INSUNITS', 70, 0);
   const [k, nomeUnita] = DXF_UNITA_SCELTE[opzioni.unita] || DXF_UNITA[dichiarata] || [1, ''];
   const cx = { k, texture: texLettore(), lucidi: new Map(), elenco: [], prossimo: 1, nonLetti: {}, conti: {}, xref: new Set(), tipiLinea: new Set(), sorgenti: new Map(), quoteLibere: new Set(), pronti: new Map(), inCorso: new Set(), usati: new Set(),
-    dimtxt: variabile('$DIMTXT', 40, 0) * (variabile('$DIMSCALE', 40, 1) || 1) * k };
+    dimtxt: variabile('$DIMTXT', 40, 0) * (variabile('$DIMSCALE', 40, 1) || 1) * k, stili: dxfDimLettore(s, k, opzioni.origine === 'DWG') };
   const conta1 = (dove, chiave, n = 1) => { dove[chiave] = (dove[chiave] || 0) + n; };
 
   // lucidi: quelli della tabella, poi quelli nominati solo dagli oggetti
@@ -6623,11 +6737,14 @@ function dxfLeggi(contenuto, opzioni = {}) {
   const quota = (v, base) => {
     const genere = dxfN(v, 70, 0) & 7, da = P(v, 13), a = P(v, 14), linea = P(v), nomeBlocco = dxfS(v, 2), sorgente = cx.sorgenti.get(nomeBlocco.toLowerCase());
     const disegno = () => { const o = aperto(nomeBlocco, matIdentita(), base.lucido); if (!o.length) return null; conta1(cx.conti, 'quoteAperte'); return o; };
-    const testoBlocco = sorgente && sorgente.oggetti.find(x => x.tipo === 'MTEXT' || x.tipo === 'TEXT'), altezza = (testoBlocco && dxfN(testoBlocco, 40) * k) || cx.dimtxt || 0.2;
+    const testoBlocco = sorgente && sorgente.oggetti.find(x => x.tipo === 'MTEXT' || x.tipo === 'TEXT'), stile = cx.stili.di(dxfS(v, 3)), scala = cx.stili.scala || 100;
+    const altezza = (testoBlocco && dxfN(testoBlocco, 40) * k) || (stile && stile.altezzaCarta * scala / 1000) || cx.dimtxt || 0.2, docQuota = stile ? { scala, stiliQuota: [stile] } : undefined;
+    // la quota porta il suo stile; un'altezza del testo diversa da quella dello stile resta sua
+    if (stile) { const suaCarta = Math.round(altezza * 1e7 / scala) / 1e4; base = { ...base, stile: stile.nome, ...(Math.abs(suaCarta / stile.altezzaCarta - 1) > 0.01 ? { altezzaCarta: suaCarta } : {}) }; }
     // il testo scritto a mano: <> sta per la misura; da solo è la misura e basta
     const scritto = valore => dxfRighe(dxfS(v, 1).replace(/<>/g, (_, dove, intero) => (intero.trim() === '<>' ? '' : valore()))).join(' ');
     // 11 è il centro del testo; il segno 128 dice che qualcuno l'ha messo lì. Senza, decide lucido: le file si mettono in ordine alla fine
-    const conPosto = o => { if (dxfN(v, 70, 0) & 128 && v.c.some(x => x[0] === 11)) return Object.fromEntries(Object.entries({ ...o, ...disPostoLetto(o, P(v, 11), testoBlocco && testoBlocco.tipo === 'TEXT' ? dxfRighe(dxfS(testoBlocco, 1)).join(' ') : '') }).filter(([, x]) => x !== undefined)); if (o.tipo === 'quota') cx.quoteLibere.add(o); return o; };
+    const conPosto = o => { if (dxfN(v, 70, 0) & 128 && v.c.some(x => x[0] === 11)) return Object.fromEntries(Object.entries({ ...o, ...disPostoLetto(o, P(v, 11), testoBlocco && testoBlocco.tipo === 'TEXT' ? dxfRighe(dxfS(testoBlocco, 1)).join(' ') : '', docQuota) }).filter(([, x]) => x !== undefined)); if (o.tipo === 'quota') cx.quoteLibere.add(o); return o; };
     if ((genere === 2 || genere === 5) && TIPI['quota-angolare']) {   // fra due lati (13 e 14, 15 e 10, l'arco in 16) o da tre punti (13, 14, il vertice in 15, l'arco in 10)
       const arco = genere === 5 ? P(v) : P(v, 16), punti = genere === 5 ? { vertice: P(v, 15), da, a } : pUguali(da, a) || pUguali(P(v, 15), P(v)) ? null : disLatiAngolo([da, a], [P(v, 15), P(v)], arco);
       if (!punti || pUguali(punti.vertice, punti.da) || pUguali(punti.vertice, punti.a) || pUguali(punti.vertice, arco)) return disegno();
@@ -6639,7 +6756,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
       if (!(raggio > EPS)) return disegno();
       const o = { centro, raggio, diametro: genere === 3, linea: sta, testo: scritto(() => misura(raggio * (genere === 3 ? 2 : 1) / k)), altezza };
       // 11 è il centro del testo: fuori dal cerchio la linea arriva mezzo testo più in là; dentro conta solo la direzione
-      if (v.c.some(x => x[0] === 11) && pDist(centro, sta) > raggio) o.linea = pPolare(centro, pDist(centro, sta) + disRaggialeTesto(o).largo / 2, pAngolo(centro, sta)); else o.linea = pPolare(centro, raggio / 2, pAngolo(centro, bordo));
+      if (v.c.some(x => x[0] === 11) && pDist(centro, sta) > raggio) o.linea = pPolare(centro, pDist(centro, sta) + disRaggialeTesto({ ...base, ...o }, docQuota).largo / 2, pAngolo(centro, sta)); else o.linea = pPolare(centro, raggio / 2, pAngolo(centro, bordo));
       return [{ tipo: 'quota-raggiale', ...base, ...o }];
     }
     if (!TIPI.quota || (genere !== 0 && genere !== 1) || pUguali(da, a)) return disegno();
@@ -6703,13 +6820,15 @@ function dxfLeggi(contenuto, opzioni = {}) {
 
   const grezzi = converti(s.oggetti, false), oggetti = grezzi.map(o => ({ id: 'o' + cx.prossimo++, ...o }));
   // i blocchi: quelli con un nome vero ci sono tutti (sono la libreria del file), quelli senza nome solo se qualcuno li usa
-  for (const b of s.blocchi) if (!/^\*/.test(b.nome) && b.nome) blocco(b.nome);
+  for (const b of s.blocchi) if (!/^\*/.test(b.nome) && b.nome && !dxfEUnSegno(b.nome)) blocco(b.nome);
   const blocchi = {};
   const tieni = nome => { const b = cx.pronti.get(nome.toLowerCase()); if (!b || blocchi[b.nome]) return; blocchi[b.nome] = { nome: b.nome, base: b.base, oggetti: b.oggetti, titolo: b.nome, descrizione: 'Blocco letto da un file ' + (opzioni.origine || 'DXF') + ', ' + conta(b.oggetti.length, 'oggetto', 'oggetti'), categoria: 'disegno' }; for (const o of b.oggetti) if (o.tipo === 'inserimento') tieni(o.blocco); };
   for (const [, b] of cx.pronti) if (b && (!/^\*/.test(b.nome) || cx.usati.has(b.nome))) tieni(b.nome);
 
   // ---------- il rapporto: che cosa è entrato, che cosa no ----------
   const doc = { oggetti, lucidi: cx.elenco, blocchi, ...(Object.keys(cx.texture.texture).length ? { texture: cx.texture.texture } : {}), corrente: lucido(variabile('$CLAYER', 8, '0')).id, prossimo: cx.prossimo };
+  const stiliQuota = TIPI.quota ? cx.stili.stili() : [], usuale = stiliQuota.find(x => x.nome.toLowerCase() === String(variabile('$DIMSTYLE', 2, '')).toLowerCase());
+  if (stiliQuota.length) Object.assign(doc, { stiliQuota, ...(cx.stili.scala ? { scala: cx.stili.scala } : {}), ...(usuale ? { stileQuota: usuale.nome } : {}) });
   if (TIPI.quota) for (const [i, campi] of disOrdinaFile({ ...doc }, grezzi.map((o, i) => (cx.quoteLibere.has(o) ? i : -1)).filter(i => i >= 0))) oggetti[i] = { ...oggetti[i], ...campi };
   if (!cx.lucidi.get(String(variabile('$CLAYER', 8, '0')).toLowerCase()).visibile) doc.corrente = (cx.elenco.find(l => l.visibile && !l.bloccato) || cx.elenco[0]).id;
   const avvisi = [], origine = opzioni.origine || 'DXF', nomiBlocchi = Object.keys(blocchi).length;
@@ -6728,6 +6847,7 @@ function dxfLeggi(contenuto, opzioni = {}) {
   if (c.quoteAperte) avvisi.push(conta(c.quoteAperte, 'quota letta come disegno (linee e testo): non si aggiorna da sola.', 'quote lette come disegno (linee e testo): non si aggiornano da sole.'));
   if (c.tratteggiSemplici) avvisi.push(conta(c.tratteggiSemplici, 'tratteggio letto come solo contorno', 'tratteggi letti come solo contorno') + '.');
   if (doc.texture) avvisi.push(conta(Object.keys(doc.texture).length, 'motivo di tratteggio letto come texture', 'motivi di tratteggio letti come texture') + ': ' + Object.keys(doc.texture).slice(0, 8).join(', ') + '.');
+  if (stiliQuota.length) avvisi.push(conta(stiliQuota.length, 'stile di quota letto', 'stili di quota letti') + ': ' + stiliQuota.slice(0, 8).map(x => x.nome).join(', ') + (cx.stili.scala ? '. Scala del disegno 1:' + String(cx.stili.scala).replace('.', ',') : '') + '.');
   if (c.motiviSemplici) avvisi.push(conta(c.motiviSemplici, 'motivo di tratteggio non riconosciuto, letto come linee', 'motivi di tratteggio non riconosciuti, letti come linee') + '.');
   if (c.carta) avvisi.push(conta(c.carta, 'oggetto dello spazio carta non letto', 'oggetti dello spazio carta non letti') + ': si legge solo il modello.');
   if (c.invisibili) avvisi.push(conta(c.invisibili, 'oggetto invisibile lasciato fuori', 'oggetti invisibili lasciati fuori') + '.');
@@ -6801,8 +6921,8 @@ function dxfScrivi(doc, opzioni = {}) {
   const H = { vport: '8', ltype: '5', layer: '2', style: '3', view: '6', ucs: '7', appid: '9', dimstyle: 'A', record: '1', radice: 'C', gruppi: 'D' };
   const standard = nuova(), stileQuote = nuova(), modello = nuova(), carta = nuova();
 
-  // i blocchi da scrivere: quelli del documento, più uno senza nome per ogni quota (il suo disegno)
-  const blocchiFile = [];   // { nome, record, base, oggetti: [() => scrive] }
+  // gli stili di quota (35-dxf-quote.js), e i blocchi da scrivere: quelli dei segni e del documento, più uno senza nome per ogni quota (il suo disegno)
+  const stiliQuota = TIPI.quota ? dxfDimStili(doc, { w, nuova, perLibreDWG: opzioni.perLibreDWG }) : null, blocchiFile = [];   // { nome, record, base, oggetti: [() => scrive] }
   const nomiBlocco = new Map(Object.keys(doc.blocchi).map(n => [n, dxfNome(n)]));
   let quote = 0;
 
@@ -6820,13 +6940,9 @@ function dxfScrivi(doc, opzioni = {}) {
     punti.forEach((p, i) => { w(10, p[0]); w(20, p[1]); if (curve && curve[i] && (chiusa || i < punti.length - 1)) w(42, curve[i]); });
   };
   const xyz = (p, codice = 10) => { w(codice, p[0]); w(codice + 10, p[1]); w(codice + 20, 0); };
-  // il blocco anonimo con il disegno di una quota, e lo stile suo quando non scrive metri con due decimali (DIMLFAC e DIMDEC, propri dell'oggetto)
-  const disegnoQuota = (nome, record, o, primitive) => blocchiFile.push({ nome, record, base: [0, 0], anonimo: true, scrivi: () => { for (const prim of primitive) primitiva(prim, { lucido: o.lucido }, record); } });
-  const aspettoQuota = o => {
-    const s = TIPI.quota && o.stile ? disStile(doc, o) : null, coppie = !s || opzioni.perLibreDWG ? [] : [...(o.tipo !== 'quota-angolare' && DIS_UNITA[s.unita] !== 1 ? [[144, 1040, dxfNumero(DIS_UNITA[s.unita])]] : []), ...(s.decimali !== 2 ? [[o.tipo === 'quota-angolare' ? 179 : 271, 1070, s.decimali]] : [])];
-    if (!coppie.length) return;
-    w(1001, 'ACAD'); w(1000, 'DSTYLE'); w(1002, '{'); for (const [variabile, codice, valore] of coppie) { w(1070, variabile); w(codice, valore); } w(1002, '}');
-  };
+  // il blocco anonimo con il disegno di una quota: ogni parte con il colore e la penna che le dà lo stile, o con quelli della quota
+  const disegnoQuota = (nome, record, o, primitive) => blocchiFile.push({ nome, record, base: [0, 0], anonimo: true, scrivi: () => { for (const prim of primitive) { const colore = prim.colore || o.colore, penna = prim.penna || o.penna; primitiva(prim, { lucido: o.lucido, ...(colore ? { colore } : {}), ...(penna ? { penna: dxfPennaFile(penna) / 100 } : {}) }, record); } } });
+  const nomeStile = o => (stiliQuota ? stiliQuota.nome(o) : 'Standard'), aspettoQuota = o => stiliQuota && stiliQuota.scosta(o);
   // il centro del testo com'è disegnato, e se non sta al suo posto di sempre, a metà sopra la linea: allora il file deve dire che è messo a mano (128)
   const centroTesto = primitive => { const x = primitive.find(p => p.p === 'testo'); return x ? pPolare(x.pos, x.h / 2, x.angolo + 90) : null; }, fuoriPosto = o => !!o.testoIn || !disCiSta(o, doc).sta;
   // una primitiva (21-geometria.js) come oggetto del file: serve ai tipi che il DXF non conosce (muri, porte, finestre) e al disegno delle quote
@@ -6892,7 +7008,7 @@ function dxfScrivi(doc, opzioni = {}) {
         const d = dxfQuotaDisegno({ testo: '', modo: 'allineata', ...o, altezza: altezzaVera(o, doc) || 0.2 }), nome = '*D' + (++quote), record = nuova();
         const primitive = TIPI.quota ? TIPI.quota.primitive(o, doc) : d.primitive;
         disegnoQuota(nome, record, o, primitive);
-        w(0, 'DIMENSION'); stile(o, proprietario, 'AcDbDimension'); w(2, nome); xyz(o.linea); xyz(centroTesto(primitive) || d.medio, 11); w(70, (o.modo === 'allineata' ? 33 : 32) + (TIPI.quota && fuoriPosto(o) ? 128 : 0)); w(71, 5); w(1, dxfSemplice(o.testo || '')); w(3, 'Standard');
+        w(0, 'DIMENSION'); stile(o, proprietario, 'AcDbDimension'); w(2, nome); xyz(o.linea); xyz(centroTesto(primitive) || d.medio, 11); w(70, (o.modo === 'allineata' ? 33 : 32) + (TIPI.quota && fuoriPosto(o) ? 128 : 0)); w(71, 5); w(1, dxfSemplice(o.testo || '')); w(3, nomeStile(o));
         w(100, 'AcDbAlignedDimension'); xyz(o.da, 13); xyz(o.a, 14);
         // l'angolo sta prima del segno della quota ruotata; LibreDWG lo capisce solo se viene dopo
         if (o.modo !== 'allineata') { if (!opzioni.perLibreDWG) w(50, o.modo === 'verticale' ? 90 : 0); w(100, 'AcDbRotatedDimension'); if (opzioni.perLibreDWG) w(50, o.modo === 'verticale' ? 90 : 0); }
@@ -6901,7 +7017,7 @@ function dxfScrivi(doc, opzioni = {}) {
       }
       case 'quota-angolare': case 'quota-raggiale': {
         if (!TIPI[o.tipo]) { nonScritti[o.tipo] = (nonScritti[o.tipo] || 0) + 1; return; }
-        const nome = '*D' + (++quote), primitive = TIPI[o.tipo].primitive(o, doc), testata = (def, medio, genere) => { w(0, 'DIMENSION'); stile(o, proprietario, 'AcDbDimension'); w(2, nome); xyz(def); xyz(medio, 11); w(70, genere); w(71, 5); w(1, dxfSemplice(o.testo || '')); w(3, 'Standard'); };
+        const nome = '*D' + (++quote), primitive = TIPI[o.tipo].primitive(o, doc), testata = (def, medio, genere) => { w(0, 'DIMENSION'); stile(o, proprietario, 'AcDbDimension'); w(2, nome); xyz(def); xyz(medio, 11); w(70, genere); w(71, 5); w(1, dxfSemplice(o.testo || '')); w(3, nomeStile(o)); };
         disegnoQuota(nome, nuova(), o, primitive);
         if (o.tipo === 'quota-angolare') { const q = disAngolare(o); testata(o.linea, centroTesto(primitive) || pPolare(q.c, q.r, q.da + q.valore / 2), o.testoIn ? 165 : 37); w(100, 'AcDb3PointAngularDimension'); xyz(o.da, 13); xyz(o.a, 14); xyz(o.vertice, 15); }
         else { const q = disRaggiale(o), { medio } = disRaggialeTesto(o, doc); testata(o.diametro ? q.opposto : o.centro, medio, o.diametro ? 163 : 164); w(100, o.diametro ? 'AcDbDiametricDimension' : 'AcDbRadialDimension'); xyz(q.bordo, 15); w(40, 0); }
@@ -6919,6 +7035,7 @@ function dxfScrivi(doc, opzioni = {}) {
   };
 
   // Gli oggetti si scrivono per primi in una fila a parte: così si sa quali blocchi delle quote servono prima di scrivere le tabelle.
+  for (const b of stiliQuota ? stiliQuota.blocchi : []) blocchiFile.push({ nome: b.nome, record: b.record, base: [0, 0], scrivi: () => { for (const prim of b.primitive) primitiva(prim, { lucido: null }, b.record); } });
   for (const [nome, b] of Object.entries(doc.blocchi)) { const record = nuova(); blocchiFile.push({ nome: nomiBlocco.get(nome), record, base: b.base || [0, 0], scrivi: () => { for (const o of libOggettiPerScala(b, doc.scala)) oggetto(o, record); } }); }
   for (const o of doc.oggetti) oggetto(o, modello);
   const entita = r.splice(0);
@@ -6942,7 +7059,7 @@ function dxfScrivi(doc, opzioni = {}) {
   variabile('$INSBASE', 10, 0, 20, 0, 30, 0); variabile('$EXTMIN', 10, est.x1, 20, est.y1, 30, 0); variabile('$EXTMAX', 10, est.x2, 20, est.y2, 30, 0);
   variabile('$LIMMIN', 10, est.x1, 20, est.y1); variabile('$LIMMAX', 10, est.x2, 20, est.y2);
   variabile('$LTSCALE', 40, doc.scala / 100 || 1); variabile('$TEXTSIZE', 40, 0.2); variabile('$TEXTSTYLE', 7, 'Standard'); variabile('$CLAYER', 8, dxfNome(corrente.nome)); variabile('$CELTYPE', 6, 'ByLayer'); variabile('$CECOLOR', 62, 256);
-  variabile('$DIMSCALE', 40, 1); variabile('$DIMTXT', 40, 0.2); variabile('$DIMSTYLE', 2, 'Standard');
+  if (!stiliQuota || !stiliQuota.testata(variabile)) { variabile('$DIMSCALE', 40, 1); variabile('$DIMTXT', 40, 0.2); variabile('$DIMSTYLE', 2, 'Standard'); }
   variabile('$LUNITS', 70, 2); variabile('$LUPREC', 70, 2); variabile('$AUNITS', 70, 0); variabile('$AUPREC', 70, 2);
   variabile('$INSUNITS', 70, 6); variabile('$MEASUREMENT', 70, 1); variabile('$LWDISPLAY', 290, 1);
   w(9, '$HANDSEED'); const semePosto = r.length; w(5, 'FFFF');
@@ -6977,11 +7094,12 @@ function dxfScrivi(doc, opzioni = {}) {
   w(0, 'ENDTAB');
   tabella('VIEW', H.view, 0); w(0, 'ENDTAB');
   tabella('UCS', H.ucs, 0); w(0, 'ENDTAB');
-  tabella('APPID', H.appid, 1);
-  voce('APPID', nuova(), H.appid, 'AcDbRegAppTableRecord'); w(2, 'ACAD'); w(70, 0);
+  tabella('APPID', H.appid, stiliQuota ? 2 : 1);
+  for (const nome of stiliQuota ? ['ACAD', 'LUCIDO'] : ['ACAD']) { voce('APPID', nuova(), H.appid, 'AcDbRegAppTableRecord'); w(2, nome); w(70, 0); }
   w(0, 'ENDTAB');
-  tabella('DIMSTYLE', H.dimstyle, 1, 'AcDbDimStyleTable');
+  tabella('DIMSTYLE', H.dimstyle, 1 + (stiliQuota ? stiliQuota.quante : 0), 'AcDbDimStyleTable');
   voce('DIMSTYLE', stileQuote, H.dimstyle, 'AcDbDimStyleTableRecord', 105); w(2, 'Standard'); w(70, 0); w(40, 1); w(41, 0.1); w(42, 0.05); w(44, 0.1); w(140, 0.2); w(147, 0.05); w(77, 1); w(271, 2); w(340, standard);
+  if (stiliQuota) stiliQuota.voci(voce, H.dimstyle, standard);
   w(0, 'ENDTAB');
   tabella('BLOCK_RECORD', H.record, blocchiFile.length + 2);
   for (const [nome, h] of [['*Model_Space', modello], ['*Paper_Space', carta], ...blocchiFile.map(b => [b.nome, b.record])]) { voce('BLOCK_RECORD', h, H.record, 'AcDbBlockTableRecord'); w(2, nome); w(340, 0); }
@@ -7010,6 +7128,7 @@ function dxfScrivi(doc, opzioni = {}) {
   if (note.sciolte) avvisi.push(conta(note.sciolte, 'texture con curve scritta', 'texture con curve scritte') + ' come linee e archi sciolti: il motivo di un tratteggio tiene solo tratti dritti.');
   if (note.fitte) avvisi.push(conta(note.fitte, 'texture con curve non scritta', 'texture con curve non scritte') + ': a questa scala è troppo fitta.');
   if (note.fondi) avvisi.push(conta(note.fondi, 'fondo tenue non scritto', 'fondi tenui non scritti') + ': il file tiene solo i fondi pieni.');
+  if (stiliQuota && stiliQuota.soloNostri.length) avvisi.push('Stili di quota ' + stiliQuota.soloNostri.join(', ') + ': la lunghezza fissa delle linee di riferimento e lo spessore del segno non hanno posto nel formato. Gli altri programmi li mostrano finché non rigenerano la quota.');
   if (doc.sottofondi && doc.sottofondi.length) avvisi.push(conta(doc.sottofondi.length, 'sottofondo non scritto', 'sottofondi non scritti') + ': immagini, PDF e disegni collegati restano fuori dal file.');
   return { testo: r.join('\r\n') + '\r\n', avvisi };
 }
@@ -12195,14 +12314,14 @@ Object.assign(AIUTO, {
 // ---- 42-aiuto-quote.js ----
 // AIUTO delle quote: la voce degli stili. I testi dei comandi stanno nelle loro registrazioni (62-disegno.js, 63-disegno-quote.js, 63-disegno-quote-stili.js).
 Object.assign(AIUTO, {
-  'quote-stili': {
+  'dis-stili-quota': {
     titolo: 'Stili di quota',
     breve: 'Uno stile dice come si presentano le quote: segno, spessori, lunghezze, colori e scritta. Tratto obliquo e Frecce ci sono sempre; gli altri si creano nel disegno.',
     serve: 'Dare lo stesso aspetto a tutte le quote di un genere, per esempio a frecce quelle generali e a tratti quelle di dettaglio, e cambiarle tutte insieme.',
     come: 'Inserisci, Quote, Stili di quota apre la finestra (sigla DST). Un clic su uno stile lo mostra a destra; Usa lo rende corrente per le quote nuove. I valori si cambiano guardando l\'anteprima, e Salva modifiche li porta su tutte le quote di quello stile, con un passo solo di Annulla. Applica lo dà alle quote scelte prima di aprire la finestra. Mentre si quota l\'opzione Stile cambia quello corrente; a quota fatta si cambia dal clic destro o da Proprietà.',
     opzioni: 'Segno: tratto obliquo, freccia piena o aperta, punto, nessuno, con lunghezza e spessore. Linee: spessore e colore della linea di quota e di quelle di riferimento, quanto queste la passano, il distacco dall\'oggetto, una lunghezza fissa. Scritta: altezza, unità, decimali, distanza dalla linea, prefisso, suffisso e colore.',
     esempio: 'Nuovo stile, nome Generali, segno Freccia piena, spessore 0,35, unità Centimetri, decimali 0, Salva modifiche, Usa: le quote nuove hanno le frecce e scrivono 440.',
-    attenzione: 'Le misure sono in millimetri sulla carta; un campo vuoto segue l\'altezza del testo. Prefisso e suffisso non si mettono sugli angoli né su un testo scritto a mano. Su angoli e raggi al posto del tratto obliquo c\'è una freccia. Una quota con un\'altezza sua la tiene. Gli stili viaggiano con le quote copiate in un altro disegno: se là il nome è già di uno stile diverso, entrano con un numero in più.'
+    attenzione: 'Le misure sono in millimetri sulla carta; un campo vuoto segue l\'altezza del testo. Prefisso e suffisso non si mettono sugli angoli né su un testo scritto a mano. Su angoli e raggi al posto del tratto obliquo c\'è una freccia. Una quota con un\'altezza sua la tiene. Gli stili viaggiano con le quote copiate in un altro disegno: se là il nome è già di uno stile diverso, entrano con un numero in più. In DXF e DWG ogni stile diventa uno stile di quota con lo stesso nome, e riaprendo il file torna com\'era; lunghezza fissa e spessore del segno negli altri programmi restano finché non rigenerano la quota.'
   }
 });
 
@@ -17045,7 +17164,7 @@ function disStiliApri(nome) {
   if (DIS_FIN.doc !== W.doc) Object.assign(DIS_FIN, { doc: W.doc, bozze: new Map() });
   DIS_FIN.scelto = nome && disStileDi(W.doc, nome) ? nome : disStileCorrente(W.doc);
   if (DIS_FIN.f) return disFinAggiorna();
-  const f = DIS_FIN.f = finestra('Stili di quota', el('div.finestra-testa', {}, el('h2', { testo: 'Stili di quota' }), info('quote-stili')),
+  const f = DIS_FIN.f = finestra('Stili di quota', el('div.finestra-testa', {}, el('h2', { testo: 'Stili di quota' }), info('dis-stili-quota')),
     el('div.dst-piano', {}, el('div.dst-lato', {}, el('div.dst-elenco', { id: 'dst-elenco', role: 'group', 'aria-label': 'Stili del disegno' }),
       el('button.btn', { type: 'button', id: 'dst-nuovo', testo: 'Nuovo stile', onclick: () => disFinCopia(DIS_OBLIQUO, 'Stile') })), el('div.dst-scheda', { id: 'dst-scheda' })),
     el('div.azioni.dst-fine', {}, el('button.btn', { type: 'button', id: 'dst-applica', onclick: disFinApplica }), el('button.btn', { type: 'button', id: 'dst-chiudi', testo: 'Chiudi', onclick: () => f.close() }), el('button.btn.principale', { type: 'button', id: 'dst-salva', testo: 'Salva modifiche', onclick: disFinSalva })));
@@ -17058,7 +17177,6 @@ function disStiliApri(nome) {
   disFinAggiorna();
   document.querySelector('.dst-voce[data-scelta="si"] .dst-scegli').focus();
 }
-gdCapitolo({ id: 'agganci', voci: ['quote-stili'] });   // la voce di 42-aiuto-quote.js
 function disFinAggiorna() {
   if (!DIS_FIN.f) return;
   for (const nome of [...DIS_FIN.bozze.keys()]) if (!disStileDi(W.doc, nome)) DIS_FIN.bozze.delete(nome);
@@ -17076,6 +17194,7 @@ function disFinDopo() {
   applica.textContent = scelte ? 'Applica ' + (scelte === 1 ? 'alla quota scelta' : 'alle ' + scelte + ' quote scelte') : 'Applica alle quote scelte';
   applica.disabled = !scelte;
   applica.title = scelte ? '' : 'Prima di aprire la finestra scegli le quote';
+  for (const x of DIS_FIN.f.querySelectorAll('[data-nome]')) x.textContent = x.dataset.nome + (DIS_FIN.bozze.has(x.dataset.nome) ? ' *' : '');
   document.getElementById('dst-salva').disabled = !DIS_FIN.bozze.has(DIS_FIN.scelto);
   const lascia = document.getElementById('dst-lascia');
   if (lascia) lascia.hidden = !DIS_FIN.bozze.has(DIS_FIN.scelto);
@@ -17085,29 +17204,36 @@ function disFinVoce(s, i, quante, corrente) {
   const eCorrente = s.nome === corrente;
   return el('div.dst-voce', { 'data-scelta': s.nome === DIS_FIN.scelto ? 'si' : 'no' },
     el('button.dst-scegli', { type: 'button', id: 'dst-voce-' + i, 'aria-pressed': String(s.nome === DIS_FIN.scelto), 'aria-label': s.nome + ', ' + conta(quante, 'quota', 'quote') + (eCorrente ? ', corrente' : ''), onclick: () => { DIS_FIN.scelto = s.nome; disFinAggiorna(); } },
-      el('canvas.dst-mini', { 'data-stile': s.nome }), el('strong', { testo: s.nome + (DIS_FIN.bozze.has(s.nome) ? ' *' : '') }), el('small', { testo: quante ? conta(quante, 'quota', 'quote') : 'Non usato' })),
+      el('canvas.dst-mini', { 'data-stile': s.nome }), el('strong', { 'data-nome': s.nome, testo: s.nome }), el('small', { testo: quante ? conta(quante, 'quota', 'quote') : 'Non usato' })),
     eCorrente ? el('span.dst-corrente', { testo: 'Corrente' }) : el('button.bo', { type: 'button', id: 'dst-usa-' + i, title: 'Le quote nuove avranno questo stile', 'aria-label': 'Usa ' + s.nome + ' per le quote nuove', testo: 'Usa', onclick: () => disFinFai({ azione: 'corrente', nome: s.nome }, s.nome) }));
 }
 
 // ---------- la scheda ----------
-// disFinCambia({ campo: valore }): ritocca la bozza; undefined riporta al valore automatico
+// disFinCambia({ campo: valore }): ritocca la bozza; undefined riporta al valore automatico. I campi restano quelli, perché il cambiamento può
+// arrivare mentre si va su un altro campo o si preme un pulsante; si rifanno solo se il segno è un altro
 function disFinCambia(campi) {
   const nome = DIS_FIN.scelto, vero = disStileDi(W.doc, nome), nuovo = Object.fromEntries(Object.entries({ ...disFinStile(nome), ...campi }).filter(([, v]) => v !== undefined));
+  const segno = disFinStile(nome).segno;
   if (disStiliUguali(vero, nuovo)) DIS_FIN.bozze.delete(nome); else DIS_FIN.bozze.set(nome, nuovo);
-  disFinAggiorna();
+  if (segno !== nuovo.segno) return disFinAggiorna();
+  const intero = disStileIntero(nuovo);
+  for (const c of DIS_FIN.f.querySelectorAll('[data-misura]')) c.placeholder = disFinAutomatica(intero[c.dataset.misura]);
+  disFinDopo();
 }
-const disFinNumero = n => String(Math.round(n * 1e4) / 1e4).replace('.', ',');
+const disFinNumero = n => String(Math.round(n * 1e4) / 1e4).replace('.', ','), disFinAutomatica = n => (n === undefined ? 'nessuna' : disFinNumero(n));
 function disFinScheda() {
   const nome = DIS_FIN.scelto, s = disFinStile(nome), intero = disStileIntero(s), pronto = disStilePronto(nome), scritto = disStileScritto(W.doc, nome);
   const riga = (id, titolo, controllo, largo) => el('div.tex-campo' + (largo ? '.dst-largo' : ''), {}, el('label', { for: id, testo: titolo }), controllo);
   const scrivi = (id, titolo, valore, cambia, altro = {}) => riga(id, titolo, el('input.casella', { type: 'text', id, autocomplete: 'off', value: valore, ...altro, onkeydown: e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); e.target.dispatchEvent(new Event('change', { bubbles: true })); } if (e.key === 'Escape') { e.preventDefault(); DIS_FIN.f.close(); } },
-    onchange: e => { if (e.target.value !== valore) cambia(e.target.value, e.target); } }));
+    oninput: () => { document.getElementById('dst-salva').disabled = false; },
+    onchange: e => { if (e.target.value !== valore || e.target.ariaInvalid) { valore = e.target.value; cambia(valore, e.target); } else disFinDopo(); } }));
   // una misura in millimetri: vuota è automatica, e il segnaposto dice quanto vale adesso
   const mm = (k, titolo) => scrivi('dst-' + k, titolo, s[k] === undefined ? '' : disFinNumero(s[k]), (testo, c) => {
     const v = testo.trim() ? leggiNumero(testo) : undefined, { min, max } = DIS_STILE_CAMPI[k];
     if (v !== undefined && !disStileCampo(k, v)) { c.setAttribute('aria-invalid', 'true'); return void avviso(DIS_STILE_TITOLI[k] + ': da ' + disFinNumero(min) + ' a ' + max + ' mm'); }
+    c.removeAttribute('aria-invalid');
     disFinCambia({ [k]: v });
-  }, { inputmode: 'decimal', placeholder: intero[k] === undefined ? 'nessuna' : disFinNumero(intero[k]) });
+  }, { inputmode: 'decimal', placeholder: disFinAutomatica(intero[k]), 'data-misura': k });
   const scelta = (id, titolo, voci, ora, cambia, largo) => riga(id, titolo, el('select.casella', { id, onkeydown: e => e.stopPropagation(), onchange: e => cambia(e.target.value) }, voci.map(([valore, testo]) => el('option', { value: valore, testo, selected: valore === ora }))), largo);
   const tinta = (k, titolo) => scelta('dst-' + k, titolo, [['', 'Dal lucido'], ...INCHIOSTRI.map(n => [n, n[0].toUpperCase() + n.slice(1)]), ...(s[k] && !INCHIOSTRI.includes(s[k]) ? [[s[k], s[k]]] : [])], s[k] || '', v => disFinCambia({ [k]: v || undefined }));
   const penna = (k, titolo) => scelta('dst-' + k, titolo, [['', k === 'segnoPenna' ? 'Come la linea' : 'Dal lucido'], ...[...new Set([...PENNE, ...(s[k] ? [s[k]] : [])])].sort((a, b) => a - b).map(x => [String(x), misura(x) + ' mm'])], s[k] ? String(s[k]) : '', v => disFinCambia({ [k]: v ? Number(v) : undefined }));
@@ -17127,7 +17253,7 @@ function disFinScheda() {
       s.segno === 'nessuno' ? null : mm('segnoLungo', s.segno === 'punto' ? 'Larghezza' : 'Lunghezza'), s.segno === 'nessuno' ? null : penna('segnoPenna', 'Spessore'), s.segno === 'tratto' ? mm('prosegue', 'Linea oltre il tratto') : null),
     gruppo('Linea di quota', penna('penna', 'Spessore'), tinta('colore', 'Colore, anche del segno')),
     gruppo('Linee di riferimento', penna('pennaRif', 'Spessore'), tinta('coloreRif', 'Colore'), mm('oltre', 'Oltre la linea'), mm('distacco', 'Distacco dall\'oggetto'), mm('lungoRif', 'Lunghezza fissa')),
-    gruppo('Scritta', scrivi('dst-altezza', 'Altezza', disFinNumero(s.altezzaCarta), (v, c) => { const n = leggiNumero(v); if (!(n >= 0.1 && n <= 50)) { c.setAttribute('aria-invalid', 'true'); return void avviso('Altezza del testo: da 0,1 a 50 mm'); } disFinCambia({ altezzaCarta: n }); }, { inputmode: 'decimal' }),
+    gruppo('Scritta', scrivi('dst-altezza', 'Altezza', disFinNumero(s.altezzaCarta), (v, c) => { const n = leggiNumero(v); if (!(n >= 0.1 && n <= 50)) { c.setAttribute('aria-invalid', 'true'); return void avviso('Altezza del testo: da 0,1 a 50 mm'); } c.removeAttribute('aria-invalid'); disFinCambia({ altezzaCarta: n }); }, { inputmode: 'decimal' }),
       scelta('dst-unita', 'Unità', [['m', 'Metri'], ['cm', 'Centimetri'], ['mm', 'Millimetri']], s.unita, unita => disFinCambia({ unita })), scelta('dst-decimali', 'Decimali', [0, 1, 2, 3].map(n => [String(n), String(n)]), String(s.decimali), v => disFinCambia({ decimali: Number(v) })),
       mm('stacco', 'Distanza dalla linea'), testo('prefisso', 'Prefisso'), testo('suffisso', 'Suffisso'), tinta('coloreTesto', 'Colore')),
     el('p.nota', { testo: 'Lunghezze e distanze in millimetri sulla carta; un campo vuoto segue l\'altezza del testo.' })

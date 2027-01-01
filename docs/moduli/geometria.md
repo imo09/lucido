@@ -10,9 +10,12 @@ Polilinee con archi, tratteggi con isole che seguono il contorno, quote di ogni 
 | `src/33-modifica-archi.js` | taglia, estendi, offset, spezza, unisci e raccorda sui lati curvi |
 | `src/32-disegno-contorni.js` | contorni chiusi dagli oggetti, area intorno a un punto (`disAreaNelPunto`) |
 | `src/32-disegno-segue.js` | chi segue altri oggetti: ricalcolo alla fine di ogni passo; regola del tratteggio |
-| `src/32-disegno-quote.js` | stili, tipi `quota-angolare` e `quota-raggiale`, serie e linea di base, legami delle quote |
+| `src/32-disegno-quote-stili.js` | modello degli stili di quota: quelli pronti, i campi, le misure per disegnare (`disVeste`), il passaggio fra disegni |
+| `src/35-dxf-quote.js` | stili di quota come voci DIMSTYLE, in scrittura e in lettura |
+| `src/32-disegno-quote.js` | tipi `quota-angolare` e `quota-raggiale`, serie e linea di base, legami delle quote |
 | `src/63-disegno-quote.js`, `src/63-disegno-quote-schermo.js` | comandi delle quote; icone, menu, clic destro |
-| `prove/disegno-archi`, `disegno-tratteggi`, `disegno-quote`, `disegno-quote-strette` `.test.mjs` | prove senza browser; quelle con il mouse stanno in `prove/disegno-schermo.test.mjs` |
+| `src/63-disegno-quote-stili.js`, `src/63-disegno-stili-finestra.js`, `src/17-quote.css`, `src/42-aiuto-quote.js` | comando DST; finestra degli stili, il suo aspetto e la sua voce della Guida |
+| `prove/disegno-archi`, `disegno-tratteggi`, `disegno-quote`, `disegno-quote-strette`, `disegno-stili` `.test.mjs` | prove senza browser; quelle con il mouse stanno in `prove/disegno-schermo.test.mjs` |
 
 ## Comandi
 
@@ -26,7 +29,7 @@ Polilinee con archi, tratteggi con isole che seguono il contorno, quote di ogni 
 | quotebase | DBA | tutte dallo stesso punto, linee a 7 mm di carta; opzione Passo |
 | legaquote | DLE | Lega o Sciogli; serve per i disegni di prima e per quelli letti da DXF e DWG |
 | testoquota | DTE | Automatico rimette i testi al loro posto, per tutta la fila; con una quota sola si può dare il punto |
-| stilequota | DST | Imposta, Corrente, Applica, Elimina |
+| stilequota | DST | Finestra, Imposta, Cambia, Corrente, Applica, Rinomina, Duplica, Elimina |
 
 Tutte le quote stanno in Inserisci, Quote; quelle nuove anche nel pulsante Altri del gruppo Annota. Con il clic destro su una quota: Continua in serie, Continua dalla linea di base, Segui ciò che misura o Non seguire più, Testo al posto automatico, Stile di quota.
 
@@ -50,6 +53,15 @@ Tutte le quote stanno in Inserisci, Quote; quelle nuove anche nel pulsante Altri
 
 `prove/disegno-quote-strette.test.mjs` controlla con gli ingombri veri del carattere che nessun testo tocchi un altro testo né una linea.
 
+## Stili di quota
+
+1. I campi e i valori automatici sono nella tabella di C2. Un campo che manca segue l'altezza del testo: cambiando l'altezza cambiano in proporzione segno, distanze e linee.
+2. "Tratto obliquo" e "Frecce" ci sono sempre. Entrano nel disegno quando una quota li porta, quando diventano correnti o quando si cambiano; un disegno che non li tocca resta uguale byte per byte. Non si rinominano; Elimina li riporta ai valori di partenza.
+3. Una quota senza stile si presenta come "Tratto obliquo". Cambiando quello stile, le quote senza stile con `altezzaCarta` lo prendono nello stesso passo (tengono l'altezza se non è 1,80) e il messaggio dice quante; quelle con l'altezza in metri no.
+4. La finestra lavora su una bozza: l'anteprima la segue, il disegno cambia con Salva modifiche, in un passo solo. Chiudendola senza salvare un avviso la riapre. Le anteprime sono quote vere disegnate in scala 1:100.
+5. Il posto automatico dei testi usa le misure vere dello stile, prefisso e suffisso compresi: un segno grande o una linea di riferimento lunga spostano il testo quanto serve. La distanza fra testo e linea è invece quella scelta, anche se è così piccola che una virgola tocca la linea.
+6. Cambiando uno stile si rimettono in ordine le file che lo usano, tranne le quote su un lucido bloccato o con il testo messo a mano.
+
 ## Area
 
 `disAreaNetta(oggetto)` dà l'area di una figura chiusa, con archi esatti e isole tolte. La usano AREA, le Proprietà e le legende.
@@ -60,7 +72,9 @@ Il campo `arco` del muro è lo stesso numero di `archi`: `37-edilizia-curve.js` 
 
 ## DXF e DWG
 
-Le polilinee con archi restano un oggetto solo. I tratteggi si scrivono e si leggono con archi e isole. Angoli, raggi e diametri sono DIMENSION in tutti e due i versi; si legge anche l'angolo fra due lati (tipo 2). Unità e decimali di uno stile vanno nel file come variazione della quota (DIMLFAC, DIMDEC), non nel DWG. Rilette, le quote non hanno stile né legami.
+Le polilinee con archi restano un oggetto solo. I tratteggi si scrivono e si leggono con archi e isole. Angoli, raggi e diametri sono DIMENSION in tutti e due i versi; si legge anche l'angolo fra due lati (tipo 2). Rilette, le quote non hanno legami.
+
+Uno stile di quota è una voce DIMSTYLE con lo stesso nome, e la quota la nomina. Le misure sono in millimetri, con DIMSCALE alla scala del disegno: DIMTSZ il tratto, DIMASZ e DIMBLK gli altri segni (`_OPEN30`, `_DOT`, `_NONE`), DIMDLE, DIMEXE, DIMEXO, DIMGAP, DIMTXT, DIMLFAC, DIMDEC, DIMPOST, DIMCLRD, DIMCLRE, DIMCLRT, DIMLWD, DIMLWE. Un'altezza propria della quota è un suo scostamento (DSTYLE). Una quota senza stile resta su Standard, come prima. Lunghezza fissa e spessore del segno non hanno una variabile: stanno nei dati estesi della voce (applicazione LUCIDO) e l'esportazione lo dice. Con LibreDWG i colori di una voce si perdono, quindi nel DWG ci vanno anche loro. Andata e ritorno ridanno gli stessi stili e lo stesso disegno, in DXF e in DWG; tornano anche la scala e lo stile corrente. Da un file di un altro programma entrano gli stili usati da almeno una quota, tranne Standard.
 
 ## Disegni grandi
 
@@ -74,8 +88,8 @@ Polilinee e tratteggi hanno `dipende: []`: il contorno di un tratteggio che ne s
 4. Tratteggio per punti: non segue nulla. Un muro nuovo che divide un vano non cambia il tratteggio che c'era.
 5. Quote: non si legano a intersezioni, perpendicolari e punti qualsiasi di una linea. Le quote in serie sono indipendenti fra loro. Più angoli stretti accanto non si guardano: ognuno scrive fuori dal suo arco, e il testo si sposta a mano.
 6. Il posto dei testi di una fila si decide quando nasce una sua quota. Se poi un vano diventa stretto come un tramezzo, o si copiano quote accanto ad altre, i testi si rimettono in ordine con Testo al posto automatico. La garanzia vale fino a 1:200, o alla metà della scala del disegno se è più piccola.
-7. Angoli e raggi hanno sempre frecce, punti o niente: i tratti a 45 gradi lì non si usano.
-8. Gli stili sono del disegno: copiando una quota in un altro disegno resta il nome, e se là non c'è vale l'aspetto di sempre.
+7. Angoli e raggi hanno sempre frecce, punti o niente: i tratti a 45 gradi lì non si usano. I raggi non hanno linee di riferimento. Il punto è sempre pieno, e segni propri non se ne possono disegnare.
+8. Copiando quote in un altro disegno i loro stili le seguono; una quota senza stile resta senza, anche se là "Tratto obliquo" è stato cambiato: si allinea con Applica o alla prossima modifica di quello stile.
 9. Un quadrante sta sempre a destra, in alto, a sinistra e in basso: girando un cerchio insieme alla sua quota, la quota può smettere di seguire quel punto.
 10. Le ellissi si misurano come spezzate; niente quota di raggio su un'ellisse.
 11. Il clic dentro un'area guarda tutte le linee visibili: circa 0,3 secondi con 30.000 oggetti. Seguire il contorno guarda solo gli oggetti legati.

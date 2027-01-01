@@ -61,7 +61,7 @@ Dopo i primi sette moduli un numero può essere di più moduli: conta il nome ch
 | legende (blocco Q) | `17-legende*` | `37-legende*` | `47-aiuto-legende*` | `67-legende*` | `leg` | `legende*` |
 | texture: menu, scala, editor (richiesta del 31/12/2026) | `17-texture*` | `37-texture*` | `47-aiuto-texture*` | `67-texture*` | `tex` | `texture*` |
 | maniglie (blocco G) | `13-maniglie*` | `33-maniglie*` | `42-aiuto-maniglie*` | `63-maniglie*` | `man` | `maniglie*` |
-| geometria e quote (blocco L, punti 1 e 2) | - | `21-geometria-archi`, `32-disegno-*`, `33-modifica-archi` | - | `63-disegno-quote*` | `dis`, `mod` | `disegno-*` |
+| geometria e quote (blocco L, punti 1 e 2; stili di quota) | `17-quote` | `21-geometria-archi`, `32-disegno-*`, `33-modifica-archi`, `35-dxf-quote` | `42-aiuto-quote` | `63-disegno-quote*`, `63-disegno-stili*` | `dis`, `mod` | `disegno-*` |
 | affidabilità e disegni grandi (blocco M) | `16-affidabilita*` | `22-indice*`, `22-caratteri*`, `31-attesa*`, `31-copia*` | `46-aiuto-affidabilita*` | `56-resa*`, `68-attesa*`, `69-sottofondi-clic*`, `70-copia*` | `ind`, `resa`, `car`, `attesa`, `cop`, `sclic` | `affidabilita*` |
 
 Nomi già presi dal nucleo che cominciano come un prefisso: `guidaVoci`, `guidaDaParametri`, `guidaSubito`, `selezioneNuova`. Per questo i moduli 2 e 4 non usano `sel` e `guida`.
@@ -183,6 +183,7 @@ tipoOggetto({
     da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' },
     spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 },            // senza predefinito il campo è dovuto, salvo facoltativo: true
     // se: o => vero o falso        facoltativo: in Proprietà il campo si mostra solo quando risponde vero (i dati non cambiano)
+    // mostra: (o, doc) => valore   facoltativo: ciò che Proprietà fa leggere al posto del dato; scelte: doc => [testi] per un campo di testo che si sceglie da un elenco
     filo: { tipo: 'scelta', titolo: 'Filo', valori: ['asse', 'sinistra', 'destra'], predefinito: 'asse' }
   },
   primitive: (o, doc) => [{ p: 'linea', chiusa: true, riempi: 'campitura', punti: edilContorno(o) }],

@@ -112,7 +112,9 @@ function disStiliScelti(doc, oggetti, blocchi = []) {
   const nomi = new Set(disQuoteTutte({ oggetti, blocchi: Object.fromEntries(blocchi.map((b, i) => [i, b])) }).map(o => o.stile)), stiliQuota = disStili(doc).filter(s => nomi.has(s.nome));
   return stiliQuota.length ? { stiliQuota } : {};
 }
-const disStiliUguali = (a, b) => { const x = s => JSON.stringify(Object.entries(s).filter(([k, v]) => k !== 'nome' && v !== undefined).sort(([i], [j]) => (i < j ? -1 : 1))); return x(a) === x(b); };
+// disStiliUguali(a, b) -> true se dicono le stesse cose, nome a parte; disStileFirma(doc, nome) -> le stesse cose in un testo
+const disStileDice = s => JSON.stringify(Object.entries(s).filter(([k, v]) => k !== 'nome' && v !== undefined).sort(([i], [j]) => (i < j ? -1 : 1)));
+const disStiliUguali = (a, b) => disStileDice(a) === disStileDice(b), disStileFirma = (doc, nome) => { const s = disStileDi(doc, nome); return s ? disStileDice(s) : null; };
 // disStiliAccogli({ doc, t }, stili) -> (oggetto => oggetto): gli stili portati entrano nel disegno. Uno uguale si riusa; uno con lo stesso nome ma
 // diverso entra con un nome nuovo, e la funzione che torna lo scrive nelle quote. Il suo campo rinominati dice quali.
 function disStiliAccogli(ctx, stili) {
