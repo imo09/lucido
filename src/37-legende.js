@@ -50,6 +50,10 @@ function datiVoce(doc, o) {
     const titolo = edilNome(o), tondo = o.forma === 'circolare', misure = misura(o.larghezza) + (o.tipo === 'pilastro' && !tondo ? ' x ' + misura(o.profondita) : '') + ' m';
     return { chiave: o.tipo + ':' + [o.anta || o.forma || '', o.vetrata ? 'vetrata' : '', ...[o.larghezza, tondo ? 0 : o.profondita || 0].map(v => Math.round(v * 1000))].join('|') + suo, codice: '', titolo, descrizione: titolo + ', ' + (tondo ? 'diametro ' : '') + misure, categoria: o.tipo === 'pilastro' ? 'muri' : 'aperture' };
   }
+  if (o.tipo === 'scala' || o.tipo === 'rampa') {
+    const titolo = o.tipo === 'rampa' ? 'Rampa' : 'Scala';
+    return { chiave: o.tipo + ':' + [o.forma || '', o.larghezza, o.alzate || o.pendenza].join('|') + suo, codice: '', titolo, descrizione: titolo + ', larga ' + misura(o.larghezza) + ' m, ' + (o.alzate ? o.alzate + ' alzate' : 'pendenza ' + misura(o.pendenza) + ' %'), categoria: 'scale' };
+  }
   // linee e superfici della libreria: il loro nome sta nella tabella dei segni (37-libreria-segni.js), a ogni scala
   const segno = o.tipo === 'tracciato' ? LIB_LINEE[o.segno] : o.tipo === 'tratteggio' ? LIB_SUPERFICI[o.superficie] : null;
   if (segno) return { chiave: (o.tipo === 'tracciato' ? 'tracciato:' + o.segno : 'superficie:' + o.superficie) + suo, codice: '', titolo: segno.titolo, descrizione: segno.titolo, categoria: segno.categoria };

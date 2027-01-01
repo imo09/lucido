@@ -189,4 +189,6 @@ const LIB_URBANA = [
 function libDue(n) { return Math.round(n * 100) / 100; }
 
 const LIB_FAMIGLIE = { ...LIB_FAMIGLIE_INTERNI, albero: 'Alberi', conifera: 'Conifere', arbusto: 'Arbusti', aiuola: 'Aiuole', stallo: 'Stalli', automobile: 'Automobili', 'mezzo-pesante': 'Furgoni e autobus', 'due-ruote': 'Moto e bici', rotatoria: 'Rotatorie', freccia: 'Frecce a terra',
-  segnale: 'Segnali', panchina: 'Panchine', lampione: 'Lampioni', fontana: 'Fontane', gioco: 'Giochi', piscina: 'Piscine', pergola: 'Pergole', cancello: 'Cancelli', campo: 'Campi sportivi', 'segno-del-territorio': 'Segni del territorio' };
+  segnale: 'Segnali', panchina: 'Panchine', lampione: 'Lampioni', fontana: 'Fontane', gioco: 'Giochi', piscina: 'Piscine', pergola: 'Pergole', cancello: 'Cancelli', campo: 'Campi sportivi', 'segno-del-territorio': 'Segni del territorio',
+  'ambiente-bagno': 'Bagni', 'ambiente-cucina': 'Cucine', 'ambiente-camera': 'Camere', 'ambiente-soggiorno': 'Soggiorni', 'ambiente-ingresso': 'Ingressi', 'ambiente-balcone': 'Balconi e logge', 'ambiente-garage': 'Garage e tettoie', 'ambiente-ufficio': 'Uffici',
+  'ambiente-servizi': 'Servizi igienici', 'ambiente-autorimessa': 'Autorimesse', 'ambiente-rampa': 'Rampe per auto', ascensore: 'Ascensori', 'scala-mobile': 'Scale mobili' };
