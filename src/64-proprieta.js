@@ -45,6 +45,7 @@ function propScelte(riga, doc) {
   if (riga.chiave === 'colore') return [voce('da lucido', { colore: PROP_DA_LUCIDO }, { segno: !riga.vari && !riga.valore }), ...INCHIOSTRI.map(nome => voce(nome, { colore: nome }, { tinta: nome, segno: riga.valore === nome }))];
   if (riga.chiave === 'tipoLinea') return [voce('da lucido', { tipoLinea: PROP_DA_LUCIDO }, { segno: !riga.vari && !riga.valore }), ...TIPI_LINEA.map(nome => voce(nome, { tipoLinea: nome }, { segno: riga.valore === nome }))];
   if (riga.chiave === 'penna') return [voce('da lucido', { penna: 0 }, { segno: !riga.vari && !riga.valore }), ...PENNE.map(mm => voce(misura(mm) + ' mm', { penna: mm }, { segno: riga.valore === mm }))];
+  if (riga.scelte) return riga.scelte.map(v => voce(v, { campo: riga.chiave, valore: v }, { segno: riga.valore === v }));
   if (riga.tipo === 'scelta') return riga.valori.map(v => voce(String(v), { campo: riga.chiave, valore: String(v) }, { segno: riga.valore === v }));
   if (riga.tipo === 'booleano') return [true, false].map(v => voce(v ? 'sì' : 'no', { campo: riga.chiave, valore: v ? 'sì' : 'no' }, { segno: riga.valore === v }));
   return null;

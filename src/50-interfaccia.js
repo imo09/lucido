@@ -102,7 +102,8 @@ function info(chiave) {
     const riquadro = el('div.riquadro', { role: 'dialog', 'aria-label': voce.titolo },
       el('h3', { testo: voce.titolo }), el('p', { testo: voce.breve }),
       el('a.rimando', { href: '#guida/' + chiave, testo: 'Approfondisci' }));
-    if (document.body.dataset.vista === 'lavoro') document.body.append(riquadro); else pulsante.after(riquadro);   // nell'area di lavoro i pannelli tagliano ciò che esce
+    if (pulsante.closest('dialog')) pulsante.closest('dialog').append(riquadro);   // sopra una finestra si vede solo ciò che le sta dentro
+    else if (document.body.dataset.vista === 'lavoro') document.body.append(riquadro); else pulsante.after(riquadro);   // nell'area di lavoro i pannelli tagliano ciò che esce
     pulsante.setAttribute('aria-expanded', 'true');
     infoAperta = { pulsante, riquadro };
     mettiInfo();

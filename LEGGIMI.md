@@ -129,7 +129,7 @@ Le prove a schermo usano Playwright e Chromium, che non fanno parte dell'app. Se
 Ogni modulo elenca i suoi nel proprio file in `docs/moduli/`. I principali:
 
 1. **Mai provato fuori dalle prove automatiche**: l'assistente non ha mai fatto una richiesta al servizio vero; nessun DXF o DWG scritto dall'app è stato aperto in AutoCAD; nessuna prova fisica su tablet e telefono.
-2. **Disegno**: raccordo e cima solo fra lati dritti; dopo la lettura di un DXF o DWG le quote non hanno stile e non seguono più ciò che misurano.
+2. **Disegno**: raccordo e cima solo fra lati dritti; dopo la lettura di un DXF o DWG le quote non seguono più ciò che misurano.
 3. **Selezione**: mentre si trascina un riquadro non c'è l'anteprima di ciò che verrà preso.
 4. **DXF e DWG**: un DWG si apre sempre in copia e si scrive solo nel formato 2000; alla prima apertura o scrittura di un DWG serve la rete, per caricare il convertitore (11,5 MB); muri, porte e finestre escono come il loro disegno; i sottofondi non si scrivono.
 5. **Tavole e stampa**: la stampa è quella del browser, con foglio, scala e colori scelti nell'app. I sottofondi si stampano, ma non entrano nella tavola esportata in SVG.

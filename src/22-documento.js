@@ -123,9 +123,9 @@ const CAMPO_CARTA = { tipo: 'numero', titolo: 'Sulla carta, mm', facoltativo: tr
 // "riga", facoltativa: di quante volte la sua altezza il testo sta sotto "pos" (negativa: sopra). Due testi con la stessa pos restano uno sotto
 // l'altro a ogni scala. testoPosto(o, doc) -> dove comincia davvero.
 const testoPosto = (o, doc) => (o.riga ? pPolare(o.pos, -o.riga * altezzaVera(o, doc), (o.angolo || 0) + 90) : o.pos);
-// Una quota con uno stile (doc.stiliQuota) e senza un'altezza sua prende quella dello stile.
+// Una quota con uno stile (32-disegno-quote-stili.js) e senza un'altezza sua prende quella dello stile.
 const altezzaVera = (o, doc) => {
-  const stile = !(o.altezzaCarta > 0) && o.stile && doc && Array.isArray(doc.stiliQuota) ? doc.stiliQuota.find(s => s && s.nome === o.stile) : null, carta = stile ? stile.altezzaCarta : o.altezzaCarta;
+  const stile = !(o.altezzaCarta > 0) && o.stile && doc ? disStileDi(doc, o.stile) : null, carta = stile ? stile.altezzaCarta : o.altezzaCarta;
   return carta > 0 ? carta * (doc && doc.scala > 0 ? doc.scala : 100) / 1000 : o.altezza;
 };
 
@@ -392,14 +392,15 @@ function campoTesto(tipo, v, doc) {
 
 // oggettoProprieta(doc, oggetto) -> le righe del pannello Proprietà, pronte da mostrare:
 //   { chiave, titolo, tipo, valore, testo, calcolata }     calcolata = true per le misure, che non si scrivono
+// Un campo può dire da sé che cosa mostrare, mostra(o, doc), e fra quali testi si sceglie, scelte(doc): li usa lo stile delle quote.
 function oggettoProprieta(doc, o) {
   const tipo = TIPI[o.tipo], lucido = docLucido(doc, o.lucido), stile = oggettoStile(doc, o);
   const righe = [{ chiave: 'lucido', titolo: 'Lucido', tipo: 'lucido', valore: o.lucido, testo: lucido ? lucido.nome : '' }];
   for (const [chiave, campo] of Object.entries(tipo ? tipo.campi : {})) {
     if (campo.nascosto || (campo.se && !campo.se(o))) continue;
     if (CAMPI_A_PARTE.includes(campo.tipo) && !(o[chiave] && Object.keys(o[chiave]).length)) continue;
-    const valore = chiave === 'altezza' ? altezzaVera(o, doc) : campo.tipo === 'booleano' ? !!o[chiave] : o[chiave];   // con l'altezza sulla carta si legge quella che ne viene alla scala del disegno
-    righe.push({ chiave, titolo: campo.titolo || chiave, tipo: campo.tipo, valore, testo: campoTesto(campo.tipo, valore, doc), valori: campo.valori });
+    const valore = campo.mostra ? campo.mostra(o, doc) : chiave === 'altezza' ? altezzaVera(o, doc) : campo.tipo === 'booleano' ? !!o[chiave] : o[chiave];   // con l'altezza sulla carta si legge quella che ne viene alla scala del disegno
+    righe.push({ chiave, titolo: campo.titolo || chiave, tipo: campo.tipo, valore, testo: campoTesto(campo.tipo, valore, doc), valori: campo.valori, ...(campo.scelte ? { scelte: campo.scelte(doc) } : {}) });
   }
   for (const m of tipo && tipo.misure ? tipo.misure(o, doc) : []) righe.push({ chiave: 'misura-' + m.titolo.toLowerCase(), titolo: m.titolo, tipo: m.unita, valore: m.valore, testo: campoTesto(m.unita, m.valore), calcolata: true });
   righe.push({ chiave: 'colore', titolo: 'Colore', tipo: 'colore', valore: o.colore || null, testo: o.colore || 'da lucido (' + stile.colore + ')' },

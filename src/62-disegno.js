@@ -181,22 +181,43 @@ const DIS_PAR_QUOTA = {
   lucido: DIS_LUCIDO
 };
 // disAspetto(doc, { altezza, carta, stile }) -> altezza, altezzaCarta e stile di una quota nuova. Con uno stile l'altezza sulla carta è la sua,
-// salvo che la si dia; "altezza" porta di riserva quanto vale alla scala del disegno.
+// salvo che la si dia; "altezza" porta di riserva quanto vale alla scala del disegno. "Tratto obliquo", finché il disegno non lo scrive, è l'aspetto
+// di una quota senza stile. Serve alle anteprime; chi scrive nel disegno usa disAspettoNuovo(ctx, ...), che ci mette anche lo stile se è uno pronto.
 function disAspetto(doc, { altezza, carta, stile } = {}) {
-  const nome = (stile || doc.stileQuota || '').trim(), suo = nome ? disStili(doc).find(s => s.nome.toLowerCase() === nome.toLowerCase()) : null;
-  if (stile && !suo) throw erroreUtente('Lo stile di quota ' + stile + ' non c\'è' + (disStili(doc).length ? '. Ci sono: ' + disStili(doc).map(s => s.nome).join(', ') : ''));
-  if (!suo) return disAltezza(doc, { altezza, carta }, DIS_QUOTA_CARTA);
+  const nome = (stile || doc.stileQuota || DIS_OBLIQUO).trim(), suo = disStileTrova(doc, nome) || (stile ? null : disStileDi(doc, DIS_OBLIQUO));
+  if (!suo) throw erroreUtente('Lo stile di quota ' + stile + ' non c\'è. Ci sono: ' + disStili(doc).map(s => s.nome).join(', '));
+  if (suo.nome === DIS_OBLIQUO && !disStileScritto(doc, DIS_OBLIQUO)) return disAltezza(doc, { altezza, carta }, DIS_QUOTA_CARTA);
   return { ...(altezza || carta ? disAltezza(doc, { altezza, carta }, DIS_QUOTA_CARTA) : { altezza: disAltezza(doc, {}, suo.altezzaCarta).altezza }), stile: suo.nome };
+}
+function disAspettoNuovo(ctx, scelte) { const aspetto = disAspetto(ctx.doc, scelte); disStileUsato(ctx, aspetto.stile); return aspetto; }
+// disStileDato(ctx, nome) -> i campi di una quota a cui si dà quello stile: perde l'altezza sua e prende quella dello stile
+const disStileDato = (ctx, nome) => ({ stile: undefined, altezzaCarta: undefined, ...disAspettoNuovo(ctx, { stile: String(nome).trim() || DIS_OBLIQUO }) });
+// disMettiCorrente(ctx, nome): lo stile delle quote nuove
+function disMettiCorrente(ctx, nome) {
+  const solito = nome === DIS_OBLIQUO && !disStileScritto(ctx.doc, nome);
+  if (!solito) disStileUsato(ctx, nome);
+  disScriviStili(ctx, disStiliScritti(ctx.doc), solito ? null : nome);
+}
+// yield* disScegliStile(ctx) -> il nome scelto: l'opzione Stile dei comandi di quota. Diventa quello corrente, nello stesso passo del comando
+const DIS_OPZIONE_STILE = 'Stile';
+const disConStile = (doc, messaggio) => messaggio + ', stile ' + disStileCorrente(doc);
+function* disScegliStile(ctx) {
+  const ora = disStileCorrente(ctx.doc), nome = yield chiedi.opzione('Stile delle quote', disStili(ctx.doc).map(s => s.nome), { predefinito: ora });
+  if (nome !== ora) ctx.registro.insieme(() => disMettiCorrente(ctx, nome));
+  return nome;
 }
 const disConLegami = (doc, quota, segui) => { const segue = segui === false ? undefined : disLega(doc, quota); return segue ? { ...quota, segue } : quota; };
 // disSistema(ctx, ids) -> gli id cambiati: il posto dei testi nelle file di quote a cui queste appartengono, perché nessuno finisca su quello vicino.
 // Le quote già disegnate della stessa fila si aggiustano nello stesso passo, tranne quelle con il testo messo a mano o su un lucido bloccato.
-function disSistema(ctx, ids) {
+// soloFile: una quota che sta per conto suo resta com'è (quelle da una linea di base scrivono di fianco per scelta).
+function disSistema(ctx, ids, soloFile = false) {
   const viste = new Set(), cambiati = [];
   for (const id of ids) {
     const q = docOggetto(ctx.doc, id);
     if (!q || q.tipo !== 'quota' || viste.has(id)) continue;
-    const fila = disFilaDi(ctx.doc, q), posti = disPosti(ctx.doc, fila);
+    const fila = disFilaDi(ctx.doc, q);
+    if (soloFile && fila.length < 2) continue;
+    const posti = disPosti(ctx.doc, fila);
     fila.forEach((o, i) => {
       const suo = disPostoSuo(posti[i]);
       viste.add(o.id);
@@ -221,24 +242,26 @@ comando({
   aiuto: {
     breve: 'Mette una quota fra due punti: linee di riferimento, linea di quota con i tratti a 45 gradi e la misura in metri.',
     passi: ['Indica il primo punto da misurare.', 'Indica il secondo punto.', 'Indica dove far passare la linea di quota.'],
-    opzioni: 'Senza scegliere, la quota è lineare: orizzontale o verticale secondo dove si porta il cursore. Allineata: misura la distanza vera fra i due punti. Orizzontale, Verticale: fissano il modo.',
+    opzioni: 'Senza scegliere, la quota è lineare: orizzontale o verticale secondo dove si porta il cursore. Allineata: misura la distanza vera fra i due punti. Orizzontale, Verticale: fissano il modo. Stile: lo cambia per questa quota e le prossime.',
     esempio: 'DIM 0;0 4,40;0 2;-0,60',
     attenzione: 'Con i punti presi su estremi, spigoli, centri o punti medi, quando l\'oggetto cambia la quota si rifà. Spostata da sola non segue più. Va sul lucido corrente: conviene rendere corrente QUOTE.'
   },
   esegui(ctx, { da, a, linea, modo, altezza, carta, testo, stile, segui, lucido }) {
     if (pUguali(da, a)) throw erroreUtente('Quota: i due punti coincidono');
-    const quota = { tipo: 'quota', da, a, linea, modo, ...disAspetto(ctx.doc, { altezza, carta, stile }), testo: (testo || '').trim(), ...disSu(lucido) }, valore = disQuotaGeometria(quota).valore;
+    const quota = { tipo: 'quota', da, a, linea, modo, ...disAspettoNuovo(ctx, { altezza, carta, stile }), testo: (testo || '').trim(), ...disSu(lucido) }, valore = disQuotaGeometria(quota).valore;
     if (valore < 1e-7) throw erroreUtente('Quota: in ' + (modo === 'orizzontale' ? 'orizzontale' : 'verticale') + ' fra questi due punti la misura è zero');
     const id = ctx.t.aggiungi(disConLegami(ctx.doc, quota, segui)), cambiati = disSistema(ctx, [id]).filter(x => x !== id);
     return { creati: [id], ...(cambiati.length ? { cambiati } : {}), valore, messaggio: 'Quota ' + modo + ' di ' + misura(valore) + ' m' };
   },
   *guida(ctx) {
-    const da = yield chiedi.punto('Primo punto da misurare');
+    let da;
+    while (!da || da.opzione) { da = yield chiedi.punto(disConStile(ctx.doc, 'Primo punto da misurare'), { opzioni: [DIS_OPZIONE_STILE] }); if (da.opzione) yield* disScegliStile(ctx); }
     const a = yield chiedi.punto('Secondo punto', { da });
     let modo = null;   // finché non si sceglie è lineare: decide la posizione del cursore
     for (;;) {
-      const r = yield chiedi.punto('Posizione della linea di quota', { opzioni: ['Allineata', 'Orizzontale', 'Verticale'],
+      const r = yield chiedi.punto('Posizione della linea di quota', { opzioni: ['Allineata', 'Orizzontale', 'Verticale', DIS_OPZIONE_STILE],
         anteprima: p => (pUguali(da, a) ? [] : [{ tipo: 'quota', da, a, linea: p, modo: modo || disQuotaModo(da, a, p), ...disAspetto(ctx.doc) }]) });
+      if (r.opzione === DIS_OPZIONE_STILE) { yield* disScegliStile(ctx); continue; }
       if (r.opzione) { modo = r.opzione.toLowerCase(); continue; }
       return void ctx.esegui({ da, a, linea: r, modo: modo || disQuotaModo(da, a, r) });
     }

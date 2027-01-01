@@ -173,6 +173,7 @@ comando({
           : riga.tipo === 'lunghezza' ? yield chiedi.distanza(riga.titolo)
           : riga.tipo === 'angolo' ? yield chiedi.angolo(riga.titolo)
           : riga.tipo === 'numero' ? yield chiedi.numero(riga.titolo)
+          : riga.scelte ? yield chiedi.opzione(riga.titolo, riga.scelte)
           : riga.tipo === 'scelta' ? yield chiedi.opzione(riga.titolo, riga.valori)
           : riga.tipo === 'booleano' ? yield chiedi.opzione(riga.titolo, ['Sì', 'No'])
           : yield chiedi.testo(riga.titolo);

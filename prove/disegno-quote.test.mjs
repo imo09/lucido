@@ -72,7 +72,7 @@ test('stili: segno, unità, decimali e altezza sulla carta; cambiato lo stile ca
   const b = banchetto();
   const prima = crea(b, 'quota', { da: [0, 0], a: [4.4, 0], linea: [2, -1] });
   uguale(['stile' in prendi(b, prima), 'stiliQuota' in b.doc], [false, false], 'senza stili un disegno resta com\'era');
-  b.riga('DST', 'Esecutivo', 'Freccia', '2', 'cm', '0');
+  b.riga('DST', 'Imposta', 'Esecutivo', 'Freccia', '2', 'cm', '0', '');
   uguale(b.doc.stiliQuota, [{ nome: 'Esecutivo', altezzaCarta: 2, segno: 'freccia', unita: 'cm', decimali: 0 }]);
   const q = crea(b, 'quota', { da: [0, 0], a: [4.4, 0], linea: [2, -2] }), h = () => prim(b, q).find(x => x.p === 'testo').h;
   uguale([scritta(b, prima), scritta(b, q), prendi(b, q).stile, h()], ['4,40', '440', 'Esecutivo', 0.2]);
@@ -84,7 +84,7 @@ test('stili: segno, unità, decimali e altezza sulla carta; cambiato lo stile ca
   fai(b, 'stilequota', { azione: 'applica', nome: 'Esecutivo', oggetti: [prima, q] }); uguale([scritta(b, prima), h()], ['4400', 0.3]);
   fai(b, 'stilequota', { azione: 'corrente' }); uguale('stile' in prendi(b, crea(b, 'quota', { da: [0, 0], a: [1, 0], linea: [0, 1] })), false);
   uguale(prendi(b, crea(b, 'quota', { da: [0, 0], a: [1, 0], linea: [0, 1], stile: 'ESECUTIVO' })).stile, 'Esecutivo');
-  no(b, 'quota', { da: [0, 0], a: [1, 0], linea: [0, 1], stile: 'Altro' }, /non c'è\. Ci sono: Esecutivo/);
+  no(b, 'quota', { da: [0, 0], a: [1, 0], linea: [0, 1], stile: 'Altro' }, /non c'è\. Ci sono: Tratto obliquo, Frecce, Esecutivo/);
   no(b, 'stilequota', { nome: 'X', decimali: 1.5 }, /numero intero/);
   assert.equal(b.m('docControlla')(b.doc).stiliQuota.length, 1, 'lo stile si salva con il disegno');
   // eliminato: le quote restano, metri e tratti, con la stessa altezza
@@ -161,7 +161,7 @@ test('spostate, girate, specchiate e scalate insieme al disegno; coordinate gran
   fai(b, 'scala', { oggetti: tutti, centro: O, fattore: 2 }); guarda(4, 8);
 });
 
-test('DXF: angoli, raggi e diametri sono DIMENSION e tornano uguali; angolo fra due lati di AutoCAD; stile come DIMLFAC', () => {
+test('DXF: angoli, raggi e diametri sono DIMENSION e tornano uguali; angolo fra due lati di AutoCAD; stile come DIMSTYLE', () => {
   const b = banchetto(), c = crea(b, 'cerchio', { centro: [3, 4], raggio: 2.5 });
   fai(b, 'quotaangolo', { vertice: [0, 0], da: [4, 0], a: [0, 3], linea: [1, 1], testo: 'retto' }); fai(b, 'quotaangolo', { vertice: [0, 0], da: [4, 0], a: [0, 3], linea: [-1, -1] });
   fai(b, 'quotaraggio', { oggetto: c, linea: [7, 7] }); fai(b, 'quotadiametro', { oggetto: c, linea: [0, 0] });
@@ -174,7 +174,7 @@ test('DXF: angoli, raggi e diametri sono DIMENSION e tornano uguali; angolo fra 
   const testo = due[0].replace(/(100\r\nAcDbDimension\r\n[^]*?\r\n 10\r\n)[^\r]*\r\n 20\r\n[^\r]*/, '$10.0\r\n 20\r\n5.0') + '\r\nAcDb2LineAngularDimension\r\n' + voci([13, ['1.0', '0.0']], [14, ['4.0', '0.0']], [15, ['0.0', '2.0']], [16, ['-1.0', '1.0']]) + '\r\n  0' + due[1].slice(due[1].indexOf('\r\n  0') + 5) + due.slice(2).map(x => '\r\nAcDb3PointAngularDimension\r\n' + x).join('');
   const letta = b.m('dxfLeggi')(testo).doc.oggetti[1]; uguale([letta.tipo, letta.vertice, b.m('disAngolare')(letta).valore], ['quota-angolare', [0, 0], 90]); assert.ok(letta.da[0] < 0 && letta.a[1] > 0);
   fai(b, 'stilequota', { nome: 'Cm', unita: 'cm', decimali: 0 }); fai(b, 'quota', { da: [0, 0], a: [4, 0], linea: [0, -1] });
-  assert.match(b.m('dxfScrivi')(b.doc).testo.replace(/\r\n\s*/g, ' '), /1001 ACAD 1000 DSTYLE 1002 \{ 1070 144 1040 100\.0 1070 271 1070 0 1002 \}/);
+  assert.match(b.m('dxfScrivi')(b.doc).testo.replace(/\r\n\s*/g, ' '), / 2 Cm 70 0 40 0\.1 .*144 100\.0 .* 271 0 .* 0 DIMENSION .* 3 Cm 100 AcDbAlignedDimension/);
 });
 
 test('le quote non sono limiti né contorni: il clic dentro un\'area non le vede, la nuova aggancia solo i suoi punti', () => {

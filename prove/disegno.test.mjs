@@ -195,7 +195,7 @@ test('QUOTA: lineare guidata dal cursore, allineata, in un colpo; misura zero ri
   const b = banchetto();
   b.riga('DIM 0;0 4,40;3');
   const s = b.lavoro.sessione;
-  uguale(s.attiva().richiesta.opzioni, ['Allineata', 'Orizzontale', 'Verticale']);
+  uguale(s.attiva().richiesta.opzioni, ['Allineata', 'Orizzontale', 'Verticale', 'Stile']);
   uguale([s.anteprima([2, -1])[0].modo, s.anteprima([6, 1])[0].modo], ['orizzontale', 'verticale'], 'la quota lineare segue il cursore');
   b.riga('6;1');
   uguale((({ tipo, da, a, linea, modo }) => ({ tipo, da, a, linea, modo }))(ultimo(b)), { tipo: 'quota', da: [0, 0], a: [4.4, 3], linea: [6, 1], modo: 'verticale' });

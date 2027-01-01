@@ -75,7 +75,8 @@ Il lavoro è diviso in blocchi, con le scelte e l'ordine in `piano.md`. Le versi
 | 0.4 | geometria, quote, edilizia; affidabilità e disegni grandi | L, M |
 | 0.5 | sincronizzazione con Dropbox, facoltativa | H |
 | 0.6 | revisione da tablet e telefono: misura, nuvole, note. Le versioni da 0.2 a 0.6 escono insieme | I |
-| 0.7 | texture, computi e stima | S, N |
+| 0.7 | texture con editor, stili di quota da scegliere e modificare | S, L |
+| 0.8 | computi e stima | N |
 | 1.0 | dopo la prova fisica su computer, tablet e telefono e la revisione indipendente prevista dal Metodo di fabbrica | - |
 
 ## F. Punti aperti
@@ -104,7 +105,7 @@ I blocchi di `piano.md` le riprendono, tranne la 23 (più schede), che per ora r
 
 11. **Maniglie**: fatto (`moduli/maniglie.md`).
 12. **Polilinee con archi**: fatto (`moduli/geometria.md`). Raccorda e Cima lavorano solo fra lati dritti.
-13. **Quote**: fatte angolari, di raggio, di diametro, in serie, da una linea di base, con stili. Seguono ciò che misurano; dopo la lettura di un DXF o DWG no.
+13. **Quote**: fatte angolari, di raggio, di diametro, in serie, da una linea di base, con gli stili da scegliere e modificare (`moduli/geometria.md`). Seguono ciò che misurano; dopo la lettura di un DXF o DWG no. Gli stili stanno nel disegno: una raccolta personale è da decidere.
 14. **Tratteggi**: fatte isole, scelta con un clic e legame al contorno. Un muro nuovo che divide un vano non cambia il tratteggio già fatto.
 15. **Agganci**: fatto, con i tipi scelti uno per uno, tangente, prolungamento e parallela (`moduli/disposizione.md`).
 16. **Edilizia**: fatti muri curvi, pilastri, porte a più ante, scorrevoli e a scomparsa, portefinestre, specchio dei blocchi (`moduli/libreria.md`, con i limiti). Mancano gli attributi dei blocchi, sospesi.
@@ -121,6 +122,6 @@ I blocchi di `piano.md` le riprendono, tranne la 23 (più schede), che per ora r
 27. **Lettura su finestre strette**: sotto 1000 px di larghezza o 560 di altezza, o su un dispositivo solo a tocco, tavolozza e menu spariscono e lo dice solo la parola "Lettura" nella barra di stato. L'autore ha creduto che i pulsanti mancassero. Fatto: la parola è un pulsante che spiega perché e come riavere gli strumenti. Resta da decidere il lavoro completo su tablet con tastiera o penna.
 28. **Computi**: l'autore li vuole; come farli è da definire con lui (piano, blocco N). Superfici dei vani, conteggio dei blocchi, metri di muro, da esportare in foglio di calcolo.
 29. **Attributi dei blocchi e modello informativo**: l'autore vuole amalgamare disegno, computo, stima e modello informativo. Se qui o in più app si decide nel blocco P del piano; fino ad allora gli attributi sono sospesi.
-30. **Peso delle istruzioni per gli assistenti**: alleggerito l'elenco degli strumenti (111.869 caratteri su 120.000). Le istruzioni da incollare restano vicine al limite: 58.768 su 60.000.
+30. **Peso delle istruzioni per gli assistenti**: alleggerito l'elenco degli strumenti (112.997 caratteri su 120.000). Le istruzioni da incollare restano vicine al limite: 59.499 su 60.000.
 31. **Vani fra muri curvi**: negli angoli molto acuti la superficie può sbagliare fino allo 0,90%.
 32. **Texture**: il fondo tenue non va in DXF; un motivo fatto di righe (`.pat`, DXF) non si ridisegna nell'editor; la sola tinta prende il posto dei tratti troppo fitti (`moduli/texture.md`).

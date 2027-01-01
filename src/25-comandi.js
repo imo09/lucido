@@ -337,6 +337,7 @@ function sessioneNuova(lavoro) {
       if (!riga) return void s.invio();
       const f = cima();
       if (f && f.richiesta.tipo === 'testo' && !opzioneDi(f.richiesta, riga)) { s.scrivi('risposta', riga); return void rispondi(f, riga); }
+      if (f && / /.test(riga) && (f.richiesta.opzioni || []).some(o => o.toLowerCase() === riga.toLowerCase())) return void s.opzione(riga);   // un'opzione di più parole
       for (const parola of riga.split(/\s+/)) parolaData(parola);
     },
     invio() {

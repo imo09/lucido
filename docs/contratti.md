@@ -61,7 +61,7 @@ Dopo i primi sette moduli un numero può essere di più moduli: conta il nome ch
 | legende (blocco Q) | `17-legende*` | `37-legende*` | `47-aiuto-legende*` | `67-legende*` | `leg` | `legende*` |
 | texture: menu, scala, editor (richiesta del 31/12/2026) | `17-texture*` | `37-texture*` | `47-aiuto-texture*` | `67-texture*` | `tex` | `texture*` |
 | maniglie (blocco G) | `13-maniglie*` | `33-maniglie*` | `42-aiuto-maniglie*` | `63-maniglie*` | `man` | `maniglie*` |
-| geometria e quote (blocco L, punti 1 e 2) | - | `21-geometria-archi`, `32-disegno-*`, `33-modifica-archi` | - | `63-disegno-quote*` | `dis`, `mod` | `disegno-*` |
+| geometria e quote (blocco L, punti 1 e 2; stili di quota) | `17-quote` | `21-geometria-archi`, `32-disegno-*`, `33-modifica-archi`, `35-dxf-quote` | `42-aiuto-quote` | `63-disegno-quote*`, `63-disegno-stili*` | `dis`, `mod` | `disegno-*` |
 | affidabilità e disegni grandi (blocco M) | `16-affidabilita*` | `22-indice*`, `22-caratteri*`, `31-attesa*`, `31-copia*` | `46-aiuto-affidabilita*` | `56-resa*`, `68-attesa*`, `69-sottofondi-clic*`, `70-copia*` | `ind`, `resa`, `car`, `attesa`, `cop`, `sclic` | `affidabilita*` |
 
 Nomi già presi dal nucleo che cominciano come un prefisso: `guidaVoci`, `guidaDaParametri`, `guidaSubito`, `selezioneNuova`. Per questo i moduli 2 e 4 non usano `sel` e `guida`.
@@ -153,7 +153,22 @@ Un oggetto di un tipo non registrato resta nel documento, non si disegna e non s
 
 **Chi segue** (tratteggi e quote): `segue`, un dizionario `{ nome del legame: [id] }`, dice da quali oggetti ne dipende un altro. A ogni passo che si chiude (`DOPO_PASSO`, E2) chi segue un oggetto toccato si rifà nello stesso passo, quindi un solo Annulla riporta tutto. Se manca, l'oggetto sta per conto suo, come tutti quelli dei disegni di prima. Gli id valgono solo nel disegno in cui sono nati: chi copia un oggetto altrove (blocchi, appunti, riferimenti) toglie i legami con `senzaLegami(o)`; `modAggiungiTutti` li porta sulle copie quando si copia tutto insieme. Un tipo che segue registra `SEGUE.nome = (cx, oggetto) => { campi, avviso }` (`SEGUE` sta in `23-transazioni.js`, chi la usa in `32-disegno-segue.js`): la funzione deve dare lo stesso risultato se chiamata due volte.
 
-**Stili di quota**: `doc.stiliQuota`, facoltativo, è un elenco di `{ nome, altezzaCarta, segno, unita, decimali }`: `segno` `tratto`, `freccia`, `punto` o `nessuno`; `unita` `m`, `cm` o `mm`; `decimali` da 0 a 3. `doc.stileQuota` è il nome di quello per le quote nuove. Una quota porta il nome nel campo facoltativo `stile`: cambiare lo stile cambia tutte le sue quote. Senza stile, o se il nome non c'è, la quota è quella di sempre: tratti a 45 gradi (frecce per angoli e raggi), metri, due decimali. L'`altezzaCarta` della quota, se c'è, vince su quella dello stile. Si legge con `disStile(doc, quota)`, mai da soli.
+**Stili di quota**: `doc.stiliQuota`, facoltativo, è un elenco di `{ nome, altezzaCarta, segno, unita, decimali }`: `segno` `tratto`, `freccia`, `punto` o `nessuno`; `unita` `m`, `cm` o `mm`; `decimali` da 0 a 3. `doc.stileQuota` è il nome di quello per le quote nuove. Una quota porta il nome nel campo facoltativo `stile`: cambiare lo stile cambia tutte le sue quote. Campi facoltativi dello stile, misure in millimetri sulla carta; se mancano vale la proporzione con l'altezza del testo, e un valore che non va si ignora da solo:
+
+| Campo | Che cosa | Se manca |
+|---|---|---|
+| `aperta` | con `segno: 'freccia'`, una punta aperta | punta piena |
+| `segnoLungo`, `segnoPenna` | lunghezza e spessore del segno | 1 altezza il tratto, 1,1 la freccia, 0,4 il punto; la penna della linea di quota |
+| `prosegue` | solo con i tratti, quanto la linea di quota va oltre | 0,5 altezze |
+| `penna`, `colore` | linea di quota, fili e segni | quelli della quota |
+| `pennaRif`, `coloreRif` | linee di riferimento | quelli della quota |
+| `oltre`, `distacco` | quanto le linee di riferimento passano la linea di quota, e quanto stanno staccate dall'oggetto | 0,5 altezze |
+| `lungoRif` | lunghezza fissa delle linee di riferimento, misurata dalla linea di quota | arrivano all'oggetto |
+| `stacco` | dalla linea di quota alla base del testo | 0,35 altezze |
+| `prefisso`, `suffisso` | attorno alla misura, non agli angoli né ai testi scritti a mano | niente |
+| `coloreTesto` | il testo | quello della quota |
+
+Due stili ci sono sempre anche se il disegno non li scrive, "Tratto obliquo" e "Frecce" (`DIS_PRONTI`): entrano in `doc.stiliQuota` quando si usano o si cambiano, e quelli scritti vincono. Una quota senza stile si presenta come "Tratto obliquo" e ha quell'aspetto: tratti a 45 gradi (frecce per angoli e raggi), metri, due decimali. La prima volta che "Tratto obliquo" si cambia, quelle con `altezzaCarta` lo prendono. L'`altezzaCarta` della quota, se c'è, vince su quella dello stile. Si legge con `disStile(doc, quota)` e le misure pronte con `disVeste(quota, doc)`, mai da soli; l'elenco da mostrare è `disStili(doc)`, il nome da mostrare `disNomeStile(doc, quota)`. Chi porta quote in un altro disegno porta i loro stili con `disStiliScelti` e `disStiliAccogli` (`32-disegno-quote-stili.js`).
 
 **Posto del testo** (quote): `testoIn`, facoltativo, è il centro del testo messo a mano. Se manca il posto è automatico: a metà sopra la linea se ci sta, altrimenti dove dicono `lato` (-1, 0, 1; manca vale 0) e `riga` (0 di fianco, da 1 in su fuori; manca vale 1), solo per `quota`. Chi crea quote accanto ad altre chiama `disSistema(ctx, ids)` (`62-disegno.js`), che scrive i due campi per tutta la fila. Chi cambia i punti di una quota passa i campi da `disConTesto(o, campi)`, così il testo messo a mano la segue. Il centro del testo com'è disegnato lo dà `disTestoCentro(o, doc)`.
 
@@ -168,6 +183,7 @@ tipoOggetto({
     da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' },
     spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 },            // senza predefinito il campo è dovuto, salvo facoltativo: true
     // se: o => vero o falso        facoltativo: in Proprietà il campo si mostra solo quando risponde vero (i dati non cambiano)
+    // mostra: (o, doc) => valore   facoltativo: ciò che Proprietà fa leggere al posto del dato; scelte: doc => [testi] per un campo di testo che si sceglie da un elenco
     filo: { tipo: 'scelta', titolo: 'Filo', valori: ['asse', 'sinistra', 'destra'], predefinito: 'asse' }
   },
   primitive: (o, doc) => [{ p: 'linea', chiusa: true, riempi: 'campitura', punti: edilContorno(o) }],

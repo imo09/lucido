@@ -55,24 +55,24 @@ function disQuotaGeometria(o) {
 // disQuotaTesto(quota, doc) -> "4,40": la misura con la virgola, nell'unità dello stile, oppure il testo scritto a mano
 const disQuotaTesto = (o, doc) => o.testo || disValore(disQuotaGeometria(o).valore, disStile(doc, o));
 // disQuotaPrimitive(quota) -> linee di riferimento, linea di quota, i segni ai due estremi (tratti a 45 gradi, salvo lo stile) e il testo sopra
-// la linea. Tutte le misure dei segni dipendono dall'altezza del testo, così la quota resta proporzionata. Con l'altezza sulla carta serve doc.
+// la linea. Le misure vengono da disVeste (32-disegno-quote-stili.js): quelle che lo stile non dice seguono l'altezza del testo. Serve doc.
 function disQuotaPrimitive(o, doc) {
-  const { u, q1, q2 } = disQuotaGeometria(o), h = altezzaVera(o, doc), segno = disStile(doc, o).segno || 'tratto', prim = [];
-  const dir = pUguali(q1, q2) ? u : disVersore(q1, q2), norm = [-dir[1], dir[0]], oltre = segno === 'tratto' ? h * 0.5 : 0, verso = pAngolo([0, 0], dir);
+  const { u, q1, q2 } = disQuotaGeometria(o), w = disVeste(o, doc), prim = [];
+  const dir = pUguali(q1, q2) ? u : disVersore(q1, q2), norm = [-dir[1], dir[0]], verso = pAngolo([0, 0], dir);
   for (const [p, q] of [[o.da, q1], [o.a, q2]]) {
     const d = pDist(p, q);
     if (d < EPS) continue;
-    const v = disVersore(p, q);
-    prim.push({ p: 'linea', punti: [d > h ? pSomma(p, pPer(v, h * 0.5)) : p, pSomma(q, pPer(v, h * 0.5))] });
+    const v = disVersore(p, q), parte = Math.max(d > w.distacco * 2 ? w.distacco : 0, d - w.lungoRif);
+    prim.push({ p: 'linea', punti: [parte ? pSomma(p, pPer(v, parte)) : p, pSomma(q, pPer(v, w.oltre))], ...w.rif });
   }
-  prim.push({ p: 'linea', punti: [pMeno(q1, pPer(dir, oltre)), pSomma(q2, pPer(dir, oltre))] });
-  if (segno === 'tratto') {
-    const tratto = pPer(disVersore([0, 0], pSomma(dir, norm)), h * 0.5);
-    for (const q of [q1, q2]) prim.push({ p: 'linea', punti: [pMeno(q, tratto), pSomma(q, tratto)] });
+  prim.push({ p: 'linea', punti: [pMeno(q1, pPer(dir, w.prosegue)), pSomma(q2, pPer(dir, w.prosegue))], ...w.linea });
+  if (w.segno === 'tratto') {
+    const tratto = pPer(disVersore([0, 0], pSomma(dir, norm)), w.a * 0.5);
+    for (const q of [q1, q2]) prim.push({ p: 'linea', punti: [pMeno(q, tratto), pSomma(q, tratto)], ...w.segnoStile });
   } else {
-    const strette = segno === 'freccia' && pDist(q1, q2) < h * 3;   // le frecce che non ci stanno puntano da fuori
-    prim.push(...disSegno(segno, q1, strette ? verso : verso + 180, h), ...disSegno(segno, q2, strette ? verso + 180 : verso, h));
-    if (strette) prim.push({ p: 'linea', punti: [pSomma(q1, pPer(dir, -h * 2)), q1] }, { p: 'linea', punti: [q2, pSomma(q2, pPer(dir, h * 2))] });
+    const strette = w.segno === 'freccia' && pDist(q1, q2) < w.a * 3;   // le frecce che non ci stanno puntano da fuori
+    prim.push(...disSegno(w, q1, strette ? verso : verso + 180), ...disSegno(w, q2, strette ? verso + 180 : verso));
+    if (strette) prim.push({ p: 'linea', punti: [pSomma(q1, pPer(dir, -w.a * 2)), q1], ...w.linea }, { p: 'linea', punti: [q2, pSomma(q2, pPer(dir, w.a * 2))], ...w.linea });
   }
   return [...prim, ...disTestoMesso(disTelaio(o), o, doc)];
 }

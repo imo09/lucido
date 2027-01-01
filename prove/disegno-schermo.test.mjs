@@ -278,3 +278,36 @@ test('quote con il mouse: angolo e raggio, in serie, clic destro per continuare,
   await p.keyboard.press('Escape'); await p.getByRole('button', { name: 'Inserisci', exact: true }).first().click(); await voce('Quote').click(); assert.ok(await voce('Quote da una linea di base').isVisible());
   await chiudi();
 });
+
+test('stili di quota: la finestra dal menu, anteprime vive, un passo solo quando si salva, scelta rapida da Proprietà e mentre si quota', async () => {
+  const { p, chiudi } = await pagina({ largo: 1440, alto: 900 }), voce = nome => p.locator('.menu > button', { hasText: nome }).first(), doc = f => p.evaluate(f);
+  await esegui(p, 'quoteserie', { punti: [[0, 0], [1.2, 0], [1.5, 0], [4.1, 0]], linea: [0, -1] }); await esegui(p, 'zoom', { modo: 'estensioni' });
+  await doc(() => W.selezione.solo([W.doc.oggetti[0].id, W.doc.oggetti[2].id]));
+  await p.getByRole('button', { name: 'Inserisci', exact: true }).first().click(); await voce('Quote').click(); await voce('Stili di quota').click();
+  const f = p.getByRole('dialog', { name: 'Stili di quota' }); await f.waitFor();
+  assert.deepEqual(await f.locator('.dst-voce strong').allTextContents(), ['Tratto obliquo', 'Frecce']);
+  assert.deepEqual([await f.locator('.dst-voce small').allTextContents(), await f.locator('.dst-corrente').count(), await p.locator('#dst-salva').isDisabled()], [['3 quote', 'Non usato'], 1, true]);
+  assert.match(await f.innerText(), /3 quote già disegnate prendono le modifiche a questo stile/);
+  // un clic per renderlo corrente, e le modifiche dal vivo che non toccano il disegno finché non si salva
+  await p.click('#dst-usa-1'); assert.equal(await doc(() => W.doc.stileQuota), 'Frecce');
+  const passi = () => doc(() => W.registro.fatti.length), prima = await passi(), vista = () => doc(() => document.getElementById('dst-tela').toDataURL()), com = await vista();
+  await p.selectOption('#dst-segno', 'aperta'); await p.fill('#dst-segnoLungo', '3,5'); await p.press('#dst-segnoLungo', 'Enter'); await p.fill('#dst-suffisso', ' m'); await p.press('#dst-suffisso', 'Tab');
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'dst-coloreTesto', 'il pannello si rifà senza perdere il posto');
+  assert.ok(await vista() !== com, 'l\'anteprima cambia'); assert.deepEqual([await passi(), await doc(() => W.doc.stiliQuota[0].segnoLungo)], [prima, undefined]);
+  await p.fill('#dst-oltre', '900'); await p.press('#dst-oltre', 'Tab'); assert.equal(await p.locator('#dst-oltre').getAttribute('aria-invalid'), 'true'); await p.fill('#dst-oltre', ''); await p.press('#dst-oltre', 'Tab');
+  // chiusa senza salvare, la bozza si riprende
+  await p.click('#dst-chiudi'); await p.getByRole('button', { name: 'Riprendi' }).click(); assert.equal(await p.inputValue('#dst-segnoLungo'), '3,5');
+  await p.click('#dst-salva'); assert.deepEqual([await passi() - prima, await doc(() => JSON.parse(JSON.stringify(W.doc.stiliQuota)))], [1, [{ nome: 'Frecce', altezzaCarta: 1.8, segno: 'freccia', unita: 'm', decimali: 2, aperta: true, segnoLungo: 3.5, suffisso: ' m' }]]);
+  await p.click('#dst-applica'); assert.deepEqual(await doc(() => W.doc.oggetti.map(o => o.stile || null)), ['Frecce', null, 'Frecce']);
+  // duplica, nome, elimina
+  await p.click('#dst-duplica'); assert.equal(await p.inputValue('#dst-nome'), 'Frecce 2'); await p.fill('#dst-nome', 'Generali'); await p.press('#dst-nome', 'Enter');
+  assert.deepEqual(await f.locator('.dst-voce strong').allTextContents(), ['Tratto obliquo', 'Frecce', 'Generali']);
+  await p.click('#dst-elimina'); assert.equal(await f.locator('.dst-voce').count(), 2);
+  await p.keyboard.press('Escape'); assert.equal(await f.count(), 0);
+  // Proprietà: l'elenco degli stili
+  await doc(() => W.selezione.solo([W.doc.oggetti[1].id])); await p.locator('#pannello-proprieta button', { hasText: 'Tratto obliquo' }).click(); await voce('Frecce').click(); assert.equal(await doc(() => W.doc.oggetti[1].stile), 'Frecce');
+  // mentre si quota
+  await p.keyboard.press('Escape'); await riga(p, 'DIM'); assert.match((await stato(p)).invito, /stile Frecce/); await riga(p, 'Stile', 'Tratto obliquo'); assert.match((await stato(p)).invito, /stile Tratto obliquo/);
+  await riga(p, '0;0', '4,10;0', '2;-3'); assert.equal(await doc(() => W.doc.oggetti.at(-1).stile || null), null);
+  await chiudi();
+});

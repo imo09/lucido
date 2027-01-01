@@ -238,7 +238,8 @@ function rifUnisci(t, doc, s, modo = 'prefisso') {
   const radice = rifSenzaEstensione(s.nome).trim().toUpperCase().replace(/\s+/g, '-') || s.id.toUpperCase();
   const lucidi = new Map(), blocchi = new Map(), creati = [];
   let saltati = 0;
-  const vestiti = new Map(), vesti = (suo, o) => { if (o.tipo !== 'tratteggio' || !o.texture) return o; if (!vestiti.has(suo)) vestiti.set(suo, texAccogli({ doc, t }, texScelte(suo.texture, texUsate(suo.oggetti, Object.values(suo.blocchi || {}))).texture)); return vestiti.get(suo)(o); };
+  const quotati = new Map(), quotate = (suo, o) => { if (!disEQuota(o) || !o.stile) return o; if (!quotati.has(suo)) quotati.set(suo, disStiliAccogli({ doc, t }, disStiliScelti(suo, suo.oggetti, Object.values(suo.blocchi || {})).stiliQuota)); return quotati.get(suo)(o); };
+  const vestiti = new Map(), vesti = (suo, o) => { if (o.tipo !== 'tratteggio' || !o.texture) return quotate(suo, o); if (!vestiti.has(suo)) vestiti.set(suo, texAccogli({ doc, t }, texScelte(suo.texture, texUsate(suo.oggetti, Object.values(suo.blocchi || {}))).texture)); return vestiti.get(suo)(o); };
   const lucidoPer = (l, via) => {
     const nome = modo === 'uniti' ? l.nome : [radice, ...via.slice(1).map(n => rifSenzaEstensione(n).toUpperCase().replace(/\s+/g, '-')), l.nome].join('-');
     if (!lucidi.has(nome)) { const presente = docLucido(doc, nome); lucidi.set(nome, presente ? presente.id : t.lucido.aggiungi({ nome, colore: l.colore, tipoLinea: l.tipoLinea, penna: l.penna })); }

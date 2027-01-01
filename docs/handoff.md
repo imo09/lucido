@@ -117,7 +117,7 @@ Nessuna modifica all'app: solo documenti e bozze.
 
 ## Blocchi dopo la 0.1
 
-Più blocchi del piano svolti in parallelo e uniti uno alla volta. Escono insieme come versione 0.6. Lo stato di ogni blocco è in `piano.md`, sezione A; limiti e scelte di ognuno nel suo file in `docs/moduli/`.
+Più blocchi del piano svolti in parallelo e uniti uno alla volta. I primi tredici sono usciti come 0.6, gli altri come 0.7. Lo stato di ogni blocco è in `piano.md`, sezione A; limiti e scelte di ognuno nel suo file in `docs/moduli/`.
 
 ### Unito
 
@@ -134,7 +134,8 @@ Più blocchi del piano svolti in parallelo e uniti uno alla volta. Escono insiem
 11. [fatto] M, affidabilità e disegni grandi: indice spaziale, copia con allegati, ripresa di proposta e conversazione, PDF al primo uso: `moduli/affidabilita.md`.
 12. [fatto] L, geometria e quote: polilinee con archi, tratteggi con isole e legati al contorno, quote angolari, di raggio, in serie, con stili: `moduli/geometria.md`.
 13. [fatto] A, marchio: la 6a2, disegnata in `marchio.json`; icone, testata, schermata di avvio (piano, sezione B).
-14. [fatto] S, texture: menu unico con motivi e superfici, scala libera, editor, texture personali, `.pat`: `moduli/texture.md`. Dopo la 0.6, non ancora pubblicato.
+14. [fatto] S, texture: menu unico con motivi e superfici, scala libera, editor, texture personali, `.pat`: `moduli/texture.md`.
+15. [fatto] Stili di quota: Tratto obliquo e Frecce sempre pronti, finestra con anteprime per scegliere e modificare, andata e ritorno in DXF e DWG: `moduli/geometria.md`.
 
 ### Aspetta l'autore
 
@@ -149,9 +150,10 @@ Più blocchi del piano svolti in parallelo e uniti uno alla volta. Escono insiem
 3. Paragrafi, direttrici ed etichette dei vani hanno l'altezza in millimetri di carta.
 4. PT è la sigla di PUNTO e PS un altro nome di VAI: togliere e spostare gli oggetti di una proposta sono PTG e PSP.
 5. Importando con Sostituisci da collegati a Dropbox, i disegni tolti spariscono anche dagli altri dispositivi: la finestra lo dice.
-6. Il testo delle quote nuove è alto 1,80 mm sulla carta, invece di 1,50. Quelle già disegnate restano com'erano.
+6. Il testo delle quote nuove è alto 1,80 mm sulla carta, invece di 1,50. Lo stesso vale per le note con freccia. Quelle già disegnate restano com'erano.
+7. Una texture nuova parte con la penna da 0,05 mm; fra gli spessori ci sono anche 0,05 e 0,09 mm.
 
 ### Da dove riprendere
 
-1. Pubblicare le texture: versione nuova, build, prove.
-2. Poi R o N, quando l'autore ha dato il testo o deciso i computi.
+1. R o N, quando l'autore ha dato il testo o deciso i computi.
+2. Prima di aggiungere comandi: accorciare le istruzioni dell'elenco (`progetto.md`, punto 30).
