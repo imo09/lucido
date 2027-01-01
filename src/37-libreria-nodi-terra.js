@@ -240,7 +240,7 @@ const LIB_NODI_ATTACCHI = [
       ...nodForo(nodTerra('GHIAIA', t - 0.13, base, xe - b, base, xe - b, top, x, top, x, top + 0.1, t - 0.13, top + 0.02), t, base + 0.07, 0.055), ...detFoglio('FILTRO', [[xe - b, base], [t - 0.13, base], [t - 0.13, top + 0.02], [x, top + 0.1]]), ...nodTerra('RIPORTO', sx, sotto, t - 0.13, sotto, t - 0.13, top + 0.02, x, top + 0.1, x, ripresa, sx, ripresa), ...nodPiede(l, c, k, x, y, { alto: ripresa, dx }),
       ...detTronco([dx, y], [dx, y - k.s], l),
       ...nodNote(l, sx, -1, [['Zoccolo isolato, 30,00 cm sul terreno', [nodMezzo(c.isola, x), g + 0.1]], ['Ghiaia al piede, con telo filtrante', [x - 0.15, g - 0.12], 1], ['Isolante contro terra, sul lato freddo', [nodMezzo(c.isola, x), ripresa - 0.1]], ['Guaina sul muro', [xe, ripresa - 0.2]], ['Strato drenante', [nodMezzo(c.posti[0], x), ripresa - 0.3], 1], ['Tubo drenante nella ghiaia', [t, base + 0.07]]]),
-      ...nodNote(l, dx, 1, [['Faccia interna calda: niente condensa', [x + c.porta.a, taglio + 0.1]], ['Pavimento della cantina staccato dal muro', [x + c.s + 0.0075, y - 0.004], 0, 14]]),
+      ...nodNote(l, dx, 1, [['Faccia interna più calda', [x + c.porta.a, taglio + 0.1]], ['Pavimento della cantina staccato dal muro', [x + c.s + 0.0075, y - 0.004], 0, 14]]),
       ...nodElenco(l, n.solaio.strati, p.s + 0.2), ...detAdattato([sx, sotto - detMm(6, l)], l)];
   }, { fonte: [['allen', 68], ['allen', 69]], nota: 'Armature non indicate', parole: 'interrato isolamento esterno drenaggio' }),
   libNodo('NODO-BASE-DOPPIO-STRATO', 'Base del muro a doppio strato, con scarico', [1.45, 1.35], { parete: 'M-DOPPIO-ARIA', pavimento: 'F-VESPAIO-GHIAIA' }, (l, n) => {
