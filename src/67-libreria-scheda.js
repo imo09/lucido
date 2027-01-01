@@ -25,10 +25,10 @@ function libPersonale(argomenti) {
 }
 
 // ---------- categorie ----------
-const LIB_BREVI = { sanitari: 'Sanitari', cucina: 'Cucina', arredi: 'Arredi', elettrico: 'Elettrico', idrico: 'Idrico', verde: 'Verde', mezzi: 'Sosta', strade: 'Strade', urbano: 'Urbano', esterni: 'Esterni', territorio: 'Territorio', simboli: 'Simboli', personali: 'Personali', disegno: 'Disegno', serramenti: 'Serramenti', persone: 'Persone', accessibilita: 'Accessibile', antincendio: 'Antincendio', scale: 'Scale', ambienti: 'Ambienti', stratigrafie: 'Strati', nodi: 'Nodi' };
+const LIB_BREVI = { sanitari: 'Sanitari', cucina: 'Cucina', arredi: 'Arredi', elettrico: 'Elettrico', idrico: 'Idrico', verde: 'Verde', mezzi: 'Sosta', strade: 'Strade', urbano: 'Urbano', esterni: 'Esterni', territorio: 'Territorio', simboli: 'Simboli', personali: 'Personali', disegno: 'Disegno', serramenti: 'Serramenti', persone: 'Persone', pubblici: 'Pubblici', sport: 'Sport', accessibilita: 'Accessibile', antincendio: 'Antincendio', scale: 'Scale', ambienti: 'Ambienti', stratigrafie: 'Strati', nodi: 'Nodi' };
 // I reparti: le categorie sono troppe per stare tutte insieme. Si sceglie il reparto, e sotto compaiono le sue categorie.
-const LIB_REPARTI = [['interni', 'Interni', ['sanitari', 'cucina', 'arredi', 'serramenti', 'persone', 'accessibilita', 'ambienti']], ['impianti', 'Impianti', ['elettrico', 'idrico', 'antincendio']],
-  ['esterni', 'Esterni', ['verde', 'mezzi', 'strade', 'urbano', 'esterni', 'territorio']], ['costruzione', 'Costruzione', ['stratigrafie', 'nodi', 'scale', 'regole']], ['tuoi', 'Altro', ['simboli', 'disegno', 'personali', 'preferiti', 'recenti']]];
+const LIB_REPARTI = [['interni', 'Interni', ['sanitari', 'cucina', 'arredi', 'serramenti', 'persone', 'accessibilita', 'pubblici', 'ambienti']], ['impianti', 'Impianti', ['elettrico', 'idrico', 'antincendio']],
+  ['esterni', 'Esterni', ['verde', 'mezzi', 'strade', 'urbano', 'sport', 'esterni', 'territorio']], ['costruzione', 'Costruzione', ['stratigrafie', 'nodi', 'scale', 'regole']], ['tuoi', 'Altro', ['simboli', 'disegno', 'personali', 'preferiti', 'recenti']]];
 const libReparto = categoria => (LIB_REPARTI.find(r => r[2].includes(categoria)) || LIB_REPARTI[0])[0];
 // libCategorie() -> [[id, titolo, titolo breve]]: quelle della libreria, poi le scorciatoie di chi disegna
 const libCategorie = () => [...LIB_CATEGORIE.map(([id, titolo]) => [id, titolo, LIB_BREVI[id] || titolo]), ['regole', 'Regole e misure', 'Regole'], ['preferiti', 'I tuoi preferiti', 'Preferiti'], ['recenti', 'Usati di recente', 'Recenti']];
