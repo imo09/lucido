@@ -20,7 +20,8 @@ Le lettere sono nomi, non l'ordine. A ed E non dipendono da nessuno e si possono
 | 10 | M | affidabilità e disegni grandi | D | fatto: `moduli/affidabilita.md` |
 | 11 | H | sincronizzazione con Dropbox | D, F | fatto, spento finché manca la chiave: `moduli/sincronizza.md` |
 | 12 | I | revisione da tablet e telefono | - | fatto: `moduli/revisione.md`; da provare su dispositivi veri |
-| 13 | N | computi e stima | F, L, P | da definire |
+| 13 | N | computi e stima | F, L, P | da definire, dopo V e Y |
+| - | T - Z | skill per la chat, icone, modello dell'edificio, viste e 3D, regole, oggetti in 3D, strutture e impianti | - | decisi, da fare: ordine e scelte in `piattaforma.md` |
 | - | Q | legende automatiche per aree, simboli, linee e lucidi | - | fatto: `moduli/legende.md` |
 | - | R | stratigrafie, nodi e verifica termica e igrometrica | P, L | fatte stratigrafie, nodi, regole e filtri; la verifica termica aspetta i dati dei materiali |
 | - | S | texture: menu, scala libera, editor per crearle | - | fatto: `moduli/texture.md` |
