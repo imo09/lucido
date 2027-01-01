@@ -84,7 +84,7 @@ body[data-vista="cartiglio"] #vista { max-width: 1120px; }
 .tved-riga > .btn { align-self: end; }
 
 /* ---------- la barra della finestra scelta ---------- */
-#tav-barra { position: absolute; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 4px; background: var(--fondo); border: 1px solid var(--linea); border-radius: 8px; box-shadow: 0 2px 10px rgb(0 0 0 / .18); }
+#tav-barra { position: absolute; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 4px; background: var(--fondo); border: 1px solid var(--contorno); border-radius: 8px; }
 #tav-barra[hidden] { display: none; }
 .tav-barra-scala { height: 28px; min-width: 64px; padding: 0 10px; border: 1px solid var(--contorno); border-radius: 4px; background: var(--rialzo); color: var(--testo); font: 700 13px/1 "Space Mono", ui-monospace, monospace; white-space: nowrap; }
 .tav-barra-scala:hover:enabled { border-color: var(--accento-testo); color: var(--accento-testo); }

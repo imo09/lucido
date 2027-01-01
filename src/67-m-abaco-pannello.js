@@ -8,7 +8,7 @@ Object.assign(ICONE, {
   'abaco-esporta': 'M20 10V4H4v16h7M4 8.5h16M4 14h7M9.5 8.5V20M16.5 13v7M13.5 17l3 3 3-3',
   abanota: 'M5 4h14v11l-5 5H5zM14 20v-5h5M8 8.5h8M8 12h5',
 });
-voceMenu({ menu: 'Inserisci', comando: 'abaco', ordine: 86 });
+voceMenu({ menu: 'Inserisci', comando: 'abaco', dentro: 'tabelle', ordine: 20 });
 ABA_PAGINA.scarica = (nome, contenuto) => { scarica(nome, contenuto, 'text/csv;charset=utf-8'); avviso('Scaricato: ' + nome); };
 
 // abaScelto() -> l'abaco selezionato, se nella selezione c'è solo lui

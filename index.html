@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-b8qb/JpKhK+cwI2dp9cQCBgtvZWyOGF2zwdckh7yrTA=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-sjWCg1vPU5+F2mcvLJmsIBxRcn8WK/3/E+YJymPqsQo='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-E5vU6OIE+/5R3fHMqpZNi0ya4713K+dSU0cU5/ea2Ks=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-fQiYuknchjZ4/LQNqBCJVz7m6Lv5L7FdES4urKArATY='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -672,7 +672,7 @@ body[data-vista="cartiglio"] #vista { max-width: 1120px; }
 .tved-riga > .btn { align-self: end; }
 
 /* ---------- la barra della finestra scelta ---------- */
-#tav-barra { position: absolute; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 4px; background: var(--fondo); border: 1px solid var(--linea); border-radius: 8px; box-shadow: 0 2px 10px rgb(0 0 0 / .18); }
+#tav-barra { position: absolute; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 4px; background: var(--fondo); border: 1px solid var(--contorno); border-radius: 8px; }
 #tav-barra[hidden] { display: none; }
 .tav-barra-scala { height: 28px; min-width: 64px; padding: 0 10px; border: 1px solid var(--contorno); border-radius: 4px; background: var(--rialzo); color: var(--testo); font: 700 13px/1 "Space Mono", ui-monospace, monospace; white-space: nowrap; }
 .tav-barra-scala:hover:enabled { border-color: var(--accento-testo); color: var(--accento-testo); }
@@ -11433,10 +11433,10 @@ function ntetPavimentoVecchio(t, n) {
     const y1 = -aria.a, y2 = -aria.da, k = 0.5; for (let x = s + 0.06, i = 0; x < dx - 0.03; x += k, i++) { const d = Math.min(x + k, dx), q = v => Math.min(v, dx); t.linea(0.18, x, y1, q(x + 0.05), y1, ...libCurva(x + k / 2, y2 - 0.16, k / 2 - 0.05, 0.13, 180, 0, 8).filter(p => p[0] <= dx).flat(), ...(d < dx ? [d - 0.05, y1, d, y1] : [])); t.terra('CLS', x - 0.05, y1 + 0.001, x + 0.05, y1 + 0.001, x + 0.05, y2 - 0.16, x + 0.09, y2 - 0.06, x + 0.2, y2, x - 0.05, y2); }
     const y = (y1 + y2) / 2 - 0.02, c = g + 0.14; for (const d of [-0.05, 0.05]) t.via(0.25, 'tratteggiata', -0.02, c + d, s * 0.45, c + d, s + 0.02, y + d); t.nero(-0.03, c - 0.07, -0.02, c - 0.07, -0.02, c + 0.07, -0.03, c + 0.07); t.freccia([s, y], [s * 0.5, c]);
     t.nota('sx', ['Presa d\'aria con griglia,', 'sopra il terreno'], [-0.025, c]); t.nota('dx', 'Vespaio aerato su casseri', [s + 0.55, y]);
-  } else { t.nota('dx', 'Strato che ferma la risalita', [s + 0.6, -f[f.length - 1].da - 0.1]); }
+  } else { t.nota('dx', nosDi('Strato che ferma la risalita', f[f.length - 1], 'GHIAIA'), [s + 0.6, -f[f.length - 1].da - 0.1]); }
   if (iso) { t.buco(s + 0.001, -iso.a, x0, -iso.a, x0, 0, s + 0.001, 0); t.rett('ANTICALPESTIO', s + 0.002, -iso.a, x0, -0.012, 90); }
   if (gua) t.telo('GUAINA', [x0, -gua.da], [s + 0.003, -gua.da], [s + 0.003, 0.0]); t.rett('LEGNO-LUNGO', s + 0.02, 0.004, s + 0.033, 0.084, 90);
-  t.nota('sx', 'Muro di pietra esistente', [0.2, 0.45]); t.nota('sx', 'Intonaco traspirante, dentro e fuori', [-0.01, alto - 0.12]); t.nota('sx', ['Non si scava sotto il piano', 'di posa della fondazione'], [0.15, basso + 0.1]); t.nota('dx', 'Guaina risvoltata e striscia isolante', [s + 0.003, -0.05]);
+  t.nota('sx', 'Muro di pietra esistente', [0.2, 0.45]); t.nota('sx', 'Intonaco traspirante, dentro e fuori', [-0.01, alto - 0.12]); t.nota('sx', ['Non si scava sotto il piano', 'di posa della fondazione'], [0.15, basso + 0.1]); t.nota('dx', gua ? (iso ? 'Guaina risvoltata e striscia isolante' : 'Guaina risvoltata') : iso && 'Striscia isolante', [s + 0.003, -0.05]);
   return { strati: n.pavimento.strati, asse: 'o', da: 0, verso: -1, lungo: s + 0.4, cima: 0.05 };
 }
 function ntetBarriera(t, n, l, { fori = false } = {}) {
@@ -11484,10 +11484,10 @@ function ntetFodera(t) {
 }
 const NTET_RISANARE = { nota: NTET_INDICATIVE + '. Prima si cerca e si toglie la causa dell\'umidità' };
 const NTET_NODI_CONTROTERRA = [
-  ntetNodo('NODO-BOCCA-DI-LUPO', 'Bocca di lupo con finestra di cantina', [1.75, 2.05], { cantina: 'M-CANTINA' }, ntetBocca, { fonte: ['neufert', 60], nota: NTET_FERRI + '. ' + NTET_PARTE, parole: 'scannafosso griglia interrato luce' }),
+  ntetNodo('NODO-BOCCA-DI-LUPO', 'Bocca di lupo con finestra di cantina', [1.75, 2.05], { cantina: 'M-CANTINA' }, ntetBocca, { serve: { cantina: 'controterra fuori' }, fonte: ['neufert', 60], nota: NTET_FERRI + '. ' + NTET_PARTE, parole: 'scannafosso griglia interrato luce' }),
   ntetNodo('NODO-CANTINA-VASCA-NERA', 'Cantina con guaina contro la falda', [2.3, 3.55], {}, ntetVascaNera, { ...NTET_VERIFICARE, fonte: ['neufert', 72], parole: 'acqua in pressione impermeabilizzazione vasca interrato platea' }),
-  ntetNodo('NODO-UMIDITA-PAVIMENTO', 'Nuovo pavimento contro muro vecchio', [2.1, 1.75], { pavimento: 'F-VESPAIO-GHIAIA' }, ntetPavimentoVecchio, { ...NTET_RISANARE, fonte: ['neufert', 73], parole: 'risanamento risalita recupero pietra controterra' }),
-  ntetNodo('NODO-UMIDITA-VESPAIO-AERATO', 'Vespaio aerato contro muro vecchio', [2.1, 1.75], { pavimento: 'F-VESPAIO-AERATO' }, ntetPavimentoVecchio, { ...NTET_RISANARE, fonte: [['propria'], ['neufert', 73]], parole: 'risanamento risalita recupero casseri igloo pietra' }),
+  ntetNodo('NODO-UMIDITA-PAVIMENTO', 'Nuovo pavimento contro muro vecchio', [2.1, 1.75], { pavimento: 'F-VESPAIO-GHIAIA' }, ntetPavimentoVecchio, { serve: { pavimento: 'soletta finito' }, ...NTET_RISANARE, fonte: ['neufert', 73], parole: 'risanamento risalita recupero pietra controterra' }),
+  ntetNodo('NODO-UMIDITA-VESPAIO-AERATO', 'Vespaio aerato contro muro vecchio', [2.1, 1.75], { pavimento: 'F-VESPAIO-AERATO' }, ntetPavimentoVecchio, { serve: { pavimento: 'soletta finito aerato' }, ...NTET_RISANARE, fonte: [['propria'], ['neufert', 73]], parole: 'risanamento risalita recupero casseri igloo pietra' }),
   ntetNodo('NODO-UMIDITA-TAGLIO', 'Barriera contro la risalita, per taglio', [1.7, 1.55], {}, ntetBarriera, { ...NTET_RISANARE, fonte: ['neufert', 73], parole: 'risanamento umidità muro lastra recupero' }),
   ntetNodo('NODO-UMIDITA-INIEZIONI', 'Barriera contro la risalita, a iniezioni', [1.7, 1.55], {}, (t, n, l) => ntetBarriera(t, n, l, { fori: true }), { ...NTET_RISANARE, fonte: ['neufert', 73], parole: 'risanamento umidità muro resina recupero' }),
   ntetNodo('NODO-UMIDITA-DRENAGGIO', 'Risanamento esterno di muro contro terra', [2.5, 2.5], {}, ntetControterra, { ...NTET_RISANARE, fonte: ['neufert', 73], parole: 'drenaggio fondazione pietra marciapiede recupero' }),
@@ -11540,7 +11540,7 @@ function ntetSolettaLegno(t, n, l) {
 function ntetSolaioAcustico(t, n, l) {
   const sx = 0, dx = 1.4, xs = [0.35, 1.05], { f, tr, s } = ntetStrati(t, n.solaio.strati, sx, dx, xs, { h: 0.17 }), lastra = f[f.length - 1], y = -lastra.da, yt = -tr.da - 0.17;
   for (const x of xs) { t.buco(x - 0.03, y, x + 0.03, y, x + 0.03, yt, x - 0.03, yt); t.linea(0.5, x - 0.03, y + 0.002, x - 0.03, y + 0.014, x + 0.03, y + 0.014, x + 0.03, y + 0.002); t.linea(0.35, x - 0.012, yt, x - 0.012, yt - 0.006, x + 0.012, (yt + y + 0.014) / 2, x - 0.012, y + 0.018, x - 0.012, y + 0.014); }
-  t.nota('sx', 'Lana minerale distesa', [0.13, y + 0.05]); t.nota('sx', 'Ganci con molla o gomma', [xs[0], yt - 0.015]); t.nota('dx', 'Trave esistente', [xs[1] + 0.04, yt + 0.06]); t.nota('dx', 'Giunti fra le lastre sfalsati', [1.3, y - 0.012], true);
+  t.nota('sx', nosDi('Lana minerale distesa', f[f.length - 2], 'LANA LANA-PANNELLO'), [0.13, y + 0.05]); t.nota('sx', 'Ganci con molla o gomma', [xs[0], yt - 0.015]); t.nota('dx', 'Trave esistente', [xs[1] + 0.04, yt + 0.06]); t.nota('dx', 'Giunti fra le lastre sfalsati', [1.3, y - 0.012], true);
   return { strati: n.solaio.strati, asse: 'o', da: 0, verso: -1, lungo: 0.7, cima: 0.03 };
 }
 function ntetSolaioAcciaio(t) {
@@ -11553,7 +11553,7 @@ function ntetSolaioAcciaio(t) {
   t.nota('sx', 'Nuovo pavimento, staccato dal vecchio', [0.2, -0.03]); t.nota('sx', 'Nuova trave di acciaio', [xi[0], top - 0.1]); t.nota('sx', ['La trave vecchia porta', 'solo il soffitto'], [xs[0] - 0.03, yv - 0.1]); t.nota('dx', 'Spazio fra le travi e il pavimento', [xs[1], (yv + top) / 2]); t.nota('dx', 'Lana minerale', [1.03, sof + 0.025], true); t.nota('dx', 'Soffitto con stucchi, conservato', [0.9, sof - 0.07]);
 }
 function ntetSolaioBagno(t, n, l) {
-  const f = detPosti(n.solaio.strati), s = detSpesso(n.solaio.strati), w = 0.25, dx = 1.15, x0 = 0.03, alto = 0.5, tr = f.find(x => /travi/i.test(x.titolo || '')), gua = f.find(x => x.materiale === 'GUAINA'), ml = f.find(x => x.materiale === 'MULTISTRATO'), g = 0.01;
+  const f = detPosti(n.solaio.strati), s = detSpesso(n.solaio.strati), w = 0.25, dx = 1.15, x0 = 0.03, alto = 0.5, tr = f.find(nodTelaio), gua = f.find(x => x.materiale === 'GUAINA'), ml = f.find(x => x.materiale === 'MULTISTRATO'), g = 0.01;
   t.taglio([-w, alto], [0.025, alto]); t.taglio([-w, -s - 0.12], [0, -s - 0.12]); t.taglio([dx, 0], [dx, -s]);
   t.rett('MATTONI-PIENI', -w, -s - 0.12, 0, alto); t.rett('INTONACO', 0, 0.0, 0.015, alto, 90); t.rett('PIASTRELLE', 0.017, 0.006, 0.025, alto, 90);
   const lunghi = {}; f.forEach((x, i) => { lunghi[i] = x.da < gua.da - 1e-9 ? [x.materiale === 'PIASTRELLE' ? 0.03 : x0, dx] : [x.materiale === 'ANTICALPESTIO' ? x0 : g, dx]; }); t.stesi(f, [0, dx], { lunghi, salta: [f.indexOf(gua)] });
@@ -11566,14 +11566,14 @@ function ntetVolta(t, n, l) {
   const est = arco(R + v.spessore), int = arco(R), yi = int[0][1];
   t.taglio([-m, basso], [0, basso]); t.taglio([W, basso], [W + m, basso]); t.taglio([-m, 0], [-m, basso]); t.taglio([W + m, 0], [W + m, basso]);
   const [xe, ye] = est[0]; for (const v of [x => x, x => W - x]) t.pezzo('MATTONI-PIENI', [[v(-m), basso], [v(0), basso], [v(0), yi], [v(xe), ye], [v(-m), ye]]);
-  t.pezzo('CLS-LEGGERO', [[-m, ye], ...est, [W + m, ye], [W + m, -rin.da], [-m, -rin.da]]);
-  t.pezzo('MATTONI-PIENI', [...est, ...int.slice().reverse()]); if (0.065 * 1000 / l > 1.5) { const k = Math.round(2 * a0 * Math.PI / 180 * R / 0.065); for (let i = 1; i < k; i++) { const a = 90 + a0 - 2 * a0 * i / k; t.linea(0.13, ...pPolare([W / 2, yc], R, a), ...pPolare([W / 2, yc], R + v.spessore, a)); } }
+  t.pezzo(rin.materiale, [[-m, ye], ...est, [W + m, ye], [W + m, -rin.da], [-m, -rin.da]]);
+  t.pezzo(v.materiale, [...est, ...int.slice().reverse()]); if (0.065 * 1000 / l > 1.5) { const k = Math.round(2 * a0 * Math.PI / 180 * R / 0.065); for (let i = 1; i < k; i++) { const a = 90 + a0 - 2 * a0 * i / k; t.linea(0.13, ...pPolare([W / 2, yc], R, a), ...pPolare([W / 2, yc], R + v.spessore, a)); } }
   t.stesi(sopra, [-m, W + m]);
   t.nota('sx', 'Muro della cantina', [-m / 2, basso + 0.15]); t.nota('dx', 'Volta di mattoni esistente', pPolare([W / 2, yc], R + 0.05, 62)); t.nota('dx', ['Al posto della vecchia sabbia,', 'un riempimento leggero e asciutto'], [W - 0.05, -rin.da - 0.1]);
   return { strati, asse: 'o', da: 0, verso: -1, lungo: W / 2, cima: 0.04 };
 }
 function ntetTesta(t, n, l) {
-  const f = detPosti(n.solaio.strati), tr = f.find(s => /travi/i.test(s.titolo || '')), c = f.find(s => s.materiale === 'CLS-ARMATO'), tav = f.find(s => s.materiale === 'LEGNO-LUNGO'), s = 0.5, dx = s + 0.95, alto = 0.5, basso = -detSpesso(n.solaio.strati) - 0.4, e = 0.24, x0 = s - e, y1 = -tr.a, y2 = -tr.da;
+  const f = detPosti(n.solaio.strati), tr = f.find(nodTelaio), c = f.find(s => s.materiale === 'CLS-ARMATO'), tav = f.find(s => s.materiale === 'LEGNO-LUNGO'), s = 0.5, dx = s + 0.95, alto = 0.5, basso = -detSpesso(n.solaio.strati) - 0.4, e = 0.24, x0 = s - e, y1 = -tr.a, y2 = -tr.da;
   t.taglio([0, alto], [s, alto]); t.taglio([0, basso], [s, basso]); t.taglio([dx, 0], [dx, -tr.a]);
   ntetMuroVecchio(t, s, basso, y1 - 0.06, {}); const sotto = t.segni.splice(0); ntetMuroVecchio(t, s, y2 + 0.03, alto, {}); t.segni.push(...sotto);
   t.terra('MALTA', 0, y1 - 0.06, x0 - 0.03, y1 - 0.06, x0 - 0.03, y2 + 0.03, 0, y2 + 0.03); ntetSassi(t, () => 0, () => x0 - 0.03, y1 - 0.06, y2 + 0.03, { alta: 0.15, seme: 8 }); t.linea(0.35, 0, y1 - 0.06, 0, y2 + 0.03); t.linea(0.35, x0 - 0.03, y1 - 0.06, s, y1 - 0.06); t.linea(0.35, x0 - 0.03, y1 - 0.06, x0 - 0.03, y2 + 0.03, s, y2 + 0.03);
@@ -11589,25 +11589,25 @@ function ntetTesta(t, n, l) {
 const NTET_LEGNO_VECCHIO = { stato: 'verificare', nota: 'Nessun dimensionamento. ' + NTET_INDICATIVE };
 const NTET_NODI_RECUPERO = [
   ntetNodo('NODO-SOLAIO-LEGNO-RINFORZO', 'Rinforzo di travi di legno ai lati', [1.65, 0.45], {}, ntetRinforzo, { ...NTET_LEGNO_VECCHIO, fonte: ['neufert', 81], parole: 'recupero consolidamento travetti affiancare profili acciaio' }),
-  ntetNodo('NODO-SOLAIO-LEGNO-SOLETTA', 'Soletta collaborante su travi di legno', [1.55, 0.55], { solaio: 'S-LEGNO-CLS' }, ntetSolettaLegno, { ...NTET_LEGNO_VECCHIO, fonte: ['propria'], parole: 'recupero consolidamento connettori calcestruzzo' }),
-  ntetNodo('NODO-SOLAIO-LEGNO-ACUSTICO', 'Isolamento acustico di un solaio di legno', [1.55, 0.5], { solaio: 'S-LEGNO-FONOISOLATO' }, ntetSolaioAcustico, { fonte: ['neufert', 81], parole: 'recupero controsoffitto ganci elastici calpestio' }),
+  ntetNodo('NODO-SOLAIO-LEGNO-SOLETTA', 'Soletta collaborante su travi di legno', [1.55, 0.55], { solaio: 'S-LEGNO-CLS' }, ntetSolettaLegno, { serve: { solaio: 'collaborante' }, ...NTET_LEGNO_VECCHIO, fonte: ['propria'], parole: 'recupero consolidamento connettori calcestruzzo' }),
+  ntetNodo('NODO-SOLAIO-LEGNO-ACUSTICO', 'Isolamento acustico di un solaio di legno', [1.55, 0.5], { solaio: 'S-LEGNO-FONOISOLATO' }, ntetSolaioAcustico, { serve: { solaio: 'sospeso' }, fonte: ['neufert', 81], parole: 'recupero controsoffitto ganci elastici calpestio' }),
   ntetNodo('NODO-SOLAIO-LEGNO-ACCIAIO', 'Nuove travi di acciaio fra le vecchie', [1.7, 0.6], {}, ntetSolaioAcciaio, { ...NTET_LEGNO_VECCHIO, fonte: ['neufert', 81], parole: 'recupero consolidamento soffitto stucchi' }),
-  ntetNodo('NODO-SOLAIO-LEGNO-BAGNO', 'Bagno su solaio di legno', [1.6, 1.05], { solaio: 'S-LEGNO-BAGNO' }, ntetSolaioBagno, { fonte: ['neufert', 81], parole: 'recupero locali umidi doccia impermeabile' }),
-  ntetNodo('NODO-SOLAIO-VOLTA', 'Pavimento isolato sopra una volta', [3.1, 1.3], { solaio: 'S-SU-VOLTA' }, ntetVolta, { ...NTET_LEGNO_VECCHIO, fonte: ['neufert', 81], parole: 'recupero cantina mattoni cotto riempimento' }),
-  ntetNodo('NODO-SOLAIO-LEGNO-MURO', 'Testa di una trave di legno nel muro', [1.65, 1.4], { solaio: 'S-LEGNO-CLS' }, ntetTesta, { ...NTET_LEGNO_VECCHIO, fonte: ['propria'], parole: 'recupero consolidamento appoggio tirante capochiave pietra' })
+  ntetNodo('NODO-SOLAIO-LEGNO-BAGNO', 'Bagno su solaio di legno', [1.6, 1.05], { solaio: 'S-LEGNO-BAGNO' }, ntetSolaioBagno, { serve: { solaio: 'bagno' }, fonte: ['neufert', 81], parole: 'recupero locali umidi doccia impermeabile' }),
+  ntetNodo('NODO-SOLAIO-VOLTA', 'Pavimento isolato sopra una volta', [3.1, 1.3], { solaio: 'S-SU-VOLTA' }, ntetVolta, { serve: { solaio: 'volta' }, ...NTET_LEGNO_VECCHIO, fonte: ['neufert', 81], parole: 'recupero cantina mattoni cotto riempimento' }),
+  ntetNodo('NODO-SOLAIO-LEGNO-MURO', 'Testa di una trave di legno nel muro', [1.65, 1.4], { solaio: 'S-LEGNO-CLS' }, ntetTesta, { serve: { solaio: 'collaborante' }, ...NTET_LEGNO_VECCHIO, fonte: ['propria'], parole: 'recupero consolidamento appoggio tirante capochiave pietra' })
 ];
 // ---------- blocchi e vetromattone ----------
 // corsi di blocchi fra due quote: i giunti orizzontali, sottili
 const ntetCorsi = (t, x1, x2, y1, y2, passo = 0.25) => { for (let y = y1 + passo; y < y2 - 0.01; y += passo) t.linea(0.18, x1, y, x2, y); };
 function ntetBlocchiCordolo(t, n, l) {
-  const m = naltMuro(n.parete.strati), p = m.p, k = p.find(s => mtrDi(s.materiale).categoria === 'murature'), est = p.slice(0, p.indexOf(k)), int = p.slice(p.indexOf(k) + 1), f = detPosti(n.solaio.strati), so = f.find(s => s.materiale === 'PIGNATTE') || naltPorta(f, -1), su = -so.da, giu = -so.a, alto = 0.5, basso = giu - 0.45, dx = m.s + 0.75, faccia = 0.07, iso = 0.06, xc = k.da + faccia + iso;
+  const m = naltMuro(n.parete.strati), p = m.p, k = p.find(s => mtrDi(s.materiale).categoria === 'murature'), est = p.slice(0, p.indexOf(k)), int = p.slice(p.indexOf(k) + 1), f = detPosti(n.solaio.strati), so = f.find(s => s.materiale === 'PIGNATTE') || f[naltPorta(f, -1).i], su = -so.da, giu = -so.a, alto = 0.5, basso = giu - 0.45, dx = m.s + 0.75, faccia = 0.07, iso = 0.06, xc = k.da + faccia + iso;
   t.taglio([0, alto], [m.s, alto]); t.taglio([0, basso], [m.s, basso]); t.taglio([dx, 0], [dx, -detSpesso(n.solaio.strati)]);
   t.rett(k.materiale, k.da, basso, k.a, giu); t.rett(k.materiale, k.da, su, k.a, alto); ntetCorsi(t, k.da, k.a, basso - 0.05, giu); ntetCorsi(t, k.da, k.a, su, alto);
   t.rett(k.materiale, k.da, giu, k.da + faccia, su); t.rett('XPS', k.da + faccia, giu, xc, su, 90); t.pezzo('CLS-ARMATO', [[xc, giu], [k.a + 0.1, giu], [k.a + 0.1, su], [xc, su]], 0, { senza: [1] }); t.metti(nodFerri(l, ...[[xc + 0.04, giu + 0.04], [k.a - 0.04, giu + 0.04], [xc + 0.04, su - 0.04], [k.a - 0.04, su - 0.04]].flatMap(q => t.punto(q)))); t.chiusa(0.18, [xc + 0.03, giu + 0.03], [k.a - 0.03, giu + 0.03], [k.a - 0.03, su - 0.03], [xc + 0.03, su - 0.03]);
   t.inpiedi(est, basso, alto); t.inpiedi(int, basso, -detSpesso(n.solaio.strati)); t.inpiedi(int, 0, alto);
   const lunghi = {}; f.forEach((s, i) => { lunghi[i] = s === so ? [k.a + 0.1, dx] : s.da < so.da ? [m.s + 0.01, dx] : [k.a, dx]; }); t.stesi(f, [m.s, dx], { lunghi }); t.rett('ANTICALPESTIO', m.s + 0.001, su, m.s + 0.01, -0.004, 90); t.rett('ANTICALPESTIO', k.a, su, m.s + 0.001, -0.004, 90);
   t.via(0.35, 'tratteggiata', k.da, giu, k.a, giu);
-  t.nota('sx', 'Blocchi leggeri', [k.da + 0.15, alto - 0.08]); t.nota('sx', 'Mezzo blocco a filo della facciata', [k.da + faccia / 2, su - 0.06]); t.nota('sx', 'Isolante davanti al cordolo', [k.da + faccia + iso / 2, (su + giu) / 2]); t.nota('sx', 'Rete nell\'intonaco, sul cambio di materiale', [0.007, giu + 0.05], true); t.nota('sx', 'Cordolo armato, su tutti i muri', [xc + 0.1, giu + 0.07]); t.nota('sx', 'Strato di ripartizione', [k.da + 0.2, giu], true);
+  t.nota('sx', nosDi('Blocchi leggeri', k, 'BLOCCHI-LEGGERI'), [k.da + 0.15, alto - 0.08]); t.nota('sx', 'Mezzo blocco a filo della facciata', [k.da + faccia / 2, su - 0.06]); t.nota('sx', 'Isolante davanti al cordolo', [k.da + faccia + iso / 2, (su + giu) / 2]); t.nota('sx', 'Rete nell\'intonaco, sul cambio di materiale', [0.007, giu + 0.05], true); t.nota('sx', 'Cordolo armato, su tutti i muri', [xc + 0.1, giu + 0.07]); t.nota('sx', 'Strato di ripartizione', [k.da + 0.2, giu], true);
   return { strati: n.solaio.strati, asse: 'o', da: 0, verso: -1, lungo: m.s + 0.3, cima: 0.06 };
 }
 function ntetBlocchiArchitrave(t, n, l) {
@@ -11618,7 +11618,7 @@ function ntetBlocchiArchitrave(t, n, l) {
   const a = k.da + c + iso + 0.035, b = k.a - c - 0.035; t.chiusa(0.18, [a - 0.01, c + 0.025], [b + 0.01, c + 0.025], [b + 0.01, h - 0.025], [a - 0.01, h - 0.025]); t.metti(nodFerri(l, ...[[a, c + 0.035], [(a + b) / 2, c + 0.035], [b, c + 0.035], [a, h - 0.035], [b, h - 0.035]].flatMap(q => t.punto(q))));
   for (const s of p) if (s !== k && !mtrDi(s.materiale).linea) t.rett(s.materiale, s.da, -0.012, s.a, alto, 90); t.rett('INTONACO', k.da, -0.012, u0, 0); t.rett('INTONACO', u0 + 0.07, -0.012, k.a, 0);
   naltInfisso(t.con(([x, y]) => [u0 + x, -f - y + 0.008]), -basso - f); t.taglio([u0 - 0.01, basso], [u0 + 0.1, basso]); t.rett('PUR', u0, -0.012, u0 + 0.07, 0); t.vista([0, -0.012], [0, basso]); t.vista([m.s, -0.012], [m.s, basso]);
-  t.nota('sx', 'Blocchi leggeri', [k.da + 0.12, alto - 0.16]); t.nota('sx', 'Canaletta: fa da cassero', [k.da + c / 2, 0.16]); t.nota('sx', 'Isolante dentro la canaletta', [k.da + c + iso / 2, 0.1]); t.nota('sx', 'Infisso', [u0 + 0.03, -0.05], true); t.nota('dx', 'Getto armato', [(a + b) / 2, 0.17]); t.nota('dx', ['Appoggio sui muri almeno', '20,00 cm per parte'], [k.a - c / 2, 0.06]); t.nota('dx', 'Doppio vetro', [u0 + 0.061, -0.3], true);
+  t.nota('sx', nosDi('Blocchi leggeri', k, 'BLOCCHI-LEGGERI'), [k.da + 0.12, alto - 0.16]); t.nota('sx', 'Canaletta: fa da cassero', [k.da + c / 2, 0.16]); t.nota('sx', 'Isolante dentro la canaletta', [k.da + c + iso / 2, 0.1]); t.nota('sx', 'Infisso', [u0 + 0.03, -0.05], true); t.nota('dx', 'Getto armato', [(a + b) / 2, 0.17]); t.nota('dx', ['Appoggio sui muri almeno', '20,00 cm per parte'], [k.a - c / 2, 0.06]); t.nota('dx', 'Doppio vetro', [u0 + 0.061, -0.3], true);
 }
 function ntetBlocchiIncrocio(t, n, l) {
   const m = naltMuro(n.parete.strati), p = m.p, k = p.find(s => mtrDi(s.materiale).categoria === 'murature'), q = detPosti(n.tramezzo.strati), kt = q.find(s => mtrDi(s.materiale).categoria === 'murature'), sp = detSpesso(n.tramezzo.strati), W = 1.3, lung = 0.6, iso = 0.05, d = 0.12, xa = W / 2 - sp / 2, y = v => -v, fi = y(m.s) - lung, a = xa + kt.da, b = xa + kt.a;
@@ -11631,7 +11631,7 @@ function ntetBlocchiIncrocio(t, n, l) {
   for (const x of [0.15, 1.15]) { const g = (k.a - k.da) / 4, v = [[x, y(k.da)]]; for (let i = 0; i < 4; i++) { const z = k.da + g * i; v.push([x, y(z + g * 0.3)], [x + (i % 2 ? -0.018 : 0.018), y(z + g * 0.4)], [x + (i % 2 ? -0.018 : 0.018), y(z + g * 0.7)], [x, y(z + g * 0.8)]); } v.push([x, y(k.a)]); t.linea(0.25, ...v.flat()); }
   for (const c of [0.35, 0.65]) t.via(0.35, 'tratteggiata', a + (b - a) * c, fi + 0.12, a + (b - a) * c, y(k.da + 0.08));
   t.linea(0.25, a, y(m.s) - 0.34, b, y(m.s) - 0.34);
-  t.nota('sx', 'Muro esterno di blocchi leggeri', [0.3, y(k.da + 0.15)]); t.nota('sx', 'Giunto a secco, a maschio e femmina', [0.15, y(k.a - 0.05)]); t.nota('dx', 'Isolante in testa al muro interno', [b - 0.02, y(k.a - d + iso / 2)]); t.nota('dx', 'Ferri piatti nei giunti, ogni due corsi', [a + (b - a) * 0.65, y(k.a) - 0.1]); t.nota('dx', 'Muro interno', [b - 0.03, fi + 0.12]); t.nota('sx', ['Il blocco entra nel muro esterno', 'un corso sì e uno no'], [a + 0.02, y(k.a) + 0.01]);
+  t.nota('sx', k.materiale === 'BLOCCHI-LEGGERI' ? 'Muro esterno di blocchi leggeri' : 'Muro esterno', [0.3, y(k.da + 0.15)]); t.nota('sx', 'Giunto a secco, a maschio e femmina', [0.15, y(k.a - 0.05)]); t.nota('dx', 'Isolante in testa al muro interno', [b - 0.02, y(k.a - d + iso / 2)]); t.nota('dx', 'Ferri piatti nei giunti, ogni due corsi', [a + (b - a) * 0.65, y(k.a) - 0.1]); t.nota('dx', 'Muro interno', [b - 0.03, fi + 0.12]); t.nota('sx', ['Il blocco entra nel muro esterno', 'un corso sì e uno no'], [a + 0.02, y(k.a) + 0.01]);
 }
 const NTET_VM = { lato: 0.19, spesso: 0.08, giunto: 0.01, c: 0.085, d: 0.065 };   // vetromattone: blocco, spessore, giunto; fasce di bordo: le misure sono della fonte
 // un mattone di vetro in sezione: due gusci saldati, con il vuoto dentro; lungo X, con una faccia a y = 0
@@ -11670,11 +11670,11 @@ function ntetVetroSezione(t, n, l) {
   t.nota('sx', 'Architrave, che non grava sul vetro', [k.da + 0.06, tetto + 0.16]); t.nota('sx', 'Sigillatura elastica', [x0 - e, tetto - 0.008]); t.nota('sx', 'Davanzale di alluminio, in pendenza', [k.da + 0.03, 0.03]); t.nota('dx', 'Striscia elastica di dilatazione', [x0 + g - 0.015, tetto + prof - r / 2]); t.nota('dx', 'Ferri nei giunti, che non toccano il vetro', [x0 + g - 0.018, 0.006 + d + 2.5 * lato + 2 * a]); t.nota('dx', 'Mattone di vetro', [x0 + g - 0.004, 0.006 + d + 1.2 * lato]); t.nota('dx', 'Appoggio su un foglio che scorre', [x0 + g - 0.01, 0.003]);
 }
 const NTET_NODI_BLOCCHI = [
-  ntetNodo('NODO-BLOCCHI-CORDOLO', 'Cordolo e solaio su muro di blocchi', [1.3, 1.5], { parete: 'M-MONOSTRATO-LEGGERO', solaio: 'S-INTERPIANO-PIGNATTE' }, ntetBlocchiCordolo, { fonte: ['neufert', 77], stato: 'verificare', nota: 'Armature solo accennate. ' + NTET_INDICATIVE, parole: 'muratura cordolo interpiano ponte termico' }),
-  ntetNodo('NODO-BLOCCHI-ARCHITRAVE', 'Architrave in canaletta di blocchi', [0.6, 1.15], { parete: 'M-MONOSTRATO-LEGGERO' }, ntetBlocchiArchitrave, { fonte: ['neufert', 77], stato: 'verificare', nota: 'Armature solo accennate. ' + NTET_INDICATIVE, parole: 'muratura piattabanda finestra cassero' }),
-  ntetNodo('NODO-BLOCCHI-INCROCIO', 'Innesto di un muro interno di blocchi', [1.45, 1.15], { parete: 'M-MONOSTRATO-LEGGERO', tramezzo: 'T-BLOCCHI-LEGGERI' }, ntetBlocchiIncrocio, { fonte: ['neufert', 77], nota: NTET_PIANTA + ', con l\'esterno in alto. ' + NTET_INDICATIVE, parole: 'muratura angolo ammorsatura collegamento' }),
-  ntetNodo('NODO-VETROMATTONE-PIANTA', 'Vetromattone, attacco nella gola', [1.25, 0.6], { parete: 'M-MONOSTRATO-INTONACATO' }, ntetVetroPianta, { fonte: ['neufert', 110], stato: 'verificare', nota: NTET_PIANTA + ', con l\'esterno in alto. ' + NTET_PARTE, parole: 'vetrocemento parete di vetro mattone' }),
-  ntetNodo('NODO-VETROMATTONE-SEZIONE', 'Vetromattone, sopra e sotto', [0.6, 1.7], { parete: 'M-MONOSTRATO-INTONACATO' }, ntetVetroSezione, { fonte: ['neufert', 110], stato: 'verificare', nota: NTET_PARTE, parole: 'vetrocemento parete di vetro mattone finestra' })
+  ntetNodo('NODO-BLOCCHI-CORDOLO', 'Cordolo e solaio su muro di blocchi', [1.3, 1.5], { parete: 'M-MONOSTRATO-LEGGERO', solaio: 'S-INTERPIANO-PIGNATTE' }, ntetBlocchiCordolo, { serve: { parete: 'blocchi solo nudo intonacato', solaio: 'soletta finito alto' }, fonte: ['neufert', 77], stato: 'verificare', nota: 'Armature solo accennate. ' + NTET_INDICATIVE, parole: 'muratura cordolo interpiano ponte termico' }),
+  ntetNodo('NODO-BLOCCHI-ARCHITRAVE', 'Architrave in canaletta di blocchi', [0.6, 1.15], { parete: 'M-MONOSTRATO-LEGGERO' }, ntetBlocchiArchitrave, { serve: { parete: 'blocchi solo nudo' }, fonte: ['neufert', 77], stato: 'verificare', nota: 'Armature solo accennate. ' + NTET_INDICATIVE, parole: 'muratura piattabanda finestra cassero' }),
+  ntetNodo('NODO-BLOCCHI-INCROCIO', 'Innesto di un muro interno di blocchi', [1.45, 1.15], { parete: 'M-MONOSTRATO-LEGGERO', tramezzo: 'T-BLOCCHI-LEGGERI' }, ntetBlocchiIncrocio, { serve: { parete: 'blocchi solo nudo', tramezzo: 'muro solo' }, fonte: ['neufert', 77], nota: NTET_PIANTA + ', con l\'esterno in alto. ' + NTET_INDICATIVE, parole: 'muratura angolo ammorsatura collegamento' }),
+  ntetNodo('NODO-VETROMATTONE-PIANTA', 'Vetromattone, attacco nella gola', [1.25, 0.6], { parete: 'M-MONOSTRATO-INTONACATO' }, ntetVetroPianta, { serve: { parete: 'blocchi solo nudo' }, fonte: ['neufert', 110], stato: 'verificare', nota: NTET_PIANTA + ', con l\'esterno in alto. ' + NTET_PARTE, parole: 'vetrocemento parete di vetro mattone' }),
+  ntetNodo('NODO-VETROMATTONE-SEZIONE', 'Vetromattone, sopra e sotto', [0.6, 1.7], { parete: 'M-MONOSTRATO-INTONACATO' }, ntetVetroSezione, { serve: { parete: 'blocchi solo nudo' }, fonte: ['neufert', 110], stato: 'verificare', nota: NTET_PARTE, parole: 'vetrocemento parete di vetro mattone finestra' })
 ];
 // ---------- strutture di tetto in legno ----------
 // retta contro retta: dove si incontrano p + u e q + v
@@ -11924,12 +11924,12 @@ function ntetFinestraTetto(t, n, l) {
   const X = F.punto([K - 0.1, D])[0]; return { strati: n.tetto.strati, asse: 'o', da: F.quota(X, D), verso: -1, lungo: X, cima: F.punto([K, D])[1] + 0.05, pendenza: tg };
 }
 const NTET_NODI_VERDI = [
-  ntetNodo('NODO-TETTO-VERDE-PARETE', 'Tetto verde contro una parete', [1.65, 1.45], { parete: 'M-CAPPOTTO-LATERIZIO', tetto: 'C-VERDE-PRATO' }, ntetVerdeParete, { fonte: ['neufert', 95], nota: NTET_PARTE, parole: 'giardino pensile bordo ghiaia risvolto guaina' }),
-  ntetNodo('NODO-TETTO-VERDE-SCARICO', 'Scarico del tetto verde, con pozzetto', [1.65, 0.9], { tetto: 'C-VERDE-PRATO' }, ntetVerdeScarico, { fonte: ['neufert', 95], nota: NTET_PARTE, parole: 'giardino pensile pluviale ispezione' }),
-  ntetNodo('NODO-TETTO-VERDE-GRONDA', 'Gronda di un tetto verde inclinato', [1.9, 1.55], { tetto: 'C-VERDE-INCLINATO' }, ntetVerdeGronda, { fonte: ['neufert', 95], parole: 'giardino pensile falda legno bordo' }),
-  ntetNodo('NODO-TETTO-VERDE-PERCORSO', 'Tetto verde intensivo e percorso', [1.95, 1.1], { tetto: 'C-VERDE-GIARDINO' }, ntetVerdePercorso, { fonte: ['neufert', 95], parole: 'giardino pensile camminamento bordo' }),
-  ntetNodo('NODO-LUCERNARIO-CUPOLA', 'Lucernario a cupola sul tetto piano', [2.25, 1.15], { tetto: 'C-PIANO-CALDO' }, ntetCupola, { fonte: ['neufert', 103], nota: NTET_PARTE, parole: 'oblò luce zenitale cordolo' }),
-  ntetNodo('NODO-FINESTRA-TETTO', 'Finestra nel tetto inclinato', [2.35, 1.9], { tetto: 'C-INCLINATO-VENTILATO' }, ntetFinestraTetto, { fonte: ['neufert', 102], parole: 'lucernario sottotetto mansarda abbaino falda' })
+  ntetNodo('NODO-TETTO-VERDE-PARETE', 'Tetto verde contro una parete', [1.65, 1.45], { parete: 'M-CAPPOTTO-LATERIZIO', tetto: 'C-VERDE-PRATO' }, ntetVerdeParete, { serve: { parete: 'cappotto', tetto: 'piano caldo verde' }, fonte: ['neufert', 95], nota: NTET_PARTE, parole: 'giardino pensile bordo ghiaia risvolto guaina' }),
+  ntetNodo('NODO-TETTO-VERDE-SCARICO', 'Scarico del tetto verde, con pozzetto', [1.65, 0.9], { tetto: 'C-VERDE-PRATO' }, ntetVerdeScarico, { serve: { tetto: 'piano caldo verde' }, fonte: ['neufert', 95], nota: NTET_PARTE, parole: 'giardino pensile pluviale ispezione' }),
+  ntetNodo('NODO-TETTO-VERDE-GRONDA', 'Gronda di un tetto verde inclinato', [1.9, 1.55], { tetto: 'C-VERDE-INCLINATO' }, ntetVerdeGronda, { serve: { tetto: 'verde isolante tavolato' }, fonte: ['neufert', 95], parole: 'giardino pensile falda legno bordo' }),
+  ntetNodo('NODO-TETTO-VERDE-PERCORSO', 'Tetto verde intensivo e percorso', [1.95, 1.1], { tetto: 'C-VERDE-GIARDINO' }, ntetVerdePercorso, { serve: { tetto: 'piano caldo verde fonda' }, fonte: ['neufert', 95], parole: 'giardino pensile camminamento bordo' }),
+  ntetNodo('NODO-LUCERNARIO-CUPOLA', 'Lucernario a cupola sul tetto piano', [2.25, 1.15], { tetto: 'C-PIANO-CALDO' }, ntetCupola, { serve: { tetto: 'piano caldo' }, fonte: ['neufert', 103], nota: NTET_PARTE, parole: 'oblò luce zenitale cordolo' }),
+  ntetNodo('NODO-FINESTRA-TETTO', 'Finestra nel tetto inclinato', [2.35, 1.9], { tetto: 'C-INCLINATO-VENTILATO' }, ntetFinestraTetto, { serve: { tetto: 'telaio tegole' }, fonte: ['neufert', 102], parole: 'lucernario sottotetto mansarda abbaino falda' })
 ];
 // ---------- serramenti e facciate: profili generici, non di un produttore ----------
 // un tubo di metallo o di plastica a pareti sottili: il contorno di fuori e quello di dentro; k: lo spessore
@@ -12084,7 +12084,7 @@ function ntetCordolo(t, n, l, tipo) {
   const yl = -f[f.length - 1].da; f.forEach((x, i) => P.rett(x.materiale, i < f.length - 1 ? 0 : 0.12, -x.a, L, -x.da));   // il sottofondo si ferma contro il calcestruzzo del bordo
   if (lama) { t.poli('CLS', 0, -b - 0.16, -s - 0.02, 0.12, -s - 0.02, 0.12, yl + 0.003, 0, yl, -b, yl, -b - 0.16, -0.12); t.nero(-b, yp - 0.05, 0, yp - 0.05, 0, 0.0, -b, 0.0); t.ferro(0.01, [-b / 2, yp - 0.05], [-b / 2 - 0.05, -s]); }
   else { t.poli('CLS', 0, -b - 0.16, -s - 0.02, 0.12, -s - 0.02, 0.12, yl + 0.003, 0, yl, 0, -0.17, -b, -0.17, -b, -0.07, -b - 0.16, -0.14); t.rett('PIETRA', -b, -0.17, 0, 0.02); }
-  if (/CUBETTI/.test(n.percorso.id)) for (let x = 0.1; x < L; x += 0.1) P.linea(0.35, x, 0, x, -f[0].a);
+  if (/cubetti/i.test(f[0].titolo || '')) for (let x = 0.1; x < L; x += 0.1) P.linea(0.35, x, 0, x, -f[0].a);
   t.suolo(sx, 0, -b, 0); ntetErba(t, sx, -b, 0); t.freccia([0.72, 0.09], [0.42, 0.08]);
   t.nota('sx', 'Prato', [sx + 0.2, -0.05]); t.nota('sx', lama ? 'Nastro di acciaio, 120 x 6 mm' : 'Cordolo di pietra', [-b / 2, lama ? -0.05 : -0.04]); t.nota('sx', lama ? 'Ancoraggio nel calcestruzzo' : 'Rinfianco di calcestruzzo', lama ? [-b / 2 - 0.02, yp - 0.1] : [-b - 0.06, -0.2]); t.nota('dx', 'Pendenza dall\'1,00 al 2,50%', [0.65, 0.088]);
   return { strati: n.percorso.strati, asse: 'o', da: 0.55 * pend, verso: -1, lungo: 0.55, cima: 0.15 };
@@ -12132,9 +12132,9 @@ const NTET_NODI_GIARDINO = [
   ntetNodo('NODO-GRADINI-LASTRE', 'Gradini esterni di lastre', [2.55, 1.3], {}, t => ntetGradini(t, 'lastre'), { ...NTET_GIARDINO, fonte: ['neufert', 435], parole: 'scala giardino pietra' }),
   ntetNodo('NODO-GRADINI-BLOCCHI', 'Gradini esterni di blocchi di pietra', [2.55, 1.3], {}, t => ntetGradini(t, 'blocchi'), { ...NTET_GIARDINO, fonte: ['neufert', 435], parole: 'scala giardino calcestruzzo' }),
   ntetNodo('NODO-GRADINI-LEGNO', 'Gradini esterni con tondi di legno', [2.75, 0.9], {}, t => ntetGradini(t, 'legno'), { ...NTET_GIARDINO, fonte: ['neufert', 435], parole: 'scala giardino sentiero pali' }),
-  ntetNodo('NODO-BORDO-CUBETTI', 'Bordo di un percorso di cubetti', [1.7, 0.7], { percorso: 'F-CUBETTI' }, (t, n, l) => ntetCordolo(t, n, l, 'cubetti'), { ...NTET_GIARDINO, fonte: ['neufert', 435], parole: 'cordolo vialetto porfido pavimentazione' }),
-  ntetNodo('NODO-BORDO-LAMA', 'Bordo di un percorso di ghiaia', [1.7, 0.55], { percorso: 'F-GHIAIA' }, (t, n, l) => ntetCordolo(t, n, l, 'lama'), { ...NTET_GIARDINO, fonte: [['neufert', 435], ['neufert', 445]], parole: 'cordolo vialetto acciaio nastro pavimentazione' }),
-  ntetNodo('NODO-CUNETTA', 'Cunetta fra percorso e prato', [2.1, 0.65], { percorso: 'F-LASTRE-SU-SABBIA' }, (t, n, l) => ntetCordolo(t, n, l, 'canaletta'), { ...NTET_GIARDINO, fonte: ['neufert', 445], parole: 'canaletta scolo acqua piovana vialetto' }),
+  ntetNodo('NODO-BORDO-CUBETTI', 'Bordo di un percorso di cubetti', [1.7, 0.7], { percorso: 'F-CUBETTI' }, (t, n, l) => ntetCordolo(t, n, l, 'cubetti'), { serve: { percorso: 'esterno profondo elementi' }, ...NTET_GIARDINO, fonte: ['neufert', 435], parole: 'cordolo vialetto porfido pavimentazione' }),
+  ntetNodo('NODO-BORDO-LAMA', 'Bordo di un percorso di ghiaia', [1.7, 0.55], { percorso: 'F-GHIAIA' }, (t, n, l) => ntetCordolo(t, n, l, 'lama'), { serve: { percorso: 'esterno profondo ghiaietto' }, ...NTET_GIARDINO, fonte: [['neufert', 435], ['neufert', 445]], parole: 'cordolo vialetto acciaio nastro pavimentazione' }),
+  ntetNodo('NODO-CUNETTA', 'Cunetta fra percorso e prato', [2.1, 0.65], { percorso: 'F-LASTRE-SU-SABBIA' }, (t, n, l) => ntetCordolo(t, n, l, 'canaletta'), { serve: { percorso: 'esterno profondo' }, ...NTET_GIARDINO, fonte: ['neufert', 445], parole: 'canaletta scolo acqua piovana vialetto' }),
   ntetNodo('NODO-CISTERNA', 'Cisterna per l\'acqua piovana', [4.4, 3.45], {}, ntetCisterna, { stato: 'verificare', nota: NTET_INDICATIVE, fonte: ['neufert', 436], parole: 'recupero acqua serbatoio filtro giardino' }),
   ntetNodo('NODO-ALBERO-PIANTAGIONE', 'Piantagione di un albero', [2.7, 3.45], {}, ntetAlbero, { ...NTET_GIARDINO, fonte: ['neufert', 438], parole: 'buca zolla tutore giardino verde' })
 ];
@@ -12218,7 +12218,7 @@ function ntetFuocoControsoffitto(t, n, l) {
   for (const x of [0.35, 0.975]) { t.buco(x - 0.03, yl, x + 0.03, yl, x + 0.03, yl + 0.032, x - 0.03, yl + 0.032); t.linea(0.5, x - 0.03, yl + 0.026, x - 0.03, yl + 0.002, x + 0.03, yl + 0.002, x + 0.03, yl + 0.026); t.ferro(0.004, [x, yl + 0.004], [x, -po.a]); t.nero(x - 0.012, -po.a, x + 0.012, -po.a, x + 0.012, -po.a - 0.012, x - 0.012, -po.a - 0.012); }
   t.linea(0.18, 0.66, yl - lastra.spessore / 2, dx, yl - lastra.spessore / 2); t.linea(0.18, 0.006, yl - lastra.spessore / 2, 0.66, yl - lastra.spessore / 2); t.linea(0.35, 0.66, yl, 0.66, yl - lastra.spessore / 2); t.linea(0.35, 0.975, yl - lastra.spessore / 2, 0.975, yl - lastra.spessore);
   t.quota([0.35, yl - lastra.spessore], [0.975, yl - lastra.spessore], -5); t.sopra(null, 0, 0.55, -s - 0.13, 0.82, -s - 0.13, 0.82, -s - 0.03, 0.55, -s - 0.03);
-  t.nota('sx', 'Muro', [-w / 2, 0.15]); t.nota('sx', 'Angolare e sigillatura al fuoco', [0.002, yl - 0.008]); t.nota('dx', 'Canale di aria o impianti', [0.8, -s - 0.08]); t.nota('dx', 'Pendini di acciaio, in alto tasselli al fuoco', [0.975, -s - 0.03]); t.nota('dx', 'Lana di roccia', [1.2, yl + 0.02]); t.nota('dx', 'Lastre a giunti sfalsati', [1.25, yl - lastra.spessore * 0.7]);
+  t.nota('sx', 'Muro', [-w / 2, 0.15]); t.nota('sx', 'Angolare e sigillatura al fuoco', [0.002, yl - 0.008]); t.nota('dx', 'Canale di aria o impianti', [0.8, -s - 0.08]); t.nota('dx', 'Pendini di acciaio, in alto tasselli al fuoco', [0.975, -s - 0.03]); t.nota('dx', nosDi('Lana di roccia', k[1], 'LANA-PANNELLO'), [1.2, yl + 0.02]); t.nota('dx', 'Lastre a giunti sfalsati', [1.25, yl - lastra.spessore * 0.7]);
   return { strati: so, asse: 'o', da: 0, verso: -1, lungo: 1.15, cima: 0.05 };
 }
 const NTET_FUOCO = { stato: 'verificare', nota: 'La resistenza al fuoco la dà una prova o un calcolo, non questo disegno. ' + NTET_PARTE };
@@ -12226,11 +12226,11 @@ const NTET_NODI_FUOCO = [
   ntetNodo('NODO-PISCINA-BORDO', 'Bordo di piscina con telo', [1.75, 1.15], {}, ntetPiscinaBordo, { fonte: ['neufert', 370], nota: NTET_FERRI + '. ' + NTET_INDICATIVE, parole: 'vasca liner rivestimento nuoto' }),
   ntetNodo('NODO-PISCINA-SFIORO', 'Piscina con canale di sfioro', [2.25, 1.45], {}, ntetPiscinaSfioro, { fonte: ['neufert', 370], nota: NTET_FERRI + '. ' + NTET_INDICATIVE, parole: 'vasca bordo griglia nuoto troppo pieno' }),
   ntetNodo('NODO-PISCINA-FONDO', 'Piscina, attacco fra parete e fondo', [1.75, 1.4], {}, ntetPiscinaFondo, { fonte: ['neufert', 370], nota: NTET_FERRI + '. ' + NTET_PARTE, parole: 'vasca platea telo nuoto' }),
-  ntetNodo('NODO-FUOCO-MURO-TETTO', 'Muro tagliafuoco che esce dal tetto', [2.05, 1.35], { tetto: 'C-INCLINATO-VENTILATO' }, ntetFuocoTetto, { ...NTET_FUOCO, fonte: ['neufert', 513], parole: 'antincendio compartimento rei parapetto' }),
+  ntetNodo('NODO-FUOCO-MURO-TETTO', 'Muro tagliafuoco che esce dal tetto', [2.05, 1.35], { tetto: 'C-INCLINATO-VENTILATO' }, ntetFuocoTetto, { serve: { tetto: 'telaio tegole' }, ...NTET_FUOCO, fonte: ['neufert', 513], parole: 'antincendio compartimento rei parapetto' }),
   ntetNodo('NODO-FUOCO-MURO-SOLETTA', 'Muro tagliafuoco con soletta a sbalzo', [2.15, 0.9], {}, ntetFuocoSoletta, { ...NTET_FUOCO, fonte: ['neufert', 513], parole: 'antincendio compartimento rei tetto piano' }),
   ntetNodo('NODO-FUOCO-PILASTRO-LASTRE', 'Pilastro di acciaio dentro lastre', [0.25, 0.25], {}, (t, n, l) => ntetFuocoPilastro(t, n, l, 'lastre'), { ...NTET_FUOCO, nota: NTET_PIANTA + '. ' + NTET_FUOCO.nota, fonte: ['neufert', 514], parole: 'antincendio protezione rei hea heb' }),
   ntetNodo('NODO-FUOCO-PILASTRO-INTONACO', 'Pilastro di acciaio dentro l\'intonaco', [0.35, 0.35], {}, (t, n, l) => ntetFuocoPilastro(t, n, l, 'intonaco'), { ...NTET_FUOCO, nota: NTET_PIANTA + '. ' + NTET_FUOCO.nota, fonte: ['neufert', 514], parole: 'antincendio protezione rei hea heb' }),
-  ntetNodo('NODO-FUOCO-CONTROSOFFITTO', 'Controsoffitto al fuoco, contro il muro', [1.75, 1.3], { solaio: 'S-SOLETTA-SECCO', controsoffitto: 'K-FUOCO-LASTRE' }, ntetFuocoControsoffitto, { ...NTET_FUOCO, fonte: ['neufert', 515], parole: 'antincendio rei pendini membrana' })
+  ntetNodo('NODO-FUOCO-CONTROSOFFITTO', 'Controsoffitto al fuoco, contro il muro', [1.75, 1.3], { solaio: 'S-SOLETTA-SECCO', controsoffitto: 'K-FUOCO-LASTRE' }, ntetFuocoControsoffitto, { serve: { solaio: 'getto finito', controsoffitto: 'plenum' }, ...NTET_FUOCO, fonte: ['neufert', 515], parole: 'antincendio rei pendini membrana' })
 ];
 // ---------- canne, altezze di piano, rumore ----------
 function ntetCanna(t) {
@@ -12405,7 +12405,7 @@ function nuniScossalina(l, n, applicata) {
   }
   t.nota('sx', ['Scossalina staccata dalla guaina:', 'l\'acqua non risale fra le due'], [0.0165, 0.14]);
   t.nota('sx', 'Guaina risvoltata su uno spigolo smussato', [0.02, yg + k - 0.018]);
-  t.nota('sx', 'Parapetto in calcestruzzo armato', [xe * 0.5, basso + 0.05], true);
+  t.nota('sx', nosE(m.porta, 'calcestruzzi') ? 'Parapetto in calcestruzzo armato' : 'Parapetto in muratura', [xe * 0.5, basso + 0.05], true);
   return t.fine({ asse: 'o', strati, da: 0, verso: -1, lungo: 0.2, cima: 0.05 });
 }
 
@@ -12516,7 +12516,7 @@ function nuniCamere(l, n) {
   nuniLamiera(t, [xp, 0.13], [xp, su(xp)], [xa, 0.01], [-0.012, 0.004], [-0.02, -0.006]);
   t.telo('FRENO-VAPORE', [xp - 0.003, -h], [xp - 0.003, su(xp) - 0.004]); t.telo('FRENO-VAPORE', [xp - 0.004, su(xp) + 0.03], [xp - 0.004, h]);
   nuniFreccia(t, [xa + 0.006, 0.2], [xa + 0.006, 0.018], [-0.03, 0.01]);
-  t.nota('sx', 'Lastre di rivestimento', [xa / 2, 0.26]);
+  t.nota('sx', nosDi('Lastre di rivestimento', lastra, 'lastre LASTRE-PIETRA'), [xa / 2, 0.26]);
   t.nota('sx', ['Giunto aperto: dà aria alla camera,', 'che prende la pressione del vento'], [0.008, 0.016]);
   t.nota('sx', ['Scossalina che chiude la camera', 'e porta fuori l\'acqua'], [0.012, 0.007]);
   t.nota('sx', 'Camera di sotto, separata', [(xa + xi) / 2, -0.12], true);
@@ -12605,7 +12605,7 @@ function nuniForo(t, p, r) {
 // il telo antivento passa davanti al bordo del solaio: quello di sopra copre quello di sotto, e il giunto è nastrato
 function nuniAriaLegno(l, n) {
   const t = naltTavola(l), p = nodParti(n.parete), f = nodParti(n.solaio), xe = p.porta.da, w = p.porta.spessore, b = 0.045, yu = -f.primi[f.primi.length - 1].da, su = -f.porta.da, giu = -f.porta.a, alto = 0.3, basso = giu - 0.42, dx = p.s + 0.36;
-  const it = p.primi.findIndex(s => mtrDi(s.materiale).linea), telo = p.primi[it], e = detMm(0.5, l), y1 = giu - 0.06, y2 = giu + 0.05;
+  const telo = nosStrato(p.primi, 'TELO-TRASPIRANTE'), e = detMm(0.5, l), y1 = giu - 0.06, y2 = giu + 0.05;
   t.taglio([0, alto], [p.s, alto]); t.taglio([0, basso], [p.s, basso]); t.taglio([dx, 0], [dx, -f.s]);
   t.inpiedi(p.primi.filter(s => s !== telo), basso, alto);
   t.telo(telo.materiale, [telo.a + e * 0.2, basso], [telo.a + e * 0.2, y2]); t.telo(telo.materiale, [telo.a - e * 1.4, y1], [telo.a - e * 1.4, alto]); t.pieno([telo.a - e * 2.4, y1 - 0.02], [telo.a, y1 - 0.02], [telo.a, y1 + 0.02], [telo.a - e * 2.4, y1 + 0.02]);
@@ -12613,7 +12613,7 @@ function nuniAriaLegno(l, n) {
   for (const k of [1, 2]) t.rett('LEGNO-TESTA', xe, giu - k * b, xe + w, giu - (k - 1) * b);
   t.inpiedi([p.porta], basso, giu - 2 * b); t.inpiedi(p.poi, basso, giu);
   t.rett('LEGNO-LUNGO', xe, giu, xe + 0.05, su, 90); t.stesi([f.porta], [xe + 0.05, dx]); t.stesi(f.primi.slice(-1), [xe, dx]); t.stesi(f.primi.slice(0, -1), [p.s + NOD_FASCIA, dx]); t.stesi(f.poi, [p.s, dx]);
-  t.nota('sx', 'Rivestimento ventilato', [telo.da * 0.2, alto - 0.08], true);
+  t.nota('sx', nosStrato(p.primi, 'aria') ? 'Rivestimento ventilato' : nosDi('', p.primi[0]), [telo.da * 0.2, alto - 0.08], true);
   t.nota('sx', ['Telo di sopra: passa davanti', 'al bordo del solaio'], [telo.a - e, su + 0.05]);
   t.nota('sx', ['Sormonto sul telo di sotto,', 'con il giunto nastrato'], [telo.a - e, y1]);
   t.nota('dx', 'Banchina e pannello, con sigillante fra i due', [xe + w * 0.7, yu + b * 0.5]);
@@ -12772,15 +12772,15 @@ function nuniGiunto(l, n, tipo) {
     profilo(t, p.primi[0].spessore);
     t.nota('sx', ['Profilo a soffietto: si posa', 'con il nastro, poi si libera'], [-0.0055, 0.0035]); t.nota('dx', 'La rete si ferma ai due lati', [0.035, p.primi[0].a - 0.001]);
   } else {
-    const e = p.primi[0], iso = p.isola;
-    for (const v of [-1, 1]) { const q = t.con(([x, y]) => [v * x, y]); q.pezzo(e.materiale, [[w / 2 - 0.002, 0], [L, 0], [L, e.a], [w / 2 + 0.004, e.a], [w / 2 + 0.004, 0.06], [w / 2 - 0.002, 0.06]]); q.pezzo(iso.materiale, [[w / 2 + 0.004, e.a], [L, e.a], [L, iso.a], [w / 2 + 0.004, iso.a]], 0); for (const x of p.primi.filter(x => x !== e && x !== iso)) fila(v, [x], w / 2); }
+    const e = p.primi[0], iso = p.isola, r = Math.min(0.06, iso.a - 0.01);   // fin dove intonaco e rete girano nel giunto
+    for (const v of [-1, 1]) { const q = t.con(([x, y]) => [v * x, y]); q.pezzo(e.materiale, [[w / 2 - 0.002, 0], [L, 0], [L, e.a], [w / 2 + 0.004, e.a], [w / 2 + 0.004, r], [w / 2 - 0.002, r]]); q.pezzo(iso.materiale, [[w / 2 + 0.004, e.a], [L, e.a], [L, iso.a], [w / 2 + 0.004, iso.a]], 0); for (const x of p.primi.filter(x => x !== e && x !== iso)) fila(v, [x], w / 2); }
     nuniSigillo(t.con(([x, y]) => [x, -y]), w - 0.004);
-    t.rett('LANA', -w / 2, 0.062, w / 2, k.da - 0.002, 90);
+    t.rett('LANA', -w / 2, r + 0.002, w / 2, k.da - 0.002, 90);
     t.telo('GUAINA', [-0.08, k.da], [-w / 2, k.da], [-0.004, k.da + 0.017], [0.004, k.da + 0.017], [w / 2, k.da], [0.08, k.da]);
-    t.nota('sx', 'Sigillante su cordone di fondo', [-0.004, 0.005]); t.nota('sx', ['Intonaco e rete risvoltati', 'nei bordi dell\'isolante'], [-w / 2 - 0.001, 0.045]); t.nota('dx', 'Isolante comprimibile', [0.004, (0.062 + k.da) / 2]); t.nota('dx', ['Striscia di guaina a soffietto', 'sul giunto del muro'], [0.05, k.da]);
+    t.nota('sx', 'Sigillante su cordone di fondo', [-0.004, 0.005]); t.nota('sx', ['Intonaco e rete risvoltati', 'nei bordi dell\'isolante'], [-w / 2 - 0.001, r * 0.75]); t.nota('dx', 'Isolante comprimibile', [0.004, (r + 0.002 + k.da) / 2]); t.nota('dx', ['Striscia di guaina a soffietto', 'sul giunto del muro'], [0.05, k.da]);
   }
   t.nota('sx', 'Il giunto attraversa tutto il muro', [-0.004, k.da + k.spessore * 0.6]);
-  t.nota('dx', 'Profilo a soffietto anche all\'interno', [0.03, s - 0.003], true);
+  t.nota('dx', interno.length && 'Profilo a soffietto anche all\'interno', [0.03, s - 0.003], true);
   return t.fine({ asse: 'o', strati: n.parete.strati, da: 0, verso: -1, lungo: L - 0.08, cima: 0.03 });
 }
 // scuretto orizzontale nel cappotto: poco profondo e smussato, con la rete continua, o tagliato a V fin quasi al muro
@@ -12795,16 +12795,16 @@ function nuniScurettoCappotto(l, n, giusto) {
 }
 // giunto di controllo nel muro di getto, in pianta: due scanalature decidono dove si fa la crepa
 function nuniControlloGetto(l, n) {
-  const t = naltTavola(l, ([x, y]) => [x, -y]), p = nodParti(n.parete), k = p.porta, L = 0.32, s = p.s, y1 = k.da, y2 = k.a, d = k.spessore / 8;
+  const t = naltTavola(l, ([x, y]) => [x, -y]), p = nodParti(n.parete), k = p.porta, L = 0.32, s = p.s, y1 = k.da, y2 = k.a, d = k.spessore / 8, u = k.spessore / 0.2;
   t.taglio([-L, 0], [-L, s]); t.taglio([L, 0], [L, s]);
   for (const v of [-1, 1]) t.con(([x, y]) => [v * x, y]).pezzo(k.materiale, [[0, y1 + d], [0.009, y1 + d], [0.014, y1], [L, y1], [L, y2], [0.014, y2], [0.009, y2 - d], [0, y2 - d]], 0, { senza: [7] });
   for (const x of [...p.primi, ...p.poi]) { const i = p.posti.indexOf(x); if (mtrDi(x.materiale).linea) t.telo(x.materiale, [-L, naltTelo(p.posti, i, l)], [L, naltTelo(p.posti, i, l)]); else t.rett(x.materiale, -L, x.da, L, x.a, 0); }
   nuniSigillo(t.con(([x, y]) => [x, y1 - y]), 0.021, { prof: 0.008 });
-  t.segni.push({ tipo: 'polilinea', chiusa: false, penna: 0.25, punti: [[0, y1 + d], [0.004, y1 + 0.05], [-0.004, y1 + 0.075], [0.003, y1 + 0.11], [-0.003, y2 - 0.045], [0, y2 - d]].map(t.punto) });
-  for (const y of [y1 + 0.045, y2 - 0.045]) for (const c of [-0.005, 0.005]) { if (y < k.da + k.spessore / 2) t.vista([-L, y + c], [L, y + c]); else for (const v of [-1, 1]) t.vista([v * L, y + c], [v * 0.05, y + c]); }
-  for (const x of [-0.22, -0.11, 0.11, 0.22]) for (const y of [y1 + 0.057, y2 - 0.057]) t.tondo([x, y], 0.006, { pieno: true });
+  t.segni.push({ tipo: 'polilinea', chiusa: false, penna: 0.25, punti: [[0, y1 + d], [0.004, y1 + 0.05 * u], [-0.004, y1 + 0.075 * u], [0.003, y1 + 0.11 * u], [-0.003, y2 - 0.045 * u], [0, y2 - d]].map(t.punto) });
+  for (const y of [y1 + 0.045 * u, y2 - 0.045 * u]) for (const c of [-0.005, 0.005]) { if (y < k.da + k.spessore / 2) t.vista([-L, y + c], [L, y + c]); else for (const v of [-1, 1]) t.vista([v * L, y + c], [v * 0.05, y + c]); }
+  for (const x of [-0.22, -0.11, 0.11, 0.22]) for (const y of [y1 + 0.045 * u + 0.012, y2 - 0.045 * u - 0.012]) t.tondo([x, y], 0.006, { pieno: true });
   t.nota('sx', ['Scanalatura lasciata dal cassero,', 'sigillata all\'esterno'], [-0.005, y1 + 0.005]); t.nota('sx', ['Le due scanalature tolgono almeno', 'un quarto dello spessore'], [-0.005, y2 - d * 0.5]);
-  t.nota('dx', 'La crepa si forma qui, diritta', [0.002, y1 + 0.095]); t.nota('dx', 'Un ferro ogni due si interrompe', [0.05, y2 - 0.045]);
+  t.nota('dx', 'La crepa si forma qui, diritta', [0.002, y1 + 0.095 * u]); t.nota('dx', 'Un ferro ogni due si interrompe', [0.05, y2 - 0.045 * u]);
   return t.fine({ asse: 'o', strati: n.parete.strati, da: 0, verso: -1, lungo: L - 0.07, cima: 0.03 });
 }
 // giunto di controllo fra blocchi: un profilo di gomma nelle scanalature tiene i due tratti nello stesso piano
@@ -13092,7 +13092,7 @@ function nuniBattiscopaFilo(l, n, giusto) {
   const t = naltTavola(l), p = detPosti(n.parete.strati), s = detSpesso(p), f = nodParti(n.solaio), su = -f.porta.da, dx = s + 0.3, alto = 0.26, lastra = p[p.length - 1], resto = p.slice(0, -1), hb = 0.08, yl = hb + (giusto ? 0.012 : 0.003), xi = lastra.da, yb = giusto ? 0.006 : 0.001;
   t.taglio([0, alto], [s, alto]); t.taglio([dx, 0], [dx, -f.s]); t.taglio([-0.03, su], [-0.03, -f.s]);
   t.stesi([f.porta, ...f.poi], [-0.03, dx]); t.metti(nodPiano(l, { primi: f.primi, porta: { ...f.porta, spessore: 0, a: f.porta.da, materiale: 'SEPARATORE' }, poi: [] }, s, dx));
-  const k = resto.findIndex(nodTelaio), v = resto[k] || resto[resto.length - 1];
+  const v = resto.find(x => x.da === nodParti({ strati: resto }).porta.da);
   t.inpiedi(resto.filter(x => x !== v), su, alto); t.pezzo(v.materiale, [[v.da, su], [v.a - 0.03, su], [v.a - 0.03, yl + 0.045], [v.a, yl + 0.045], [v.a, alto], [v.da, alto]], 90); t.rett('LEGNO-TESTA', v.a - 0.03, su, v.a, yl + 0.045, 90); t.rett(lastra.materiale, xi, su, s, -0.012, 90);
   t.rett(lastra.materiale, xi, yl, s, alto, 90); nuniLamiera(t, [xi + 0.0005, yl + 0.03], [xi + 0.0005, yl], [s + 0.0005, yl], [s + 0.0005, yl + 0.012]);
   t.rett('LEGNO-LUNGO', xi, yb, s, hb, 90);
@@ -13160,16 +13160,16 @@ function nuniParapettoVetro(l, n) {
 
 const LIB_NODI_UNIONI = [
   // acqua
-  nuniNodo('NODO-SCOSSALINA-FESSURA', 'Scossalina in una fessura del getto', [0.72, 0.62], { parete: 'M-CLS-CAPPOTTO', tetto: 'C-PIANO-CALDO' }, (l, n) => nuniScossalina(l, n, false), [13, 27], 'risvolto guaina parapetto tetto piano faldale'),
-  nuniNodo('NODO-SCOSSALINA-PROFILO', 'Scossalina con profilo applicato al muro', [0.72, 0.62], { parete: 'M-CLS-CAPPOTTO', tetto: 'C-PIANO-CALDO' }, (l, n) => nuniScossalina(l, n, true), 13, 'risvolto guaina parapetto tetto piano faldale'),
-  nuniNodo('NODO-COLMO-LAMIERA', 'Colmo ventilato di lamiera aggraffata', [1.16, 0.6], { tetto: 'C-LAMIERA-VENTILATO' }, nuniColmoLamiera, 14, 'tetto inclinato zinco rame doppia aggraffatura ventilazione'),
+  nuniNodo('NODO-SCOSSALINA-FESSURA', 'Scossalina in una fessura del getto', [0.72, 0.62], { parete: 'M-CLS-CAPPOTTO', tetto: 'C-PIANO-CALDO' }, (l, n) => nuniScossalina(l, n, false), [13, 27], 'risvolto guaina parapetto tetto piano faldale', { serve: { parete: 'getto fuori', tetto: 'piano caldo' } }),
+  nuniNodo('NODO-SCOSSALINA-PROFILO', 'Scossalina con profilo applicato al muro', [0.72, 0.62], { parete: 'M-CLS-CAPPOTTO', tetto: 'C-PIANO-CALDO' }, (l, n) => nuniScossalina(l, n, true), 13, 'risvolto guaina parapetto tetto piano faldale', { serve: { parete: 'muratura fuori', tetto: 'piano caldo' } }),
+  nuniNodo('NODO-COLMO-LAMIERA', 'Colmo ventilato di lamiera aggraffata', [1.16, 0.6], { tetto: 'C-LAMIERA-VENTILATO' }, nuniColmoLamiera, 14, 'tetto inclinato zinco rame doppia aggraffatura ventilazione', { serve: { tetto: 'lamiera isolante aria' } }),
   nuniNodo('NODO-FACCIATA-SCARICO', 'Fori di scarico nella facciata continua', [0.2, 0.4], {}, nuniTraverso, [20, 55], 'traverso drenaggio vetro alluminio taglio termico pressore'),
   nuniNodo('NODO-PANNELLI-DIRITTO', 'Giunto fra pannelli dritto, da evitare', [0.12, 0.48], {}, l => nuniPannelli(l, 'diritto'), 28, 'prefabbricato facciata pioggia giunto orizzontale'),
   nuniNodo('NODO-PANNELLI-LABIRINTO', 'Giunto fra pannelli a labirinto, corretto', [0.12, 0.48], {}, l => nuniPannelli(l, 'labirinto'), ['26', '28', '30'], 'prefabbricato facciata pioggia pressione capillarita giunto orizzontale'),
   nuniNodo('NODO-PANNELLI-SIGILLO-FUORI', 'Sigillante solo all\'esterno, da evitare', [0.12, 0.48], {}, l => nuniPannelli(l, 'fuori'), 30, 'prefabbricato facciata pioggia pressione giunto orizzontale pannelli'),
   nuniNodo('NODO-PANNELLI-GOLA', 'Giunto verticale che ferma la risalita', [0.4, 0.1], {}, l => nuniPannelliPianta(l, false), 26, 'capillarita prefabbricato facciata pannelli pianta', { nota: 'Sezione orizzontale, con l\'esterno in alto; gola di almeno 6 mm dalla fonte, il resto misure indicative' }),
   nuniNodo('NODO-PANNELLI-LINGUETTA', 'Giunto verticale con linguetta', [0.4, 0.1], {}, l => nuniPannelliPianta(l, true), 28, 'labirinto prefabbricato facciata pannelli pianta', NUNI_PIANTA),
-  nuniNodo('NODO-VENTILATA-CAMERE', 'Parete ventilata a pressione compensata', [0.4, 0.68], { parete: 'M-VENTILATA-LASTRE' }, nuniCamere, ['29', '31'], 'facciata ventilata schermo pioggia divisorio camera'),
+  nuniNodo('NODO-VENTILATA-CAMERE', 'Parete ventilata a pressione compensata', [0.4, 0.68], { parete: 'M-VENTILATA-LASTRE' }, nuniCamere, ['29', '31'], 'facciata ventilata schermo pioggia divisorio camera', { serve: { parete: 'muro ventilata' } }),
   nuniNodo('NODO-GUARNIZIONE-DENTRO', 'Guarnizione dal lato interno, corretto', [0.33, 0.4], {}, l => nuniBattuta(l, true), [26, 31], 'finestra legno davanzale battuta pressione capillarita'),
   nuniNodo('NODO-GUARNIZIONE-FUORI', 'Guarnizione dal lato esterno, da evitare', [0.33, 0.4], {}, l => nuniBattuta(l, false), 31, 'finestra legno davanzale battuta pressione'),
   // giunti sigillati
@@ -13179,57 +13179,57 @@ const LIB_NODI_UNIONI = [
   nuniNodo('NODO-SIGILLO-TRE-LATI-NASTRO', 'Giunto a tre lati con nastro, corretto', [0.44, 0.08], {}, l => nuniSigilli(l, { prof: 0.016, fondo: 'nastro', note: [['sx', ['Nastro antiaderente sul fondo:', 'il sigillante non vi si attacca'], 0, -0.5, -0.017], ['dx', 'Si allunga su tutta la larghezza', 1, 0.4, -0.006]] }), 37, 'sigillatura silicone fondo dilatazione'),
   nuniNodo('NODO-SIGILLO-TRE-LATI', 'Giunto a tre lati senza nastro, da evitare', [0.44, 0.08], {}, l => nuniSigilli(l, { prof: 0.016, rotto: 'cuneo', fondo: 'nudo', note: [['sx', 'Sigillante attaccato anche al fondo', 0, -0.5, -0.015], ['dx', 'Si apre uno strappo sul fondo', 1, 0.05, -0.011]] }), 37, 'sigillatura silicone fondo dilatazione'),
   nuniNodo('NODO-SIGILLO-DOPPIO', 'Doppio giunto sigillato con camera', [0.32, 0.16], {}, nuniSigilloDoppio, 38, 'sigillatura silicone pannelli drenaggio pianta', { nota: 'Sezione orizzontale, con l\'esterno in alto; larghezza minima del giunto dalla fonte, il resto misure indicative' }),
-  nuniNodo('NODO-NASTRO-GETTO', 'Nastro di tenuta nel giunto del getto', [0.6, 0.37], { muro: 'M-CANTINA' }, nuniNastroGetto, 40, 'waterstop calcestruzzo interrato dilatazione pianta', { nota: 'Sezione orizzontale, con il terreno in alto; armature solo accennate, ' + NALT_INDICATIVE }),
+  nuniNodo('NODO-NASTRO-GETTO', 'Nastro di tenuta nel giunto del getto', [0.6, 0.37], { muro: 'M-CANTINA' }, nuniNastroGetto, 40, 'waterstop calcestruzzo interrato dilatazione pianta', { serve: { muro: 'controterra getto grosso' }, nota: 'Sezione orizzontale, con il terreno in alto; armature solo accennate, ' + NALT_INDICATIVE }),
   // aria, calore, suono
-  nuniNodo('NODO-TENUTA-ARIA-LEGNO', 'Tenuta all\'aria su telaio di legno', [0.6, 1.1], { parete: 'M-LEGNO-TELAIO', solaio: 'S-LEGNO-TRAVETTI' }, nuniAriaLegno, 46, 'telo antivento nastro solaio interpiano'),
-  nuniNodo('NODO-TENUTA-ARIA-MURATURA', 'Tenuta all\'aria su muratura, al solaio', [0.85, 1], { parete: 'M-DOPPIO-ARIA', solaio: 'S-SOLETTA-GALLEGGIANTE' }, nuniAriaMuratura, 46, 'guaina cassavuota giunto sotto solaio tamponamento'),
-  nuniNodo('NODO-ISOLANTE-CONTINUO', 'Isolante continuo sui montanti di legno', [0.84, 0.23], { parete: 'M-TELAIO-PANNELLO-FUORI' }, (l, n) => nuniMontanti(l, n, { note: (t, p, xs) => { t.nota('sx', ['Pannello continuo: passa', 'davanti ai montanti'], [-0.12, nodMezzo(p.posti[1])]); t.nota('sx', 'Montante di legno', [xs[0], nodMezzo(p.porta)]); } }), 55, 'ponte termico telaio legno pianta', NUNI_PIANTA),
-  nuniNodo('NODO-MONTANTI-ISOLATI', 'Montanti con taglio termico, corretto', [0.84, 0.31], { parete: 'M-ACCIAIO-TAGLIO-TERMICO' }, (l, n) => nuniMontanti(l, n, { acciaio: true, note: (t, p, xs) => { t.nota('sx', ['Isolante continuo fuori dai', 'montanti: il calore si ferma qui'], [-0.1, nodMezzo(p.isola.materiale === 'XPS' ? p.isola : p.posti[2])]); t.nota('sx', 'Montante di acciaio', [xs[0] + 0.001, nodMezzo(p.porta)]); } }), [54, 55], 'ponte termico acciaio leggero pianta', NUNI_PIANTA),
-  nuniNodo('NODO-MONTANTI-NUDI', 'Montanti senza taglio termico, da evitare', [0.84, 0.26], { parete: 'M-ACCIAIO-LEGGERO' }, (l, n) => nuniMontanti(l, n, { acciaio: true, note: (t, p, xs) => { const x = xs[0] + 0.012; nuniFreccia(t, [x, p.s + 0.05], [x, p.porta.a], [x, p.porta.da - 0.035]); t.nota('sx', ['L\'acciaio attraversa l\'isolante', 'e porta fuori il calore'], [xs[0] + 0.001, nodMezzo(p.porta)]); t.nota('sx', 'Lastra interna fredda davanti al montante', [xs[0] + 0.03, p.s - 0.004]); } }), 54, 'ponte termico acciaio leggero pianta condensa', NUNI_PIANTA),
-  nuniNodo('NODO-TUBI-LATO-CALDO', 'Tubi nella parete esterna, dal lato caldo', [0.84, 0.23], { parete: 'M-TELAIO-PANNELLO-FUORI' }, (l, n) => nuniMontanti(l, n, { tubi: true, note: (t, p) => { t.nota('sx', ['Tubi dell\'acqua contro la lastra interna,', 'con la loro guaina'], [-0.07, p.porta.a - 0.03]); t.nota('sx', 'L\'isolante sta tutto verso l\'esterno', [-0.14, p.porta.da + 0.045]); } }), 122, 'impianti idrico gelo montanti pianta', NUNI_PIANTA),
+  nuniNodo('NODO-TENUTA-ARIA-LEGNO', 'Tenuta all\'aria su telaio di legno', [0.6, 1.1], { parete: 'M-LEGNO-TELAIO', solaio: 'S-LEGNO-TRAVETTI' }, nuniAriaLegno, 46, 'telo antivento nastro solaio interpiano', { serve: { parete: 'telaio telo leggero', solaio: 'telaio finito alto' } }),
+  nuniNodo('NODO-TENUTA-ARIA-MURATURA', 'Tenuta all\'aria su muratura, al solaio', [0.85, 1], { parete: 'M-DOPPIO-ARIA', solaio: 'S-SOLETTA-GALLEGGIANTE' }, nuniAriaMuratura, 46, 'guaina cassavuota giunto sotto solaio tamponamento', { serve: { parete: 'paramento', solaio: 'soletta finito alto' } }),
+  nuniNodo('NODO-ISOLANTE-CONTINUO', 'Isolante continuo sui montanti di legno', [0.84, 0.23], { parete: 'M-TELAIO-PANNELLO-FUORI' }, (l, n) => nuniMontanti(l, n, { note: (t, p, xs) => { t.nota('sx', ['Pannello continuo: passa', 'davanti ai montanti'], [-0.12, nodMezzo(p.primi.find(nosIsola))]); t.nota('sx', 'Montante di legno', [xs[0], nodMezzo(p.porta)]); } }), 55, 'ponte termico telaio legno pianta', { serve: { parete: 'telaio continuo' }, ...NUNI_PIANTA }),
+  nuniNodo('NODO-MONTANTI-ISOLATI', 'Montanti con taglio termico, corretto', [0.84, 0.31], { parete: 'M-ACCIAIO-TAGLIO-TERMICO' }, (l, n) => nuniMontanti(l, n, { acciaio: true, note: (t, p, xs) => { t.nota('sx', ['Isolante continuo fuori dai', 'montanti: il calore si ferma qui'], [-0.1, nodMezzo(p.primi.find(nosIsola))]); t.nota('sx', 'Montante di acciaio', [xs[0] + 0.001, nodMezzo(p.porta)]); } }), [54, 55], 'ponte termico acciaio leggero pianta', { serve: { parete: 'telaio continuo' }, ...NUNI_PIANTA }),
+  nuniNodo('NODO-MONTANTI-NUDI', 'Montanti senza taglio termico, da evitare', [0.84, 0.26], { parete: 'M-ACCIAIO-LEGGERO' }, (l, n) => nuniMontanti(l, n, { acciaio: true, note: (t, p, xs) => { const x = xs[0] + 0.012; nuniFreccia(t, [x, p.s + 0.05], [x, p.porta.a], [x, p.porta.da - 0.035]); t.nota('sx', ['L\'acciaio attraversa l\'isolante', 'e porta fuori il calore'], [xs[0] + 0.001, nodMezzo(p.porta)]); t.nota('sx', 'Lastra interna fredda davanti al montante', [xs[0] + 0.03, p.s - 0.004]); } }), 54, 'ponte termico acciaio leggero pianta condensa', { serve: { parete: 'telaio isolante nudo' }, ...NUNI_PIANTA }),
+  nuniNodo('NODO-TUBI-LATO-CALDO', 'Tubi nella parete esterna, dal lato caldo', [0.84, 0.23], { parete: 'M-TELAIO-PANNELLO-FUORI' }, (l, n) => nuniMontanti(l, n, { tubi: true, note: (t, p) => { t.nota('sx', ['Tubi dell\'acqua contro la lastra interna,', 'con la loro guaina'], [-0.07, p.porta.a - 0.03]); t.nota('sx', nosDi('L\'isolante sta tutto verso l\'esterno', p.porta, 'isolanti'), [-0.14, p.porta.da + 0.045]); } }), 122, 'impianti idrico gelo montanti pianta', { serve: { parete: 'telaio isolante alto' }, ...NUNI_PIANTA }),
   nuniNodo('NODO-TAGLIO-TERMICO', 'Taglio termico in un profilo di alluminio', [0.34, 0.17], {}, nuniTaglioAlluminio, 55, 'serramento infisso telaio condensa poliammide'),
-  nuniNodo('NODO-PORTA-ACUSTICA', 'Porta acustica, testa e soglia', [0.45, 0.87], { parete: 'T-BLOCCHI-15' }, nuniPortaAcustica, 82, 'guarnizione ghigliottina isolamento rumore'),
-  nuniNodo('NODO-CALPESTIO-RIGIDO', 'Finitura rigida su strisce elastiche', [0.76, 0.55], { parete: 'T-FORATI-12', solaio: 'S-LISTELLI-PARQUET' }, (l, n) => nuniCalpestio(l, n, false), 84, 'rumore acustica parquet listelli pavimento'),
-  nuniNodo('NODO-CALPESTIO-MORBIDO', 'Finitura morbida sulla soletta', [0.76, 0.55], { parete: 'T-FORATI-12', solaio: 'S-MASSETTO-SEPARATO' }, (l, n) => nuniCalpestio(l, n, true), 84, 'rumore acustica moquette tappeto pavimento calpestio'),
-  nuniNodo('NODO-SOFFITTO-ACUSTICO', 'Soffitto acustico a doghe di legno', [0.84, 0.46], { solaio: 'S-SOLETTA-GALLEGGIANTE' }, nuniSoffittoAcustico, 87, 'fonoassorbente controsoffitto listelli riverbero'),
-  nuniNodo('NODO-SOPRAELEVATO', 'Pavimento sopraelevato', [1.44, 0.55], { solaio: 'S-MASSETTO-ADERENTE' }, nuniSopraelevato, 126, 'galleggiante uffici impianti colonnine plenum cavi', { nota: 'Il rivestimento della soletta non si posa. Altezza del vano nell\'intervallo della fonte, da 75 a 460 mm' }),
+  nuniNodo('NODO-PORTA-ACUSTICA', 'Porta acustica, testa e soglia', [0.45, 0.87], { parete: 'T-BLOCCHI-15' }, nuniPortaAcustica, 82, 'guarnizione ghigliottina isolamento rumore', { serve: { parete: 'largo' } }),
+  nuniNodo('NODO-CALPESTIO-RIGIDO', 'Finitura rigida su strisce elastiche', [0.76, 0.55], { parete: 'T-FORATI-12', solaio: 'S-LISTELLI-PARQUET' }, (l, n) => nuniCalpestio(l, n, false), 84, 'rumore acustica parquet listelli pavimento', { serve: { parete: '', solaio: 'soletta listelli' } }),
+  nuniNodo('NODO-CALPESTIO-MORBIDO', 'Finitura morbida sulla soletta', [0.76, 0.55], { parete: 'T-FORATI-12', solaio: 'S-MASSETTO-SEPARATO' }, (l, n) => nuniCalpestio(l, n, true), 84, 'rumore acustica moquette tappeto pavimento calpestio', { serve: { parete: '', solaio: 'soletta resiliente' } }),
+  nuniNodo('NODO-SOFFITTO-ACUSTICO', 'Soffitto acustico a doghe di legno', [0.84, 0.46], { solaio: 'S-SOLETTA-GALLEGGIANTE' }, nuniSoffittoAcustico, 87, 'fonoassorbente controsoffitto listelli riverbero', { serve: { solaio: '' } }),
+  nuniNodo('NODO-SOPRAELEVATO', 'Pavimento sopraelevato', [1.44, 0.55], { solaio: 'S-MASSETTO-ADERENTE' }, nuniSopraelevato, 126, 'galleggiante uffici impianti colonnine plenum cavi', { serve: { solaio: 'soletta grezzo' }, nota: 'Il rivestimento della soletta non si posa. Altezza del vano nell\'intervallo della fonte, da 75 a 460 mm' }),
   // giunti che si muovono
-  nuniNodo('NODO-GIUNTO-INTONACO', 'Giunto di dilatazione nell\'intonaco', [0.56, 0.39], { parete: 'M-MONOSTRATO-LEGGERO' }, (l, n) => nuniGiunto(l, n, 'intonaco'), ['103', '108'], 'profilo soffietto pianta muratura', NUNI_PIANTA),
-  nuniNodo('NODO-GIUNTO-PARAMENTO', 'Giunto di dilatazione nel paramento', [0.72, 0.52], { parete: 'M-DOPPIO-ARIA' }, (l, n) => nuniGiunto(l, n, 'paramento'), 103, 'mattoni faccia a vista gomma sigillante pianta', NUNI_PIANTA),
-  nuniNodo('NODO-GIUNTO-CAPPOTTO', 'Giunto di dilatazione nel cappotto', [0.56, 0.41], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => nuniGiunto(l, n, 'cappotto'), 105, 'isolamento esterno sigillante pianta', NUNI_PIANTA),
-  nuniNodo('NODO-SCURETTO-CAPPOTTO', 'Scuretto nel cappotto, corretto', [0.42, 0.4], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => nuniScurettoCappotto(l, n, true), 108, 'bugnato fuga rete isolamento esterno', { nota: 'Isolante di almeno 19 mm dietro lo scuretto dalla fonte; il resto misure indicative' }),
-  nuniNodo('NODO-SCURETTO-CAPPOTTO-FONDO', 'Scuretto troppo profondo, da evitare', [0.42, 0.4], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => nuniScurettoCappotto(l, n, false), 108, 'bugnato fuga rete isolamento esterno cappotto crepa'),
-  nuniNodo('NODO-CONTROLLO-GETTO', 'Giunto di controllo nel muro di getto', [0.64, 0.3], { parete: 'M-CLS-ISOLATO-DENTRO' }, nuniControlloGetto, 107, 'calcestruzzo ritiro crepa scanalatura pianta', { stato: 'verificare', nota: 'Sezione orizzontale, con l\'esterno in alto; armature solo accennate, ' + NALT_INDICATIVE }),
-  nuniNodo('NODO-CONTROLLO-BLOCCHI', 'Giunto di controllo fra blocchi', [1, 0.15], { parete: 'T-BLOCCHI-15' }, nuniControlloBlocchi, 107, 'muratura calcestruzzo ritiro gomma pianta', { nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
-  nuniNodo('NODO-LAMIERA-LISTELLO', 'Lamiera a listelli, libera di dilatarsi', [0.6, 0.36], { tetto: 'C-LAMIERA-VENTILATO' }, nuniListelloLamiera, 105, 'tetto zinco rame aggraffatura dilatazione'),
-  nuniNodo('NODO-DOGHE', 'Doghe di legno che scorrono', [0.23, 0.6], { parete: 'M-LEGNO-TELAIO' }, nuniDoghe, 109, 'rivestimento tavole sovrapposte ritiro chiodo'),
+  nuniNodo('NODO-GIUNTO-INTONACO', 'Giunto di dilatazione nell\'intonaco', [0.56, 0.39], { parete: 'M-MONOSTRATO-LEGGERO' }, (l, n) => nuniGiunto(l, n, 'intonaco'), ['103', '108'], 'profilo soffietto pianta muratura', { serve: { parete: 'muro intonacato nudo solo' }, ...NUNI_PIANTA }),
+  nuniNodo('NODO-GIUNTO-PARAMENTO', 'Giunto di dilatazione nel paramento', [0.72, 0.52], { parete: 'M-DOPPIO-ARIA' }, (l, n) => nuniGiunto(l, n, 'paramento'), 103, 'mattoni faccia a vista gomma sigillante pianta', { serve: { parete: 'paramento faccia' }, ...NUNI_PIANTA }),
+  nuniNodo('NODO-GIUNTO-CAPPOTTO', 'Giunto di dilatazione nel cappotto', [0.56, 0.41], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => nuniGiunto(l, n, 'cappotto'), 105, 'isolamento esterno sigillante pianta', { serve: { parete: 'cappotto' }, ...NUNI_PIANTA }),
+  nuniNodo('NODO-SCURETTO-CAPPOTTO', 'Scuretto nel cappotto, corretto', [0.42, 0.4], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => nuniScurettoCappotto(l, n, true), 108, 'bugnato fuga rete isolamento esterno', { serve: { parete: 'cappotto' }, nota: 'Isolante di almeno 19 mm dietro lo scuretto dalla fonte; il resto misure indicative' }),
+  nuniNodo('NODO-SCURETTO-CAPPOTTO-FONDO', 'Scuretto troppo profondo, da evitare', [0.42, 0.4], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => nuniScurettoCappotto(l, n, false), 108, 'bugnato fuga rete isolamento esterno cappotto crepa', { serve: { parete: 'cappotto' } }),
+  nuniNodo('NODO-CONTROLLO-GETTO', 'Giunto di controllo nel muro di getto', [0.64, 0.3], { parete: 'M-CLS-ISOLATO-DENTRO' }, nuniControlloGetto, 107, 'calcestruzzo ritiro crepa scanalatura pianta', { serve: { parete: 'dentro alto' }, stato: 'verificare', nota: 'Sezione orizzontale, con l\'esterno in alto; armature solo accennate, ' + NALT_INDICATIVE }),
+  nuniNodo('NODO-CONTROLLO-BLOCCHI', 'Giunto di controllo fra blocchi', [1, 0.15], { parete: 'T-BLOCCHI-15' }, nuniControlloBlocchi, 107, 'muratura calcestruzzo ritiro gomma pianta', { serve: { parete: 'monostrato alto' }, nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
+  nuniNodo('NODO-LAMIERA-LISTELLO', 'Lamiera a listelli, libera di dilatarsi', [0.6, 0.36], { tetto: 'C-LAMIERA-VENTILATO' }, nuniListelloLamiera, 105, 'tetto zinco rame aggraffatura dilatazione', { serve: { tetto: 'lamiera' } }),
+  nuniNodo('NODO-DOGHE', 'Doghe di legno che scorrono', [0.23, 0.6], { parete: 'M-LEGNO-TELAIO' }, nuniDoghe, 109, 'rivestimento tavole sovrapposte ritiro chiodo', { serve: { parete: 'telaio tavole' } }),
   nuniNodo('NODO-TESTA-VETRINA', 'Testa di una vetrina con gioco', [0.33, 0.52], {}, nuniTestaVetrina, 110, 'facciata negozio solaio freccia guida telaio', { stato: 'verificare', nota: 'Gioco di 16 mm dalla fonte, da calcolare; il resto misure indicative' }),
   // strutture e fissaggi
-  nuniNodo('NODO-FRANGISOLE-SBALZO', 'Frangisole a sbalzo dal solaio', [1.6, 1.1], { parete: 'M-CAPPOTTO-LATERIZIO', solaio: 'S-SOLETTA-GALLEGGIANTE' }, nuniFrangisole, 114, 'lamelle schermo sole brise soleil mensola', NUNI_STRUTTURA),
-  nuniNodo('NODO-LAMIERA-PIOLI', 'Solaio in lamiera con pioli sulla trave', [0.84, 0.43], { solaio: 'S-ACCIAIO-LAMIERA' }, nuniPioli, 116, 'acciaio calcestruzzo collaborante connettori grecata', NUNI_STRUTTURA),
+  nuniNodo('NODO-FRANGISOLE-SBALZO', 'Frangisole a sbalzo dal solaio', [1.6, 1.1], { parete: 'M-CAPPOTTO-LATERIZIO', solaio: 'S-SOLETTA-GALLEGGIANTE' }, nuniFrangisole, 114, 'lamelle schermo sole brise soleil mensola', { serve: { parete: 'cappotto muratura', solaio: 'soletta finito grosso' }, ...NUNI_STRUTTURA }),
+  nuniNodo('NODO-LAMIERA-PIOLI', 'Solaio in lamiera con pioli sulla trave', [0.84, 0.43], { solaio: 'S-ACCIAIO-LAMIERA' }, nuniPioli, 116, 'acciaio calcestruzzo collaborante connettori grecata', { serve: { solaio: 'greca alto' }, ...NUNI_STRUTTURA }),
   nuniNodo('NODO-ANCORAGGI-GETTO', 'Ancoraggi nel calcestruzzo', [1, 0.46], {}, nuniAncoraggi, 116, 'tassello tirafondo chiodo sparato barra bullone', NUNI_STRUTTURA),
   nuniNodo('NODO-LEGNO-PIASTRE', 'Trave e pilastro di legno con piastre', [0.84, 0.64], {}, l => nuniPiastre(l, false), 119, 'lamellare bulloni acciaio connessione', NUNI_STRUTTURA),
   nuniNodo('NODO-LEGNO-SPINOTTI', 'Trave e pilastro con piastre nascoste', [0.84, 0.64], {}, l => nuniPiastre(l, true), 119, 'legno lamellare spinotti acciaio connessione', { stato: 'verificare', nota: 'Schema senza dimensionamento; al massimo tre piastre da 5 mm secondo la fonte, il resto misure indicative' }),
   nuniNodo('NODO-LEGNO-SCARPE', 'Travetti su scarpe, contro una trave', [0.92, 0.31], {}, nuniScarpe, 117, 'legno acciaio solaio lamiera connessione staffa', NUNI_STRUTTURA),
   nuniNodo('NODO-LEGNO-BASE-PILASTRO', 'Base regolabile di un pilastro di legno', [0.4, 0.56], {}, nuniBasePilastro, 201, 'staffa ancoraggio plinto portico pergola', NUNI_STRUTTURA),
-  nuniNodo('NODO-FUOCO-TRAVE-LASTRE', 'Trave di acciaio protetta con lastre', [0.68, 0.54], { solaio: 'S-ACCIAIO-LAMIERA' }, (l, n) => nuniFuoco(l, n, 'lastre'), 138, 'resistenza incendio cartongesso cassonetto', NUNI_STRUTTURA),
-  nuniNodo('NODO-FUOCO-TRAVE-INTONACO', 'Trave di acciaio con intonaco spruzzato', [0.68, 0.53], { solaio: 'S-ACCIAIO-LAMIERA' }, (l, n) => nuniFuoco(l, n, 'intonaco'), 138, 'resistenza incendio protezione fuoco', NUNI_STRUTTURA),
+  nuniNodo('NODO-FUOCO-TRAVE-LASTRE', 'Trave di acciaio protetta con lastre', [0.68, 0.54], { solaio: 'S-ACCIAIO-LAMIERA' }, (l, n) => nuniFuoco(l, n, 'lastre'), 138, 'resistenza incendio cartongesso cassonetto', { serve: { solaio: 'greca alto' }, ...NUNI_STRUTTURA }),
+  nuniNodo('NODO-FUOCO-TRAVE-INTONACO', 'Trave di acciaio con intonaco spruzzato', [0.68, 0.53], { solaio: 'S-ACCIAIO-LAMIERA' }, (l, n) => nuniFuoco(l, n, 'intonaco'), 138, 'resistenza incendio protezione fuoco', { serve: { solaio: 'greca alto' }, ...NUNI_STRUTTURA }),
   nuniNodo('NODO-FUOCO-PILASTRO-GETTO', 'Pilastro di acciaio protetto dal getto', [0.32, 0.32], {}, l => nuniFuoco(l, null, 'getto'), 138, 'resistenza incendio calcestruzzo fuoco pianta', { stato: 'verificare', nota: 'Sezione orizzontale. Schema senza dimensionamento; ' + NALT_INDICATIVE }),
-  nuniNodo('NODO-PARETE-SCARICHI', 'Parete doppia per gli scarichi', [0.88, 0.2], { parete: 'T-IMPIANTI' }, nuniCavedio, [122, 123], 'cavedio impianti tubi montanti bagno pianta', { nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
-  nuniNodo('NODO-PIETRA-ANCORAGGIO', 'Ancoraggio di lastre di pietra', [0.4, 0.52], { parete: 'M-VENTILATA-PIETRA' }, nuniPietra, 160, 'facciata ventilata marmo spina angolare corrosione', NUNI_STRUTTURA),
+  nuniNodo('NODO-PARETE-SCARICHI', 'Parete doppia per gli scarichi', [0.88, 0.2], { parete: 'T-IMPIANTI' }, nuniCavedio, [122, 123], 'cavedio impianti tubi montanti bagno pianta', { serve: { parete: 'scarichi' }, nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
+  nuniNodo('NODO-PIETRA-ANCORAGGIO', 'Ancoraggio di lastre di pietra', [0.4, 0.52], { parete: 'M-VENTILATA-PIETRA' }, nuniPietra, 160, 'facciata ventilata marmo spina angolare corrosione', { serve: { parete: 'muratura ventilata pietra' }, ...NUNI_STRUTTURA }),
   nuniNodo('NODO-PANNELLI-ATTACCO', 'Attacco dei pannelli a portata, corretto', [0.92, 1.12], {}, l => nuniPannelliTrave(l, true), 184, 'facciata prefabbricata solaio acciaio montaggio', NUNI_STRUTTURA),
   nuniNodo('NODO-PANNELLI-ATTACCO-NASCOSTO', 'Attacco dietro la trave, da evitare', [0.92, 1.12], {}, l => nuniPannelliTrave(l, false), 184, 'facciata prefabbricata solaio acciaio montaggio pannelli', NUNI_STRUTTURA),
-  nuniNodo('NODO-PARAMENTO-FINESTRA-LARGA', 'Paramento sopra una finestra larga', [0.95, 1.3], { parete: 'M-ACCIAIO-TAGLIO-TERMICO', solaio: 'S-ACCIAIO-LAMIERA' }, nuniFinestraLarga, 203, 'mattoni angolare architrave telaio acciaio staffe', NUNI_STRUTTURA),
+  nuniNodo('NODO-PARAMENTO-FINESTRA-LARGA', 'Paramento sopra una finestra larga', [0.95, 1.3], { parete: 'M-ACCIAIO-TAGLIO-TERMICO', solaio: 'S-ACCIAIO-LAMIERA' }, nuniFinestraLarga, 203, 'mattoni angolare architrave telaio acciaio staffe', { serve: { parete: 'telaio faccia', solaio: 'greca alto finito' }, ...NUNI_STRUTTURA }),
   // finiture
-  nuniNodo('NODO-MOSTRINA-OMBRA', 'Mostrina arretrata, con riga d\'ombra', [0.34, 0.13], { parete: 'T-FORATI-8' }, nuniMostrina, 204, 'scuretto telaio porta finestra coprifilo pianta', { nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
-  nuniNodo('NODO-BATTISCOPA-FILO', 'Battiscopa a filo, corretto', [0.4, 0.62], { parete: 'T-LASTRE-LANA', solaio: 'S-SOLETTA-GALLEGGIANTE' }, (l, n) => nuniBattiscopaFilo(l, n, true), 222, 'zoccolino scuretto cartongesso incassato'),
-  nuniNodo('NODO-BATTISCOPA-FILO-INCASTRATO', 'Battiscopa a filo incastrato, da evitare', [0.4, 0.62], { parete: 'T-LASTRE-LANA', solaio: 'S-SOLETTA-GALLEGGIANTE' }, (l, n) => nuniBattiscopaFilo(l, n, false), 222, 'cartongesso incassato zoccolino'),
+  nuniNodo('NODO-MOSTRINA-OMBRA', 'Mostrina arretrata, con riga d\'ombra', [0.34, 0.13], { parete: 'T-FORATI-8' }, nuniMostrina, 204, 'scuretto telaio porta finestra coprifilo pianta', { serve: { parete: '' }, nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
+  nuniNodo('NODO-BATTISCOPA-FILO', 'Battiscopa a filo, corretto', [0.4, 0.62], { parete: 'T-LASTRE-LANA', solaio: 'S-SOLETTA-GALLEGGIANTE' }, (l, n) => nuniBattiscopaFilo(l, n, true), 222, 'zoccolino scuretto cartongesso incassato', { serve: { parete: 'telaio interna', solaio: 'finito' } }),
+  nuniNodo('NODO-BATTISCOPA-FILO-INCASTRATO', 'Battiscopa a filo incastrato, da evitare', [0.4, 0.62], { parete: 'T-LASTRE-LANA', solaio: 'S-SOLETTA-GALLEGGIANTE' }, (l, n) => nuniBattiscopaFilo(l, n, false), 222, 'cartongesso incassato zoccolino', { serve: { parete: 'telaio interna', solaio: 'finito' } }),
   nuniNodo('NODO-SPIGOLO-SMUSSATO', 'Spigolo di calcestruzzo smussato, corretto', [0.26, 0.26], {}, l => nuniSpigolo(l, null, 'smusso'), 209, 'angolo cassero listello pianta pilastro', { nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
   nuniNodo('NODO-SPIGOLO-VIVO', 'Spigolo vivo di calcestruzzo, da evitare', [0.26, 0.26], {}, l => nuniSpigolo(l, null, 'vivo'), 209, 'angolo cassero pianta pilastro', { nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
-  nuniNodo('NODO-SPIGOLO-INTONACO', 'Spigolo di intonaco con paraspigolo', [0.26, 0.26], { parete: 'M-MONOSTRATO-INTONACATO' }, (l, n) => nuniSpigolo(l, n, 'intonaco'), 210, 'angolo profilo pianta', { nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
+  nuniNodo('NODO-SPIGOLO-INTONACO', 'Spigolo di intonaco con paraspigolo', [0.26, 0.26], { parete: 'M-MONOSTRATO-INTONACATO' }, (l, n) => nuniSpigolo(l, n, 'intonaco'), 210, 'angolo profilo pianta', { serve: { parete: 'muro intonacato nudo solo' }, nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
   nuniNodo('NODO-SPIGOLO-MATTONI', 'Angolo acuto di mattoni, corretto', [0.5, 0.45], {}, l => nuniSpigolo(l, null, 'mattoni'), 210, 'spigolo faccia a vista pezzo speciale pianta', { nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
   nuniNodo('NODO-VETRO-INCASSATO', 'Vetro fisso incassato nel muro', [0.5, 0.2], {}, nuniVetroIncassato, 237, 'finestra calcestruzzo senza telaio pianta', NUNI_PIANTA),
-  nuniNodo('NODO-PARAPETTO-VETRO', 'Parapetto di vetro al bordo del solaio', [0.57, 1], { solaio: 'S-SOLETTA-GALLEGGIANTE' }, nuniParapettoVetro, 248, 'balaustra ballatoio atrio stratificato corrimano', NUNI_STRUTTURA)
+  nuniNodo('NODO-PARAPETTO-VETRO', 'Parapetto di vetro al bordo del solaio', [0.57, 1], { solaio: 'S-SOLETTA-GALLEGGIANTE' }, nuniParapettoVetro, 248, 'balaustra ballatoio atrio stratificato corrimano', { serve: { solaio: 'soletta finito grosso' }, ...NUNI_STRUTTURA })
 ];
 
 // ---- 37-libreria-personale.js ----
@@ -17161,17 +17161,18 @@ const nosDentro = (s, y) => (s ? Math.min(-s.da, Math.max(-s.a, y)) : y);
 // ---------- quali stratigrafie vanno bene ----------
 // I criteri: che cosa serve, a parole, e la prova su nodParti(strati). Un nodo li dichiara nel nono posto della sua voce, serve: { parete: 'muro fuori' };
 // per un ruolo senza criteri valgono quelli di NOS_DI_SUO che la stratigrafia di partenza rispetta già.
+const nosIsola = s => nosE(s, 'isolanti') && s.materiale !== 'ANTICALPESTIO' && s.spessore > 0;
 const nosPrima = p => p.posti.filter(s => s.a <= p.isola.da + 1e-9), nosIsolato = p => p.isola.spessore > 0, nosFuori = p => nosIsolato(p) && p.isola.a <= p.porta.da + 1e-9;
-const nosMuro = p => nodMuraria(p.porta), nosGetto = p => nosE(p.porta, 'calcestruzzi PIGNATTE');
+const nosMuro = p => nodMuraria(p.porta) && p.porta.spessore >= 0.08 - 1e-9, nosGetto = p => nosE(p.porta, 'calcestruzzi PIGNATTE');
 const NOS_CRITERI = {
   isolante: ['uno strato isolante', nosIsolato],
   fuori: ['l\'isolante più spesso fuori dallo strato portante', nosFuori],
-  cappotto: ['un isolante a cappotto: fuori dal muro portante e coperto solo da intonaco', p => nosMuro(p) && nosFuori(p) && nosPrima(p).every(s => nosE(s, 'malte'))],
+  cappotto: ['un isolante a cappotto: fuori da un muro portante di almeno 10,00 cm e coperto solo da intonaco', p => nosMuro(p) && p.porta.spessore >= 0.1 - 1e-9 && nosFuori(p) && nosPrima(p).length > 0 && nosPrima(p).every(s => nosE(s, 'malte'))],
   leggero: ['solo intonaco, lastre o tavole fuori dall\'isolante, senza un paramento da reggere', p => !nosPrima(p).some(s => nosE(s, 'murature calcestruzzi'))],
   paramento: ['un paramento di mattoni o blocchi fuori dall\'isolante', p => nosMuro(p) && nosFuori(p) && nosPrima(p).some(s => nosE(s, 'murature'))],
   ventilata: ['una lastra di rivestimento con l\'aria dietro, fuori dall\'isolante', p => nosFuori(p) && nosPrima(p).findIndex(s => nosE(s, 'aria')) > 0 && !nosPrima(p).some(s => nosE(s, 'murature'))],
   dentro: ['un muro di calcestruzzo all\'esterno, con l\'isolante verso l\'interno', p => nosE(p.porta, 'CLS-ARMATO') && !p.primi.length && nosIsolato(p)],
-  muro: ['uno strato portante di muratura, calcestruzzo o legno massiccio', nosMuro],
+  muro: ['uno strato portante di muratura, calcestruzzo o legno massiccio, di almeno 8,00 cm', nosMuro],
   muratura: ['un muro portante di muratura o di calcestruzzo, che regga un cordolo', p => nosMuro(p) && nosE(p.porta, 'murature calcestruzzi')],
   grosso: ['uno strato portante di almeno 20,00 cm', p => p.porta.spessore >= 0.2 - 1e-9],
   telaio: ['uno strato fra montanti o travetti', p => nodTelaio(p.porta)],
@@ -17198,7 +17199,38 @@ const NOS_CRITERI = {
   travi: ['l\'isolante sopra le travi, non fra i travetti', p => !nodTelaio(p.isola)],
   lastra: ['una lastra o un pannello sotto lo spazio d\'aria', p => !nosE(p.posti[p.posti.length - 1], 'aria')],
   tegole: ['un manto di tegole', p => p.posti[0].materiale === 'TEGOLE'],
-  aria: ['uno strato d\'aria ventilata', p => !!nosStrato(p.posti, 'ARIA-VENTILATA')]
+  aria: ['uno strato d\'aria ventilata sopra l\'isolante', p => !!nosStrato(nosPrima(p), 'ARIA-VENTILATA')],
+  lamiera: ['una copertura di lamiera', p => p.posti[0].materiale === 'LAMIERA'],
+  greca: ['un getto armato su lamiera grecata', p => p.porta.materiale === 'CLS-ARMATO' && p.poi.length === 1 && p.poi[0].materiale === 'LAMIERA'],
+  grezzo: ['un massetto o una soletta come ultimo strato, oltre al rivestimento', p => nosE(p.posti.find(s => !mtrDi(s.materiale).linea) || p.posti[0], 'calcestruzzi')],
+  resiliente: ['un rivestimento morbido', p => p.posti[0].materiale === 'RESILIENTE' && p.primi.length > 0],
+  listelli: ['un pavimento su listelli, con le strisce elastiche sotto', p => p.primi.length === 3 && p.primi[1].materiale === 'ARIA-LISTELLI' && p.primi[2].materiale === 'ANTICALPESTIO'],
+  collaborante: ['una soletta armata su un tavolato e travi di legno', p => p.porta.materiale === 'CLS-ARMATO' && !!nosStrato(p.poi, 'LEGNO-LUNGO') && p.poi.some(nodTelaio)],
+  sospeso: ['un controsoffitto di lastre con la lana sopra, almeno 20,00 cm sotto la faccia alta delle travi', p => { const n = p.posti.length, tr = p.posti.find(nodTelaio); return n > 2 && !!tr && nosE(p.posti[n - 1], 'lastre') && nosE(p.posti[n - 2], 'isolanti') && p.posti[n - 1].da - tr.da >= 0.2 - 1e-9; }],
+  bagno: ['piastrelle, guaina e un pannello multistrato sopra le travi', p => p.posti[0].materiale === 'PIASTRELLE' && ['GUAINA', 'MULTISTRATO'].every(x => nosStrato(p.posti, x)) && p.posti.some(nodTelaio)],
+  volta: ['mattoni come ultimo strato, con un riempimento sopra', p => { const [v, r] = p.posti.slice().reverse(); return !!r && nosE(v, 'MATTONI-PIENI MATTONI-PARAMENTO PIETRA') && nosE(r, 'calcestruzzi terre'); }],
+  aerato: ['un vespaio aerato alto almeno 20,00 cm', p => p.posti.some(s => s.materiale === 'ARIA-VENTILATA' && s.spessore >= 0.2 - 1e-9)],
+  plenum: ['almeno 15,00 cm d\'aria, poi la lana e le lastre', p => p.posti.length === 3 && nosE(p.posti[0], 'aria') && p.posti[0].spessore >= 0.15 - 1e-9 && nosE(p.posti[1], 'isolanti') && nosE(p.posti[2], 'lastre')],
+  verde: ['la terra e lo strato drenante sopra la guaina', p => { const [a, c, g] = ['TERRA-COLTIVO', 'DRENANTE', 'GUAINA'].map(x => p.posti.findIndex(s => s.materiale === x)); return a >= 0 && c > a && g > c; }],
+  tavolato: ['un tavolato di legno come ultimo strato', p => nosE(p.posti[p.posti.length - 1], 'LEGNO-LUNGO')],
+  fonda: ['almeno 21,00 cm di terra sopra il drenaggio', p => (nosStrato(p.posti, 'DRENANTE') || { da: 0 }).da >= 0.21 - 1e-9],
+  elementi: ['cubetti, lastre o elementi posati in superficie', p => nosE(p.posti[0], 'LASTRE-PIETRA BLOCCHI-CLS')],
+  ghiaietto: ['la ghiaia in superficie', p => p.posti[0].materiale === 'GHIAIA'],
+  profondo: ['almeno 20,00 cm di strati in tutto', p => p.s >= 0.2 - 1e-9],
+  // muri e pareti dei giunti e delle unioni
+  blocchi: ['un muro di mattoni o blocchi di almeno 30,00 cm', p => nosE(p.porta, 'murature') && p.porta.spessore >= 0.3 - 1e-9],
+  getto: ['uno strato portante di calcestruzzo armato', p => p.porta.materiale === 'CLS-ARMATO'],
+  nudo: ['nessun isolante fuori dallo strato portante', p => !p.primi.some(nosIsola)],
+  continuo: ['un isolante continuo fuori dai montanti', p => p.primi.some(nosIsola)],
+  telo: ['un telo antivento fuori dal telaio', p => !!nosStrato(p.primi, 'TELO-TRASPIRANTE')],
+  faccia: ['mattoni o blocchi a vista sulla faccia esterna', p => nosE(p.posti[0], 'murature')],
+  pietra: ['lastre di pietra sulla faccia esterna', p => p.posti[0].materiale === 'LASTRE-PIETRA'],
+  intonacato: ['l\'intonaco sulla faccia esterna', p => p.primi.length > 0 && nosE(p.posti[0], 'malte')],
+  interna: ['una lastra sulla faccia interna', p => p.posti.length > 1 && nosE(p.posti[p.posti.length - 1], 'lastre')],
+  solo: ['un muro solo, non doppio', p => p.posti.filter(s => nosE(s, 'murature calcestruzzi')).length === 1],
+  monostrato: ['un solo strato di mattoni o blocchi', p => p.posti.length === 1 && nosE(p.posti[0], 'murature')],
+  largo: ['uno spessore di almeno 14,00 cm in tutto', p => p.s >= 0.14 - 1e-9],
+  scarichi: ['uno spazio fra due orditure di almeno 14,00 cm', p => p.porta.materiale === 'ARIA-TELAIO' && p.porta.spessore >= 0.14 - 1e-9]
 };
 const NOS_DI_SUO = ['isolante', 'muro', 'telaio', 'fuori', 'soletta'];
 const nosVoce = nome => LIB_CATALOGO.find(v => v[0] === nome && v[8] && v[8].ruoli && Object.keys(v[8].ruoli).length);
@@ -20652,7 +20684,7 @@ Object.assign(AIUTO, {
     come: 'Nel pannello Libreria, reparto Costruzione, categoria Nodi, scegli un nodo: nella sua scheda c\'è un menu per ogni ruolo, con le tipologie di questo disegno e le stratigrafie della libreria che in quel nodo funzionano. Le miniature cambiano con la scelta; poi un clic posa il nodo. Nel disegno nasce un blocco con un nome suo, per esempio NODO-SOLAIO-CAPPOTTO-2. Quando una tipologia del disegno cambia (comando TP, azione modifica), i nodi che la usano si rifanno insieme ai muri, e un solo Annulla riporta tutto.',
     opzioni: 'Strati ai nodi selezionati, nella scheda, cambia i nodi già inseriti. Con NOD si fa lo stesso dalla riga di comando: Cambia per altri strati, Rifai per ridisegnare.',
     esempio: 'NOD NODO-SOLAIO-CAPPOTTO Invio, poi M01 per la parete, Invio per il solaio, e un clic sul disegno.',
-    attenzione: 'Solo le tipologie del disegno (M01, S01, ...) si seguono: una stratigrafia della libreria resta com\'è. Se una tipologia cambia in un modo che il nodo non può disegnare, per esempio perde l\'isolante in un nodo di cappotto, il nodo resta com\'era e la riga di comando lo dice; lo stesso se la tipologia viene eliminata. I nodi restano schemi: non sostituiscono il progetto del dettaglio.'
+    attenzione: 'Solo le tipologie del disegno (M01, S01, ...) si seguono: una stratigrafia della libreria resta com\'è, finché non la si copia nel disegno con Porta nel disegno, nella sua scheda. Se una tipologia cambia in un modo che il nodo non può disegnare, per esempio perde l\'isolante in un nodo di cappotto, il nodo resta com\'era e la riga di comando lo dice; lo stesso se la tipologia viene eliminata. I nodi restano schemi: non sostituiscono il progetto del dettaglio.'
   }
 });
 
@@ -29222,7 +29254,8 @@ Object.assign(ICONE, {
   legsu: 'M6 14l6-6 6 6',
   leggiu: 'M6 10l6 6 6-6'
 });
-voceMenu({ menu: 'Inserisci', comando: 'legenda', ordine: 85 });
+voceMenu({ menu: 'Inserisci', id: 'tabelle', titolo: 'Legenda e abaco', raccoglie: true, ordine: 85 });
+voceMenu({ menu: 'Inserisci', comando: 'legenda', dentro: 'tabelle', ordine: 10 });
 
 // legScelta() -> la legenda selezionata, se nella selezione c'è solo lei
 function legScelta() {
@@ -29386,6 +29419,10 @@ comando({
     if (blocco && !b) throw erroreUtente('Il blocco ' + blocco + ' non è nel disegno', 'argomento');
     const fatti = [];
     for (const suo of b ? [b] : Object.values(doc.blocchi)) {
+      if (nosNodo(suo) && suo.origine.nodo) {   // un nodo con gli strati scelti si rifà con i suoi; se non si può più, resta com'è
+        if ((suo.origine.edizione || 1) < LIB_EDIZIONE) try { fatti.push(nosMetti(ctx, suo.origine.nodo, suo.ruoli, { da: suo, rifai: suo.nome })); } catch (e) { if (!e.utente) throw e; ctx.di(suo.nome + ' resta com\'è. ' + e.message); }
+        continue;
+      }
       const nuovo = libAggiornabile(suo);
       if (!nuovo) continue;
       const pronto = disDaBlocco(ctx, texDaBlocco(ctx, libPerDisegno(doc, nuovo))), campi = Object.fromEntries(Object.keys(suo).filter(k => !(k in pronto)).map(k => [k, undefined]));
@@ -29964,7 +30001,7 @@ function libScheda() {
   if (!v) return [];
   if (v.regola) return libSchedaRegola(v);
   const preferita = libMiei().preferiti.includes(v.chiave), fratelli = libFratelli(v), blocco = v.chiave.includes(':') ? null : libDi(W.doc, v.nome), adesso = (libFine(v) ? libLivelloFine : libLivello)(W.doc.scala);
-  const scelti = blocco ? W.selezione.elenco().map(id => docOggetto(W.doc, id)).filter(o => o && o.tipo === 'inserimento' && o.blocco !== v.nome).length : 0;
+  const scelti = blocco ? W.selezione.elenco().map(id => docOggetto(W.doc, id)).filter(o => o && o.tipo === 'inserimento' && o.blocco !== v.nome && !(nosNodo(blocco) && nosNodo(libDi(W.doc, o.blocco)) === nosNodo(blocco))).length : 0;   // per gli altri nodi uguali c'è "Strati ai nodi selezionati"
   return [
     el('div.lib-testa', {}, el('div', {}, el('strong', { testo: v.titolo }), v.sotto ? el('small', { testo: v.sotto }) : null),
       el('button.bq', { type: 'button', id: 'lib-preferito', 'aria-pressed': String(preferita), 'aria-label': preferita ? 'Togli dai preferiti' : 'Metti fra i preferiti', title: preferita ? 'Togli dai preferiti' : 'Metti fra i preferiti',
@@ -29976,7 +30013,8 @@ function libScheda() {
     ...libSchedaStrati(v), ...libRigheFonte(v),
     el('div.lib-azioni', {},
       v.tipologia && TPL_IN_PIEDI.includes(TPL_PRONTE[v.tipologia][1]) ? el('button.btn', { type: 'button', id: 'lib-muro', testo: 'Disegna muri così', onclick: () => { tplScegli(W.doc, v.tipologia); avviaComando('muro', 'pannello'); } }) : null,
-      scelti ? el('button.btn', { type: 'button', id: 'lib-sostituisci', testo: 'Al posto dei selezionati', onclick: () => { faiComando('sostituisciblocco', { oggetti: W.selezione.elenco(), blocco: v.nome }, 'pannello'); } }) : null,
+      v.tipologia && !(tplCerca(W.doc, v.tipologia) || {}).del ? el('button.btn', { type: 'button', id: 'lib-nel-disegno', testo: 'Porta nel disegno', title: 'La copia fra le tipologie del disegno: lì si modifica, e i nodi che la usano la seguono', onclick: () => { const e = faiComando('tipologia', { azione: 'nuova', tipologia: v.tipologia }, 'pannello'); if (e.ok) avviso(e.messaggio, { durata: 5 }); libAggiornaScheda(); } }) : null,
+      scelti ? el('button.btn', { type: 'button', id: 'lib-sostituisci', testo: 'Al posto dei selezionati', onclick: () => { if (nosNodo(blocco) && !nosStessi(blocco.ruoli, NOS_SCHEDA.ruoli)) faiComando('nodo', { azione: 'cambia', oggetti: W.selezione.elenco(), nodo: v.nome, ruoli: nosRuoliTesto(NOS_SCHEDA.ruoli) }, 'pannello'); else faiComando('sostituisciblocco', { oggetti: W.selezione.elenco(), blocco: v.nome }, 'pannello'); libAggiornaScheda(); } }) : null,
       blocco && v.categoria === 'disegno' ? el('button.btn', { type: 'button', id: 'lib-salva', testo: 'Tieni fra i personali', onclick: () => libPersonale({ azione: 'salva', blocco: v.nome }) }) : null,
       blocco && v.categoria === 'personali' ? el('button.btn', { type: 'button', id: 'lib-togli', testo: 'Togli dai personali', onclick: () => { LIB_STATO.scelta = ''; libPersonale({ azione: 'togli', blocco: v.nome }); } }) : null)
   ].filter(Boolean);
@@ -30209,7 +30247,7 @@ Object.assign(ICONE, {
   'abaco-esporta': 'M20 10V4H4v16h7M4 8.5h16M4 14h7M9.5 8.5V20M16.5 13v7M13.5 17l3 3 3-3',
   abanota: 'M5 4h14v11l-5 5H5zM14 20v-5h5M8 8.5h8M8 12h5',
 });
-voceMenu({ menu: 'Inserisci', comando: 'abaco', ordine: 86 });
+voceMenu({ menu: 'Inserisci', comando: 'abaco', dentro: 'tabelle', ordine: 20 });
 ABA_PAGINA.scarica = (nome, contenuto) => { scarica(nome, contenuto, 'text/csv;charset=utf-8'); avviso('Scaricato: ' + nome); };
 
 // abaScelto() -> l'abaco selezionato, se nella selezione c'è solo lui
@@ -30297,7 +30335,7 @@ comando({
   nome: 'nodo', sigla: 'NOD', titolo: 'Nodo costruttivo', gruppo: 'blocchi', ordine: 15, tavolozza: 'altri',
   parametri: {
     azione: { tipo: 'scelta', valori: ['inserisci', 'cambia', 'rifai'], predefinito: 'inserisci', descrizione: 'cambia: altri strati ai nodi indicati; rifai: li ridisegna' },
-    nodo: { tipo: 'testo', facoltativo: true, descrizione: 'Con inserisci: il nome, per esempio NODO-SOLAIO-CAPPOTTO' },
+    nodo: { tipo: 'testo', facoltativo: true, descrizione: 'Il nome, per esempio NODO-SOLAIO-CAPPOTTO. Con cambia: il nodo da mettere al posto dei blocchi indicati, se è un altro' },
     ruoli: { tipo: 'testo', facoltativo: true, descrizione: 'Le stratigrafie, divise da punto e virgola: "parete M01; solaio S-XLAM". M01, del disegno, si segue; un nome della libreria resta fisso. Chi manca resta com\'è' },
     punto: { tipo: 'punto', facoltativo: true, descrizione: 'Con inserisci: dove' },
     angolo: { tipo: 'angolo', predefinito: 0, descrizione: 'La rotazione' },
@@ -30319,6 +30357,12 @@ comando({
       const id = ctx.t.aggiungi({ tipo: 'inserimento', blocco: nome, pos: punto, angolo, scala: 1, ...(specchio ? { specchio: true } : {}), ...libSulLucido(ctx, null, 'DETTAGLI') });
       NOS_ULTIMI.nodo = q.nodo;
       return { creati: [id], blocco: nome, ruoli: scelti, messaggio: nome + ' in ' + coppia(punto) + ': ' + nosTestoRuoli(doc, scelti, q.b) + (libScelta(libDi(doc, nome), doc.scala).livello ? '' : '. In scala 1:' + doc.scala + ' non si disegna') };
+    }
+    const q = azione === 'cambia' && nodo && nosQuale(doc, nodo), blocchi = q ? (oggetti || []).map(id => docOggetto(doc, id)).filter(o => o.tipo === 'inserimento') : [];
+    if (blocchi.some(o => nosNodo(libDi(doc, o.blocco)) !== q.nodo)) {   // un altro nodo al posto di blocchi qualsiasi: restano dove sono, girati come sono
+      const scelti = nosLeggi(doc, q.voce, ruoli, q.b.ruoli), nome = nosMetti(ctx, q.nodo, scelti, { da: q.b }), cambiati = blocchi.filter(o => o.blocco !== nome).map(o => o.id);
+      for (const id of cambiati) ctx.t.cambia(id, { blocco: nome });
+      return { cambiati, blocco: nome, messaggio: conta(cambiati.length, 'blocco sostituito', 'blocchi sostituiti') + ' con ' + nome + ': ' + nosTestoRuoli(doc, scelti, q.b) };
     }
     const suoi = nosScelti(doc, oggetti || []);
     if (!suoi.length) throw erroreUtente('Servono i nodi: nella selezione non ce n\'è nessuno con delle stratigrafie', 'argomento');
@@ -31480,7 +31524,7 @@ function tplPerVano(doc, nome, tipo) {
 comando({
   nome: 'tipologia', sigla: 'TP', titolo: 'Tipologia', gruppo: 'edilizia', ordine: 18, tavolozza: 'altri',
   parametri: {
-    azione: { tipo: 'scelta', valori: ['assegna', 'nuova', 'modifica', 'ricava', 'rovescia', 'libera', 'elimina'], predefinito: 'assegna', descrizione: 'assegna: la dà agli oggetti; nuova: da strati, campi, o dal primo oggetto; modifica: la cambia, e con lei i suoi pezzi; ricava: crea e dà quelle che mancano, pezzi uguali stessa tipologia; rovescia: scambia le facce dei muri; libera: la toglie agli oggetti; elimina: dal disegno' },
+    azione: { tipo: 'scelta', valori: ['assegna', 'nuova', 'modifica', 'ricava', 'rovescia', 'libera', 'elimina'], predefinito: 'assegna', descrizione: 'assegna: la dà agli oggetti; nuova: da strati, campi, una stratigrafia della libreria, o dal primo oggetto; modifica: la cambia, e con lei i suoi pezzi; ricava: crea e dà quelle che mancano, pezzi uguali stessa tipologia; rovescia: scambia le facce dei muri; libera: la toglie agli oggetti; elimina: dal disegno' },
     tipologia: { tipo: 'testo', facoltativo: true, descrizione: 'Il codice di una del disegno (M01, P01) o una stratigrafia della libreria: entra da sola' },
     oggetti: { tipo: 'oggetti', facoltativo: true, descrizione: 'Muri, porte, finestre o pilastri. Con ricava, se manca, tutti', invito: 'Seleziona muri, porte, finestre o pilastri' },
     strati: { tipo: 'testo', facoltativo: true, descrizione: 'Per i muri: materiale e spessore in cm, divisi da punto e virgola, dall\'esterno all\'interno: "intonaco 1,5; forati 8; intonaco 1,5"' },
@@ -31492,7 +31536,7 @@ comando({
   aiuto: {
     breve: 'Dice come sono fatti i pezzi che si ripetono: strati dei muri, misure di porte, finestre e pilastri. Se cambia, cambiano tutti i pezzi che la usano, tranne quelli modificati a mano.',
     passi: ['Seleziona muri, porte, finestre o pilastri, poi scrivi TP.', 'Scrivi il codice di una tipologia del disegno, oppure il nome di una stratigrafia della libreria.'],
-    opzioni: 'Nuova: la crea dal primo oggetto selezionato e la dà a tutti quelli uguali fra i selezionati. Ricava: la dà a tutto ciò che nel disegno non ce l\'ha. Modifica: cambia strati, misure e dati. Rovescia: scambia le facce dei muri. Libera: il pezzo resta com\'è, senza tipologia.',
+    opzioni: 'Nuova: la crea dal primo oggetto selezionato e la dà a tutti quelli uguali fra i selezionati. Le stratigrafie di solai, tetti e contro terra si portano nel disegno dalla loro scheda, nel pannello Libreria. Ricava: la dà a tutto ciò che nel disegno non ce l\'ha. Modifica: cambia strati, misure e dati. Rovescia: scambia le facce dei muri. Libera: il pezzo resta com\'è, senza tipologia.',
     esempio: 'TP con un muro selezionato, poi M01 Invio',
     attenzione: 'Un pezzo ne prende le misure; se poi se ne cambia una a mano resta com\'è finché non gli si assegna di nuovo. Gli strati si vedono da 1:50 in giù, non nei muri curvi.'
   },
@@ -31506,6 +31550,13 @@ comando({
     if (azione === 'ricava') {
       const { nuove, dati, bloccati } = tplRicava(ctx, oggetti ? servono() : doc.oggetti);
       return { nuove: nuove.map(t => ({ tipologia: t.id, codice: t.codice, titolo: t.titolo, misure: tplMisure(t.campi) })), messaggio: (dati ? conta(nuove.length, 'tipologia nuova', 'tipologie nuove') + (nuove.length ? ' (' + nuove.map(t => t.codice).join(', ') + ')' : '') + ', date a ' + conta(dati, 'pezzo', 'pezzi') : 'Nessun pezzo senza tipologia') + (bloccati ? '. ' + conta(bloccati, 'pezzo è su un lucido bloccato', 'pezzi sono su lucidi bloccati') : '') };
+    }
+    if (azione === 'nuova' && tipologia && !strati && !campi && !pezzi.length) {   // una stratigrafia della libreria, di qualsiasi genere, diventa del disegno: da lì si modifica
+      const c = tplCerca(doc, tipologia);
+      if (!c) throw erroreUtente('La stratigrafia ' + tipologia + ' non c\'è, oppure il nome ne indica più di una. L\'elenco lo dà il comando LIBRERIA, categoria stratigrafie', 'argomento');
+      const pronta = c.pronta && tplPronta(c.pronta), t = c.del || { id: docIdNuovo(doc, 'k'), codice: codice ? libero(codice) : tplCodice(doc, pronta.di), ...pronta, ...(titolo && titolo.trim() ? { titolo: titolo.trim() } : {}) };
+      if (!c.del) tplScrivi(ctx, [...tplTutte(doc), t]);
+      return { tipologia: t.id, codice: t.codice, ...(t.strati ? { spessore: tplSpessore(t) } : {}), messaggio: (c.del ? 'Nel disegno c\'è già ' : 'Ora è del disegno: ') + detta(t) };
     }
     if (azione === 'nuova') {
       const da = !strati && pezzi[0], letti = tplLeggiCampi(da ? tplDalPezzo(da).di : di, campi || ''), base = da ? tplDalPezzo(da) : { di };
