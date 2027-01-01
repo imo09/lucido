@@ -93,7 +93,7 @@ for (const tema of ['dark', 'light']) test('pannello Libreria in tema ' + tema +
   await composta(p, 'pannello Libreria, sanitari, ' + tema);
   // la ricerca vale su tutte le categorie e lascia il fuoco nella casella
   await p.fill('#lib-cerca', 'letto');
-  assert.deepEqual(await p.evaluate(() => [[...document.querySelectorAll('.lib-voce')].map(b => b.dataset.blocco), document.activeElement.id, document.querySelectorAll('.lib-categorie .lib-cat[aria-pressed="true"]').length]), [['LETTO-80', 'LETTO-SINGOLO', 'LETTO-PIAZZA-E-MEZZA', 'LETTO-140', 'LETTO-MATRIMONIALE', 'LETTO-180'], 'lib-cerca', 0]);
+  assert.deepEqual(await p.evaluate(() => [[...document.querySelectorAll('.lib-voce')].map(b => b.dataset.blocco), document.activeElement.id, document.querySelectorAll('.lib-categorie .lib-cat[aria-pressed="true"]').length]), [['LETTO-80', 'LETTO-SINGOLO', 'LETTO-PIAZZA-E-MEZZA', 'LETTO-140', 'LETTO-MATRIMONIALE', 'LETTO-180', 'LETTO-DEGENZA', 'LETTO-A-CASTELLO', 'LETTO-ESTRAIBILE', 'LETTO-A-SCOMPARSA-90', 'LETTO-A-SCOMPARSA-160', 'LETTO-A-SCOMPARSA-ORIZZONTALE', 'DIVANO-LETTO'], 'lib-cerca', 0]);
   await p.fill('#lib-cerca', 'zzz');
   assert.equal(await p.textContent('#lib-vuoto'), 'Nessuna voce con questo nome o con questi filtri');
   await composta(p, 'pannello Libreria, ricerca senza esito, ' + tema);
