@@ -8,7 +8,7 @@ import { pagina, riga, stato, esegui, finche, pausa, composta, vai, finestraAper
 const IMMAGINI = process.env.IMMAGINI;
 const foto = (p, nome) => IMMAGINI ? p.screenshot({ path: path.join(IMMAGINI, nome + '.png') }) : null;
 const CAPITOLI = ['Primi passi', 'Area di lavoro', 'Riga di comando e coordinate', 'Selezione', 'Lucidi', 'Comandi', 'Scorciatoie', 'Agganci e aiuti al disegno', 'File e formati',
-  'Sottofondi e riferimenti esterni', 'Libreria edilizia', 'Assistente', 'Tablet e telefono', 'Copia di sicurezza'];
+  'Sottofondi e riferimenti esterni', 'Libreria edilizia', 'Modello dell\'edificio', 'Assistente', 'Tablet e telefono', 'Copia di sicurezza'];
 const rotta = (p, meta) => p.evaluate(h => { location.hash = h; }, meta).then(() => finche(p, h => location.hash === h && document.querySelector(h.startsWith('#catalogo') ? '.gd-catalogo' : '.gd'), meta));
 // la scheda del suggerimento com'è adesso, o null
 const scheda = p => p.evaluate(() => {
