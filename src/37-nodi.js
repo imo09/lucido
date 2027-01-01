@@ -102,7 +102,7 @@ function nosServe(voce, ruolo) {
   const p = nodParti(tplPronta(ruoli[ruolo]));
   return NOS_DI_SUO.filter(c => NOS_CRITERI[c][1](p));
 }
-function nosManca(voce, ruolo, strati) { const p = nodParti({ strati }), no = nosServe(voce, ruolo).find(c => !NOS_CRITERI[c][1](p)); return no ? 'serve ' + NOS_CRITERI[no][0] : ''; }
+function nosManca(voce, ruolo, strati) { if (!strati) return 'servono gli strati, e quella tipologia ha solo le misure'; const p = nodParti({ strati }), no = nosServe(voce, ruolo).find(c => !NOS_CRITERI[c][1](p)); return no ? 'serve ' + NOS_CRITERI[no][0] : ''; }
 const nosDiRuolo = (voce, ruolo) => TPL_PRONTE[voce[8].ruoli[ruolo]][1];
 // nosScelte(doc, voce, 'parete') -> { disegno: [tipologie], libreria: [nomi] }: ciò che in quel ruolo si può mettere
 function nosScelte(doc, voce, ruolo) {

@@ -185,3 +185,11 @@ test('aprire un disegno salvato: il nodo resta intero, segue ancora, e uno scrit
     assert.ok(m('comandoEsegui')(l, 'tipologia', { azione: 'modifica', tipologia: 'M01', strati: GROSSO }).ok, JSON.stringify(guasto));
   }
 });
+
+test('una tipologia senza strati, data da Ricava, non si propone per un nodo e si rifiuta con una frase', () => {
+  const b = banchetto(), m = b.m;
+  b.esegui('muro', { punti: [[0, 0], [4, 0]] }); b.esegui('tipologia', { azione: 'ricava' });
+  assert.equal(b.doc.tipologie[0].strati, undefined);
+  for (const v of m('LIB_CATALOGO')) if (m('nosVoce')(v[0])) for (const ruolo of Object.keys(v[8].ruoli)) assert.equal(m('nosScelte')(b.doc, v, ruolo).disegno.length, 0);
+  assert.match(b.esegui('nodo', { nodo: 'NODO-SOLAIO-CAPPOTTO', ruoli: 'parete M01', punto: [0, 0] }).errore, /strati/);
+});

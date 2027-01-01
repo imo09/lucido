@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-E5vU6OIE+/5R3fHMqpZNi0ya4713K+dSU0cU5/ea2Ks=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-fQiYuknchjZ4/LQNqBCJVz7m6Lv5L7FdES4urKArATY='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-AOmtWO9l5IQj4JoxuzTLtqIXc3VJUysc1QkfecKs3sE=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-fQiYuknchjZ4/LQNqBCJVz7m6Lv5L7FdES4urKArATY='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -17241,7 +17241,7 @@ function nosServe(voce, ruolo) {
   const p = nodParti(tplPronta(ruoli[ruolo]));
   return NOS_DI_SUO.filter(c => NOS_CRITERI[c][1](p));
 }
-function nosManca(voce, ruolo, strati) { const p = nodParti({ strati }), no = nosServe(voce, ruolo).find(c => !NOS_CRITERI[c][1](p)); return no ? 'serve ' + NOS_CRITERI[no][0] : ''; }
+function nosManca(voce, ruolo, strati) { if (!strati) return 'servono gli strati, e quella tipologia ha solo le misure'; const p = nodParti({ strati }), no = nosServe(voce, ruolo).find(c => !NOS_CRITERI[c][1](p)); return no ? 'serve ' + NOS_CRITERI[no][0] : ''; }
 const nosDiRuolo = (voce, ruolo) => TPL_PRONTE[voce[8].ruoli[ruolo]][1];
 // nosScelte(doc, voce, 'parete') -> { disegno: [tipologie], libreria: [nomi] }: ciò che in quel ruolo si può mettere
 function nosScelte(doc, voce, ruolo) {
