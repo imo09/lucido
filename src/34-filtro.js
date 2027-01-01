@@ -293,6 +293,7 @@ function propCambia(doc, t, ids, { lucido, colore, tipoLinea, penna, campi = {} 
     for (const nome of nomi) {
       const trovato = propCampo(o, nome);
       if (!trovato) continue;
+      if (trovato[0] === 'stile' && disEQuota(o)) { Object.assign(nuovi, disStileDato({ doc, t }, campi[nome])); visti.add('stile'); continue; }
       nuovi[trovato[0]] = propValore(trovato[1], campi[nome], { attuale: o[trovato[0]], doc, nome: trovato[0] });
       if (trovato[0] === 'altezza' && o.altezzaCarta) nuovi.altezzaCarta = undefined;   // un'altezza scritta in metri prende il posto di quella sulla carta
       visti.add(trovato[0]);

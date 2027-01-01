@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-7gq6cZdF0VNZFXJoCIb0p1crOvKmxJVABli4UN8KdbY=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-A+PTQ/TaH85Q3REEE210PEO+4SfxxHooCedw2bp5nAM='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-jlWIwxGPfo6qgKlX3XfsM89rjj6PlXIZhS5PyvvIfo0=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-9nSA5JsDjCT4OgyLn4Eb1re+iK+k5cVv3w9JImO/34w='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -903,6 +903,38 @@ body[data-modo]:not([data-modo="desktop"]) #laterali:not(:has(> :not(#pannello-l
 .lib-scala[aria-current="true"] { border-color: var(--accento-testo); }
 .lib-scala[aria-current="true"] small { color: var(--accento-testo); font-weight: 600; }
 .lib-nota { margin: 0; padding: 0 12px 8px; color: var(--testo-2); font-size: 11px; }
+
+/* STILI DI QUOTA: la finestra con l'elenco, l'anteprima e i campi. Solo ruoli dei temi, nessun colore scritto a mano. */
+.finestra.dst-finestra { width: min(1000px, calc(100vw - 24px)); }
+.dst-finestra > div:first-child { gap: 10px; padding: 16px 20px; max-height: calc(100vh - 32px); grid-template-rows: auto minmax(0, 1fr) auto; }
+.dst-piano { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 16px; min-height: 0; }
+.dst-lato { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.dst-elenco { display: grid; gap: 6px; align-content: start; overflow-y: auto; min-height: 0; padding: 3px; }
+.dst-voce { position: relative; border: 1px solid var(--linea); border-radius: 8px; }
+.dst-voce[data-scelta="si"] { border-color: var(--accento-testo); background: var(--accento-fondo); }
+.dst-scegli { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; width: 100%; padding: 6px; border: 0; border-radius: 8px; background: none; color: var(--testo); text-align: left; }
+.dst-scegli strong { padding-right: 64px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dst-scegli small { color: var(--testo-2); font-size: 12px; }
+.dst-mini { display: block; width: 100%; height: 92px; border: 1px solid var(--linea); border-radius: 6px; }
+.dst-voce .bo, .dst-corrente { position: absolute; right: 8px; bottom: 8px; }
+.dst-voce .bo { min-width: 44px; height: 28px; font-size: 12px; }
+.dst-corrente { color: var(--accento-testo); font-size: 12px; font-weight: 600; }
+.dst-scheda { display: grid; gap: 10px; align-content: start; overflow-y: auto; min-height: 0; padding-right: 4px; }
+.dst-tela { display: block; width: 100%; height: 190px; border: 1px solid var(--linea); border-radius: 8px; }
+.dst-testa { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.dst-testa > strong { align-self: center; }
+.dst-testa > strong, .dst-testa > .tex-campo { flex: 1 1 160px; }
+.dst-testa .btn { min-height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13px; }
+.dst-testa .btn.piatto { padding: 0 4px; }
+.dst-gruppo { margin: 0; padding: 0; border: 0; min-width: 0; }
+.dst-gruppo legend { padding: 0 0 4px; font-size: 13px; font-weight: 600; }
+.dst-campi { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px 8px; }
+.dst-finestra .tex-campo label { font-weight: 400; }
+.dst-finestra .nota { margin: 0; color: var(--testo-2); font-size: 12px; }
+.dst-fine { border-top: 1px solid var(--linea); padding-top: 10px; }
+.dst-fine .btn:disabled, .dst-testa .btn:disabled { color: var(--testo-2); background: none; border-color: var(--linea); cursor: default; }
+#dst-applica { margin-right: auto; }
+@media (max-width: 760px) { .dst-finestra > div:first-child { grid-template-rows: none; overflow-y: auto; } .dst-piano { grid-template-columns: minmax(0, 1fr); } .dst-elenco { max-height: 230px; } }
 
 /* TEXTURE: il pannello con le miniature (le classi lib-* sono quelle della Libreria) e l'editor. Solo ruoli dei temi, nessun colore scritto a mano. */
 body:not([data-texture="aperta"]) #pannello-texture, body[data-modo]:not([data-modo="desktop"]) #pannello-texture { display: none; }
@@ -1825,9 +1857,9 @@ const CAMPO_CARTA = { tipo: 'numero', titolo: 'Sulla carta, mm', facoltativo: tr
 // "riga", facoltativa: di quante volte la sua altezza il testo sta sotto "pos" (negativa: sopra). Due testi con la stessa pos restano uno sotto
 // l'altro a ogni scala. testoPosto(o, doc) -> dove comincia davvero.
 const testoPosto = (o, doc) => (o.riga ? pPolare(o.pos, -o.riga * altezzaVera(o, doc), (o.angolo || 0) + 90) : o.pos);
-// Una quota con uno stile (doc.stiliQuota) e senza un'altezza sua prende quella dello stile.
+// Una quota con uno stile (32-disegno-quote-stili.js) e senza un'altezza sua prende quella dello stile.
 const altezzaVera = (o, doc) => {
-  const stile = !(o.altezzaCarta > 0) && o.stile && doc && Array.isArray(doc.stiliQuota) ? doc.stiliQuota.find(s => s && s.nome === o.stile) : null, carta = stile ? stile.altezzaCarta : o.altezzaCarta;
+  const stile = !(o.altezzaCarta > 0) && o.stile && doc ? disStileDi(doc, o.stile) : null, carta = stile ? stile.altezzaCarta : o.altezzaCarta;
   return carta > 0 ? carta * (doc && doc.scala > 0 ? doc.scala : 100) / 1000 : o.altezza;
 };
 
@@ -2094,14 +2126,15 @@ function campoTesto(tipo, v, doc) {
 
 // oggettoProprieta(doc, oggetto) -> le righe del pannello Proprietà, pronte da mostrare:
 //   { chiave, titolo, tipo, valore, testo, calcolata }     calcolata = true per le misure, che non si scrivono
+// Un campo può dire da sé che cosa mostrare, mostra(o, doc), e fra quali testi si sceglie, scelte(doc): li usa lo stile delle quote.
 function oggettoProprieta(doc, o) {
   const tipo = TIPI[o.tipo], lucido = docLucido(doc, o.lucido), stile = oggettoStile(doc, o);
   const righe = [{ chiave: 'lucido', titolo: 'Lucido', tipo: 'lucido', valore: o.lucido, testo: lucido ? lucido.nome : '' }];
   for (const [chiave, campo] of Object.entries(tipo ? tipo.campi : {})) {
     if (campo.nascosto || (campo.se && !campo.se(o))) continue;
     if (CAMPI_A_PARTE.includes(campo.tipo) && !(o[chiave] && Object.keys(o[chiave]).length)) continue;
-    const valore = chiave === 'altezza' ? altezzaVera(o, doc) : campo.tipo === 'booleano' ? !!o[chiave] : o[chiave];   // con l'altezza sulla carta si legge quella che ne viene alla scala del disegno
-    righe.push({ chiave, titolo: campo.titolo || chiave, tipo: campo.tipo, valore, testo: campoTesto(campo.tipo, valore, doc), valori: campo.valori });
+    const valore = campo.mostra ? campo.mostra(o, doc) : chiave === 'altezza' ? altezzaVera(o, doc) : campo.tipo === 'booleano' ? !!o[chiave] : o[chiave];   // con l'altezza sulla carta si legge quella che ne viene alla scala del disegno
+    righe.push({ chiave, titolo: campo.titolo || chiave, tipo: campo.tipo, valore, testo: campoTesto(campo.tipo, valore, doc), valori: campo.valori, ...(campo.scelte ? { scelte: campo.scelte(doc) } : {}) });
   }
   for (const m of tipo && tipo.misure ? tipo.misure(o, doc) : []) righe.push({ chiave: 'misura-' + m.titolo.toLowerCase(), titolo: m.titolo, tipo: m.unita, valore: m.valore, testo: campoTesto(m.unita, m.valore), calcolata: true });
   righe.push({ chiave: 'colore', titolo: 'Colore', tipo: 'colore', valore: o.colore || null, testo: o.colore || 'da lucido (' + stile.colore + ')' },
@@ -2976,6 +3009,7 @@ function sessioneNuova(lavoro) {
       if (!riga) return void s.invio();
       const f = cima();
       if (f && f.richiesta.tipo === 'testo' && !opzioneDi(f.richiesta, riga)) { s.scrivi('risposta', riga); return void rispondi(f, riga); }
+      if (f && / /.test(riga) && (f.richiesta.opzioni || []).some(o => o.toLowerCase() === riga.toLowerCase())) return void s.opzione(riga);   // un'opzione di più parole
       for (const parola of riga.split(/\s+/)) parolaData(parola);
     },
     invio() {
@@ -3862,38 +3896,161 @@ function disAreaDaOggetti(doc, vecchia, contorno, isole) {
   return isole.length ? disFaiArea(disRiporta(giro, origine), disIsoleIn(rete, giro).map(g => disRiporta(g, origine))) : area;
 }
 
+// ---- 32-disegno-quote-stili.js ----
+// STILI DI QUOTA: quali ci sono, che cosa regolano, le misure pronte per disegnare, e come passano da un disegno all'altro.
+// Motore, senza pagina: si prova con node (prove/disegno-stili.test.mjs). La forma è in docs/contratti.md, C2.
+
+const DIS_SEGNI = ['tratto', 'freccia', 'punto', 'nessuno'], DIS_UNITA = { m: 1, cm: 100, mm: 1000 };
+const DIS_QUOTA_CARTA = 1.8;   // altezza sulla carta del testo di una quota nuova, in millimetri
+// i due stili che ci sono sempre: il primo è l'aspetto delle quote senza stile
+const DIS_OBLIQUO = 'Tratto obliquo';
+const DIS_PRONTI = [{ nome: DIS_OBLIQUO, altezzaCarta: DIS_QUOTA_CARTA, segno: 'tratto', unita: 'm', decimali: 2 }, { nome: 'Frecce', altezzaCarta: DIS_QUOTA_CARTA, segno: 'freccia', unita: 'm', decimali: 2 }];
+// i campi facoltativi: genere (mm, colore, testo, sì), minimo e massimo delle misure
+const DIS_STILE_CAMPI = {
+  aperta: { genere: 'booleano' }, segnoLungo: { genere: 'mm', min: 0.1, max: 50 }, segnoPenna: { genere: 'mm', min: 0.05, max: 5 }, prosegue: { genere: 'mm', min: 0, max: 50 },
+  penna: { genere: 'mm', min: 0.05, max: 5 }, colore: { genere: 'colore' }, pennaRif: { genere: 'mm', min: 0.05, max: 5 }, coloreRif: { genere: 'colore' },
+  oltre: { genere: 'mm', min: 0, max: 50 }, distacco: { genere: 'mm', min: 0, max: 50 }, lungoRif: { genere: 'mm', min: 0.1, max: 500 },
+  stacco: { genere: 'mm', min: 0, max: 50 }, prefisso: { genere: 'testo', max: 20 }, suffisso: { genere: 'testo', max: 20 }, coloreTesto: { genere: 'colore' }
+};
+// disStileCampo('oltre', 1.5) -> true se quel valore va bene per quel campo facoltativo
+function disStileCampo(campo, v) {
+  const c = DIS_STILE_CAMPI[campo];
+  if (c.genere === 'mm') return Number.isFinite(v) && v >= c.min && v <= c.max;
+  if (c.genere === 'colore') return INCHIOSTRI.includes(v) || /^#[0-9a-f]{6}$/i.test(v);
+  return c.genere === 'testo' ? typeof v === 'string' && v.length > 0 && v.length <= c.max : v === true;
+}
+const disStileBuono = s => !!s && typeof s.nome === 'string' && !!s.nome.trim() && DIS_SEGNI.includes(s.segno) && !!DIS_UNITA[s.unita] && Number.isInteger(s.decimali) && s.decimali >= 0 && s.decimali <= 3 && s.altezzaCarta > 0;
+const disStilePulito = s => Object.fromEntries(Object.entries(s).filter(([k, v]) => !Object.hasOwn(DIS_STILE_CAMPI, k) || disStileCampo(k, v)));
+
+// disStiliScritti(doc) -> quelli scritti nel disegno; uno scritto male da un altro programma si salta. disStili(doc) -> tutti: prima i due pronti, poi
+// gli altri. L'elenco di un disegno non si cambia mai sul posto, quindi si legge una volta.
+const DIS_LETTI = new WeakMap();
+function disStiliLetti(doc) {
+  const elenco = doc && Array.isArray(doc.stiliQuota) ? doc.stiliQuota : NESSUNO;
+  let x = DIS_LETTI.get(elenco);
+  if (!x) {
+    const scritti = [];
+    for (const s of elenco) if (disStileBuono(s) && !scritti.some(y => y.nome === s.nome)) scritti.push(disStilePulito(s));
+    const tutti = [...DIS_PRONTI.map(p => scritti.find(s => s.nome === p.nome) || p), ...scritti.filter(s => !DIS_PRONTI.some(p => p.nome === s.nome))];
+    DIS_LETTI.set(elenco, x = { scritti, tutti, per: new Map(tutti.map(s => [s.nome, s])) });
+  }
+  return x;
+}
+const disStiliScritti = doc => disStiliLetti(doc).scritti;
+const disStili = doc => disStiliLetti(doc).tutti;
+// disStileDi(doc, 'Frecce') -> lo stile con quel nome, o undefined. disStileTrova fa lo stesso senza badare alle maiuscole
+const disStileDi = (doc, nome) => disStiliLetti(doc).per.get(nome);
+const disStileTrova = (doc, nome) => { const n = String(nome || '').trim(); return disStileDi(doc, n) || disStili(doc).find(s => s.nome.toLowerCase() === n.toLowerCase()); };
+const disStileScritto = (doc, nome) => disStiliScritti(doc).some(s => s.nome === nome);
+const disStilePronto = nome => DIS_PRONTI.some(s => s.nome === nome);
+// disStile(doc, quota) -> { segno, unita, decimali, ... }: quello della quota, oppure quello di sempre (segno null: tratti, o frecce per angoli e raggi)
+const DIS_STILE = { segno: null, unita: 'm', decimali: 2 };
+const disStile = (doc, o) => (o.stile && disStileDi(doc, o.stile)) || DIS_STILE;
+// disNomeStile(doc, quota) -> il nome da mostrare; disStileCorrente(doc) -> quello delle quote nuove
+const disNomeStile = (doc, o) => (o.stile && disStileDi(doc, o.stile) ? o.stile : DIS_OBLIQUO);
+const disStileCorrente = doc => (disStileDi(doc, doc.stileQuota) ? doc.stileQuota : DIS_OBLIQUO);
+
+// ---------- misure ----------
+// disProporzioni(segno) -> le misure che mancano, in altezze di testo
+const DIS_LUNGO = { tratto: 1, freccia: 1.1, punto: 0.4, nessuno: 1 };
+const disProporzioni = segno => ({ segnoLungo: DIS_LUNGO[segno], prosegue: segno === 'tratto' ? 0.5 : 0, oltre: 0.5, distacco: 0.5, stacco: 0.35 });
+// disStileIntero(stile) -> lo stile con tutte le sue misure, in millimetri: quelle che mancano prendono la proporzione
+function disStileIntero(s) { const p = disProporzioni(s.segno); return { ...Object.fromEntries(Object.entries(p).map(([k, n]) => [k, Math.round(n * s.altezzaCarta * 1e4) / 1e4])), ...s }; }
+// disVeste(quota, doc, tonda) -> tutto ciò che serve a disegnarla, in metri alla scala di doc:
+//   h altezza del testo; segno, aperta, a (la grandezza del segno: il tratto è lungo a, la freccia 1,1 a, il punto è largo 0,4 a), mezza (mezza
+//   larghezza della freccia); prosegue, oltre, distacco, lungoRif, stacco; linea, rif, segnoStile, testo: colore e penna delle parti, solo se ci sono
+//   giu e cresce: quanto la scritta scende sotto la base, in altezze, e quanto è più alta delle sole cifre (disVesteScritta)
+//   alto e dentro: quanto il segno, con il suo spessore, sporge sopra la linea di quota e quanto entra lungo la linea
+// tonda: su archi e raggi un tratto a 45 gradi non si legge, e al suo posto va una freccia
+function disVeste(o, doc, tonda) {
+  const s = disStile(doc, o), h = altezzaVera(o, doc), k = (doc && doc.scala > 0 ? doc.scala : 100) / 1000, suo = s.segno || 'tratto', mm = (campo, parte) => (s[campo] >= 0 ? s[campo] * k : h * parte);
+  const segno = tonda && suo === 'tratto' ? 'freccia' : suo, a = s.segnoLungo > 0 ? s.segnoLungo * k / DIS_LUNGO[suo] : h, mezza = a * (s.aperta ? 0.295 : 0.2), tratto = (s.segnoPenna || s.penna || 0) * k / 2;
+  const tinta = (colore, penna) => ({ ...(colore ? { colore } : {}), ...(penna ? { penna } : {}) });
+  return { stile: s, h, segno, aperta: !!s.aperta, a, mezza, prosegue: segno === 'tratto' ? mm('prosegue', 0.5) : 0, oltre: mm('oltre', 0.5), distacco: mm('distacco', 0.5), lungoRif: s.lungoRif > 0 ? s.lungoRif * k : Infinity, stacco: mm('stacco', 0.35), giu: 0.2, cresce: 0,
+    linea: tinta(s.colore, s.penna), rif: tinta(s.coloreRif, s.pennaRif), segnoStile: tinta(s.colore, s.segnoPenna || s.penna), testo: tinta(s.coloreTesto),
+    alto: { tratto: a * 0.5 * Math.SQRT1_2, freccia: mezza, punto: a * 0.2, nessuno: 0 }[segno] + tratto, dentro: { tratto: a * 0.5 * Math.SQRT1_2, freccia: a * 1.1, punto: a * 0.2, nessuno: 0 }[segno] + tratto };
+}
+// disValore(4.4, stile) -> "4,40"; in centimetri, senza decimali e con il suffisso "440 cm"
+const disValore = (metri, s) => (s.prefisso || '') + misura(metri * DIS_UNITA[s.unita], s.decimali) + (s.suffisso || '');
+// disSegno(veste, punto, verso) -> le primitive del segno in fondo a una linea di quota; la freccia punta in direzione "verso" (gradi). Il tratto
+// obliquo non passa di qui: lo disegna disQuotaPrimitive
+function disSegno(w, q, verso) {
+  if (w.segno === 'nessuno') return [];
+  if (w.segno === 'punto') return [{ p: 'linea', punti: [pPolare(q, w.a * 0.2, 0), pPolare(q, w.a * 0.2, 180)], archi: [1, 1], chiusa: true, riempi: 'pieno', ...w.segnoStile }];
+  const coda = pPolare(q, w.a * 1.1, verso + 180), lati = [pPolare(coda, w.mezza, verso + 90), pPolare(coda, w.mezza, verso - 90)];
+  return [w.aperta ? { p: 'linea', punti: [lati[0], q, lati[1]], ...w.segnoStile } : { p: 'linea', punti: [q, ...lati], chiusa: true, riempi: 'pieno', ...w.segnoStile }];
+}
+
+// ---------- cambiare stile a tante quote insieme ----------
+// disQuoteDentro(blocco, fa) -> il blocco con fa(quota) -> campi applicato alle sue quote, o null se non cambia nulla
+function disQuoteDentro(b, fa) {
+  let cambiate = 0;
+  const via = oggetti => oggetti.map(o => { const campi = disEQuota(o) && fa(o); if (!campi) return o; cambiate++; return Object.fromEntries(Object.entries({ ...o, ...campi }).filter(([, v]) => v !== undefined)); });
+  const campi = { oggetti: via(b.oggetti), ...(b.dettagli ? { dettagli: Object.fromEntries(Object.entries(b.dettagli).map(([k, v]) => [k, via(v)])) } : {}) };
+  return cambiate ? { campi, cambiate } : null;
+}
+// disQuoteCambia(ctx, fa) -> quante: fa(quota) -> i campi da cambiare, o null. Anche sui lucidi bloccati e dentro i blocchi: è lo stile che cambia, non la quota
+function disQuoteCambia(ctx, fa) {
+  let quante = 0;
+  for (const o of ctx.doc.oggetti.filter(disEQuota)) { const campi = fa(o); if (campi) { ctx.t.op({ su: 'oggetti', fa: 'cambia', id: o.id, campi }); quante++; } }
+  for (const [nome, b] of Object.entries(ctx.doc.blocchi)) { const x = disQuoteDentro(b, fa); if (x) { ctx.t.op({ su: 'blocchi', fa: 'cambia', id: nome, campi: x.campi }); quante += x.cambiate; } }
+  return quante;
+}
+// disQuoteTutte(doc) -> le quote del disegno e dei suoi blocchi; disStiliConta(doc) -> Map nome -> quante lo mostrano
+const disQuoteTutte = doc => [...doc.oggetti, ...Object.values(doc.blocchi || {}).flatMap(b => [...b.oggetti, ...Object.values(b.dettagli || {}).flat()])].filter(disEQuota);
+function disStiliConta(doc) { const conto = new Map(); for (const o of disQuoteTutte(doc)) { const nome = disNomeStile(doc, o); conto.set(nome, (conto.get(nome) || 0) + 1); } return conto; }
+const disScriviStili = (ctx, stiliQuota, stileQuota) => ctx.t.op({ su: 'doc', fa: 'cambia', campi: { stiliQuota: stiliQuota.length ? stiliQuota : undefined, stileQuota: stileQuota || undefined } });
+// disStileUsato(ctx, nome): uno stile pronto entra nel disegno la prima volta che una quota lo porta
+function disStileUsato(ctx, nome) { if (nome && disStilePronto(nome) && !disStileScritto(ctx.doc, nome)) disScriviStili(ctx, [...disStiliScritti(ctx.doc), DIS_PRONTI.find(s => s.nome === nome)], ctx.doc.stileQuota); }
+// disPrendeObliquo(quota, stile) -> i campi perché una quota senza stile segua "Tratto obliquo": con un'altezza diversa da quella di partenza la tiene
+const disPrendeObliquo = o => (!o.stile && o.altezzaCarta > 0 ? { stile: DIS_OBLIQUO, altezzaCarta: Math.abs(o.altezzaCarta - DIS_QUOTA_CARTA) < 1e-9 ? undefined : o.altezzaCarta } : null);
+
+// ---------- da un disegno all'altro ----------
+// disStiliScelti(doc, oggetti, blocchi) -> { stiliQuota } con gli stili che le loro quote portano, o {}
+function disStiliScelti(doc, oggetti, blocchi = []) {
+  const nomi = new Set(disQuoteTutte({ oggetti, blocchi: Object.fromEntries(blocchi.map((b, i) => [i, b])) }).map(o => o.stile)), stiliQuota = disStili(doc).filter(s => nomi.has(s.nome));
+  return stiliQuota.length ? { stiliQuota } : {};
+}
+const disStiliUguali = (a, b) => { const x = s => JSON.stringify(Object.entries(s).filter(([k, v]) => k !== 'nome' && v !== undefined).sort(([i], [j]) => (i < j ? -1 : 1))); return x(a) === x(b); };
+// disStiliAccogli({ doc, t }, stili) -> (oggetto => oggetto): gli stili portati entrano nel disegno. Uno uguale si riusa; uno con lo stesso nome ma
+// diverso entra con un nome nuovo, e la funzione che torna lo scrive nelle quote. Il suo campo rinominati dice quali.
+function disStiliAccogli(ctx, stili) {
+  const miei = [...disStiliScritti(ctx.doc)], nomi = new Map(), prima = miei.length, rinominati = [];
+  for (const s of disStiliScritti({ stiliQuota: stili })) {
+    const suo = nome => miei.find(x => x.nome.toLowerCase() === nome.toLowerCase()) || DIS_PRONTI.find(x => x.nome.toLowerCase() === nome.toLowerCase());
+    let nome = s.nome;
+    for (let n = 2; suo(nome) && !disStiliUguali(suo(nome), s); n++) nome = s.nome + ' ' + n;
+    if (suo(nome)) nome = suo(nome).nome;
+    if (!miei.some(x => x.nome === nome)) miei.push({ ...s, nome });
+    if (nome !== s.nome) rinominati.push(nome);
+    nomi.set(s.nome, nome);
+  }
+  if (miei.length > prima) disScriviStili(ctx, miei, ctx.doc.stileQuota);
+  return Object.assign(o => (disEQuota(o) && nomi.has(o.stile) && nomi.get(o.stile) !== o.stile ? { ...o, stile: nomi.get(o.stile) } : o), { rinominati });
+}
+// un blocco della libreria personale porta con sé gli stili delle sue quote, nel campo stiliQuota: entrando in un disegno li lascia al disegno
+const disConBlocco = (doc, b) => ({ ...b, ...disStiliScelti(doc, [], [b]) });
+function disDaBlocco(ctx, b) {
+  if (!b.stiliQuota) return b;
+  const { stiliQuota, ...resto } = b, vesti = disStiliAccogli(ctx, stiliQuota), nuovo = disQuoteDentro(resto, o => { const v = vesti(o); return v === o ? null : { stile: v.stile }; });
+  return nuovo ? { ...resto, ...nuovo.campi } : resto;
+}
+
 // ---- 32-disegno-quote.js ----
-// QUOTE: gli stili, i tipi quota-angolare e quota-raggiale, e come una quota segue ciò che misura. Motore, senza pagina: si prova con node
-// (prove/disegno-quote.test.mjs). Il tipo quota, fra due punti, sta in 32-disegno.js; i comandi in 63-disegno-quote.js.
+// QUOTE: i tipi quota-angolare e quota-raggiale, il posto del testo, e come una quota segue ciò che misura. Motore, senza pagina: si prova con node
+// (prove/disegno-quote.test.mjs). Il tipo quota, fra due punti, sta in 32-disegno.js, gli stili in 32-disegno-quote-stili.js,
+// i comandi in 63-disegno-quote.js.
 
 const DIS_DIPENDE_QUOTA = ['scala', 'stili'];   // l'altezza sulla carta e lo stile (contratti, C3); ciò che misura è scritto nella quota
-const DIS_QUOTA_CARTA = 1.8;   // altezza sulla carta del testo di una quota nuova, in millimetri
 const DIS_CAMPI_QUOTA = { altezza: { tipo: 'lunghezza', titolo: 'Altezza del testo', predefinito: 0.15 }, altezzaCarta: CAMPO_CARTA, testo: { tipo: 'testo', titolo: 'Testo', predefinito: '' },
-  stile: { tipo: 'testo', titolo: 'Stile', facoltativo: true }, segue: { tipo: 'legami', titolo: 'Segue', facoltativo: true }, testoIn: { tipo: 'punto', titolo: 'Centro del testo', facoltativo: true, nascosto: true } };
+  stile: { tipo: 'testo', titolo: 'Stile', facoltativo: true, mostra: (o, doc) => disNomeStile(doc, o), scelte: doc => disStili(doc).map(s => s.nome) }, segue: { tipo: 'legami', titolo: 'Segue', facoltativo: true }, testoIn: { tipo: 'punto', titolo: 'Centro del testo', facoltativo: true, nascosto: true } };
 // dove va il testo di una quota fra due punti quando non ci sta: vedi "il posto del testo"
 const DIS_CAMPI_POSTO = { lato: { tipo: 'numero', titolo: 'Lato del testo', facoltativo: true, nascosto: true }, riga: { tipo: 'numero', titolo: 'Riga del testo', facoltativo: true, nascosto: true } };
 const DIS_MISURATI = { quota: ['da', 'a'], 'quota-angolare': ['vertice', 'da', 'a'], 'quota-raggiale': ['centro'] };   // i punti misurati di ogni tipo di quota
 const disEQuota = o => !!o && !!DIS_MISURATI[o.tipo];
-const DIS_SEGNI = ['tratto', 'freccia', 'punto', 'nessuno'], DIS_UNITA = { m: 1, cm: 100, mm: 1000 };
 
-// ---------- stili ----------
-// disStili(doc) -> gli stili del disegno che si possono usare; uno scritto male da un altro programma si salta
-const disStili = doc => (doc && Array.isArray(doc.stiliQuota) ? doc.stiliQuota : []).filter(s => s && typeof s.nome === 'string' && s.nome.trim() && DIS_SEGNI.includes(s.segno) && DIS_UNITA[s.unita] && Number.isInteger(s.decimali) && s.decimali >= 0 && s.decimali <= 3 && s.altezzaCarta > 0);
-// disStile(doc, quota) -> { segno, unita, decimali, ... }: quello della quota, oppure quello di sempre (segno null: tratti, o frecce per angoli e raggi)
-const DIS_STILE = { segno: null, unita: 'm', decimali: 2 };
-const disStile = (doc, o) => (o.stile && disStili(doc).find(s => s.nome === o.stile)) || DIS_STILE;
-// disValore(4.4, stile) -> "4,40"; in centimetri e senza decimali "440"
-const disValore = (metri, s) => misura(metri * DIS_UNITA[s.unita], s.decimali);
 // disLeggibile(gradi) -> lo stesso angolo o il suo opposto: un testo si legge da sotto o da destra
 const disLeggibile = a => { const g = aNorma(a); return g > 90 + 1e-6 && g <= 270 + 1e-6 ? aNorma(g - 180) : g; };
-// disSegno(segno, punto, verso, h) -> le primitive del segno in fondo a una linea di quota; la freccia punta in direzione "verso" (gradi)
-function disSegno(segno, q, verso, h) {
-  if (segno === 'nessuno') return [];
-  if (segno === 'punto') return [{ p: 'linea', punti: [pPolare(q, h * 0.2, 0), pPolare(q, h * 0.2, 180)], archi: [1, 1], chiusa: true, riempi: 'pieno' }];
-  const coda = pPolare(q, h * 1.1, verso + 180);
-  return [{ p: 'linea', punti: [q, pPolare(coda, h * 0.2, verso + 90), pPolare(coda, h * 0.2, verso - 90)], chiusa: true, riempi: 'pieno' }];
-}
-const disSegnoTondo = stile => (!stile.segno || stile.segno === 'tratto' ? 'freccia' : stile.segno);   // su archi e raggi un tratto a 45 gradi non si legge
 
 // ---------- il posto del testo ----------
 // Un testo che ci sta va a metà, sopra la linea di quota. Uno che non ci sta va dove dicono due numeri della quota, scritti quando nasce la
@@ -3901,7 +4058,12 @@ const disSegnoTondo = stile => (!stile.segno || stile.segno === 'tratto' ? 'frec
 //   riga   0: di fianco, oltre un capo, con la linea di quota che prosegue sotto; 1, 2, ...: fuori dalle linee di riferimento, dalla parte opposta
 //          a ciò che si misura, una riga più in là dell'altra, con un filo che parte da metà della linea di quota. Se manca vale 1
 //   lato   -1: dalla parte del primo punto; 1: del secondo; 0: a cavallo del filo. Se manca vale 0
-// testoIn, il centro del testo, vince su tutto: è il posto scelto a mano.
+// testoIn, il centro del testo, vince su tutto: è il posto scelto a mano. Gli spazi guardano le misure vere dello stile (disVeste): un segno grande,
+// un testo basso sulla linea o linee di riferimento lunghe spostano il testo quanto serve; con le misure di sempre valgono i numeri qui sotto.
+// disAria(veste) -> quanto spazio serve fra un capo della linea di quota e un testo sopra la linea: di più se il segno arriva all'altezza del testo
+const disTocca = w => w.alto + w.h * (w.giu - 0.06) > w.stacco, disAria = w => (disTocca(w) ? Math.max(w.h * DIS_STA, w.dentro + w.h * 0.04) : w.h * DIS_STA);
+// disRigaFuori(veste, su) -> a che distanza dalla linea di quota sta la base della prima riga fuori: sopra passa oltre i testi vicini, sotto oltre le linee di riferimento
+const disRigaFuori = (w, su) => Math.max(w.h * DIS_RIGA1, (su ? Math.max(w.stacco + w.h * 1.25, Math.max(w.oltre, w.alto) + w.h * 0.3) : Math.max(w.oltre, w.alto) + w.h * 1.1) - 1e-9) + w.cresce;
 const DIS_STA = 0.4, DIS_ARIA = 0.25, DIS_RIGA1 = 1.6, DIS_RIGA = 1.3;   // in altezze di testo: l'aria per lato di un testo che ci sta, quella fra testo e filo, la prima riga fuori, il passo fra le righe
 // disTelaio(quota) -> { medio, u, n, angolo, lungo, fuori, verso }: il sistema in cui si mette il testo. u è la direzione di lettura, n il
 // suo alto; lungo la linea di quota; fuori +1 se ciò che si misura sta sotto (o sulla linea), -1 se sta sopra; verso +1 se u va dal primo punto al secondo
@@ -3910,20 +4072,28 @@ function disTelaio(o) {
   const sopra = disScalare(pMeno(q1, o.da), n) + disScalare(pMeno(q2, o.a), n);
   return { medio: pMedio(q1, q2), u, n, angolo, lungo: pDist(q1, q2), fuori: sopra < -1e-9 ? -1 : 1, verso: disScalare(dir, u) < 0 ? -1 : 1 };
 }
-// disCiSta(quota, doc) -> { largo, h, testo, sta }: quanto è largo il testo e se sta fra le due linee di riferimento
+// disVesteScritta(quota, doc) -> la veste con quanto scendono e crescono le lettere di prefisso e suffisso (una parentesi va più in basso di una cifra)
+function disVesteScritta(o, doc) {
+  const w = disVeste(o, doc), { prefisso, suffisso } = w.stile;
+  if (o.testo || !(prefisso || suffisso)) return w;
+  const [su, giu] = carAlto(disQuotaTesto(o, doc), 1);
+  return { ...w, giu, cresce: Math.max(0, su + giu - 1.23) * w.h };
+}
+// disCiSta(quota, doc) -> { largo, h, testo, sta, w }: quanto è largo il testo, se sta fra le due linee di riferimento, e la sua veste
 function disCiSta(o, doc) {
-  const h = altezzaVera(o, doc), testo = disQuotaTesto(o, doc), largo = carLargo(testo, h), { q1, q2 } = disQuotaGeometria(o);
-  return { largo, h, testo, sta: largo + 2 * DIS_STA * h <= pDist(q1, q2) };
+  const w = disVesteScritta(o, doc), h = w.h, testo = disQuotaTesto(o, doc), largo = carLargo(testo, h), { q1, q2 } = disQuotaGeometria(o);
+  return { largo, h, testo, sta: largo + 2 * disAria(w) <= pDist(q1, q2), w };
 }
 // disTestoPosto(telaio, quota, doc) -> { x, y, filo }: il punto di mezzo della linea di base nel telaio, e la linea in più che serve ([[x, y], ...] o null)
 function disTestoPosto(t, o, doc) {
-  const { largo, h, sta } = disCiSta(o, doc), aria = DIS_ARIA * h, mezzo = largo / 2;
+  const { largo, h, sta, w } = disCiSta(o, doc), aria = DIS_ARIA * h, mezzo = largo / 2;
   if (ePunto(o.testoIn)) return disTestoLibero(t, o.testoIn, largo, h, true);
-  if (sta) return { x: 0, y: h * 0.35, filo: null, casa: true };
+  if (sta) return { x: 0, y: w.stacco, filo: null, casa: true };
   const lato = Math.sign(o.lato || 0) * t.verso, riga = o.riga === 0 && lato ? 0 : Math.max(1, Math.round(o.riga || 1));
-  if (!riga) return { x: lato * (t.lungo / 2 + h * 0.6 + mezzo), y: h * 0.35, filo: [[lato * t.lungo / 2, 0], [lato * (t.lungo / 2 + h * 0.6 + largo), 0]] };
-  const y = t.fuori * h * (DIS_RIGA1 + (riga - 1) * DIS_RIGA);
-  return { x: lato * (mezzo + aria), y, filo: [[0, 0], [0, y + h * (lato ? (t.fuori > 0 ? 1 : -0.1) : t.fuori > 0 ? -0.25 : 1.1)]] };
+  const fianco = disTocca(w) ? Math.max(h * 0.6, w.dentro + h * 0.2) : h * 0.6;   // di fianco stanno anche le frecce che puntano da fuori
+  if (!riga) return { x: lato * (t.lungo / 2 + fianco + mezzo), y: w.stacco, filo: [[lato * t.lungo / 2, 0], [lato * (t.lungo / 2 + fianco + largo), 0]] };
+  const y = t.fuori * (disRigaFuori(w, t.fuori > 0) + (h * DIS_RIGA + w.cresce) * (riga - 1));
+  return { x: lato * (mezzo + aria), y, filo: [[0, 0], [0, y + h * (lato ? (t.fuori > 0 ? 1 : -0.1) : t.fuori > 0 ? -Math.max(0.25, w.giu + 0.05) : 1.1 + w.cresce / h)]] };
 }
 // disTestoLibero(telaio, centro, largo, h, prosegue) -> lo stesso, per un testo messo a mano. Vicino alla linea di quota ma oltre un capo la linea prosegue
 // fin sotto il testo; lontano lo raggiunge un filo.
@@ -3939,8 +4109,8 @@ function disTestoLibero(t, centro, largo, h, prosegue) {
 }
 // disTestoMesso(telaio, quota, doc) -> le primitive: il filo, se c'è, e il testo
 function disTestoMesso(t, o, doc) {
-  const { h, testo } = disCiSta(o, doc), { x, y, filo } = disTestoPosto(t, o, doc), qui = ([a, b]) => pSomma(t.medio, pSomma(pPer(t.u, a), pPer(t.n, b)));
-  return [...(filo ? [{ p: 'linea', punti: filo.map(qui) }] : []), { p: 'testo', pos: qui([x, y]), testo, h, angolo: t.angolo, all: 'centro' }];
+  const { h, testo, w } = disCiSta(o, doc), { x, y, filo } = disTestoPosto(t, o, doc), qui = ([a, b]) => pSomma(t.medio, pSomma(pPer(t.u, a), pPer(t.n, b)));
+  return [...(filo ? [{ p: 'linea', punti: filo.map(qui), ...w.linea }] : []), { p: 'testo', pos: qui([x, y]), testo, h, angolo: t.angolo, all: 'centro', ...w.testo }];
 }
 // disTestoCentro(quota, doc) -> il centro del testo com'è disegnato: serve alla maniglia e ai file DXF
 function disTestoCentro(o, doc) { const x = TIPI[o.tipo].primitive(o, doc).find(p => p.p === 'testo'); return x ? pPolare(x.pos, x.h / 2, x.angolo + 90) : null; }
@@ -4006,10 +4176,10 @@ function disOrdinaFile(doc, quali) {
   }
   return esito;
 }
-// disPostoLetto(quota, centro, testo) -> i campi del posto per un testo che un file mette in quel punto: quelli automatici se è uno dei loro posti (con
+// disPostoLetto(quota, centro, testo, doc) -> i campi del posto per un testo che un file mette in quel punto: quelli automatici se è uno dei loro posti (con
 // il testo com'era scritto nel file), altrimenti testoIn
-function disPostoLetto(o, centro, testo) {
-  const scritta = { ...o, ...(testo ? { testo } : {}) }, h = altezzaVera(o), vale = campi => { const c = disTestoCentro({ ...scritta, ...campi }); return !!c && pUguali(c, centro, h * 0.12); };
+function disPostoLetto(o, centro, testo, doc) {
+  const scritta = { ...o, ...(testo ? { testo } : {}) }, h = altezzaVera(o, doc), vale = campi => { const c = disTestoCentro({ ...scritta, ...campi }, doc); return !!c && pUguali(c, centro, h * 0.12); };
   if (vale({})) return {};
   if (o.tipo === 'quota') for (let riga = 0; riga < 9; riga++) for (const lato of [0, -1, 1]) if (vale({ lato, riga })) return disPostoSuo({ lato, riga });
   return { testoIn: centro };
@@ -4041,23 +4211,23 @@ tipoOggetto({
   campi: { vertice: { tipo: 'punto', titolo: 'Vertice' }, da: { tipo: 'punto', titolo: 'Primo lato' }, a: { tipo: 'punto', titolo: 'Secondo lato' }, linea: { tipo: 'punto', titolo: 'Arco di quota' }, ...DIS_CAMPI_QUOTA },
   dipende: DIS_DIPENDE_QUOTA,
   primitive(o, doc) {
-    const { c, r, da, a, valore } = disAngolare(o), h = altezzaVera(o, doc), stile = disStile(doc, o), segno = disSegnoTondo(stile), prim = [];
+    const { c, r, da, a, valore } = disAngolare(o), w = disVeste(o, doc, true), h = w.h, prim = [];
     if (r < EPS) return [{ p: 'linea', punti: [o.da, o.vertice, o.a] }];
     for (const p of [o.da, o.a]) {   // il riferimento prolunga il lato fino all'arco, solo dove il lato non ci arriva
       const g = pAngolo(c, p), d = pDist(c, p);
-      if (d < r - h * 0.1) prim.push({ p: 'linea', punti: [pPolare(c, d + Math.min(h * 0.5, (r - d) / 2), g), pPolare(c, r + h * 0.5, g)] });
+      if (d < r - h * 0.1) prim.push({ p: 'linea', punti: [pPolare(c, Math.max(d + Math.min(w.distacco, (r - d) / 2), r - w.lungoRif), g), pPolare(c, r + w.oltre, g)], ...w.rif });
     }
-    prim.push({ p: 'arco', c, r, da: aNorma(da), a: aNorma(a) });
-    const freccia = disGradi(h * 1.1 / r), strette = segno === 'freccia' && freccia * 2.6 > valore, piega = Math.min(freccia / 2, 40);   // la freccia segue la corda dell'arco, non la tangente
-    prim.push(...disSegno(segno, pPolare(c, r, da), strette ? da + 90 - piega : da - 90 + piega, h), ...disSegno(segno, pPolare(c, r, a), strette ? a - 90 + piega : a + 90 - piega, h));
-    const mezzo = da + valore / 2, angolo = disLeggibile(mezzo - 90), fuori = Math.cos(disRad(mezzo - 90 - angolo)) > 0, testo = o.testo || gradi(valore, stile.decimali), largo = carLargo(testo, h), lungo = disRad(valore) * r;
-    const u = pPolare([0, 0], 1, angolo), n = [-u[1], u[0]], medio = pPolare(c, r, mezzo), metti = (x, y) => prim.push({ p: 'testo', pos: pSomma(medio, pSomma(pPer(u, x), pPer(n, y))), testo, h, angolo, all: 'centro' });
+    prim.push({ p: 'arco', c, r, da: aNorma(da), a: aNorma(a), ...w.linea });
+    const freccia = disGradi(w.a * 1.1 / r), strette = w.segno === 'freccia' && freccia * 2.6 > valore, piega = Math.min(freccia / 2, 40);   // la freccia segue la corda dell'arco, non la tangente
+    prim.push(...disSegno(w, pPolare(c, r, da), strette ? da + 90 - piega : da - 90 + piega), ...disSegno(w, pPolare(c, r, a), strette ? a - 90 + piega : a + 90 - piega));
+    const mezzo = da + valore / 2, angolo = disLeggibile(mezzo - 90), fuori = Math.cos(disRad(mezzo - 90 - angolo)) > 0, testo = o.testo || gradi(valore, w.stile.decimali), largo = carLargo(testo, h), lungo = disRad(valore) * r;
+    const u = pPolare([0, 0], 1, angolo), n = [-u[1], u[0]], medio = pPolare(c, r, mezzo), metti = (x, y) => prim.push({ p: 'testo', pos: pSomma(medio, pSomma(pPer(u, x), pPer(n, y))), testo, h, angolo, all: 'centro', ...w.testo });
     if (ePunto(o.testoIn)) {
       const { x, y, filo } = disTestoLibero({ medio, u, n, lungo }, o.testoIn, largo, h, false);
-      if (filo) prim.push({ p: 'linea', punti: filo.map(([a, b]) => pSomma(medio, pSomma(pPer(u, a), pPer(n, b)))) });
+      if (filo) prim.push({ p: 'linea', punti: filo.map(([a, b]) => pSomma(medio, pSomma(pPer(u, a), pPer(n, b)))), ...w.linea });
       metti(x, y);
-    } else if (largo + 2 * DIS_STA * h <= lungo) metti(0, h * 0.35);   // sopra l'arco, visto da chi legge
-    else metti(0, fuori ? h * 0.8 : -h * 1.85);   // non ci sta: fuori dall'arco, oltre la fine delle linee di riferimento
+    } else if (largo + 2 * disAria(w) <= lungo) metti(0, w.stacco);   // sopra l'arco, visto da chi legge
+    else metti(0, fuori ? Math.max(h * 0.8, w.stacco, w.oltre + h * 0.3 - 1e-9, w.alto + h * 0.3) : -Math.max(h * 1.85, w.oltre + h * 1.35 - 1e-9, w.alto + h * 1.35));   // non ci sta: fuori dall'arco, oltre la fine delle linee di riferimento
     return prim;
   },
   misure: o => [{ titolo: 'Angolo', valore: disAngolare(o).valore, unita: '°' }],
@@ -4073,8 +4243,8 @@ function disRaggiale(o) {
 // disRaggialeTesto(quota, doc) -> { testo, largo, fine, medio }: la scritta e quanto è lunga all'incirca, dove finisce la linea, il punto della
 // linea sotto il centro del testo. Fuori la linea prosegue sotto il testo; dentro il testo sta a metà della linea.
 function disRaggialeTesto(o, doc) {
-  const { g, fuori: oltre, bordo, opposto, valore } = disRaggiale(o), h = altezzaVera(o, doc), testo = o.testo || (o.diametro ? '⌀ ' : 'R ') + disValore(valore, disStile(doc, o)), largo = carLargo(testo, h);
-  const fuori = oltre || largo + h * (o.diametro ? 2.8 : 1.6) > valore;   // dentro ci devono stare anche le frecce: se no va fuori
+  const { g, fuori: oltre, bordo, opposto, valore } = disRaggiale(o), h = altezzaVera(o, doc), testo = o.testo || (o.diametro ? '⌀ ' : 'R ') + disValore(valore, disStile(doc, o)), largo = carLargo(testo, h), freccia = disVeste(o, doc, true).a * 1.1;
+  const fuori = oltre || largo + (o.diametro ? 2 * freccia + h * 0.6 : freccia + h * 0.5) > valore;   // dentro ci devono stare anche le frecce: se no va fuori
   const fine = fuori ? pPolare(o.centro, Math.max(pDist(o.centro, o.linea), o.raggio + h * 1.6 + largo), g) : bordo;
   return { testo, largo, fine, medio: fuori ? pPolare(fine, largo / 2, g + 180) : pMedio(o.diametro ? opposto : o.centro, bordo) };
 }
@@ -4083,10 +4253,10 @@ tipoOggetto({
   campi: { centro: { tipo: 'punto', titolo: 'Centro' }, raggio: { tipo: 'lunghezza', titolo: 'Raggio' }, linea: { tipo: 'punto', titolo: 'Posizione del testo' }, diametro: { tipo: 'booleano', titolo: 'Diametro', predefinito: false }, ...DIS_CAMPI_QUOTA },
   dipende: DIS_DIPENDE_QUOTA,
   primitive(o, doc) {
-    const { g, bordo, opposto } = disRaggiale(o), h = altezzaVera(o, doc), segno = disSegnoTondo(disStile(doc, o)), { testo, fine, medio } = disRaggialeTesto(o, doc), angolo = disLeggibile(g);
-    const prim = [{ p: 'linea', punti: [o.diametro ? opposto : o.centro, fine] }, ...disSegno(segno, bordo, g, h)];
-    if (o.diametro) prim.push(...disSegno(segno, opposto, g + 180, h));
-    prim.push({ p: 'testo', pos: pPolare(medio, h * 0.35, angolo + 90), testo, h, angolo, all: 'centro' });
+    const { g, bordo, opposto } = disRaggiale(o), w = disVeste(o, doc, true), h = w.h, { testo, fine, medio } = disRaggialeTesto(o, doc), angolo = disLeggibile(g);
+    const prim = [{ p: 'linea', punti: [o.diametro ? opposto : o.centro, fine], ...w.linea }, ...disSegno(w, bordo, g)];
+    if (o.diametro) prim.push(...disSegno(w, opposto, g + 180));
+    prim.push({ p: 'testo', pos: pPolare(medio, w.stacco, angolo + 90), testo, h, angolo, all: 'centro', ...w.testo });
     return prim;
   },
   misure: o => [{ titolo: o.diametro ? 'Diametro' : 'Raggio', valore: disRaggiale(o).valore, unita: 'm' }],
@@ -4506,24 +4676,24 @@ function disQuotaGeometria(o) {
 // disQuotaTesto(quota, doc) -> "4,40": la misura con la virgola, nell'unità dello stile, oppure il testo scritto a mano
 const disQuotaTesto = (o, doc) => o.testo || disValore(disQuotaGeometria(o).valore, disStile(doc, o));
 // disQuotaPrimitive(quota) -> linee di riferimento, linea di quota, i segni ai due estremi (tratti a 45 gradi, salvo lo stile) e il testo sopra
-// la linea. Tutte le misure dei segni dipendono dall'altezza del testo, così la quota resta proporzionata. Con l'altezza sulla carta serve doc.
+// la linea. Le misure vengono da disVeste (32-disegno-quote-stili.js): quelle che lo stile non dice seguono l'altezza del testo. Serve doc.
 function disQuotaPrimitive(o, doc) {
-  const { u, q1, q2 } = disQuotaGeometria(o), h = altezzaVera(o, doc), segno = disStile(doc, o).segno || 'tratto', prim = [];
-  const dir = pUguali(q1, q2) ? u : disVersore(q1, q2), norm = [-dir[1], dir[0]], oltre = segno === 'tratto' ? h * 0.5 : 0, verso = pAngolo([0, 0], dir);
+  const { u, q1, q2 } = disQuotaGeometria(o), w = disVeste(o, doc), prim = [];
+  const dir = pUguali(q1, q2) ? u : disVersore(q1, q2), norm = [-dir[1], dir[0]], verso = pAngolo([0, 0], dir);
   for (const [p, q] of [[o.da, q1], [o.a, q2]]) {
     const d = pDist(p, q);
     if (d < EPS) continue;
-    const v = disVersore(p, q);
-    prim.push({ p: 'linea', punti: [d > h ? pSomma(p, pPer(v, h * 0.5)) : p, pSomma(q, pPer(v, h * 0.5))] });
+    const v = disVersore(p, q), parte = Math.max(d > w.distacco * 2 ? w.distacco : 0, d - w.lungoRif);
+    prim.push({ p: 'linea', punti: [parte ? pSomma(p, pPer(v, parte)) : p, pSomma(q, pPer(v, w.oltre))], ...w.rif });
   }
-  prim.push({ p: 'linea', punti: [pMeno(q1, pPer(dir, oltre)), pSomma(q2, pPer(dir, oltre))] });
-  if (segno === 'tratto') {
-    const tratto = pPer(disVersore([0, 0], pSomma(dir, norm)), h * 0.5);
-    for (const q of [q1, q2]) prim.push({ p: 'linea', punti: [pMeno(q, tratto), pSomma(q, tratto)] });
+  prim.push({ p: 'linea', punti: [pMeno(q1, pPer(dir, w.prosegue)), pSomma(q2, pPer(dir, w.prosegue))], ...w.linea });
+  if (w.segno === 'tratto') {
+    const tratto = pPer(disVersore([0, 0], pSomma(dir, norm)), w.a * 0.5);
+    for (const q of [q1, q2]) prim.push({ p: 'linea', punti: [pMeno(q, tratto), pSomma(q, tratto)], ...w.segnoStile });
   } else {
-    const strette = segno === 'freccia' && pDist(q1, q2) < h * 3;   // le frecce che non ci stanno puntano da fuori
-    prim.push(...disSegno(segno, q1, strette ? verso : verso + 180, h), ...disSegno(segno, q2, strette ? verso + 180 : verso, h));
-    if (strette) prim.push({ p: 'linea', punti: [pSomma(q1, pPer(dir, -h * 2)), q1] }, { p: 'linea', punti: [q2, pSomma(q2, pPer(dir, h * 2))] });
+    const strette = w.segno === 'freccia' && pDist(q1, q2) < w.a * 3;   // le frecce che non ci stanno puntano da fuori
+    prim.push(...disSegno(w, q1, strette ? verso : verso + 180), ...disSegno(w, q2, strette ? verso + 180 : verso));
+    if (strette) prim.push({ p: 'linea', punti: [pSomma(q1, pPer(dir, -w.a * 2)), q1], ...w.linea }, { p: 'linea', punti: [q2, pSomma(q2, pPer(dir, w.a * 2))], ...w.linea });
   }
   return [...prim, ...disTestoMesso(disTelaio(o), o, doc)];
 }
@@ -5246,7 +5416,7 @@ function modPrendi(doc, ids, base) {
   const oggetti = ids.map(id => docOggetto(doc, id)).filter(o => o && TIPI[o.tipo]), blocchi = {}, lucidi = new Set();
   const guarda = o => { if (o.lucido !== undefined) lucidi.add(o.lucido); const b = o.tipo === 'inserimento' && doc.blocchi[o.blocco]; if (b && !blocchi[o.blocco]) { blocchi[o.blocco] = b; modDentro(b).forEach(guarda); } };
   oggetti.forEach(guarda);
-  return copia({ formato: MOD_FORMATO_APPUNTI, versione: VERSIONE_DOC, base, oggetti, blocchi, lucidi: doc.lucidi.filter(l => lucidi.has(l.id)), ...texScelte(doc.texture, texUsate(oggetti, Object.values(blocchi))) });
+  return copia({ formato: MOD_FORMATO_APPUNTI, versione: VERSIONE_DOC, base, oggetti, blocchi, lucidi: doc.lucidi.filter(l => lucidi.has(l.id)), ...texScelte(doc.texture, texUsate(oggetti, Object.values(blocchi))), ...disStiliScelti(doc, oggetti, Object.values(blocchi)) });
 }
 // modAppuntiLeggi(testo) -> gli stessi dati, controllati; null se il testo non viene dagli appunti dell'app
 function modAppuntiLeggi(testo) {
@@ -5263,7 +5433,7 @@ function modAppuntiLeggi(testo) {
 }
 // modPosa(ctx, dati, punto) -> { creati, lucidi, blocchi, rinominati }: mette gli oggetti nel disegno, con la base nel punto.
 // Un lucido con lo stesso nome si usa com'è, altrimenti nasce con il suo stile. Un blocco uguale si usa; uno con lo stesso nome ma disegnato
-// in un altro modo entra con un nome nuovo, così né il disegno né gli oggetti incollati cambiano aspetto.
+// in un altro modo entra con un nome nuovo, così né il disegno né gli oggetti incollati cambiano aspetto. Lo stesso per texture e stili di quota.
 function modPosa(ctx, dati, punto) {
   const doc = ctx.doc, qui = new Map(), nomi = new Map(), rinominati = [], nuoviLucidi = [];
   for (const l of dati.lucidi) {
@@ -5292,7 +5462,7 @@ function modPosa(ctx, dati, punto) {
     nomi.set(nome, scelto);
     if (scelto !== nome) rinominati.push(scelto);
   }
-  const vesti = texAccogli(ctx, dati.texture);
+  const texture = texAccogli(ctx, dati.texture), stili = disStiliAccogli(ctx, dati.stiliQuota), vesti = o => stili(texture(o));
   const traduci = o => ({ ...vesti(o), ...(o.lucido === undefined ? {} : { lucido: qui.get(o.lucido) || doc.corrente }), ...(o.tipo === 'inserimento' && nomi.has(o.blocco) ? { blocco: nomi.get(o.blocco) } : {}) });
   let nuoviBlocchi = 0;
   for (const [nome, b] of Object.entries(dati.blocchi)) {
@@ -5302,7 +5472,7 @@ function modPosa(ctx, dati, punto) {
       ...(b.dettagli ? { dettagli: Object.fromEntries(Object.entries(b.dettagli).map(([k, v]) => [k, v.map(traduci)])) } : {}) }); nuoviBlocchi++;
   }
   const m = matTrasla(punto[0] - dati.base[0], punto[1] - dati.base[1]);
-  return { creati: modAggiungiTutti(ctx, dati.oggetti.map(o => oggettoTrasformato(doc, traduci(o), m)), null), lucidi: nuoviLucidi, blocchi: nuoviBlocchi, rinominati };
+  return { creati: modAggiungiTutti(ctx, dati.oggetti.map(o => oggettoTrasformato(doc, traduci(o), m)), null), lucidi: nuoviLucidi, blocchi: nuoviBlocchi, rinominati, stili: stili.rinominati };
 }
 
 // ---- 33-modifica.js ----
@@ -6020,6 +6190,7 @@ function propCambia(doc, t, ids, { lucido, colore, tipoLinea, penna, campi = {} 
     for (const nome of nomi) {
       const trovato = propCampo(o, nome);
       if (!trovato) continue;
+      if (trovato[0] === 'stile' && disEQuota(o)) { Object.assign(nuovi, disStileDato({ doc, t }, campi[nome])); visti.add('stile'); continue; }
       nuovi[trovato[0]] = propValore(trovato[1], campi[nome], { attuale: o[trovato[0]], doc, nome: trovato[0] });
       if (trovato[0] === 'altezza' && o.altezzaCarta) nuovi.altezzaCarta = undefined;   // un'altezza scritta in metri prende il posto di quella sulla carta
       visti.add(trovato[0]);
@@ -7667,7 +7838,8 @@ function rifUnisci(t, doc, s, modo = 'prefisso') {
   const radice = rifSenzaEstensione(s.nome).trim().toUpperCase().replace(/\s+/g, '-') || s.id.toUpperCase();
   const lucidi = new Map(), blocchi = new Map(), creati = [];
   let saltati = 0;
-  const vestiti = new Map(), vesti = (suo, o) => { if (o.tipo !== 'tratteggio' || !o.texture) return o; if (!vestiti.has(suo)) vestiti.set(suo, texAccogli({ doc, t }, texScelte(suo.texture, texUsate(suo.oggetti, Object.values(suo.blocchi || {}))).texture)); return vestiti.get(suo)(o); };
+  const quotati = new Map(), quotate = (suo, o) => { if (!disEQuota(o) || !o.stile) return o; if (!quotati.has(suo)) quotati.set(suo, disStiliAccogli({ doc, t }, disStiliScelti(suo, suo.oggetti, Object.values(suo.blocchi || {})).stiliQuota)); return quotati.get(suo)(o); };
+  const vestiti = new Map(), vesti = (suo, o) => { if (o.tipo !== 'tratteggio' || !o.texture) return quotate(suo, o); if (!vestiti.has(suo)) vestiti.set(suo, texAccogli({ doc, t }, texScelte(suo.texture, texUsate(suo.oggetti, Object.values(suo.blocchi || {}))).texture)); return vestiti.get(suo)(o); };
   const lucidoPer = (l, via) => {
     const nome = modo === 'uniti' ? l.nome : [radice, ...via.slice(1).map(n => rifSenzaEstensione(n).toUpperCase().replace(/\s+/g, '-')), l.nome].join('-');
     if (!lucidi.has(nome)) { const presente = docLucido(doc, nome); lucidi.set(nome, presente ? presente.id : t.lucido.aggiungi({ nome, colore: l.colore, tipoLinea: l.tipoLinea, penna: l.penna })); }
@@ -9256,7 +9428,7 @@ function libPersonaleDa(blocco) {
 // ---------- dal catalogo al disegno ----------
 // libMetti(ctx, blocco): il blocco e quelli che contiene entrano nel disegno, se non ci sono
 function libMetti(ctx, blocco) {
-  for (const b of libConAnnidati(blocco, n => libDi(ctx.doc, n))) if (!ctx.doc.blocchi[b.nome]) ctx.t.blocco.aggiungi(texDaBlocco(ctx, libPerDisegno(ctx.doc, b)));
+  for (const b of libConAnnidati(blocco, n => libDi(ctx.doc, n))) if (!ctx.doc.blocchi[b.nome]) ctx.t.blocco.aggiungi(disDaBlocco(ctx, texDaBlocco(ctx, libPerDisegno(ctx.doc, b))));
 }
 // libSulLucido(ctx, scelto, 'VERDE') -> { lucido } da dare all'oggetto nuovo. Il lucido consigliato si crea se è uno di quelli della libreria;
 // se c'è ma è bloccato, o non si conosce, l'oggetto va sul lucido corrente.
@@ -12020,6 +12192,20 @@ Object.assign(AIUTO, {
   }
 });
 
+// ---- 42-aiuto-quote.js ----
+// AIUTO delle quote: la voce degli stili. I testi dei comandi stanno nelle loro registrazioni (62-disegno.js, 63-disegno-quote.js, 63-disegno-quote-stili.js).
+Object.assign(AIUTO, {
+  'quote-stili': {
+    titolo: 'Stili di quota',
+    breve: 'Uno stile dice come si presentano le quote: segno, spessori, lunghezze, colori e scritta. Tratto obliquo e Frecce ci sono sempre; gli altri si creano nel disegno.',
+    serve: 'Dare lo stesso aspetto a tutte le quote di un genere, per esempio a frecce quelle generali e a tratti quelle di dettaglio, e cambiarle tutte insieme.',
+    come: 'Inserisci, Quote, Stili di quota apre la finestra (sigla DST). Un clic su uno stile lo mostra a destra; Usa lo rende corrente per le quote nuove. I valori si cambiano guardando l\'anteprima, e Salva modifiche li porta su tutte le quote di quello stile, con un passo solo di Annulla. Applica lo dà alle quote scelte prima di aprire la finestra. Mentre si quota l\'opzione Stile cambia quello corrente; a quota fatta si cambia dal clic destro o da Proprietà.',
+    opzioni: 'Segno: tratto obliquo, freccia piena o aperta, punto, nessuno, con lunghezza e spessore. Linee: spessore e colore della linea di quota e di quelle di riferimento, quanto queste la passano, il distacco dall\'oggetto, una lunghezza fissa. Scritta: altezza, unità, decimali, distanza dalla linea, prefisso, suffisso e colore.',
+    esempio: 'Nuovo stile, nome Generali, segno Freccia piena, spessore 0,35, unità Centimetri, decimali 0, Salva modifiche, Usa: le quote nuove hanno le frecce e scrivono 440.',
+    attenzione: 'Le misure sono in millimetri sulla carta; un campo vuoto segue l\'altezza del testo. Prefisso e suffisso non si mettono sugli angoli né su un testo scritto a mano. Su angoli e raggi al posto del tratto obliquo c\'è una freccia. Una quota con un\'altezza sua la tiene. Gli stili viaggiano con le quote copiate in un altro disegno: se là il nome è già di uno stile diverso, entrano con un numero in più.'
+  }
+});
+
 // ---- 43-aiuto-selezione.js ----
 // AIUTO della selezione: riquadri, filtro, pannello Proprietà. Le voci dei comandi stanno nelle loro registrazioni (64-filtro-comandi.js).
 // La voce "proprieta" sostituisce quella del nucleo, scritta quando il pannello si leggeva soltanto.
@@ -12953,7 +13139,8 @@ function info(chiave) {
     const riquadro = el('div.riquadro', { role: 'dialog', 'aria-label': voce.titolo },
       el('h3', { testo: voce.titolo }), el('p', { testo: voce.breve }),
       el('a.rimando', { href: '#guida/' + chiave, testo: 'Approfondisci' }));
-    if (document.body.dataset.vista === 'lavoro') document.body.append(riquadro); else pulsante.after(riquadro);   // nell'area di lavoro i pannelli tagliano ciò che esce
+    if (pulsante.closest('dialog')) pulsante.closest('dialog').append(riquadro);   // sopra una finestra si vede solo ciò che le sta dentro
+    else if (document.body.dataset.vista === 'lavoro') document.body.append(riquadro); else pulsante.after(riquadro);   // nell'area di lavoro i pannelli tagliano ciò che esce
     pulsante.setAttribute('aria-expanded', 'true');
     infoAperta = { pulsante, riquadro };
     mettiInfo();
@@ -16130,22 +16317,43 @@ const DIS_PAR_QUOTA = {
   lucido: DIS_LUCIDO
 };
 // disAspetto(doc, { altezza, carta, stile }) -> altezza, altezzaCarta e stile di una quota nuova. Con uno stile l'altezza sulla carta è la sua,
-// salvo che la si dia; "altezza" porta di riserva quanto vale alla scala del disegno.
+// salvo che la si dia; "altezza" porta di riserva quanto vale alla scala del disegno. "Tratto obliquo", finché il disegno non lo scrive, è l'aspetto
+// di una quota senza stile. Serve alle anteprime; chi scrive nel disegno usa disAspettoNuovo(ctx, ...), che ci mette anche lo stile se è uno pronto.
 function disAspetto(doc, { altezza, carta, stile } = {}) {
-  const nome = (stile || doc.stileQuota || '').trim(), suo = nome ? disStili(doc).find(s => s.nome.toLowerCase() === nome.toLowerCase()) : null;
-  if (stile && !suo) throw erroreUtente('Lo stile di quota ' + stile + ' non c\'è' + (disStili(doc).length ? '. Ci sono: ' + disStili(doc).map(s => s.nome).join(', ') : ''));
-  if (!suo) return disAltezza(doc, { altezza, carta }, DIS_QUOTA_CARTA);
+  const nome = (stile || doc.stileQuota || DIS_OBLIQUO).trim(), suo = disStileTrova(doc, nome) || (stile ? null : disStileDi(doc, DIS_OBLIQUO));
+  if (!suo) throw erroreUtente('Lo stile di quota ' + stile + ' non c\'è. Ci sono: ' + disStili(doc).map(s => s.nome).join(', '));
+  if (suo.nome === DIS_OBLIQUO && !disStileScritto(doc, DIS_OBLIQUO)) return disAltezza(doc, { altezza, carta }, DIS_QUOTA_CARTA);
   return { ...(altezza || carta ? disAltezza(doc, { altezza, carta }, DIS_QUOTA_CARTA) : { altezza: disAltezza(doc, {}, suo.altezzaCarta).altezza }), stile: suo.nome };
+}
+function disAspettoNuovo(ctx, scelte) { const aspetto = disAspetto(ctx.doc, scelte); disStileUsato(ctx, aspetto.stile); return aspetto; }
+// disStileDato(ctx, nome) -> i campi di una quota a cui si dà quello stile: perde l'altezza sua e prende quella dello stile
+const disStileDato = (ctx, nome) => ({ stile: undefined, altezzaCarta: undefined, ...disAspettoNuovo(ctx, { stile: String(nome).trim() || DIS_OBLIQUO }) });
+// disMettiCorrente(ctx, nome): lo stile delle quote nuove
+function disMettiCorrente(ctx, nome) {
+  const solito = nome === DIS_OBLIQUO && !disStileScritto(ctx.doc, nome);
+  if (!solito) disStileUsato(ctx, nome);
+  disScriviStili(ctx, disStiliScritti(ctx.doc), solito ? null : nome);
+}
+// yield* disScegliStile(ctx) -> il nome scelto: l'opzione Stile dei comandi di quota. Diventa quello corrente, nello stesso passo del comando
+const DIS_OPZIONE_STILE = 'Stile';
+const disConStile = (doc, messaggio) => messaggio + ', stile ' + disStileCorrente(doc);
+function* disScegliStile(ctx) {
+  const ora = disStileCorrente(ctx.doc), nome = yield chiedi.opzione('Stile delle quote', disStili(ctx.doc).map(s => s.nome), { predefinito: ora });
+  if (nome !== ora) ctx.registro.insieme(() => disMettiCorrente(ctx, nome));
+  return nome;
 }
 const disConLegami = (doc, quota, segui) => { const segue = segui === false ? undefined : disLega(doc, quota); return segue ? { ...quota, segue } : quota; };
 // disSistema(ctx, ids) -> gli id cambiati: il posto dei testi nelle file di quote a cui queste appartengono, perché nessuno finisca su quello vicino.
 // Le quote già disegnate della stessa fila si aggiustano nello stesso passo, tranne quelle con il testo messo a mano o su un lucido bloccato.
-function disSistema(ctx, ids) {
+// soloFile: una quota che sta per conto suo resta com'è (quelle da una linea di base scrivono di fianco per scelta).
+function disSistema(ctx, ids, soloFile = false) {
   const viste = new Set(), cambiati = [];
   for (const id of ids) {
     const q = docOggetto(ctx.doc, id);
     if (!q || q.tipo !== 'quota' || viste.has(id)) continue;
-    const fila = disFilaDi(ctx.doc, q), posti = disPosti(ctx.doc, fila);
+    const fila = disFilaDi(ctx.doc, q);
+    if (soloFile && fila.length < 2) continue;
+    const posti = disPosti(ctx.doc, fila);
     fila.forEach((o, i) => {
       const suo = disPostoSuo(posti[i]);
       viste.add(o.id);
@@ -16170,24 +16378,26 @@ comando({
   aiuto: {
     breve: 'Mette una quota fra due punti: linee di riferimento, linea di quota con i tratti a 45 gradi e la misura in metri.',
     passi: ['Indica il primo punto da misurare.', 'Indica il secondo punto.', 'Indica dove far passare la linea di quota.'],
-    opzioni: 'Senza scegliere, la quota è lineare: orizzontale o verticale secondo dove si porta il cursore. Allineata: misura la distanza vera fra i due punti. Orizzontale, Verticale: fissano il modo.',
+    opzioni: 'Senza scegliere, la quota è lineare: orizzontale o verticale secondo dove si porta il cursore. Allineata: misura la distanza vera fra i due punti. Orizzontale, Verticale: fissano il modo. Stile: lo cambia per questa quota e le prossime.',
     esempio: 'DIM 0;0 4,40;0 2;-0,60',
     attenzione: 'Con i punti presi su estremi, spigoli, centri o punti medi, quando l\'oggetto cambia la quota si rifà. Spostata da sola non segue più. Va sul lucido corrente: conviene rendere corrente QUOTE.'
   },
   esegui(ctx, { da, a, linea, modo, altezza, carta, testo, stile, segui, lucido }) {
     if (pUguali(da, a)) throw erroreUtente('Quota: i due punti coincidono');
-    const quota = { tipo: 'quota', da, a, linea, modo, ...disAspetto(ctx.doc, { altezza, carta, stile }), testo: (testo || '').trim(), ...disSu(lucido) }, valore = disQuotaGeometria(quota).valore;
+    const quota = { tipo: 'quota', da, a, linea, modo, ...disAspettoNuovo(ctx, { altezza, carta, stile }), testo: (testo || '').trim(), ...disSu(lucido) }, valore = disQuotaGeometria(quota).valore;
     if (valore < 1e-7) throw erroreUtente('Quota: in ' + (modo === 'orizzontale' ? 'orizzontale' : 'verticale') + ' fra questi due punti la misura è zero');
     const id = ctx.t.aggiungi(disConLegami(ctx.doc, quota, segui)), cambiati = disSistema(ctx, [id]).filter(x => x !== id);
     return { creati: [id], ...(cambiati.length ? { cambiati } : {}), valore, messaggio: 'Quota ' + modo + ' di ' + misura(valore) + ' m' };
   },
   *guida(ctx) {
-    const da = yield chiedi.punto('Primo punto da misurare');
+    let da;
+    while (!da || da.opzione) { da = yield chiedi.punto(disConStile(ctx.doc, 'Primo punto da misurare'), { opzioni: [DIS_OPZIONE_STILE] }); if (da.opzione) yield* disScegliStile(ctx); }
     const a = yield chiedi.punto('Secondo punto', { da });
     let modo = null;   // finché non si sceglie è lineare: decide la posizione del cursore
     for (;;) {
-      const r = yield chiedi.punto('Posizione della linea di quota', { opzioni: ['Allineata', 'Orizzontale', 'Verticale'],
+      const r = yield chiedi.punto('Posizione della linea di quota', { opzioni: ['Allineata', 'Orizzontale', 'Verticale', DIS_OPZIONE_STILE],
         anteprima: p => (pUguali(da, a) ? [] : [{ tipo: 'quota', da, a, linea: p, modo: modo || disQuotaModo(da, a, p), ...disAspetto(ctx.doc) }]) });
+      if (r.opzione === DIS_OPZIONE_STILE) { yield* disScegliStile(ctx); continue; }
       if (r.opzione) { modo = r.opzione.toLowerCase(); continue; }
       return void ctx.esegui({ da, a, linea: r, modo: modo || disQuotaModo(da, a, r) });
     }
@@ -16455,12 +16665,144 @@ voceContesto({ dove: 'selezione', comando: 'quotebase', titolo: 'Continua dalla 
 voceContesto({ dove: 'selezione', id: 'quota-lega', comando: 'legaquote', titolo: 'Segui ciò che misura', ordine: 32, quando: ({ ids }) => disSoloQuote(ids) && ids.some(id => !docOggetto(W.doc, id).segue), argomenti: ({ ids }) => ({ oggetti: ids, azione: 'lega' }) });
 voceContesto({ dove: 'selezione', id: 'quota-sciogli', comando: 'legaquote', titolo: 'Non seguire più', ordine: 33, quando: ({ ids }) => disSoloQuote(ids) && ids.some(id => docOggetto(W.doc, id).segue), argomenti: ({ ids }) => ({ oggetti: ids, azione: 'sciogli' }) });
 voceContesto({ dove: 'selezione', id: 'quota-testo', comando: 'testoquota', titolo: 'Testo al posto automatico', ordine: 33.5, quando: ({ ids }) => disSoloQuote(ids) && (ids.length > 1 || !!docOggetto(W.doc, ids[0]).testoIn), argomenti: ({ ids }) => ({ oggetti: ids }) });
-voceContesto({ dove: 'selezione', id: 'quota-stile', titolo: 'Stile di quota', icona: 'stilequota', ordine: 34, quando: ({ ids }) => disSoloQuote(ids) && disStili(W.doc).length > 0,
-  sotto: ({ ids }) => [null, ...disStili(W.doc).map(s => s.nome)].map(nome => ({ titolo: nome || 'Aspetto di sempre', segno: ids.every(id => (docOggetto(W.doc, id).stile || null) === nome), fai: () => faiComando('stilequota', { azione: 'applica', oggetti: ids, ...(nome ? { nome } : {}) }) })) });
+voceContesto({ dove: 'selezione', id: 'quota-stile', titolo: 'Stile di quota', icona: 'stilequota', ordine: 34, quando: ({ ids }) => disSoloQuote(ids),
+  sotto: ({ ids }) => [...disStili(W.doc).map(s => ({ titolo: s.nome, segno: ids.every(id => disNomeStile(W.doc, docOggetto(W.doc, id)) === s.nome), fai: () => faiComando('stilequota', { azione: 'applica', oggetti: ids, nome: s.nome }) })),
+    { separatore: true }, { titolo: 'Tutti gli stili', icona: 'stilequota', fai: () => disStiliApri(disNomeStile(W.doc, docOggetto(W.doc, ids[0]))) }] });
+
+// ---- 63-disegno-quote-stili.js ----
+// COMANDO DEGLI STILI DI QUOTA: crearli, cambiarli, sceglierli, darli alle quote. Le funzioni qui non toccano la pagina: si provano con node (prove/disegno-stili.test.mjs).
+// Il modello sta in 32-disegno-quote-stili.js, la finestra in 63-disegno-stili-finestra.js.
+
+const DIS_PAGINA = { stili: null };   // la pagina ci mette la funzione che apre la finestra degli stili
+const DIS_SEGNI_SCELTA = ['tratto', 'freccia', 'aperta', 'punto', 'nessuno'];   // come si scelgono: la freccia aperta nel disegno è una freccia con aperta: true
+const disSegnoScelto = s => (s.segno === 'freccia' && s.aperta ? 'aperta' : s.segno);
+const disSegnoCampi = segno => (segno === 'aperta' ? { segno: 'freccia', aperta: true } : { segno, aperta: undefined });
+// i titoli dei campi facoltativi, per la finestra e per il dialogo; gli stessi nomi sono i parametri del comando
+const DIS_STILE_TITOLI = { segnoLungo: 'Lunghezza del segno', segnoPenna: 'Spessore del segno', prosegue: 'Linea oltre il tratto', penna: 'Spessore della linea', colore: 'Colore della linea', pennaRif: 'Spessore dei riferimenti', coloreRif: 'Colore dei riferimenti',
+  oltre: 'Riferimenti oltre la linea', distacco: 'Distacco dall\'oggetto', lungoRif: 'Lunghezza fissa', stacco: 'Distanza del testo', prefisso: 'Prefisso', suffisso: 'Suffisso', coloreTesto: 'Colore del testo' };
+// ciò che, cambiando, può spostare i testi di una fila
+const DIS_STILE_INGOMBRA = ['altezzaCarta', 'segno', 'aperta', 'segnoLungo', 'oltre', 'stacco', 'unita', 'decimali', 'prefisso', 'suffisso'];
+
+// disStileCambia(ctx, vecchio, nuovo, corrente) -> quante quote senza stile l'hanno preso: scrive lo stile al posto di quello di prima (null: è nuovo)
+function disStileCambia(ctx, vecchio, nuovo, corrente) {
+  const scritti = disStiliScritti(ctx.doc), pulito = Object.fromEntries(Object.entries(nuovo).filter(([, v]) => v !== undefined));
+  disScriviStili(ctx, scritti.some(s => vecchio && s.nome === vecchio.nome) ? scritti.map(s => (s.nome === vecchio.nome ? pulito : s)) : [...scritti, pulito], corrente);
+  const prese = nuovo.nome === DIS_OBLIQUO ? disQuoteCambia(ctx, disPrendeObliquo) : 0;
+  if (vecchio && DIS_STILE_INGOMBRA.some(k => vecchio[k] !== pulito[k])) disSistema(ctx, ctx.doc.oggetti.filter(o => o.tipo === 'quota' && o.stile === nuovo.nome).map(o => o.id), true);
+  return prese;
+}
+const disPrese = n => (n ? '. ' + conta(n, 'quota già disegnata lo prende', 'quote già disegnate lo prendono') : '');
+const disStileDetto = s => disSegnoScelto(s).replace('aperta', 'freccia aperta') + ', ' + misura(s.altezzaCarta) + ' mm, ' + s.unita + ', ' + conta(s.decimali, 'decimale', 'decimali');
+
+const DIS_MM = (min, max, descrizione) => ({ tipo: 'numero', min, max, facoltativo: true, descrizione });
+const disMmDi = (campo, descrizione) => DIS_MM(DIS_STILE_CAMPI[campo].min, DIS_STILE_CAMPI[campo].max, descrizione);
+comando({
+  nome: 'stilequota', sigla: 'DST', alias: ['DIMSTYLE'], titolo: 'Stili di quota', gruppo: 'annota', icona: 'stilequota', ordine: 27, tavolozza: 'altri',
+  parametri: {
+    azione: { tipo: 'scelta', valori: ['imposta', 'cambia', 'corrente', 'applica', 'rinomina', 'duplica', 'elimina'], predefinito: 'imposta', descrizione: 'imposta: crea o cambia lo stile e lo rende corrente; cambia: il corrente resta; corrente: vale per le quote nuove; applica: lo dà agli oggetti' },
+    nome: { tipo: 'testo', facoltativo: true, descrizione: 'Tratto obliquo e Frecce ci sono sempre' },
+    nuovo: { tipo: 'testo', facoltativo: true, descrizione: 'Con rinomina e duplica' },
+    carta: { ...DIS_CARTA, max: 50, descrizione: 'Altezza del testo' },
+    segno: { tipo: 'scelta', valori: DIS_SEGNI_SCELTA, facoltativo: true, descrizione: 'aperta: freccia senza riempimento' },
+    segnoLungo: disMmDi('segnoLungo', 'Lunghezza del segno'),
+    segnoPenna: disMmDi('segnoPenna', 'Spessore del segno'),
+    prosegue: disMmDi('prosegue', 'Linea di quota oltre il tratto'),
+    penna: disMmDi('penna', 'Spessore della linea di quota'),
+    colore: { tipo: 'testo', facoltativo: true, descrizione: 'Un inchiostro: linea e segno' },
+    pennaRif: disMmDi('pennaRif', 'Spessore delle linee di riferimento'),
+    coloreRif: { tipo: 'testo', facoltativo: true, descrizione: 'Il loro colore' },
+    oltre: disMmDi('oltre', 'Quanto passano la linea di quota'),
+    distacco: disMmDi('distacco', 'Quanto stanno staccate dall\'oggetto'),
+    lungoRif: disMmDi('lungoRif', 'La loro lunghezza, se fissa'),
+    stacco: disMmDi('stacco', 'Fra linea e testo'),
+    unita: { tipo: 'scelta', valori: Object.keys(DIS_UNITA), facoltativo: true, descrizione: 'Unità della misura' },
+    decimali: { tipo: 'numero', min: 0, max: 3, facoltativo: true, descrizione: 'Da 0 a 3' },
+    prefisso: { tipo: 'testo', facoltativo: true, descrizione: 'Prima della misura' },
+    suffisso: { tipo: 'testo', facoltativo: true, descrizione: 'Dopo, per esempio " cm"' },
+    coloreTesto: { tipo: 'testo', facoltativo: true, descrizione: 'Colore del testo' },
+    togli: { tipo: 'testo', facoltativo: true, descrizione: 'Argomenti da riportare al valore automatico, separati da virgole' },
+    oggetti: { tipo: 'oggetti', facoltativo: true, descrizione: 'Con applica: le quote' }
+  },
+  aiuto: {
+    breve: 'Crea, cambia e sceglie gli stili di quota. Le misure sono in millimetri sulla carta; quelle che mancano seguono l\'altezza del testo.',
+    passi: ['Scegli che cosa fare. Finestra apre tutti gli stili con la loro anteprima.', 'Scegli o scrivi il nome dello stile.', 'Con Imposta: segno, altezza in millimetri, unità e decimali, poi le altre misure. Invio a vuoto per finire.'],
+    opzioni: 'Segni: Tratto a 45 gradi, Freccia, Aperta, Punto, Nessuno. Applica vale per le quote selezionate. Elimina, su uno stile pronto, lo riporta com\'era.',
+    esempio: 'DST Imposta Esecutivo Freccia 2 cm 0 Invio',
+    attenzione: 'Cambiando uno stile cambiano le sue quote; una con un\'altezza sua la tiene. Le quote di uno stile eliminato diventano Tratto obliquo.'
+  },
+  esegui(ctx, { azione, nome, nuovo, carta, segno, unita, decimali, togli, oggetti, ...altri }) {
+    const doc = ctx.doc, pulito = (nome || '').trim(), c = disStileTrova(doc, pulito), serve = () => { if (!pulito) throw erroreUtente('Scrivi il nome dello stile', 'argomento'); if (!c) throw erroreUtente('Lo stile di quota ' + pulito + ' non c\'è. Ci sono: ' + disStili(doc).map(s => s.nome).join(', ')); return c; };
+    const libero = n => { const x = (n || '').trim(); if (!x) throw erroreUtente('Scrivi il nome nuovo', 'argomento'); if (x.length > 40) throw erroreUtente('Il nome di uno stile ha al massimo 40 caratteri', 'argomento'); if (disStileTrova(doc, x)) throw erroreUtente('Lo stile di quota ' + x + ' c\'è già', 'argomento'); return x; };
+    if (azione === 'imposta' || azione === 'cambia') {
+      if (azione === 'cambia' || !pulito) serve();
+      if (decimali !== undefined && !Number.isInteger(decimali)) throw erroreUtente('I decimali sono un numero intero da 0 a 3', 'argomento');
+      const campi = Object.fromEntries(Object.entries(altri).filter(([, v]) => v !== undefined));
+      for (const [k, v] of Object.entries(campi)) if (v === '') campi[k] = undefined; else if (!disStileCampo(k, v)) throw erroreUtente(DIS_STILE_TITOLI[k] + ': ' + (DIS_STILE_CAMPI[k].genere === 'colore' ? v + ' non è un colore. Ci sono: ' + INCHIOSTRI.join(', ') : 'al massimo ' + DIS_STILE_CAMPI[k].max + ' caratteri'), 'argomento');
+      for (const k of (togli || '').split(',').map(x => x.trim()).filter(Boolean)) { if (!Object.hasOwn(DIS_STILE_TITOLI, k)) throw erroreUtente('togli: ' + k + ' non c\'è. Si tolgono: ' + Object.keys(DIS_STILE_TITOLI).join(', '), 'argomento'); campi[k] = undefined; }
+      const stile = { ...(c || { ...DIS_PRONTI[0], nome: libero(pulito) }), ...(carta ? { altezzaCarta: carta } : {}), ...(segno ? disSegnoCampi(segno) : {}), ...(unita ? { unita } : {}), ...(decimali !== undefined ? { decimali } : {}), ...campi };
+      const prese = disStileCambia(ctx, c || null, stile, azione === 'imposta' ? stile.nome : doc.stileQuota);
+      return { stile: stile.nome, messaggio: 'Stile di quota ' + stile.nome + ': ' + disStileDetto(stile) + (azione === 'imposta' ? '. È quello corrente' : '') + disPrese(prese) };
+    }
+    if (azione === 'corrente') { const s = pulito ? serve().nome : DIS_OBLIQUO; disMettiCorrente(ctx, s); return { stile: s, messaggio: 'Stile di quota corrente: ' + s }; }
+    if (azione === 'applica') {
+      const s = pulito ? serve().nome : DIS_OBLIQUO, quote = (oggetti || []).map(id => docOggetto(doc, id)).filter(disEQuota);
+      if (!quote.length) throw erroreUtente('Stile di quota: seleziona le quote a cui darlo', 'argomento');
+      const aspetto = disStileDato(ctx, s);
+      for (const o of quote) ctx.t.cambia(o.id, aspetto);
+      disSistema(ctx, quote.map(o => o.id), true);
+      return { stile: s, messaggio: conta(quote.length, 'quota', 'quote') + ' con lo stile ' + s };
+    }
+    serve();
+    const scritti = disStiliScritti(doc), scritto = scritti.includes(c), corrente = doc.stileQuota;
+    if (azione === 'duplica') { const n = libero(nuovo); disScriviStili(ctx, [...scritti, { ...c, nome: n }], corrente); return { stile: n, messaggio: 'Stile di quota ' + n + ', copia di ' + c.nome }; }
+    if (azione === 'rinomina') {
+      if (disStilePronto(c.nome)) throw erroreUtente(c.nome + ' è uno stile pronto e tiene il suo nome: duplicalo con un altro');
+      const n = (nuovo || '').trim().toLowerCase() === c.nome.toLowerCase() ? nuovo.trim() : libero(nuovo);
+      disScriviStili(ctx, scritti.map(s => (s === c ? { ...c, nome: n } : s)), corrente === c.nome ? n : corrente);
+      disQuoteCambia(ctx, o => (o.stile === c.nome ? { stile: n } : null));
+      return { stile: n, messaggio: 'Lo stile di quota ' + c.nome + ' ora si chiama ' + n };
+    }
+    if (disStilePronto(c.nome)) {
+      if (!scritto) throw erroreUtente(c.nome + ' è uno stile pronto, già com\'era: resta sempre');
+      const pronto = DIS_PRONTI.find(s => s.nome === c.nome), usato = corrente === c.nome || disQuoteTutte(doc).some(o => o.stile === c.nome);
+      disScriviStili(ctx, usato ? scritti.map(s => (s === c ? pronto : s)) : scritti.filter(s => s !== c), corrente);
+      disSistema(ctx, doc.oggetti.filter(o => o.tipo === 'quota' && o.stile === c.nome).map(o => o.id), true);
+      return { stile: c.nome, messaggio: 'Stile di quota ' + c.nome + ' di nuovo com\'era' };
+    }
+    const obliquo = disStileDi(doc, DIS_OBLIQUO), segue = disStileScritto(doc, DIS_OBLIQUO);
+    const sue = disQuoteCambia(ctx, o => { if (o.stile !== c.nome) return null; const alta = o.altezzaCarta || c.altezzaCarta; return segue ? { stile: DIS_OBLIQUO, altezzaCarta: alta === obliquo.altezzaCarta ? undefined : alta } : { stile: undefined, altezzaCarta: alta }; });
+    disScriviStili(ctx, scritti.filter(s => s !== c), corrente === c.nome ? null : corrente);
+    return { stile: DIS_OBLIQUO, messaggio: 'Stile di quota ' + c.nome + ' eliminato' + (sue ? '. ' + conta(sue, 'quota diventa ', 'quote diventano ') + DIS_OBLIQUO : '') };
+  },
+  *guida(ctx) {
+    const pagina = DIS_PAGINA.stili, grande = t => t[0].toUpperCase() + t.slice(1);
+    if (pagina && ctx.fonte !== 'riga' && ctx.fonte !== 'codice') return void pagina();
+    ctx.di('Stili di quota: ' + disStili(ctx.doc).map(s => s.nome + (s.nome === disStileCorrente(ctx.doc) ? ' (corrente)' : '')).join(', '));
+    const fai = yield chiedi.opzione('Che cosa fare', [...(pagina ? ['Finestra'] : []), 'Imposta', 'Corrente', 'Applica', 'Rinomina', 'Duplica', 'Elimina'], { predefinito: pagina ? 'Finestra' : 'Imposta' }), azione = fai.toLowerCase();
+    if (fai === 'Finestra') return void pagina();
+    const oggetti = azione !== 'applica' ? null : ctx.selezione.quanti() ? ctx.selezione.elenco() : yield chiedi.selezione('Seleziona le quote');
+    const nome = azione === 'imposta' ? yield chiedi.testo('Nome dello stile', { predefinito: disStileCorrente(ctx.doc) }) : yield chiedi.opzione('Quale stile', disStili(ctx.doc).map(s => s.nome), { predefinito: disStileCorrente(ctx.doc) });
+    if (azione !== 'imposta') return void ctx.esegui({ azione, nome, ...(oggetti ? { oggetti } : {}), ...(azione === 'rinomina' || azione === 'duplica' ? { nuovo: yield chiedi.testo('Nome nuovo') } : {}) });
+    const c = disStileTrova(ctx.doc, nome) || DIS_PRONTI[0];
+    const segno = (yield chiedi.opzione('Segno', DIS_SEGNI_SCELTA.map(grande), { predefinito: grande(disSegnoScelto(c)) })).toLowerCase();
+    const carta = yield chiedi.numero('Altezza del testo sulla carta, in millimetri', { predefinito: c.altezzaCarta });
+    const unita = yield chiedi.opzione('Unità', Object.keys(DIS_UNITA), { predefinito: c.unita });
+    if (!ctx.esegui({ azione, nome, segno, carta, unita, decimali: yield chiedi.numero('Decimali, da 0 a 3', { predefinito: c.decimali }) })) return;
+    for (;;) {
+      const k = yield chiedi.opzione('Altro da regolare, oppure Invio', Object.keys(DIS_STILE_TITOLI), { facoltativo: true });
+      if (k === null) return;
+      const genere = DIS_STILE_CAMPI[k].genere, ora = disStileTrova(ctx.doc, nome)[k];
+      const v = genere === 'mm' ? yield chiedi.numero(DIS_STILE_TITOLI[k] + ', in millimetri', { facoltativo: ora === undefined, predefinito: ora }) : genere === 'colore' ? yield chiedi.opzione(DIS_STILE_TITOLI[k], INCHIOSTRI, { facoltativo: true })
+        : (yield chiedi.testo(DIS_STILE_TITOLI[k] + ', con _ al posto di uno spazio')).replace(/_/g, ' ');
+      if (v !== null) ctx.esegui({ azione: 'cambia', nome, [k]: v });
+    }
+  }
+});
 
 // ---- 63-disegno-quote.js ----
-// COMANDI DELLE QUOTE: angolo, raggio, diametro, in serie, da una linea di base, legame con ciò che misurano, stili. Non toccano la pagina:
-// si provano con node (prove/disegno-quote.test.mjs). Tipi e conti stanno in 32-disegno-quote.js, il comando QUOTA in 62-disegno.js.
+// COMANDI DELLE QUOTE: angolo, raggio, diametro, in serie, da una linea di base, legame con ciò che misurano, testo. Non toccano la pagina:
+// si provano con node (prove/disegno-quote.test.mjs). Tipi e conti stanno in 32-disegno-quote.js, il comando QUOTA in 62-disegno.js,
+// quello degli stili in 63-disegno-quote-stili.js.
 
 const DIS_PASSO_BASE = 7;   // millimetri sulla carta fra una linea di quota e la successiva, nelle quote da una linea di base
 // i parametri comuni sono pochi apposta: altezza, segni e unità si danno con lo stile, o dopo da Proprietà
@@ -16512,14 +16854,15 @@ comando({
     else if (oggetto1) angolo = disAngoloDaScelte(ctx.doc, [{ id: oggetto1, punto: punto1 }, ...(oggetto2 ? [{ id: oggetto2, punto: punto2 }] : [])], linea);
     else throw erroreUtente('Quota di un angolo: servono due lati, oppure un arco, oppure vertice, da e a', 'argomento');
     if (pUguali(angolo.vertice, angolo.da) || pUguali(angolo.vertice, angolo.a) || pUguali(angolo.vertice, linea)) throw erroreUtente('Quota di un angolo: un punto coincide con il vertice');
-    const { segue, ...punti } = angolo, quota = { tipo: 'quota-angolare', ...punti, linea, ...disAspetto(ctx.doc, { stile }), ...disTestoSuo(testo), ...disSu(lucido) }, { valore } = disAngolare(quota);
+    const { segue, ...punti } = angolo, quota = { tipo: 'quota-angolare', ...punti, linea, ...disAspettoNuovo(ctx, { stile }), ...disTestoSuo(testo), ...disSu(lucido) }, { valore } = disAngolare(quota);
     if (valore < 1e-6 || valore > 360 - 1e-6) throw erroreUtente('Quota di un angolo: i due lati hanno la stessa direzione');
     const id = ctx.t.aggiungi(segue ? { ...quota, segue } : disConLegami(ctx.doc, quota));
     return { creati: [id], valore, messaggio: 'Angolo di ' + gradi(valore) };
   },
   *guida(ctx) {
     const prova = (fai, p) => { try { return [{ tipo: 'quota-angolare', ...fai(p), linea: p, ...disAspetto(ctx.doc) }]; } catch (e) { if (!e.utente) throw e; return []; } };
-    const primo = yield chiedi.oggetto('Primo lato, oppure un arco', { opzioni: ['Punti'] });
+    let primo;
+    for (;;) { primo = yield chiedi.oggetto(disConStile(ctx.doc, 'Primo lato, oppure un arco'), { opzioni: ['Punti', DIS_OPZIONE_STILE] }); if (primo.opzione !== DIS_OPZIONE_STILE) break; yield* disScegliStile(ctx); }
     if (primo.opzione) {
       const vertice = yield chiedi.punto('Vertice dell\'angolo'), da = yield chiedi.punto('Un punto del primo lato', { da: vertice }), a = yield chiedi.punto('Un punto del secondo lato', { da: vertice });
       const linea = yield chiedi.punto('Posizione dell\'arco di quota', { anteprima: p => (pUguali(p, vertice) ? [] : prova(() => ({ vertice, da, a }), p)) });
@@ -16555,12 +16898,12 @@ function disTondoScelto(doc, id, p) {
   },
   esegui(ctx, { oggetto, linea, punto, testo, stile, lucido }) {
     const tondo = disTondoScelto(ctx.doc, oggetto, punto), valore = tondo.raggio * (diametro ? 2 : 1);
-    const id = ctx.t.aggiungi({ tipo: 'quota-raggiale', ...tondo, linea, diametro, ...disAspetto(ctx.doc, { stile }), ...disTestoSuo(testo), segue: { oggetto: [oggetto] }, ...disSu(lucido) });
+    const id = ctx.t.aggiungi({ tipo: 'quota-raggiale', ...tondo, linea, diametro, ...disAspettoNuovo(ctx, { stile }), ...disTestoSuo(testo), segue: { oggetto: [oggetto] }, ...disSu(lucido) });
     return { creati: [id], valore, messaggio: (diametro ? 'Diametro di ' : 'Raggio di ') + misura(valore) + ' m' };
   },
   *guida(ctx) {
     let scelto, tondo = null;
-    while (!tondo) { scelto = yield chiedi.oggetto('Cerchio o arco'); try { tondo = disTondoScelto(ctx.doc, scelto.id, scelto.punto); } catch (e) { if (!e.utente) throw e; ctx.di(e.message); } }
+    while (!tondo) { scelto = yield chiedi.oggetto(disConStile(ctx.doc, 'Cerchio o arco'), { opzioni: [DIS_OPZIONE_STILE] }); if (scelto.opzione) { yield* disScegliStile(ctx); continue; } try { tondo = disTondoScelto(ctx.doc, scelto.id, scelto.punto); } catch (e) { if (!e.utente) throw e; ctx.di(e.message); } }
     const linea = yield chiedi.punto('Posizione del testo', { anteprima: p => [{ tipo: 'quota-raggiale', ...tondo, linea: p, diametro, ...disAspetto(ctx.doc) }] });
     ctx.esegui({ oggetto: scelto.id, ...(scelto.punto ? { punto: scelto.punto } : {}), linea });
   }
@@ -16587,7 +16930,7 @@ function disFila(doc, { quota, punti, linea, modo, passo }, base) {
   aiuto: {
     breve: base ? 'Mette più quote che partono tutte dallo stesso punto, con le linee una sopra l\'altra.' : 'Mette più quote una di seguito all\'altra sulla stessa linea.',
     passi: ['Se l\'ultimo oggetto fatto è una quota si continua da quella; altrimenti indica i punti da misurare, in fila.', 'Indica gli altri punti, poi Invio.', 'Per una fila nuova indica dove far passare la linea di quota.'],
-    opzioni: 'Altra: sceglie la quota da cui continuare. Nuova: comincia una fila da capo. Indietro: toglie l\'ultimo punto.' + (base ? ' Passo: la distanza fra le linee, in millimetri sulla carta.' : ''),
+    opzioni: 'Altra: sceglie la quota da cui continuare. Nuova: comincia una fila da capo. Indietro: toglie l\'ultimo punto. Stile: quello delle quote nuove.' + (base ? ' Passo: la distanza fra le linee, in millimetri sulla carta.' : ''),
     esempio: sigla + ' N 0;0 2;0 5;0 Invio 0;-1',
     attenzione: 'Nascono quote normali, indipendenti fra loro.' + (base ? '' : ' La serie continua dalla parte del primo punto nuovo.')
   },
@@ -16597,7 +16940,7 @@ function disFila(doc, { quota, punti, linea, modo, passo }, base) {
     if (!prima && (punti.length < 2 || !linea)) throw erroreUtente(titolo + ': senza una quota da cui continuare servono almeno due punti e la linea di quota', 'argomento');
     const fila = disFila(ctx.doc, { quota: prima, punti, linea, modo: modo || (linea && disModoFila(punti, linea)), passo }, base);
     if (!fila.length) throw erroreUtente(titolo + ': fra questi punti la misura è zero');
-    const aspetto = prima && !stile ? Object.fromEntries(['altezza', 'altezzaCarta', 'stile', 'colore', 'penna'].filter(k => prima[k] !== undefined).map(k => [k, prima[k]])) : disAspetto(ctx.doc, { stile });
+    const aspetto = prima && !stile ? Object.fromEntries(['altezza', 'altezzaCarta', 'stile', 'colore', 'penna'].filter(k => prima[k] !== undefined).map(k => [k, prima[k]])) : disAspettoNuovo(ctx, { stile });
     const creati = fila.map(q => ctx.t.aggiungi(disConLegami(ctx.doc, { tipo: 'quota', ...q, testo: '', ...aspetto, ...disSu(lucido || (prima && prima.lucido)) })));
     // da una linea di base una misura stretta scrive di fianco, dalla parte libera: più in là ci sono le linee di riferimento delle altre
     const lontano = { ...ctx.doc, scala: Math.max(200, ctx.doc.scala * 2) }, fianco = id => { const q = docOggetto(ctx.doc, id); if (!disCiSta(q, lontano).sta && disFilaDi(ctx.doc, q).length < 2 && !ePunto(q.testoIn)) ctx.t.cambia(id, { lato: -1, riga: 0 }); };
@@ -16607,20 +16950,21 @@ function disFila(doc, { quota, punti, linea, modo, passo }, base) {
   },
   *guida(ctx) {
     const ultimo = ctx.doc.oggetti[ctx.doc.oggetti.length - 1], sola = ctx.selezione.quanti() === 1 ? docOggetto(ctx.doc, ctx.selezione.elenco()[0]) : null, punti = [];
-    let quota = [sola, ultimo].find(o => o && o.tipo === 'quota') || null, passo = DIS_PASSO_BASE;
+    let quota = [sola, ultimo].find(o => o && o.tipo === 'quota') || null, passo = DIS_PASSO_BASE, stile = null;   // stile: quello scelto qui, che vince su quello della quota da cui si continua
     const mostra = fila => { const quote = fila.map(q => ({ tipo: 'quota', testo: '', ...q, ...disAspetto(ctx.doc) })), posti = base ? quote.map(() => ({ lato: -1, riga: 0 })) : disPosti(ctx.doc, quote); return quote.map((q, i) => ({ ...q, ...posti[i] })); };
     const vedi = altri => { const p = [...punti, ...altri]; return quota ? mostra(disFila(ctx.doc, { quota, punti: p, passo }, base)) : p.length > 1 ? [{ tipo: 'polilinea', chiusa: false, punti: p }] : []; };
     for (;;) {
       const r = yield chiedi.punto(quota ? 'Punto successivo, si continua da una quota di ' + misura(disQuotaGeometria(quota).valore) + ' m' : punti.length ? 'Punto successivo' : 'Primo punto da misurare',
-        { facoltativo: punti.length >= (quota ? 1 : 2), opzioni: [...(punti.length ? ['Indietro'] : quota ? ['Altra', 'Nuova'] : ['Altra']), ...(base ? ['Passo'] : [])], anteprima: p => vedi([p]) });
+        { facoltativo: punti.length >= (quota ? 1 : 2), opzioni: [...(punti.length ? ['Indietro'] : quota ? ['Altra', 'Nuova'] : ['Altra']), ...(base ? ['Passo'] : []), DIS_OPZIONE_STILE], anteprima: p => vedi([p]) });
       if (r === null) break;
       if (r.opzione === 'Indietro') punti.pop();
       else if (r.opzione === 'Nuova') quota = null;
+      else if (r.opzione === DIS_OPZIONE_STILE) stile = yield* disScegliStile(ctx);
       else if (r.opzione === 'Passo') passo = yield chiedi.numero('Distanza fra le linee, in millimetri sulla carta', { predefinito: passo });
       else if (r.opzione) { const o = docOggetto(ctx.doc, (yield chiedi.oggetto('Quota da cui continuare')).id); if (o.tipo === 'quota') quota = o; else ctx.di('Serve una quota fra due punti'); }
       else punti.push(r);
     }
-    const altro = base && passo !== DIS_PASSO_BASE ? { passo } : {};
+    const altro = { ...(base && passo !== DIS_PASSO_BASE ? { passo } : {}), ...(stile ? { stile } : {}) };
     if (quota) return void ctx.esegui({ quota: quota.id, punti, ...altro });
     const linea = yield chiedi.punto('Posizione della linea di quota', { anteprima: p => mostra(disFila(ctx.doc, { punti, linea: p, modo: disModoFila(punti, p), passo }, base)) });
     ctx.esegui({ punti, linea, ...altro });
@@ -16687,64 +17031,171 @@ comando({
   }
 });
 
-// ---------- STILI DI QUOTA ----------
-const disScriviStili = (ctx, stiliQuota, stileQuota) => ctx.t.op({ su: 'doc', fa: 'cambia', campi: { stiliQuota: stiliQuota.length ? stiliQuota : undefined, stileQuota: stileQuota || undefined } });
-comando({
-  nome: 'stilequota', sigla: 'DST', alias: ['DIMSTYLE'], titolo: 'Stile di quota', gruppo: 'annota', icona: 'stilequota', ordine: 27, tavolozza: 'altri',
-  parametri: {
-    azione: { tipo: 'scelta', valori: ['imposta', 'corrente', 'applica', 'elimina'], predefinito: 'imposta', descrizione: 'imposta: crea o cambia lo stile e lo rende corrente; corrente: vale per le quote nuove; applica: lo dà alle quote scelte' },
-    nome: { tipo: 'testo', facoltativo: true, descrizione: 'Con corrente e applica, se manca si torna all\'aspetto di sempre' },
-    carta: { ...DIS_CARTA, descrizione: 'Con imposta: l\'altezza del testo, in millimetri sulla carta' },
-    segno: { tipo: 'scelta', valori: DIS_SEGNI, facoltativo: true, descrizione: 'Con imposta: il segno agli estremi' },
-    unita: { tipo: 'scelta', valori: Object.keys(DIS_UNITA), facoltativo: true, descrizione: 'Con imposta: l\'unità della misura' },
-    decimali: { tipo: 'numero', min: 0, max: 3, facoltativo: true, descrizione: 'Con imposta: da 0 a 3' },
-    oggetti: { tipo: 'oggetti', facoltativo: true, descrizione: 'Con applica: le quote' }
-  },
-  aiuto: {
-    breve: 'Dà un nome a un aspetto delle quote: altezza del testo, segni, unità e decimali. Cambiando lo stile cambiano tutte le sue quote.',
-    passi: ['Scegli che cosa fare: Imposta, Corrente, Applica, Elimina.', 'Scrivi il nome dello stile.', 'Con Imposta: segno, altezza in millimetri, unità e decimali.'],
-    opzioni: 'Segni: Tratto a 45 gradi, Freccia, Punto, Nessuno. Unità: m, cm, mm. Applica vale per le quote selezionate.',
-    esempio: 'DST Imposta Esecutivo Freccia 2 cm 0',
-    attenzione: 'Una quota con un\'altezza sua, messa da Proprietà, tiene quella. Eliminando uno stile le sue quote restano, con l\'aspetto di sempre.'
-  },
-  esegui(ctx, { azione, nome, carta, segno, unita, decimali, oggetti }) {
-    const stili = disStili(ctx.doc), pulito = (nome || '').trim(), c = stili.find(s => s.nome.toLowerCase() === pulito.toLowerCase()), manca = () => erroreUtente('Lo stile di quota ' + pulito + ' non c\'è' + (stili.length ? '. Ci sono: ' + stili.map(s => s.nome).join(', ') : '')), corrente = ctx.doc.stileQuota;
-    if (azione === 'imposta') {
-      if (!pulito) throw erroreUtente('Lo stile deve avere un nome', 'argomento');
-      if (decimali !== undefined && !Number.isInteger(decimali)) throw erroreUtente('I decimali sono un numero intero da 0 a 3', 'argomento');
-      const nuovo = { ...(c || { altezzaCarta: DIS_QUOTA_CARTA, segno: 'tratto', unita: 'm', decimali: 2 }), nome: c ? c.nome : pulito, ...(carta ? { altezzaCarta: carta } : {}), ...(segno ? { segno } : {}), ...(unita ? { unita } : {}), ...(decimali !== undefined ? { decimali } : {}) };
-      disScriviStili(ctx, c ? stili.map(s => (s === c ? nuovo : s)) : [...stili, nuovo], nuovo.nome);
-      return { messaggio: 'Stile di quota ' + nuovo.nome + ': ' + nuovo.segno + ', ' + misura(nuovo.altezzaCarta) + ' mm, ' + nuovo.unita + ', ' + conta(nuovo.decimali, 'decimale', 'decimali') + '. È quello corrente' };
-    }
-    if (pulito && !c) throw manca();
-    if (azione === 'corrente') { disScriviStili(ctx, stili, c && c.nome); return { messaggio: c ? 'Stile di quota corrente: ' + c.nome : 'Le quote nuove hanno l\'aspetto di sempre' }; }
-    if (azione === 'applica') {
-      const quote = (oggetti || []).map(id => docOggetto(ctx.doc, id)).filter(disEQuota);
-      if (!quote.length) throw erroreUtente('Stile di quota: seleziona le quote a cui darlo', 'argomento');
-      for (const o of quote) ctx.t.cambia(o.id, c ? { stile: c.nome, altezzaCarta: undefined } : { stile: undefined, altezzaCarta: o.altezzaCarta || DIS_QUOTA_CARTA });
-      return { messaggio: conta(quote.length, 'quota', 'quote') + (c ? ' con lo stile ' + c.nome : ' con l\'aspetto di sempre') };
-    }
-    if (!c) throw erroreUtente('Scrivi il nome dello stile da eliminare', 'argomento');
-    const sue = ctx.doc.oggetti.filter(o => disEQuota(o) && o.stile === c.nome);
-    for (const o of sue) ctx.t.cambia(o.id, { stile: undefined, ...(o.altezzaCarta ? {} : { altezzaCarta: c.altezzaCarta }) });
-    disScriviStili(ctx, stili.filter(s => s !== c), corrente === c.nome ? null : corrente);
-    return { messaggio: 'Stile di quota ' + c.nome + ' eliminato' + (sue.length ? '. ' + conta(sue.length, 'quota torna', 'quote tornano') + ' all\'aspetto di sempre' : '') };
-  },
-  *guida(ctx) {
-    const stili = disStili(ctx.doc), grande = t => t[0].toUpperCase() + t.slice(1);
-    const azione = stili.length ? (yield chiedi.opzione('Che cosa fare', ['Imposta', 'Corrente', 'Applica', 'Elimina'], { predefinito: 'Imposta' })).toLowerCase() : 'imposta';
-    if (stili.length) ctx.di('Stili di quota: ' + stili.map(s => s.nome + (s.nome === ctx.doc.stileQuota ? ' (corrente)' : '')).join(', '));
-    const oggetti = azione !== 'applica' ? null : ctx.selezione.quanti() ? ctx.selezione.elenco() : yield chiedi.selezione('Seleziona le quote');
-    const proposto = ctx.doc.stileQuota || (azione === 'imposta' ? 'Quote' : (stili[0] || {}).nome), libero = azione === 'corrente' || azione === 'applica';
-    const nome = yield chiedi.testo('Nome dello stile' + (libero ? ', oppure un trattino per l\'aspetto di sempre' : ''), { predefinito: proposto });
-    if (azione !== 'imposta') return void ctx.esegui({ azione, ...(libero && nome.trim() === '-' ? {} : { nome }), ...(oggetti ? { oggetti } : {}) });
-    const c = stili.find(s => s.nome.toLowerCase() === nome.trim().toLowerCase()) || { altezzaCarta: DIS_QUOTA_CARTA, segno: 'tratto', unita: 'm', decimali: 2 };
-    const segno = (yield chiedi.opzione('Segno', DIS_SEGNI.map(grande), { predefinito: grande(c.segno) })).toLowerCase();
-    const carta = yield chiedi.numero('Altezza del testo sulla carta, in millimetri', { predefinito: c.altezzaCarta });
-    const unita = yield chiedi.opzione('Unità', Object.keys(DIS_UNITA), { predefinito: c.unita });
-    ctx.esegui({ azione, nome, segno, carta, unita, decimali: yield chiedi.numero('Decimali, da 0 a 3', { predefinito: c.decimali }) });
-  }
-});
+// ---- 63-disegno-stili-finestra.js ----
+// LA FINESTRA DEGLI STILI DI QUOTA: l'elenco con l'anteprima di ognuno, a destra lo stile scelto da regolare con l'anteprima dal vivo.
+// Le modifiche stanno in una bozza finché non si salva; tutto ciò che cambia il disegno passa dal comando DST (63-disegno-quote-stili.js).
+
+const DIS_FIN = { f: null, doc: null, scelto: '', bozze: new Map() };   // bozze: nome -> lo stile con le modifiche non ancora salvate
+DIS_PAGINA.stili = () => disStiliApri();
+const disFinQuote = () => W.selezione.elenco().filter(id => disEQuota(docOggetto(W.doc, id)));
+const disFinStile = nome => DIS_FIN.bozze.get(nome) || disStileDi(W.doc, nome);
+
+// disStiliApri('Frecce'): apre la finestra su quello stile; senza nome, su quello corrente
+function disStiliApri(nome) {
+  if (DIS_FIN.doc !== W.doc) Object.assign(DIS_FIN, { doc: W.doc, bozze: new Map() });
+  DIS_FIN.scelto = nome && disStileDi(W.doc, nome) ? nome : disStileCorrente(W.doc);
+  if (DIS_FIN.f) return disFinAggiorna();
+  const f = DIS_FIN.f = finestra('Stili di quota', el('div.finestra-testa', {}, el('h2', { testo: 'Stili di quota' }), info('quote-stili')),
+    el('div.dst-piano', {}, el('div.dst-lato', {}, el('div.dst-elenco', { id: 'dst-elenco', role: 'group', 'aria-label': 'Stili del disegno' }),
+      el('button.btn', { type: 'button', id: 'dst-nuovo', testo: 'Nuovo stile', onclick: () => disFinCopia(DIS_OBLIQUO, 'Stile') })), el('div.dst-scheda', { id: 'dst-scheda' })),
+    el('div.azioni.dst-fine', {}, el('button.btn', { type: 'button', id: 'dst-applica', onclick: disFinApplica }), el('button.btn', { type: 'button', id: 'dst-chiudi', testo: 'Chiudi', onclick: () => f.close() }), el('button.btn.principale', { type: 'button', id: 'dst-salva', testo: 'Salva modifiche', onclick: disFinSalva })));
+  f.classList.add('dst-finestra');
+  f.addEventListener('close', () => {
+    DIS_FIN.f = null;
+    const sospese = [...DIS_FIN.bozze.keys()];
+    if (sospese.length) avviso('Modifiche non salvate: ' + sospese.join(', '), { azione: { testo: 'Riprendi', fai: () => disStiliApri(sospese[0]) }, durata: 10 });
+  });
+  disFinAggiorna();
+  document.querySelector('.dst-voce[data-scelta="si"] .dst-scegli').focus();
+}
+gdCapitolo({ id: 'agganci', voci: ['quote-stili'] });   // la voce di 42-aiuto-quote.js
+function disFinAggiorna() {
+  if (!DIS_FIN.f) return;
+  for (const nome of [...DIS_FIN.bozze.keys()]) if (!disStileDi(W.doc, nome)) DIS_FIN.bozze.delete(nome);
+  if (!disStileDi(W.doc, DIS_FIN.scelto)) DIS_FIN.scelto = disStileCorrente(W.doc);
+  const rimetti = campoTieni(DIS_FIN.f), elenco = document.getElementById('dst-elenco'), alto = elenco.scrollTop, quante = disStiliConta(W.doc), corrente = disStileCorrente(W.doc);
+  elenco.replaceChildren(...disStili(W.doc).map((s, i) => disFinVoce(s, i, quante.get(s.nome) || 0, corrente)));
+  elenco.scrollTop = alto;
+  document.getElementById('dst-scheda').replaceChildren(...disFinScheda());
+  rimetti();
+  disFinDopo();
+}
+// ciò che cambia a ogni ritocco: le anteprime e i pulsanti in fondo
+function disFinDopo() {
+  const scelte = disFinQuote().length, applica = document.getElementById('dst-applica');
+  applica.textContent = scelte ? 'Applica ' + (scelte === 1 ? 'alla quota scelta' : 'alle ' + scelte + ' quote scelte') : 'Applica alle quote scelte';
+  applica.disabled = !scelte;
+  applica.title = scelte ? '' : 'Prima di aprire la finestra scegli le quote';
+  document.getElementById('dst-salva').disabled = !DIS_FIN.bozze.has(DIS_FIN.scelto);
+  const lascia = document.getElementById('dst-lascia');
+  if (lascia) lascia.hidden = !DIS_FIN.bozze.has(DIS_FIN.scelto);
+  for (const tela of DIS_FIN.f.querySelectorAll('canvas')) disFinDipingi(tela, disFinStile(tela.dataset.stile), tela.id === 'dst-tela');
+}
+function disFinVoce(s, i, quante, corrente) {
+  const eCorrente = s.nome === corrente;
+  return el('div.dst-voce', { 'data-scelta': s.nome === DIS_FIN.scelto ? 'si' : 'no' },
+    el('button.dst-scegli', { type: 'button', id: 'dst-voce-' + i, 'aria-pressed': String(s.nome === DIS_FIN.scelto), 'aria-label': s.nome + ', ' + conta(quante, 'quota', 'quote') + (eCorrente ? ', corrente' : ''), onclick: () => { DIS_FIN.scelto = s.nome; disFinAggiorna(); } },
+      el('canvas.dst-mini', { 'data-stile': s.nome }), el('strong', { testo: s.nome + (DIS_FIN.bozze.has(s.nome) ? ' *' : '') }), el('small', { testo: quante ? conta(quante, 'quota', 'quote') : 'Non usato' })),
+    eCorrente ? el('span.dst-corrente', { testo: 'Corrente' }) : el('button.bo', { type: 'button', id: 'dst-usa-' + i, title: 'Le quote nuove avranno questo stile', 'aria-label': 'Usa ' + s.nome + ' per le quote nuove', testo: 'Usa', onclick: () => disFinFai({ azione: 'corrente', nome: s.nome }, s.nome) }));
+}
+
+// ---------- la scheda ----------
+// disFinCambia({ campo: valore }): ritocca la bozza; undefined riporta al valore automatico
+function disFinCambia(campi) {
+  const nome = DIS_FIN.scelto, vero = disStileDi(W.doc, nome), nuovo = Object.fromEntries(Object.entries({ ...disFinStile(nome), ...campi }).filter(([, v]) => v !== undefined));
+  if (disStiliUguali(vero, nuovo)) DIS_FIN.bozze.delete(nome); else DIS_FIN.bozze.set(nome, nuovo);
+  disFinAggiorna();
+}
+const disFinNumero = n => String(Math.round(n * 1e4) / 1e4).replace('.', ',');
+function disFinScheda() {
+  const nome = DIS_FIN.scelto, s = disFinStile(nome), intero = disStileIntero(s), pronto = disStilePronto(nome), scritto = disStileScritto(W.doc, nome);
+  const riga = (id, titolo, controllo, largo) => el('div.tex-campo' + (largo ? '.dst-largo' : ''), {}, el('label', { for: id, testo: titolo }), controllo);
+  const scrivi = (id, titolo, valore, cambia, altro = {}) => riga(id, titolo, el('input.casella', { type: 'text', id, autocomplete: 'off', value: valore, ...altro, onkeydown: e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); e.target.dispatchEvent(new Event('change', { bubbles: true })); } if (e.key === 'Escape') { e.preventDefault(); DIS_FIN.f.close(); } },
+    onchange: e => { if (e.target.value !== valore) cambia(e.target.value, e.target); } }));
+  // una misura in millimetri: vuota è automatica, e il segnaposto dice quanto vale adesso
+  const mm = (k, titolo) => scrivi('dst-' + k, titolo, s[k] === undefined ? '' : disFinNumero(s[k]), (testo, c) => {
+    const v = testo.trim() ? leggiNumero(testo) : undefined, { min, max } = DIS_STILE_CAMPI[k];
+    if (v !== undefined && !disStileCampo(k, v)) { c.setAttribute('aria-invalid', 'true'); return void avviso(DIS_STILE_TITOLI[k] + ': da ' + disFinNumero(min) + ' a ' + max + ' mm'); }
+    disFinCambia({ [k]: v });
+  }, { inputmode: 'decimal', placeholder: intero[k] === undefined ? 'nessuna' : disFinNumero(intero[k]) });
+  const scelta = (id, titolo, voci, ora, cambia, largo) => riga(id, titolo, el('select.casella', { id, onkeydown: e => e.stopPropagation(), onchange: e => cambia(e.target.value) }, voci.map(([valore, testo]) => el('option', { value: valore, testo, selected: valore === ora }))), largo);
+  const tinta = (k, titolo) => scelta('dst-' + k, titolo, [['', 'Dal lucido'], ...INCHIOSTRI.map(n => [n, n[0].toUpperCase() + n.slice(1)]), ...(s[k] && !INCHIOSTRI.includes(s[k]) ? [[s[k], s[k]]] : [])], s[k] || '', v => disFinCambia({ [k]: v || undefined }));
+  const penna = (k, titolo) => scelta('dst-' + k, titolo, [['', k === 'segnoPenna' ? 'Come la linea' : 'Dal lucido'], ...[...new Set([...PENNE, ...(s[k] ? [s[k]] : [])])].sort((a, b) => a - b).map(x => [String(x), misura(x) + ' mm'])], s[k] ? String(s[k]) : '', v => disFinCambia({ [k]: v ? Number(v) : undefined }));
+  const testo = (k, titolo) => scrivi('dst-' + k, titolo, s[k] || '', v => disFinCambia({ [k]: v || undefined }), { maxlength: String(DIS_STILE_CAMPI[k].max), placeholder: 'nessuno' });
+  const gruppo = (titolo, ...figli) => el('fieldset.dst-gruppo', {}, el('legend', { testo: titolo }), el('div.dst-campi', {}, figli));
+  const senza = nome === DIS_OBLIQUO ? disQuoteTutte(W.doc).filter(o => !disStileDi(W.doc, o.stile)) : [], prese = senza.filter(o => o.altezzaCarta > 0).length, metri = senza.length - prese;
+  const nota = prese || metri ? [prese && conta(prese, 'quota già disegnata prende', 'quote già disegnate prendono') + ' le modifiche a questo stile', metri && conta(metri, 'quota con l\'altezza in metri resta', 'quote con l\'altezza in metri restano') + ' com\'' + (metri === 1 ? 'è' : 'erano')].filter(Boolean).join('; ') + '.' : '';
+  return [
+    el('canvas.dst-tela', { id: 'dst-tela', role: 'img', 'aria-label': 'Anteprima di ' + nome + ' in scala 1:100', 'data-stile': nome }),
+    el('div.dst-testa', {}, pronto ? el('strong', { testo: nome }) : scrivi('dst-nome', 'Nome', nome, (v, c) => disFinNome(nome, v, c), { maxlength: '40' }),
+      el('button.btn', { type: 'button', id: 'dst-duplica', testo: 'Duplica', onclick: () => disFinCopia(nome, nome) }),
+      pronto ? (scritto && !disStiliUguali(disStileDi(W.doc, nome), DIS_PRONTI.find(p => p.nome === nome)) ? el('button.btn', { type: 'button', id: 'dst-elimina', testo: 'Com\'era', title: 'Riporta lo stile pronto ai valori di partenza', onclick: () => disFinElimina(nome) }) : null)
+        : el('button.btn', { type: 'button', id: 'dst-elimina', testo: 'Elimina', onclick: () => disFinElimina(nome) }),
+      el('button.btn.piatto', { type: 'button', id: 'dst-lascia', testo: 'Lascia le modifiche', onclick: () => { DIS_FIN.bozze.delete(nome); disFinAggiorna(); } })),
+    nota ? el('p.nota', { testo: nota }) : null,
+    gruppo('Segno', scelta('dst-segno', 'Segno', [['tratto', 'Tratto obliquo'], ['freccia', 'Freccia piena'], ['aperta', 'Freccia aperta'], ['punto', 'Punto'], ['nessuno', 'Nessuno']], disSegnoScelto(s), v => disFinCambia(disSegnoCampi(v))),
+      s.segno === 'nessuno' ? null : mm('segnoLungo', s.segno === 'punto' ? 'Larghezza' : 'Lunghezza'), s.segno === 'nessuno' ? null : penna('segnoPenna', 'Spessore'), s.segno === 'tratto' ? mm('prosegue', 'Linea oltre il tratto') : null),
+    gruppo('Linea di quota', penna('penna', 'Spessore'), tinta('colore', 'Colore, anche del segno')),
+    gruppo('Linee di riferimento', penna('pennaRif', 'Spessore'), tinta('coloreRif', 'Colore'), mm('oltre', 'Oltre la linea'), mm('distacco', 'Distacco dall\'oggetto'), mm('lungoRif', 'Lunghezza fissa')),
+    gruppo('Scritta', scrivi('dst-altezza', 'Altezza', disFinNumero(s.altezzaCarta), (v, c) => { const n = leggiNumero(v); if (!(n >= 0.1 && n <= 50)) { c.setAttribute('aria-invalid', 'true'); return void avviso('Altezza del testo: da 0,1 a 50 mm'); } disFinCambia({ altezzaCarta: n }); }, { inputmode: 'decimal' }),
+      scelta('dst-unita', 'Unità', [['m', 'Metri'], ['cm', 'Centimetri'], ['mm', 'Millimetri']], s.unita, unita => disFinCambia({ unita })), scelta('dst-decimali', 'Decimali', [0, 1, 2, 3].map(n => [String(n), String(n)]), String(s.decimali), v => disFinCambia({ decimali: Number(v) })),
+      mm('stacco', 'Distanza dalla linea'), testo('prefisso', 'Prefisso'), testo('suffisso', 'Suffisso'), tinta('coloreTesto', 'Colore')),
+    el('p.nota', { testo: 'Lunghezze e distanze in millimetri sulla carta; un campo vuoto segue l\'altezza del testo.' })
+  ].filter(Boolean);
+}
+
+// ---------- azioni ----------
+// disFinFai(argomenti, scelto): un comando DST, poi la finestra si rifà su quello stile
+function disFinFai(argomenti, scelto) {
+  const esito = faiComando('stilequota', argomenti);
+  if (esito.ok && scelto !== undefined) DIS_FIN.scelto = scelto;
+  disFinAggiorna();
+  return esito;
+}
+function disFinSalva() {
+  const nome = DIS_FIN.scelto, b = DIS_FIN.bozze.get(nome);
+  if (!b) return;
+  const campi = Object.keys(DIS_STILE_TITOLI), togli = campi.filter(k => b[k] === undefined).join(',');
+  const esito = faiComando('stilequota', { azione: 'cambia', nome, carta: b.altezzaCarta, segno: disSegnoScelto(b), unita: b.unita, decimali: b.decimali, ...Object.fromEntries(campi.filter(k => b[k] !== undefined).map(k => [k, b[k]])), ...(togli ? { togli } : {}) });
+  if (esito.ok) { DIS_FIN.bozze.delete(nome); avviso(esito.messaggio); }
+  disFinAggiorna();
+}
+// il nome nuovo di una copia: "Frecce 2", "Frecce 3"
+function disFinCopia(da, radice) {
+  let n = radice === 'Stile' ? 1 : 2;
+  const pulita = radice.replace(/ \d+$/, '').slice(0, 36);
+  while (disStileTrova(W.doc, pulita + ' ' + n)) n++;
+  disFinFai({ azione: 'duplica', nome: da, nuovo: pulita + ' ' + n }, pulita + ' ' + n);
+  const c = document.getElementById('dst-nome');
+  if (c) { c.focus(); c.select(); }
+}
+function disFinNome(nome, nuovo, campoNome) {
+  const b = DIS_FIN.bozze.get(nome), esito = faiComando('stilequota', { azione: 'rinomina', nome, nuovo });
+  if (!esito.ok) { campoNome.value = nome; return; }
+  if (b) { DIS_FIN.bozze.delete(nome); DIS_FIN.bozze.set(esito.esito.stile, { ...b, nome: esito.esito.stile }); }
+  DIS_FIN.scelto = esito.esito.stile;
+  disFinAggiorna();
+}
+function disFinElimina(nome) { const esito = faiComando('stilequota', { azione: 'elimina', nome }); if (!esito.ok) return; DIS_FIN.bozze.delete(nome); avviso(esito.messaggio, { azione: { testo: 'Annulla', fai: () => { faiComando('annulla', {}); disFinAggiorna(); } } }); disFinAggiorna(); }
+function disFinApplica() {
+  const nome = DIS_FIN.scelto, quote = disFinQuote();
+  if (DIS_FIN.bozze.has(nome)) { disFinSalva(); if (DIS_FIN.bozze.has(nome)) return; }
+  const esito = disFinFai({ azione: 'applica', nome, oggetti: quote });
+  if (esito.ok) avviso(esito.messaggio);
+}
+
+// ---------- anteprime ----------
+// una fila in scala 1:100 con una misura stretta, 30 cm, e una larga; nell'anteprima grande anche un raggio. Sono quote vere, con il loro stile.
+// La grandezza è sempre quella, così gli stili si confrontano; si riduce solo per uno stile che non ci starebbe.
+function disFinFila(s, grande) {
+  const doc = { scala: 100, stiliQuota: [{ ...s, nome: 'x' }], lucidi: [{ id: 'l', nome: 'l', visibile: true, colore: 'nero', penna: 0.18, tipoLinea: 'continua' }], blocchi: {}, oggetti: [] };
+  const xs = grande ? [0, 1.2, 1.5, 4.1] : [0, 0.3, 2.8], su = grande ? 0.75 : 0.42;
+  doc.oggetti = xs.slice(1).map((x, i) => ({ id: 'q' + i, tipo: 'quota', lucido: 'l', da: [xs[i], 0], a: [x, 0], linea: [0, su], modo: 'orizzontale', altezza: 0.18, stile: 'x', testo: '' }));
+  for (const [i, campi] of disOrdinaFile(doc, doc.oggetti.map((_, n) => n))) Object.assign(doc.oggetti[i], campi);
+  if (grande) doc.oggetti.push({ id: 'r', tipo: 'quota-raggiale', lucido: 'l', centro: [5.1, 0.45], raggio: 0.45, linea: [5.75, 1.1], diametro: false, altezza: 0.18, stile: 'x', testo: '' });
+  const sotto = [{ p: 'linea', punti: [[xs[0], 0], [xs.at(-1), 0]] }, ...xs.map(x => ({ p: 'linea', punti: [[x, 0], [x, -0.15]] })), ...(grande ? [{ p: 'linea', punti: [[5.55, 0.45], [4.65, 0.45]], archi: [1, 1], chiusa: true }] : [])];
+  return { sotto, quote: doc.oggetti.flatMap(o => TIPI[o.tipo].primitive(o, doc)) };
+}
+function disFinDipingi(tela, s, grande) {
+  const largo = tela.clientWidth, alto = tela.clientHeight, dpr = Math.max(1, devicePixelRatio || 1), c = tela.getContext('2d');
+  if (!largo || !alto || !s) return;
+  const { sotto, quote } = disFinFila(s, grande), r = [...sotto, ...quote].reduce((t, x) => rqUnisci(t, primIngombro(x)), rqVuoto()), zoom = Math.min(largo / (grande ? 6.8 : 3.2), (largo - 16) / (r.x2 - r.x1), (alto - 12) / (r.y2 - r.y1)), v = { ...vistaNuova(), cx: (r.x1 + r.x2) / 2, cy: (r.y1 + r.y2) / 2, zoom, largo, alto, giro: 0 }, suo = docLucido(W.doc, W.doc.corrente), lucido = W.doc.lucidi.find(l => l.nome === 'QUOTE') || suo, penna = x => Math.max(0.8, x / 10 * zoom);
+  Object.assign(tela, { width: Math.round(largo * dpr), height: Math.round(alto * dpr) });
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = colore('--tavolo'); c.fillRect(0, 0, largo, alto);
+  for (const x of sotto) traccia(c, x, v, { colore: inchiostro('piombo'), largo: penna(0.25), tratto: [] });
+  for (const x of quote) traccia(c, x, v, { colore: inchiostro(x.colore || lucido.colore), largo: penna(x.penna || lucido.penna), tratto: [] });
+}
 
 // ---- 63-interroga.js ----
 // COMANDI CHE INTERROGANO: misura di una distanza e area. Non toccano la pagina: si provano con node.
@@ -17075,7 +17526,8 @@ comando({
     if (!dati) throw erroreUtente('Non c\'è nulla da incollare: prima copia degli oggetti con Ctrl+C');
     const r = modPosa(ctx, dati, punto || dati.base);
     return { creati: r.creati, messaggio: conta(r.creati.length, 'oggetto incollato', 'oggetti incollati') + (r.lucidi.length ? ', ' + conta(r.lucidi.length, 'lucido nuovo', 'lucidi nuovi') + ' (' + r.lucidi.join(', ') + ')' : '')
-      + (r.blocchi ? ', ' + conta(r.blocchi, 'blocco nuovo', 'blocchi nuovi') : '') + (r.rinominati.length ? '. Con un nome nuovo, perché qui quello vecchio è un altro blocco: ' + r.rinominati.join(', ') : '') };
+      + (r.blocchi ? ', ' + conta(r.blocchi, 'blocco nuovo', 'blocchi nuovi') : '') + (r.rinominati.length ? '. Con un nome nuovo, perché qui quello vecchio è un altro blocco: ' + r.rinominati.join(', ') : '')
+      + (r.stili.length ? '. Stili di quota con un nome nuovo, perché qui quello vecchio è diverso: ' + r.stili.join(', ') : '') };
   },
   *guida(ctx) {
     const dati = MOD_APPUNTI.dati;
@@ -18252,6 +18704,7 @@ comando({
           : riga.tipo === 'lunghezza' ? yield chiedi.distanza(riga.titolo)
           : riga.tipo === 'angolo' ? yield chiedi.angolo(riga.titolo)
           : riga.tipo === 'numero' ? yield chiedi.numero(riga.titolo)
+          : riga.scelte ? yield chiedi.opzione(riga.titolo, riga.scelte)
           : riga.tipo === 'scelta' ? yield chiedi.opzione(riga.titolo, riga.valori)
           : riga.tipo === 'booleano' ? yield chiedi.opzione(riga.titolo, ['Sì', 'No'])
           : yield chiedi.testo(riga.titolo);
@@ -18310,6 +18763,7 @@ function propScelte(riga, doc) {
   if (riga.chiave === 'colore') return [voce('da lucido', { colore: PROP_DA_LUCIDO }, { segno: !riga.vari && !riga.valore }), ...INCHIOSTRI.map(nome => voce(nome, { colore: nome }, { tinta: nome, segno: riga.valore === nome }))];
   if (riga.chiave === 'tipoLinea') return [voce('da lucido', { tipoLinea: PROP_DA_LUCIDO }, { segno: !riga.vari && !riga.valore }), ...TIPI_LINEA.map(nome => voce(nome, { tipoLinea: nome }, { segno: riga.valore === nome }))];
   if (riga.chiave === 'penna') return [voce('da lucido', { penna: 0 }, { segno: !riga.vari && !riga.valore }), ...PENNE.map(mm => voce(misura(mm) + ' mm', { penna: mm }, { segno: riga.valore === mm }))];
+  if (riga.scelte) return riga.scelte.map(v => voce(v, { campo: riga.chiave, valore: v }, { segno: riga.valore === v }));
   if (riga.tipo === 'scelta') return riga.valori.map(v => voce(String(v), { campo: riga.chiave, valore: String(v) }, { segno: riga.valore === v }));
   if (riga.tipo === 'booleano') return [true, false].map(v => voce(v ? 'sì' : 'no', { campo: riga.chiave, valore: v ? 'sì' : 'no' }, { segno: riga.valore === v }));
   return null;
@@ -21092,8 +21546,8 @@ comando({
     for (const suo of b ? [b] : Object.values(doc.blocchi)) {
       const nuovo = libAggiornabile(suo);
       if (!nuovo) continue;
-      const pronto = texDaBlocco(ctx, libPerDisegno(doc, nuovo)), campi = Object.fromEntries(Object.keys(suo).filter(k => !(k in pronto)).map(k => [k, undefined]));
-      for (const d of libConAnnidati(nuovo, n => libDi(doc, n)).slice(0, -1)) if (!doc.blocchi[d.nome]) ctx.t.blocco.aggiungi(texDaBlocco(ctx, libPerDisegno(doc, d)));
+      const pronto = disDaBlocco(ctx, texDaBlocco(ctx, libPerDisegno(doc, nuovo))), campi = Object.fromEntries(Object.keys(suo).filter(k => !(k in pronto)).map(k => [k, undefined]));
+      for (const d of libConAnnidati(nuovo, n => libDi(doc, n)).slice(0, -1)) if (!doc.blocchi[d.nome]) ctx.t.blocco.aggiungi(disDaBlocco(ctx, texDaBlocco(ctx, libPerDisegno(doc, d))));
       ctx.t.blocco.cambia(suo.nome, { ...campi, ...pronto, nome: suo.nome }); fatti.push(suo.nome);
     }
     return { blocchi: fatti, messaggio: fatti.length ? conta(fatti.length, 'blocco aggiornato', 'blocchi aggiornati') + ': ' + fatti.join(', ') : 'I blocchi del disegno sono già aggiornati' };
@@ -21124,7 +21578,7 @@ comando({
       if (!b) throw erroreUtente(blocco ? 'Nel disegno non c\'è un blocco ' + blocco + ': crealo con B' : 'Serve il nome di un blocco del disegno', 'argomento');
       if (libBlocco(b.nome)) throw erroreUtente(b.nome + ' è già un blocco della libreria');
       const nuovi = libConAnnidati(b, n => ctx.doc.blocchi[n]).filter(x => !libBlocco(x.nome));
-      libPersonaliScrivi({ ...suoi, ...Object.fromEntries(nuovi.map(x => [x.nome, libPersonaleDa(texConBlocco(ctx.doc, x))])) });
+      libPersonaliScrivi({ ...suoi, ...Object.fromEntries(nuovi.map(x => [x.nome, libPersonaleDa(disConBlocco(ctx.doc, texConBlocco(ctx.doc, x)))])) });
       return { blocco: b.nome, blocchi: Object.keys(LIB_PERSONALI.blocchi), messaggio: b.nome + ' è nella libreria personale' + (nuovi.length > 1 ? ', con i blocchi che contiene' : '') };
     }
     if (azione === 'togli') {

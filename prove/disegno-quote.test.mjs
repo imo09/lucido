@@ -72,7 +72,7 @@ test('stili: segno, unità, decimali e altezza sulla carta; cambiato lo stile ca
   const b = banchetto();
   const prima = crea(b, 'quota', { da: [0, 0], a: [4.4, 0], linea: [2, -1] });
   uguale(['stile' in prendi(b, prima), 'stiliQuota' in b.doc], [false, false], 'senza stili un disegno resta com\'era');
-  b.riga('DST', 'Esecutivo', 'Freccia', '2', 'cm', '0');
+  b.riga('DST', 'Imposta', 'Esecutivo', 'Freccia', '2', 'cm', '0', '');
   uguale(b.doc.stiliQuota, [{ nome: 'Esecutivo', altezzaCarta: 2, segno: 'freccia', unita: 'cm', decimali: 0 }]);
   const q = crea(b, 'quota', { da: [0, 0], a: [4.4, 0], linea: [2, -2] }), h = () => prim(b, q).find(x => x.p === 'testo').h;
   uguale([scritta(b, prima), scritta(b, q), prendi(b, q).stile, h()], ['4,40', '440', 'Esecutivo', 0.2]);
@@ -84,7 +84,7 @@ test('stili: segno, unità, decimali e altezza sulla carta; cambiato lo stile ca
   fai(b, 'stilequota', { azione: 'applica', nome: 'Esecutivo', oggetti: [prima, q] }); uguale([scritta(b, prima), h()], ['4400', 0.3]);
   fai(b, 'stilequota', { azione: 'corrente' }); uguale('stile' in prendi(b, crea(b, 'quota', { da: [0, 0], a: [1, 0], linea: [0, 1] })), false);
   uguale(prendi(b, crea(b, 'quota', { da: [0, 0], a: [1, 0], linea: [0, 1], stile: 'ESECUTIVO' })).stile, 'Esecutivo');
-  no(b, 'quota', { da: [0, 0], a: [1, 0], linea: [0, 1], stile: 'Altro' }, /non c'è\. Ci sono: Esecutivo/);
+  no(b, 'quota', { da: [0, 0], a: [1, 0], linea: [0, 1], stile: 'Altro' }, /non c'è\. Ci sono: Tratto obliquo, Frecce, Esecutivo/);
   no(b, 'stilequota', { nome: 'X', decimali: 1.5 }, /numero intero/);
   assert.equal(b.m('docControlla')(b.doc).stiliQuota.length, 1, 'lo stile si salva con il disegno');
   // eliminato: le quote restano, metri e tratti, con la stessa altezza

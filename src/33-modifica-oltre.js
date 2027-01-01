@@ -190,7 +190,7 @@ function modPrendi(doc, ids, base) {
   const oggetti = ids.map(id => docOggetto(doc, id)).filter(o => o && TIPI[o.tipo]), blocchi = {}, lucidi = new Set();
   const guarda = o => { if (o.lucido !== undefined) lucidi.add(o.lucido); const b = o.tipo === 'inserimento' && doc.blocchi[o.blocco]; if (b && !blocchi[o.blocco]) { blocchi[o.blocco] = b; modDentro(b).forEach(guarda); } };
   oggetti.forEach(guarda);
-  return copia({ formato: MOD_FORMATO_APPUNTI, versione: VERSIONE_DOC, base, oggetti, blocchi, lucidi: doc.lucidi.filter(l => lucidi.has(l.id)), ...texScelte(doc.texture, texUsate(oggetti, Object.values(blocchi))) });
+  return copia({ formato: MOD_FORMATO_APPUNTI, versione: VERSIONE_DOC, base, oggetti, blocchi, lucidi: doc.lucidi.filter(l => lucidi.has(l.id)), ...texScelte(doc.texture, texUsate(oggetti, Object.values(blocchi))), ...disStiliScelti(doc, oggetti, Object.values(blocchi)) });
 }
 // modAppuntiLeggi(testo) -> gli stessi dati, controllati; null se il testo non viene dagli appunti dell'app
 function modAppuntiLeggi(testo) {
@@ -207,7 +207,7 @@ function modAppuntiLeggi(testo) {
 }
 // modPosa(ctx, dati, punto) -> { creati, lucidi, blocchi, rinominati }: mette gli oggetti nel disegno, con la base nel punto.
 // Un lucido con lo stesso nome si usa com'è, altrimenti nasce con il suo stile. Un blocco uguale si usa; uno con lo stesso nome ma disegnato
-// in un altro modo entra con un nome nuovo, così né il disegno né gli oggetti incollati cambiano aspetto.
+// in un altro modo entra con un nome nuovo, così né il disegno né gli oggetti incollati cambiano aspetto. Lo stesso per texture e stili di quota.
 function modPosa(ctx, dati, punto) {
   const doc = ctx.doc, qui = new Map(), nomi = new Map(), rinominati = [], nuoviLucidi = [];
   for (const l of dati.lucidi) {
@@ -236,7 +236,7 @@ function modPosa(ctx, dati, punto) {
     nomi.set(nome, scelto);
     if (scelto !== nome) rinominati.push(scelto);
   }
-  const vesti = texAccogli(ctx, dati.texture);
+  const texture = texAccogli(ctx, dati.texture), stili = disStiliAccogli(ctx, dati.stiliQuota), vesti = o => stili(texture(o));
   const traduci = o => ({ ...vesti(o), ...(o.lucido === undefined ? {} : { lucido: qui.get(o.lucido) || doc.corrente }), ...(o.tipo === 'inserimento' && nomi.has(o.blocco) ? { blocco: nomi.get(o.blocco) } : {}) });
   let nuoviBlocchi = 0;
   for (const [nome, b] of Object.entries(dati.blocchi)) {
@@ -246,5 +246,5 @@ function modPosa(ctx, dati, punto) {
       ...(b.dettagli ? { dettagli: Object.fromEntries(Object.entries(b.dettagli).map(([k, v]) => [k, v.map(traduci)])) } : {}) }); nuoviBlocchi++;
   }
   const m = matTrasla(punto[0] - dati.base[0], punto[1] - dati.base[1]);
-  return { creati: modAggiungiTutti(ctx, dati.oggetti.map(o => oggettoTrasformato(doc, traduci(o), m)), null), lucidi: nuoviLucidi, blocchi: nuoviBlocchi, rinominati };
+  return { creati: modAggiungiTutti(ctx, dati.oggetti.map(o => oggettoTrasformato(doc, traduci(o), m)), null), lucidi: nuoviLucidi, blocchi: nuoviBlocchi, rinominati, stili: stili.rinominati };
 }

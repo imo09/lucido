@@ -97,8 +97,8 @@ comando({
     for (const suo of b ? [b] : Object.values(doc.blocchi)) {
       const nuovo = libAggiornabile(suo);
       if (!nuovo) continue;
-      const pronto = texDaBlocco(ctx, libPerDisegno(doc, nuovo)), campi = Object.fromEntries(Object.keys(suo).filter(k => !(k in pronto)).map(k => [k, undefined]));
-      for (const d of libConAnnidati(nuovo, n => libDi(doc, n)).slice(0, -1)) if (!doc.blocchi[d.nome]) ctx.t.blocco.aggiungi(texDaBlocco(ctx, libPerDisegno(doc, d)));
+      const pronto = disDaBlocco(ctx, texDaBlocco(ctx, libPerDisegno(doc, nuovo))), campi = Object.fromEntries(Object.keys(suo).filter(k => !(k in pronto)).map(k => [k, undefined]));
+      for (const d of libConAnnidati(nuovo, n => libDi(doc, n)).slice(0, -1)) if (!doc.blocchi[d.nome]) ctx.t.blocco.aggiungi(disDaBlocco(ctx, texDaBlocco(ctx, libPerDisegno(doc, d))));
       ctx.t.blocco.cambia(suo.nome, { ...campi, ...pronto, nome: suo.nome }); fatti.push(suo.nome);
     }
     return { blocchi: fatti, messaggio: fatti.length ? conta(fatti.length, 'blocco aggiornato', 'blocchi aggiornati') + ': ' + fatti.join(', ') : 'I blocchi del disegno sono già aggiornati' };
@@ -129,7 +129,7 @@ comando({
       if (!b) throw erroreUtente(blocco ? 'Nel disegno non c\'è un blocco ' + blocco + ': crealo con B' : 'Serve il nome di un blocco del disegno', 'argomento');
       if (libBlocco(b.nome)) throw erroreUtente(b.nome + ' è già un blocco della libreria');
       const nuovi = libConAnnidati(b, n => ctx.doc.blocchi[n]).filter(x => !libBlocco(x.nome));
-      libPersonaliScrivi({ ...suoi, ...Object.fromEntries(nuovi.map(x => [x.nome, libPersonaleDa(texConBlocco(ctx.doc, x))])) });
+      libPersonaliScrivi({ ...suoi, ...Object.fromEntries(nuovi.map(x => [x.nome, libPersonaleDa(disConBlocco(ctx.doc, texConBlocco(ctx.doc, x)))])) });
       return { blocco: b.nome, blocchi: Object.keys(LIB_PERSONALI.blocchi), messaggio: b.nome + ' è nella libreria personale' + (nuovi.length > 1 ? ', con i blocchi che contiene' : '') };
     }
     if (azione === 'togli') {

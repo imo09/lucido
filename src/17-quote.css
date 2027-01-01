@@ -1,0 +1,31 @@
+/* STILI DI QUOTA: la finestra con l'elenco, l'anteprima e i campi. Solo ruoli dei temi, nessun colore scritto a mano. */
+.finestra.dst-finestra { width: min(1000px, calc(100vw - 24px)); }
+.dst-finestra > div:first-child { gap: 10px; padding: 16px 20px; max-height: calc(100vh - 32px); grid-template-rows: auto minmax(0, 1fr) auto; }
+.dst-piano { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 16px; min-height: 0; }
+.dst-lato { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.dst-elenco { display: grid; gap: 6px; align-content: start; overflow-y: auto; min-height: 0; padding: 3px; }
+.dst-voce { position: relative; border: 1px solid var(--linea); border-radius: 8px; }
+.dst-voce[data-scelta="si"] { border-color: var(--accento-testo); background: var(--accento-fondo); }
+.dst-scegli { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; width: 100%; padding: 6px; border: 0; border-radius: 8px; background: none; color: var(--testo); text-align: left; }
+.dst-scegli strong { padding-right: 64px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dst-scegli small { color: var(--testo-2); font-size: 12px; }
+.dst-mini { display: block; width: 100%; height: 92px; border: 1px solid var(--linea); border-radius: 6px; }
+.dst-voce .bo, .dst-corrente { position: absolute; right: 8px; bottom: 8px; }
+.dst-voce .bo { min-width: 44px; height: 28px; font-size: 12px; }
+.dst-corrente { color: var(--accento-testo); font-size: 12px; font-weight: 600; }
+.dst-scheda { display: grid; gap: 10px; align-content: start; overflow-y: auto; min-height: 0; padding-right: 4px; }
+.dst-tela { display: block; width: 100%; height: 190px; border: 1px solid var(--linea); border-radius: 8px; }
+.dst-testa { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.dst-testa > strong { align-self: center; }
+.dst-testa > strong, .dst-testa > .tex-campo { flex: 1 1 160px; }
+.dst-testa .btn { min-height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13px; }
+.dst-testa .btn.piatto { padding: 0 4px; }
+.dst-gruppo { margin: 0; padding: 0; border: 0; min-width: 0; }
+.dst-gruppo legend { padding: 0 0 4px; font-size: 13px; font-weight: 600; }
+.dst-campi { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px 8px; }
+.dst-finestra .tex-campo label { font-weight: 400; }
+.dst-finestra .nota { margin: 0; color: var(--testo-2); font-size: 12px; }
+.dst-fine { border-top: 1px solid var(--linea); padding-top: 10px; }
+.dst-fine .btn:disabled, .dst-testa .btn:disabled { color: var(--testo-2); background: none; border-color: var(--linea); cursor: default; }
+#dst-applica { margin-right: auto; }
+@media (max-width: 760px) { .dst-finestra > div:first-child { grid-template-rows: none; overflow-y: auto; } .dst-piano { grid-template-columns: minmax(0, 1fr); } .dst-elenco { max-height: 230px; } }

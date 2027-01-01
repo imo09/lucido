@@ -66,7 +66,7 @@ function libPersonaleDa(blocco) {
 // ---------- dal catalogo al disegno ----------
 // libMetti(ctx, blocco): il blocco e quelli che contiene entrano nel disegno, se non ci sono
 function libMetti(ctx, blocco) {
-  for (const b of libConAnnidati(blocco, n => libDi(ctx.doc, n))) if (!ctx.doc.blocchi[b.nome]) ctx.t.blocco.aggiungi(texDaBlocco(ctx, libPerDisegno(ctx.doc, b)));
+  for (const b of libConAnnidati(blocco, n => libDi(ctx.doc, n))) if (!ctx.doc.blocchi[b.nome]) ctx.t.blocco.aggiungi(disDaBlocco(ctx, texDaBlocco(ctx, libPerDisegno(ctx.doc, b))));
 }
 // libSulLucido(ctx, scelto, 'VERDE') -> { lucido } da dare all'oggetto nuovo. Il lucido consigliato si crea se è uno di quelli della libreria;
 // se c'è ma è bloccato, o non si conosce, l'oggetto va sul lucido corrente.

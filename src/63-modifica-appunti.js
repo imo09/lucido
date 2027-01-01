@@ -66,7 +66,8 @@ comando({
     if (!dati) throw erroreUtente('Non c\'è nulla da incollare: prima copia degli oggetti con Ctrl+C');
     const r = modPosa(ctx, dati, punto || dati.base);
     return { creati: r.creati, messaggio: conta(r.creati.length, 'oggetto incollato', 'oggetti incollati') + (r.lucidi.length ? ', ' + conta(r.lucidi.length, 'lucido nuovo', 'lucidi nuovi') + ' (' + r.lucidi.join(', ') + ')' : '')
-      + (r.blocchi ? ', ' + conta(r.blocchi, 'blocco nuovo', 'blocchi nuovi') : '') + (r.rinominati.length ? '. Con un nome nuovo, perché qui quello vecchio è un altro blocco: ' + r.rinominati.join(', ') : '') };
+      + (r.blocchi ? ', ' + conta(r.blocchi, 'blocco nuovo', 'blocchi nuovi') : '') + (r.rinominati.length ? '. Con un nome nuovo, perché qui quello vecchio è un altro blocco: ' + r.rinominati.join(', ') : '')
+      + (r.stili.length ? '. Stili di quota con un nome nuovo, perché qui quello vecchio è diverso: ' + r.stili.join(', ') : '') };
   },
   *guida(ctx) {
     const dati = MOD_APPUNTI.dati;

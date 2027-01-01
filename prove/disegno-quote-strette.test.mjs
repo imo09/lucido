@@ -10,7 +10,7 @@ const testo = (b, d, o) => b.m('oggettoPrimitive')(d, o).find(x => x.p === 'test
 const imposta = (b, scala, segno = 'tratto', unita = 'm') => b.lavoro.registro.esegui('Prepara', t => { t.documento({ scala }); t.op({ su: 'doc', fa: 'cambia', campi: { stiliQuota: [{ nome: 'S', altezzaCarta: 1.8, segno, unita, decimali: 2 }], stileQuota: 'S' } }); });
 // guarda(b, d, girate): i riquadri veri dei testi, visti lungo la linea di quota; dice quali coppie si toccano e quali linee passano su un testo
 function guarda(b, d, girate = 0) {
-  const { m } = b, torna = p => m('matPunto')(m('matRuota')(-girate), p), h = 1.8 * d.scala / 1000, prim = quote(d).map(o => m('oggettoPrimitive')(d, o)), male = [];
+  const { m } = b, torna = p => m('matPunto')(m('matRuota')(-girate), p), h = m('altezzaVera')(quote(d)[0], d), prim = quote(d).map(o => m('oggettoPrimitive')(d, o)), male = [];
   const box = prim.map(ps => {
     const t = ps.find(x => x.p === 'testo'), p = torna(t.pos), w = m('carLargo')(t.testo, h) / 2, [su, giu] = m('carAlto')(t.testo, h), dritto = Math.cos((t.angolo - girate) * Math.PI / 180) > 0;
     return { x1: p[0] - w, x2: p[0] + w, y1: p[1] - (dritto ? giu : su), y2: p[1] + (dritto ? su : giu) };
@@ -51,6 +51,21 @@ test('file a caso: in serie o una alla volta, in ordine o no, dritte, in piedi, 
     else for (const i of misure.map((_, k) => [come > 0.65 ? caso() : k, k]).sort((u, v) => u[0] - v[0]).map(u => u[1])) { const al = caso() < 0.3; fai(b, 'quota', { da: punti[al ? i + 1 : i], a: punti[al ? i : i + 1], linea }); }
     assert.equal(quote(b.doc).length, misure.length);
     for (const scala of [20, 50, 100, 200]) assert.deepEqual(guarda(b, { ...b.doc, scala }, girate), [], 'giro ' + giro + ', ' + misure.join(' ') + ', 1:' + scala);
+  }
+});
+
+test('stili a caso: segno, lunghezze, distanze, altezza, unità, prefisso e suffisso; i testi si dispongono con le misure vere dello stile', () => {
+  let seme = 11;
+  const caso = () => (seme = seme * 16807 % 2147483647) / 2147483647, uno = elenco => elenco[Math.floor(caso() * elenco.length)], forse = (k, v) => (caso() < 0.5 ? { [k]: v } : {}), fra = (da, a) => Math.round((da + caso() * (a - da)) * 100) / 100;
+  for (let giro = 0; giro < 240; giro++) {
+    const b = banchetto(), { m } = b, girate = [0, 90, 37, 180][giro % 4], misure = Array.from({ length: 2 + Math.floor(caso() * 6) }, () => uno([0.1, 0.1, 0.12, 0.3, 0.3, 0.45, 0.8, 0.9, 1.2, 2, 3, 4.5]));
+    const segno = uno(['tratto', 'freccia', 'punto', 'nessuno']), altezzaCarta = fra(1, 3.5), stile = { nome: 'A caso', altezzaCarta, segno, unita: uno(['m', 'cm', 'mm']), decimali: uno([0, 1, 2, 3]), ...(segno === 'freccia' ? forse('aperta', true) : {}), ...forse('segnoLungo', fra(0.5, 4)), ...forse('segnoPenna', fra(0.1, 0.5)), ...forse('prosegue', fra(0, 3)),
+      ...forse('oltre', fra(0, 4)), ...forse('distacco', fra(0, 4)), ...forse('lungoRif', fra(1, 9)), ...forse('stacco', fra(0.35 * altezzaCarta, 2)), ...forse('prefisso', uno(['L ', 'circa ', '~'])), ...forse('suffisso', uno([' cm', ' m', ' (netti)'])) };
+    b.lavoro.registro.esegui('Prepara', t => { t.documento({ scala: uno([50, 100, 200]) }); t.op({ su: 'doc', fa: 'cambia', campi: { stiliQuota: [stile], stileQuota: 'A caso' } }); });
+    let x = 0;
+    const gira = p => m('matPunto')(m('matRuota')(girate), p), punti = [[0, 0], ...misure.map(v => [x += v, 0])].map(gira);
+    fai(b, 'quoteserie', { punti, linea: gira([0, caso() < 0.5 ? -1 : 1]), modo: 'allineata' });
+    for (const scala of [20, 50, 100, 200]) assert.deepEqual(guarda(b, { ...b.doc, scala }, girate), [], 'giro ' + giro + ', 1:' + scala + ', ' + misure.join(' ') + ', ' + JSON.stringify(stile));
   }
 });
 
