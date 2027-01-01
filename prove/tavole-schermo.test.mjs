@@ -235,7 +235,7 @@ test('l\'editor del cartiglio: un bordo trascinato, una casella nuova con un tes
   await p.selectOption('[name="contenuto"]', 'testo');
   await p.fill('[name="testo"]', 'Progetto'); await p.press('[name="testo"]', 'Tab');
   await p.fill('[name="h"]', '3,5'); await p.press('[name="h"]', 'Tab');
-  assert.ok((await p.textContent('.tved-foglio svg')).includes('Progetto'));
+  await finche(p, () => document.querySelector('.tved-foglio svg').textContent.includes('Progetto'));   // lasciato il campo, il disegno si rifà un istante dopo (tavDopo)
   await p.fill('[name="nome"]', 'Studio');
   await p.fill('[name="etichetta"]', 'Fase');
   await p.click('[data-azione="salva"]');   // senza lasciare prima il campo: il clic non si perde e la modifica nemmeno
