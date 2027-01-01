@@ -424,6 +424,6 @@ test('i comandi dell\'edilizia si descrivono da soli: sigle, esempi, strumenti p
   uguale(m('comandoSchema')(m('COMANDI').inserisci).required, ['blocco']);
   uguale(m('GRUPPI').edilizia, { ordine: 15, tavolozza: true, id: 'edilizia', titolo: 'Edilizia' });
   // tipi con i campi del contratto
-  uguale(['muro', 'porta', 'finestra', 'pilastro'].map(t => Object.keys(m('TIPI')[t].campi)), [['da', 'a', 'spessore', 'filo', 'arco', 'altezza', 'tipologia', 'rovescio'], ['pos', 'larghezza', 'angolo', 'mano', 'verso', 'anta', 'vetrata', 'altezza', 'muro'], ['pos', 'larghezza', 'angolo', 'spessore', 'altezza', 'davanzale', 'muro'], ['pos', 'forma', 'larghezza', 'profondita', 'angolo']]);
+  uguale(['muro', 'porta', 'finestra', 'pilastro'].map(t => Object.keys(m('TIPI')[t].campi)), [['da', 'a', 'spessore', 'filo', 'arco', 'altezza', 'tipologia', 'rovescio'], ['pos', 'larghezza', 'angolo', 'mano', 'verso', 'anta', 'vetrata', 'altezza', 'tipologia', 'muro'], ['pos', 'larghezza', 'angolo', 'spessore', 'altezza', 'davanzale', 'tipologia', 'muro'], ['pos', 'forma', 'larghezza', 'profondita', 'angolo', 'tipologia']]);
   uguale(m('oggettoDescrivi')(m('docNuovo')('x'), { id: 'o1', tipo: 'muro', lucido: 'l2', da: [0, 0], a: [4.4, 0], spessore: 0.3, filo: 'asse' }), 'Muro su MURI, 4,40 m');
 });
