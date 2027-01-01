@@ -11,7 +11,7 @@ test('le stratigrafie pronte sono valide, e ognuna è anche una sezione da inser
   for (const id of Object.keys(m('TPL_PRONTE'))) {
     assert.match(id, /^[MTSCFK]-[A-Z0-9-]+$/, id);
     const t = m('tplControlla')(m('tplPronta')(id));
-    assert.equal(id[0], m('TPL_DI')[t.di][1], id + ': la sigla del genere');
+    assert.equal(id[0], t.di === 'terra' ? 'F' : m('TPL_DI')[t.di][1], id + ': la sigla del genere');   // contro terra i codici sono CT01: F01 è delle finestre
     assert.ok(t.titolo.length <= 42, id + ': titolo breve');
     assert.ok(m('libBlocco')(id).descrizione.startsWith(t.titolo), id);
   }
