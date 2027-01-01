@@ -54,7 +54,8 @@ scrivi('index.html', html);
 // Le librerie caricate a richiesta: i file che servono a lavorare (non licenze e note), ognuno con la sua impronta. Il primo è quello che si chiede per primo.
 const LIBRERIE = {
   'lib/pdfjs/': ['pdf.min.mjs', 'pdf.worker.min.mjs', 'wasm/jbig2.wasm', 'wasm/openjpeg.wasm', 'wasm/qcms_bg.wasm', ...['Regular', 'Bold', 'Italic', 'BoldItalic'].map(s => `standard_fonts/LiberationSans-${s}.ttf`)],
-  'lib/libredwg/': ['dwg-lavoratore.js', 'libredwg.js', 'libredwg.wasm']
+  'lib/libredwg/': ['dwg-lavoratore.js', 'libredwg.js', 'libredwg.wasm'],
+  'lib/three/': ['three.module.js', 'three.core.js']
 };
 const librerie = JSON.stringify(Object.fromEntries(Object.entries(LIBRERIE).map(([cartella, nomi]) => [cartella, Object.fromEntries(nomi.map(f => [f, sha(fs.readFileSync(path.join(QUI, cartella, f)), 'hex').slice(0, 20)]))])), null, 1);
 for (const f of fs.readdirSync(path.join(QUI, 'src', 'servizio'))) scrivi(f, metti(leggi('src/servizio/' + f)).replaceAll('{{IMPRONTA}}', impronta).replace('{{LIBRERIE}}', () => librerie));

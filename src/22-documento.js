@@ -32,8 +32,8 @@ const copia = valore => JSON.parse(JSON.stringify(valore));   // il documento è
 //   agganci       (oggetto, doc) -> [{ tipo: 'estremo' | 'medio' | 'centro' | 'quadrante' | 'inserimento', p }]
 //   dopoSpecchio  (oggetto) -> campi da correggere dopo uno specchio (per l'arco: gli estremi si scambiano)
 //   dipende       da che cosa dipendono le primitive, oltre che dall'oggetto: un elenco (o una funzione (oggetto, doc) che lo dà) di
-//                 'scala' | 'blocchi' | 'lucidi' | 'muri'. [] = da nient'altro. Se manca: da tutto il disegno, e si rifanno a ogni passo
-//   tocca         'muri' se un cambiamento di un oggetto di questo tipo si vede anche in altri oggetti (chi ha 'muri' fra le dipendenze)
+//                 'scala' | 'blocchi' | 'lucidi' | 'muri' | 'modello' | 'sezioni'. [] = da nient'altro. Se manca: da tutto il disegno, e si rifanno a ogni passo
+//   tocca         'muri' o 'modello' se un cambiamento di un oggetto di questo tipo si vede anche in altri oggetti (chi ha 'muri' fra le dipendenze)
 const TIPI = {};
 function tipoOggetto(def) {
   if (!def.nome || !def.campi || typeof def.primitive !== 'function') throw new Error('tipoOggetto: servono nome, campi e primitive');
@@ -236,14 +236,14 @@ function docControlla(d) {
 // Che cosa è cambiato, e quando. Ogni operazione alza la revisione del documento (23-transazioni.js) e i contatori di ciò che tocca: chi tiene
 // dei conti in memoria rifà solo quelli che dipendono da ciò che è cambiato. Lo stato di un documento:
 //   rev         la revisione: sale a ogni operazione
-//   volte       { scala, blocchi, lucidi, muri, stili (di quota), texture }: quante volte è cambiata ognuna di queste cose
+//   volte       { scala, blocchi, lucidi, muri, modello, sezioni, stili (di quota), texture }: quante volte è cambiata ognuna di queste cose
 //   voci        id -> { o, n }: l'oggetto e il suo posto nell'ordine di disegno (n cresce, con salti). Si costruisce quando serve
 //   giornale    gli id toccati, in fila: da qui l'indice delle posizioni (22-indice.js) sa che cosa rifare. epoca: sale quando ricomincia
 const NESSUNO = [], STATI_DOC = new WeakMap(), CONTI = new WeakMap();
 function docStato(doc) {
   let s = STATI_DOC.get(doc);
   const elenco = doc.oggetti || NESSUNO;
-  if (!s) STATI_DOC.set(doc, s = { rev: 0, volte: { scala: 0, blocchi: 0, lucidi: 0, muri: 0, stili: 0, texture: 0 }, elenco, quanti: elenco.length, voci: null, giornale: [], epoca: 0, daBlocchi: null });
+  if (!s) STATI_DOC.set(doc, s = { rev: 0, volte: { scala: 0, blocchi: 0, lucidi: 0, muri: 0, modello: 0, sezioni: 0, stili: 0, texture: 0 }, elenco, quanti: elenco.length, voci: null, giornale: [], epoca: 0, daBlocchi: null });
   else if (s.elenco !== elenco || s.quanti !== elenco.length) docStatoNuovo(s, doc);   // l'elenco è cambiato senza passare da un'operazione
   return s;
 }
@@ -261,7 +261,7 @@ function docToccato(doc, op, o) {
   if (!op || s.elenco !== doc.oggetti) return docStatoNuovo(s, doc);
   s.rev++;
   if (op.su === 'lucidi' || op.su === 'blocchi') { s.volte[op.su]++; return; }
-  if (op.su === 'doc') { if ('scala' in op.campi) s.volte.scala++; if ('stiliQuota' in op.campi) s.volte.stili++; if ('texture' in op.campi) s.volte.texture++; if ('tipologie' in op.campi) s.volte.muri++; return; }
+  if (op.su === 'doc') { if ('scala' in op.campi) s.volte.scala++; if ('stiliQuota' in op.campi) s.volte.stili++; if ('texture' in op.campi) s.volte.texture++; if ('tipologie' in op.campi) s.volte.muri++; if ('piani' in op.campi) s.volte.modello++; return; }
   if (op.su !== 'oggetti') return;
   s.quanti = doc.oggetti.length;
   if (s.voci) { if (op.fa === 'aggiungi') docMetti(s, o, op.indice); else if (op.fa === 'togli') s.voci.delete(o.id); else s.voci.get(o.id).o = o; }

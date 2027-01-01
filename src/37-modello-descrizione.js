@@ -5,7 +5,7 @@
 
 // le chiavi ammesse, con ciò che vogliono dire: è anche il testo che il motore da terminale dà a chi scrive (motore/istruzioni.js)
 const MDL_FORMA = {
-  '': { nome: 'come si chiama il disegno', scalaDisegno: 'la scala delle piante: 50 o 100', muri: 'esterno, interno e solaio: uno spessore, oppure il nome di una stratigrafia della libreria', pianta: '[larghezza, profondità] di un rettangolo da 0;0, oppure i punti del filo esterno', piani: 'dal basso in alto', scale: 'le scale fra un piano e quello sopra', tetto: 'uno, o un elenco' },
+  '': { nome: 'come si chiama il disegno', scalaDisegno: 'la scala delle piante: 50 o 100', muri: 'esterno, interno e solaio: uno spessore, oppure il nome di una stratigrafia della libreria', pianta: '[larghezza, profondità] di un rettangolo da 0;0, oppure i punti del filo esterno', piani: 'dal basso in alto', scale: 'le scale fra un piano e quello sopra', tetto: 'uno, o un elenco', viste: 'i disegni da ricavare, in fila sotto alle piante: ["prospetti", "assonometria"], oppure "sud", "nord", "est", "ovest"', sezioni: 'le linee di taglio; ognuna dà il suo disegno' },
   muri: { esterno: '0.35', interno: '0.10', solaio: '0.30' },
   piani: { nome: 'Piano terra', codice: 'PT, P1, S1: se manca lo sceglie il programma', quota: 'pavimento finito; se manca, sopra il piano di sotto', altezza: 'netta, da pavimento a soffitto; 2.70 se manca', come: 'nome o codice di un piano precedente: prende da lui tutto ciò che qui non c\'è scritto',
     pianta: 'se diversa da quella dell\'edificio', interni: 'i muri interni: ognuno un elenco di punti sull\'asse, oppure { punti, spessore, altezza }', aperture: 'porte e finestre', pilastri: '{ a, larghezza, profondita, forma, angolo, altezza }', travi: '{ da, a, larghezza, altezza, quota }',
@@ -14,6 +14,7 @@ const MDL_FORMA = {
     tipo: 'finestra, porta, portafinestra o vano', anta: 'battente, doppia, scorrevole, scomparsa', mano: 'sx o dx', lato: 'un punto dalla parte in cui apre', tipologia: 'un codice del disegno' },
   arredi: { blocco: 'nome nella libreria', a: '[x, y]', angolo: 'un blocco da parete a 0 ha il muro a sud, a 90 a est, a 180 a nord, a 270 a ovest', aggancia: 'true lo appoggia al muro più vicino e lo gira da solo', specchio: '' },
   scale: { piano: 'da quale piano parte', a: 'il mezzo della prima alzata; per la chiocciola il centro', angolo: 'dove si sale', forma: 'dritta, pianerottolo, elle, u, elle-ventaglio, u-ventaglio, chiocciola', larghezza: '', altezza: 'se manca, fino al pavimento di sopra', alzate: '', pedata: '', prima: 'alzate prima della svolta', pozzo: '', svolta: 'sx o dx' },
+  sezioni: { da: '[x, y] di un capo della linea, fuori dai muri', a: '[x, y] dell\'altro capo', guarda: 'un punto dalla parte verso cui si guarda', nome: 'A, B: se manca, il primo libero' },
   tetto: { forma: 'piano o falde', pendenza: 'in percento', timpani: 'corti per due falde, o nord, est, sud, ovest', sporto: '', spessore: '', parapetto: 'quanto sale', muretto: 'quanto è spesso', quota: '', pianta: 'se diversa', piano: 'se non è l\'ultimo' }
 };
 const MDL_ESEMPIO = { nome: 'Casa di prova', muri: { esterno: 0.35, interno: 0.1, solaio: 0.3 }, pianta: [10, 8],
@@ -24,7 +25,8 @@ const MDL_ESEMPIO = { nome: 'Casa di prova', muri: { esterno: 0.35, interno: 0.1
     { nome: 'Piano primo', come: 'Piano terra', aperture: [{ muro: 'sud', a: 2, larghezza: 1.4, altezza: 1.4, davanzale: 0.9 }, { muro: 0, a: 1, larghezza: 0.8, altezza: 2.1, tipo: 'porta', lato: [7, 1.4] }, { muro: 0, a: 6, larghezza: 0.8, altezza: 2.1, tipo: 'porta', lato: [5, 6.4] }], vani: { Camera: [3, 4], Bagno: [8, 1.5], Disimpegno: [8, 7.25] } }
   ],
   scale: [{ piano: 'Piano terra', a: [6.75, 3.9], angolo: 90, forma: 'u', larghezza: 1, pedata: 0.27, svolta: 'dx' }],
-  tetto: { forma: 'falde', pendenza: 35, timpani: 'corti', sporto: 0.5 } };
+  tetto: { forma: 'falde', pendenza: 35, timpani: 'corti', sporto: 0.5 },
+  viste: ['prospetti'], sezioni: [{ da: [-1, 4.5], a: [11, 4.5], guarda: [5, 8] }] };
 
 const mdlOggettoPiano = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const mdlEDescrizione = dati => mdlOggettoPiano(dati) && Array.isArray(dati.piani);
@@ -89,6 +91,14 @@ function mdlTraduci(d) {
     if (!su) return sbaglia(qui + ', piano', 'nessun piano si chiama "' + t.piano + '"');
     if (!giro) return;
     metti(qui, 'tetto', { forma: 'piano', ...(t.spessore === undefined ? { spessore: misure.solaio } : {}), ...(t.parapetto && t.muretto === undefined ? { muretto: misure.esterno } : {}), ...resto, punti: giro.map(p => pSomma(p, su.o)) });
+  });
+  // le viste per ultime: guardano l'edificio finito
+  elenco(d.viste, 'viste').forEach((v, i) => (['prospetti', 'assonometria', ...EDIL_LATI].includes(v) ? metti('viste ' + (i + 1), 'vista', { quale: v }) : sbaglia('viste ' + (i + 1), '"' + v + '" non si conosce. Vale prospetti, sud, nord, est, ovest, assonometria')));
+  elenco(d.sezioni, 'sezioni').forEach((s, i) => {
+    const qui = 'sezioni ' + (i + 1);
+    if (!chiavi(s, 'sezioni', qui)) return;
+    if (!punto(s.da) || !punto(s.a) || (s.guarda !== undefined && !punto(s.guarda))) return sbaglia(qui, 'servono i punti "da" e "a", e "guarda" se c\'è è un punto: [x, y]');
+    metti(qui, 'sezione', { nome: s.nome, da: pSomma(s.da, piani[0].o), a: pSomma(s.a, piani[0].o), guarda: s.guarda && pSomma(s.guarda, piani[0].o) });
   });
   return fine();
 }

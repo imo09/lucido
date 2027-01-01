@@ -2,7 +2,7 @@
 
 Le idee e le decisioni per portare lucido da programma di disegno in due dimensioni a piattaforma di progetto: modello dell'edificio, viste che ne derivano, oggetti in tre dimensioni, quantità, costi, tempi. Chi apre una sessione su questi temi parte da qui.
 
-Le voci **[deciso]** sono scelte dell'autore. Le voci [proposto] sono raccomandazioni: si possono cambiare, scrivendolo nell'handoff. Le voci [provato] sono state eseguite. Ciò che è già nell'app è segnato [fatto]: per ora i blocchi T, U e V.
+Le voci **[deciso]** sono scelte dell'autore. Le voci [proposto] sono raccomandazioni: si possono cambiare, scrivendolo nell'handoff. Le voci [provato] sono state eseguite. Ciò che è già nell'app è segnato [fatto]: per ora i blocchi T, U, V e W.
 
 ## A. L'idea
 
@@ -22,7 +22,7 @@ Le voci **[deciso]** sono scelte dell'autore. Le voci [proposto] sono raccomanda
 3. **Strada scelta [provato]: una skill leggera che scarica il motore**. Contiene solo le istruzioni per prendere la versione pubblicata di lucido da GitHub e usarla. Motore, libreria, regole e istruzioni d'uso restano nella repo.
 4. **[deciso] Allineamento obbligatorio**: ogni modifica di lucido deve valere anche nella skill. Con il punto 3 è automatico: la skill usa sempre il ramo main. Non si ricarica, se non cambia il suo unico file.
 5. **[deciso] Scaricabile da lucido**: la build prepara il pacchetto della skill e l'app lo offre dalle Impostazioni.
-6. **Che cosa restituisce**: DWG, file `.lucido` da aprire nell'app, anteprima; poi IFC e 3D quando il motore li avrà (blocco W).
+6. **Che cosa restituisce**: DWG, file `.lucido` da aprire nell'app, anteprima; IFC [fatto]; il 3D è nell'app.
 7. **Istruzioni a pezzi [proposto]**: l'elenco intero dei comandi è di 88.552 caratteri. La skill legge un indice breve e poi solo i comandi e le voci di libreria che servono.
 8. **Nomi**: una prova vieta di nominare il servizio della chat fuori dal modulo dell'assistente. I testi della skill lo evitano, o la prova ammette il loro file, dicendolo.
 9. **Controllo automatico [proposto]**: le prove girano su GitHub a ogni richiesta di unione, e con gli errori non si unisce. [fatto]: `.github/workflows/prove.yml`. Il blocco dell'unione lo attiva l'autore nelle impostazioni della repo.
@@ -75,11 +75,13 @@ Le voci **[deciso]** sono scelte dell'autore. Le voci [proposto] sono raccomanda
 
 ## D. Vista 3D nell'app
 
+Fatta come scritto qui [fatto]: `moduli/viste.md`.
+
 1. **[deciso] three.js**, come eccezione a "nessuna libreria": sta in `lib/` con licenza e provenienza, non arriva dalla rete di altri, si carica al primo uso, come LibreDWG e il lettore di PDF. Da scrivere nei contratti, H7.
 2. **[deciso] Lo spazio modello è anche in 3D**, con un **cubo di navigazione** che dice da che parte si guarda. Un clic su una faccia porta a quella vista, trascinandolo si ruota [proposto]; facce in italiano (Alto, Basso, Fronte, Retro, Sinistra, Destra) e nord del disegno.
 3. **La pianta resta la vista dall'alto di oggi** [proposto], sulla tela che c'è già: veloce e precisa. Uscendo dall'alto si passa alla vista 3D dello stesso disegno.
 4. **Primo passo [proposto]**: in 3D si guarda, si sceglie un oggetto e se ne cambiano le proprietà; si disegna in pianta. Disegnare in 3D viene dopo.
-5. Va deciso come si comporta su tablet e telefono, dove oggi si guarda e si annota.
+5. Su tablet e telefono, dove oggi si guarda e si annota, per ora si guarda, si gira e si sceglie.
 
 ## E. Libreria in tre dimensioni
 
@@ -151,7 +153,7 @@ Un blocco è una sessione, come in `piano.md`. L'ordine è **[deciso]**, tranne 
 | 1 | T [fatto] | skill che scarica il motore, pacchetto dalle Impostazioni, via IS, prove automatiche su GitHub | prova nella chat vera |
 | 2 | U [fatto] | icone per tutte le voci, difetto della scheda sui menu | - |
 | 3 | V [fatto] | modello dell'edificio: piani, solai, tetti, vani; descrizione nei contratti | - |
-| 4 | W | sezioni, prospetti, IFC; vista 3D con three.js e cubo di navigazione | V |
+| 4 | W [fatto] | sezioni, prospetti, IFC; vista 3D con three.js e cubo di navigazione | V |
 | 5 | X | regole come controlli, provate sugli ambienti tipo | V |
 | 6 | Y | oggetti in 3D: prima sanitari, cucina e arredi, poi tutte le altre categorie | W |
 | 7 | Z | strutture e impianti di massima | W, X |
@@ -165,5 +167,5 @@ Prima del codice di T, V e W si aggiornano i contratti (B, H6, H7, M) e le scelt
 
 1. **Skill vera in una chat nuova**: la skill c'è (`moduli/skill.md`); la prova in una chat la fa l'autore.
 2. **Verifica fuori da lucido**: aprire in AutoCAD un DWG e in un programma BIM un IFC. I DWG veri di altri programmi si provano con `DWG_ESEMPI`. Quali programmi usa l'autore è da sapere.
-3. **3D su tablet e telefono**: solo guardare, o anche altro (D5).
+3. **3D su tablet e telefono**: per ora si guarda, si gira e si sceglie (D5). Altro è da decidere.
 4. **Prezzi e rese**: da quale elenco dell'autore si parte (G5).

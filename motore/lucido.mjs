@@ -26,7 +26,7 @@ const tema = leggi('src/10-stile.css').split(':root {')[1].split('}')[0], ruolo 
 const colori = n => /^#/.test(n) ? n : ruolo('ink-' + n) || ruolo('ink-nero'), fondo = ruolo('tavolo');
 
 // ---------- file ----------
-const FORMATI = ['lucido', 'dwg', 'dxf', 'svg', 'png'];
+const FORMATI = ['lucido', 'dwg', 'dxf', 'svg', 'png', 'ifc'];
 const avviso = testo => console.log('Attenzione: ' + testo);
 async function apri(file) {
   if (!fs.existsSync(file)) throw sbaglio('Il file non c\'è: ' + file);
@@ -102,7 +102,7 @@ const VERBI = {
   disegna: { uso: 'disegna elenco.json --nome "Pianta" --cartella uscita [--scala 100] [--formati lucido,dwg,dxf,svg,png] [--su esistente.lucido]', opzioni: ['nome', 'cartella', 'scala', 'formati', 'su'],
     nota: '--su aggiunge l\'elenco a un disegno che c\'è già: gli oggetti di prima restano e non si possono indicare. Per correggere un disegno tuo, cambia l\'elenco e rifallo da capo',
     passo: 'Scrivi l\'elenco in un file, poi fanne il disegno. Se ci sono errori correggili tutti e ripeti; poi guarda l\'anteprima PNG e correggi ciò che non va, prima di consegnare DWG e file .lucido:', fai: disegna },
-  edificio: { uso: 'edificio descrizione.json --cartella uscita [--formati lucido,dwg,dxf,svg,png]', opzioni: ['nome', 'cartella', 'scala', 'formati'],
+  edificio: { uso: 'edificio descrizione.json --cartella uscita [--formati lucido,dwg,dxf,svg,png,ifc]', opzioni: ['nome', 'cartella', 'scala', 'formati'],
     nota: 'senza file spiega come si scrive la descrizione, con un esempio',
     passo: 'Per un edificio intero, con i suoi piani, scrivi una descrizione al posto dell\'elenco: è più breve. Chiedi prima la forma con `' + QUI + ' edificio`, poi:', fai: (parole, o) => parole.length ? disegna(parole, o) : console.log(m('motEdificio')()) },
   leggi: { uso: 'leggi pianta.dwg [--cartella uscita] [--formati png]', opzioni: ['cartella', 'formati'], passo: 'Se ti danno un file .lucido, .dwg o .dxf, leggilo così; --formati lo converte o ne fa un\'anteprima:', fai: async ([file], o) => {

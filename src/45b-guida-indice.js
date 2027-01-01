@@ -53,7 +53,7 @@ gdCapitolo({ id: 'sottofondi', titolo: 'Sottofondi e riferimenti esterni', ordin
   voci: ['gd-sottofondi', 'gd-sottofondi-collegati', 'gd-sottofondi-ricalco'], parole: ['sotto', 'rif', 'xref', 'immagin', 'ricalc'] });
 gdCapitolo({ id: 'libreria', titolo: 'Libreria edilizia', ordine: 110, intro: 'Muri, porte, finestre, blocchi pronti per impianti e arredi, texture per riempire le aree.',
   voci: ['gd-libreria'], parole: ['legend', 'lib', 'edil', 'blocc', 'mur', 'port', 'finestr', 'textur'] });
-gdCapitolo({ id: 'edificio', titolo: 'Modello dell\'edificio', ordine: 112, intro: 'Dalle piante all\'edificio intero: piani, solai, tetti, vani.', voci: ['mdl-piani', 'mdl-solaio-tetto', 'mdl-vano', 'mdl-descrizione'], parole: ['mdl'] });
+gdCapitolo({ id: 'edificio', titolo: 'Modello dell\'edificio', ordine: 112, intro: 'Dalle piante all\'edificio intero: piani, solai, tetti, vani; poi sezioni, prospetti e vista 3D.', voci: ['mdl-piani', 'mdl-solaio-tetto', 'mdl-vano', 'mdl-descrizione', 'vst-viste', 'vst-tredi', 'vst-ifc'], parole: ['mdl', 'vst'] });
 gdCapitolo({ id: 'assistente', titolo: 'Assistente', ordine: 120, intro: 'Chiedere le modifiche a parole: l\'assistente le prepara come proposta e tu decidi.',
   voci: ['gd-assistente', 'proposta', 'gd-assistente-allegati', 'gd-assistente-chiave'], parole: ['ass', 'propost', 'chiave', 'skill'] });
 gdCapitolo({ id: 'tablet', titolo: 'Tablet e telefono', ordine: 130, intro: 'Sugli schermi piccoli il disegno si legge e si rivede; le modifiche passano dall\'assistente.',

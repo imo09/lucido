@@ -300,3 +300,39 @@ Solo documenti: nessun codice è cambiato, la versione resta 0.9.0.
 
 1. Blocco W. I solidi partono da `mdlQuadro` e `mdlAlzato`.
 2. **Manuali**: dal Drive si leggono solo le prime 80 pagine di Neufert, e di Allen nulla, perché i file superano i 10 MB che il collegamento concede. Serve una scelta dell'autore prima dei blocchi X e Y.
+
+## Blocco W - viste e tre dimensioni
+
+Versione 0.13.0. Documento: `moduli/viste.md`; contratto: sezione O.
+
+### Fatto
+
+1. [fatto] **Sezioni, prospetti, assonometrie**: comandi SZ e VS. Sono oggetti del disegno, seguono il modello, vanno in tavola, DXF e DWG.
+2. [fatto] **Vista 3D e cubo di navigazione**: comando 3D, stessa selezione e stesse proprietà della pianta, edificio fino a un piano scelto.
+3. [fatto] **IFC4** in scrittura, dall'app e dal terminale, con identificativi che non cambiano rifacendo il file.
+4. [fatto] **Descrizione dell'edificio**: chiavi `viste` e `sezioni`.
+
+### Scelte sulle voci [proposto] di `piattaforma.md`
+
+1. **D2, trascinare il cubo per ruotare**: com'era proposto. In più si scelgono spigoli e vertici.
+2. **D3, la pianta resta quella di oggi**: com'era proposto. Alto sul cubo riporta alla pianta com'era, con zoom e posizione.
+3. **D4, in 3D si guarda, si sceglie e si cambiano le proprietà**: com'era proposto. Un comando che chiede un punto riporta alla pianta e lo dice.
+4. **D5, tablet e telefono**: si guarda, si gira e si sceglie, come sul computer.
+
+### Altre scelte
+
+1. **Cubo senza three.js**: disegnato su una tela propria, c'è anche in pianta senza scaricare la libreria.
+2. **Linee nascoste esatte** e non da un'immagine: le viste si quotano e vanno in DWG come linee.
+3. **three.js non minificata**: il pacchetto di npm non ha più la versione minificata di `three.module.js`, e i file restano quelli originali.
+4. **Viste che costano**: nell'app si rifanno quando ci si ferma (`VST_PIGRO`).
+5. **Strumenti dell'assistente**: restano sotto i 128.000 caratteri (127.705). La sigla sta fra parentesi senza la parola "sigla". Il margine è quasi finito: il prossimo comando dovrà guadagnarsi il posto, o si cambia il modo di mandarli.
+
+### File di altri moduli toccati
+
+`22-documento` (contatori `modello` e `sezioni`), `37-modello-elementi` e `37-scale` (`tocca`), `37-modello-descrizione` (viste e sezioni), `37-m-abaco` (`abaQuanteAnte`), `38-assistente` (sigla), `45b-guida-indice` (capitolo), `servizio/sw.js` e `build.mjs` (three.js in memoria al primo uso), `motore/` (formato ifc, istruzioni, segno ±).
+
+### Da dove riprendere
+
+1. Blocco X, regole come controlli. Prima l'autore guarda 3D, sezioni e prospetti.
+2. **Manuali**: servono divisi in parti leggibili, o dal computer dell'autore.
+3. **Da provare a mano**: un IFC in un programma BIM, il 3D su un telefono vero.

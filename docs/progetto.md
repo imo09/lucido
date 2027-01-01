@@ -36,7 +36,7 @@ Versione 0.1, aggiornato dopo l'unione dei moduli. Che cosa è l'app, che cosa n
 
 ## C. Che cosa non fa, di proposito
 
-1. Calcoli strutturali e dimensionamento degli impianti. Tre dimensioni, computi, stima e modelli informativi erano in questo elenco: ora sono un obiettivo deciso dall'autore, non ancora fatto (`piattaforma.md`).
+1. Calcoli strutturali e dimensionamento degli impianti. Tre dimensioni, computi, stima e modelli informativi erano in questo elenco: ora sono un obiettivo deciso dall'autore. Viste, 3D e scrittura IFC ci sono (`moduli/viste.md`), il resto no (`piattaforma.md`).
 2. Lavoro a più mani nello stesso momento sullo stesso disegno.
 3. Disegno a mano da telefono.
 4. Garanzia di fedeltà completa a un DWG: ciò che non si converte viene detto, e il lavoro prosegue su una copia.
@@ -56,10 +56,10 @@ Regole e buone prassi da cui l'app si scosta, con il motivo. Tutto il resto dell
 | B21 | non c'è un Cestino dei disegni: dopo un'eliminazione c'è Annulla per 6 secondi | come nel guscio. Dentro un disegno tutto si annulla, fino a 200 passi |
 | B23 | nessun promemoria della copia di sicurezza | come nel guscio; da aggiungere prima dell'uso vero |
 | B24 | nessun CSV | non ci sono dati a tabella; il formato aperto è il JSON del disegno, poi DXF |
-| B27 | l'app non sarà un solo file: i convertitori di formato stanno accanto, in `lib/` | vedi la riga seguente |
-| B28, "nessuna libreria" | i convertitori di formato (LibreDWG in WebAssembly per il DWG, un lettore di PDF per i sottofondi) sono librerie di terzi, caricate solo quando servono | scrivere a mano un lettore di DWG o di PDF non è ragionevole. Sono le uniche eccezioni: stanno nella repo con licenza e provenienza, non arrivano dalla rete, non entrano nella pagina. Chi le aggiunge allarga la regola di sicurezza della pagina del minimo necessario (contratti, H7) |
+| B27 | l'app non sarà un solo file: i convertitori di formato e la libreria del 3D stanno accanto, in `lib/` | vedi la riga seguente |
+| B28, "nessuna libreria" | i convertitori di formato (LibreDWG in WebAssembly per il DWG, un lettore di PDF per i sottofondi) e three.js per la vista 3D sono librerie di terzi, caricate solo quando servono | scrivere a mano un lettore di DWG o di PDF non è ragionevole; three.js l'ha scelta l'autore. Sono le uniche eccezioni: stanno nella repo con licenza e provenienza, non arrivano dalla rete, non entrano nella pagina. Chi le aggiunge allarga la regola di sicurezza della pagina del minimo necessario (contratti, H7) |
 | rete | l'assistente chiama un servizio esterno (l'indirizzo è in `docs/moduli/assistente.md`) con la chiave di chi usa l'app: è l'unico indirizzo esterno ammesso dalla regola di sicurezza della pagina | è facoltativo e spento in partenza; l'app resta completa senza rete |
-| B28, file di `lib/` | né LibreDWG (11,5 MB) né il lettore di PDF (2,9 MB) stanno nell'installazione: entrano nella memoria dell'app al primo uso, che chiede la rete | il peso non deve gravare su chi non apre quei file; dopo il primo uso funzionano anche senza rete |
+| B28, file di `lib/` | né LibreDWG (11,5 MB) né il lettore di PDF (2,9 MB) né three.js (2,1 MB) stanno nell'installazione: entrano nella memoria dell'app al primo uso, che chiede la rete | il peso non deve gravare su chi non apre quei file; dopo il primo uso funzionano anche senza rete |
 | patto sui dati del guscio | `D` tiene solo le preferenze; i disegni stanno in IndexedDB e viaggiano nella copia di sicurezza in un campo a parte (`disegni`) | i disegni sono troppo grandi per localStorage. Le sei funzioni del patto restano, per le preferenze |
 | prove della dotazione | `prove/schermo.test.mjs` e `prove/motore.test.mjs` sono quelle del guscio adattate, non intatte | la schermata principale non è una colonna e l'archivio è doppio. Ogni differenza è nei commenti delle prove |
 
@@ -81,7 +81,8 @@ Il lavoro è diviso in blocchi, con le scelte e l'ordine in `piano.md`. Le versi
 | 0.10 | motore da terminale, skill per una chat, prove automatiche su GitHub | T |
 | 0.11 | icone in tutti i menu | U |
 | 0.12 | modello dell'edificio: piani, solai, tetti, travi, vani, descrizione | V |
-| 0.13 e oltre | viste e 3D, regole, oggetti in 3D, computi e costi, tempi (`piattaforma.md`, sezione M) | W, X, Y, Z, N |
+| 0.13 | sezioni, prospetti, assonometrie, IFC, vista 3D con cubo di navigazione | W |
+| 0.14 e oltre | regole, oggetti in 3D, computi e costi, tempi (`piattaforma.md`, sezione M) | X, Y, Z, N |
 | 1.0 | dopo la prova fisica su computer, tablet e telefono e la revisione indipendente prevista dal Metodo di fabbrica | - |
 
 ## F. Punti aperti
@@ -137,3 +138,4 @@ I blocchi di `piano.md` le riprendono, tranne la 23 (più schede), che per ora r
 37. **Seconda fase della libreria, che cosa resta fuori**: piante riconoscibili di architetti, profili e sistemi di un produttore, particolari poco usati in Italia, tabelle con dati termici (punto 34). Misure spesso indicative, dichiarate nella nota di ogni voce; campi sportivi, scuole, sanità, strade, fuoco e strutture sono da verificare.
 38. **Versioni di prima e tipologie**: la 0.7 e quelle prima aprono un disegno con tipologie di porte, finestre e pilastri e lo disegnano, ma se lo salvano quelle tipologie si perdono; i pezzi restano con le loro misure.
 39. **Altezze tipiche senza fonte**: finestra 1,40 m e davanzale 0,90 m, usate nel modello quando il disegno non le dice. Ogni volta l'app dichiara quante sono; da confermare con una fonte (`moduli/modello.md`, C7).
+40. **Viste, che cosa manca**: arredi, parapetti, strati e tratteggi nelle sezioni; linee di taglio sfalsate; nessun IFC aperto in un programma BIM (`moduli/viste.md`, F).

@@ -1,0 +1,11 @@
+lib/three - la vista 3D di lucido
+
+Che cosa:    three.js 0.188.0.
+Licenza:     MIT, testo nel file LICENSE di questa cartella.
+Provenienza: pacchetto pubblico "three" 0.188.0 del registro npm, con l'impronta controllata
+             (sha512-GaivmqgAanchd5Jcw3qV2BY6HwWjkJsYDIuG7MHFNAiVFqrJJjgUtZR+wfCNNIfoWb7pFGcI5nywzfeyvCamYg==).
+             I file non sono modificati.
+File tenuti: three.module.js           la libreria, caricata dalla pagina solo quando si apre la vista 3D
+             three.core.js             la parte comune, che three.module.js chiede da sé
+File lasciati fuori: le varianti per WebGPU, i nodi, i controlli, i caricatori e gli esempi. La navigazione della vista 3D è scritta in lucido.
+Chi la usa:  src/67-viste-3d.js. Sezioni, prospetti, assonometrie e IFC non la usano: si calcolano senza.

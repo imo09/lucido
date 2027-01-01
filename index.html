@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-X/gNvdKeuf1mN3qaRSN0FI98iXeBb4zV2GpOQvTbS0U=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-lNqhYL1QS+IfHP/Ic3kBC5ZNS0XzE5pQomial9xAWuU='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-Fsq6WbGBN9wHdSkIAavzZIoccboW+g5B3HLuHvq9etQ=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-fb0aI5G/yTU3FV++Br1Gv8/F97ElysxumuHRK8Agcn8='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -1050,6 +1050,20 @@ body[data-vista="texture"] #vista { max-width: 1240px; }
 .txed-scrivi .casella { flex: 1; min-width: 0; }
 @media (max-width: 860px) { .txed-piano { grid-template-columns: minmax(0, 1fr); } .txed-riquadro canvas { height: 320px; } }
 
+/* VISTE: il cubo di navigazione e la vista 3D. Solo ruoli dei temi, nessun colore scritto a mano. */
+#cubo { right: 12px; top: 12px; flex-direction: column; align-items: flex-end; gap: 0; z-index: 2; }
+#area #cubo-tela { position: static; inset: auto; width: 112px; height: 112px; cursor: pointer; touch-action: none; }
+#cubo-viste { width: 28px; height: 28px; margin-right: 42px; }
+body:not([data-modo="desktop"]) #cubo-viste { width: 44px; height: 44px; margin-right: 34px; }
+#tredi { position: absolute; inset: 0; background: var(--tavolo); }
+#tredi[hidden] { display: none; }
+#tredi-tela { touch-action: none; outline-offset: -3px; }
+#tredi-messaggio { position: absolute; inset: 45% 24px auto; margin: 0; text-align: center; color: var(--testo-2); pointer-events: none; }
+#tredi-barra { left: 12px; top: 12px; right: 140px; }
+#tredi-pianta { flex: none; white-space: nowrap; }
+#tredi-detto { min-width: 0; white-space: normal; font-size: 12px; color: var(--testo-2); }
+#area[data-tredi] > :is(#etichetta-vista, #tutto) { display: none; }
+
 /* SOTTOFONDI: il pannello a destra e la finestra che fa scegliere un disegno da collegare. Solo ruoli dei temi, nessun colore scritto. */
 .sotto { height: 30px; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 10px; }
 .sotto[data-scelto="si"] { background: var(--rialzo); }
@@ -1261,7 +1275,7 @@ function applicaTema(nuovo) {
   <svg viewBox="0 0 64 64" width="128" height="128" aria-hidden="true"><path class="tratto elle" d="M12 8V52H56" pathLength="100"/><path class="tratto quarto" d="M20 26A18 18 0 0 1 38 44" pathLength="100"/></svg>
   <span class="nome-app">lucido</span>
   <button type="button" class="avvio-entra">Tocca per continuare</button>
-  <p class="avvio-piede"><span class="mono">versione 0.12.0</span><b>nautargo</b></p>
+  <p class="avvio-piede"><span class="mono">versione 0.13.0</span><b>nautargo</b></p>
 </div>
 <script>
 // ---- 20-formati.js ----
@@ -1817,8 +1831,8 @@ const copia = valore => JSON.parse(JSON.stringify(valore));   // il documento è
 //   agganci       (oggetto, doc) -> [{ tipo: 'estremo' | 'medio' | 'centro' | 'quadrante' | 'inserimento', p }]
 //   dopoSpecchio  (oggetto) -> campi da correggere dopo uno specchio (per l'arco: gli estremi si scambiano)
 //   dipende       da che cosa dipendono le primitive, oltre che dall'oggetto: un elenco (o una funzione (oggetto, doc) che lo dà) di
-//                 'scala' | 'blocchi' | 'lucidi' | 'muri'. [] = da nient'altro. Se manca: da tutto il disegno, e si rifanno a ogni passo
-//   tocca         'muri' se un cambiamento di un oggetto di questo tipo si vede anche in altri oggetti (chi ha 'muri' fra le dipendenze)
+//                 'scala' | 'blocchi' | 'lucidi' | 'muri' | 'modello' | 'sezioni'. [] = da nient'altro. Se manca: da tutto il disegno, e si rifanno a ogni passo
+//   tocca         'muri' o 'modello' se un cambiamento di un oggetto di questo tipo si vede anche in altri oggetti (chi ha 'muri' fra le dipendenze)
 const TIPI = {};
 function tipoOggetto(def) {
   if (!def.nome || !def.campi || typeof def.primitive !== 'function') throw new Error('tipoOggetto: servono nome, campi e primitive');
@@ -2021,14 +2035,14 @@ function docControlla(d) {
 // Che cosa è cambiato, e quando. Ogni operazione alza la revisione del documento (23-transazioni.js) e i contatori di ciò che tocca: chi tiene
 // dei conti in memoria rifà solo quelli che dipendono da ciò che è cambiato. Lo stato di un documento:
 //   rev         la revisione: sale a ogni operazione
-//   volte       { scala, blocchi, lucidi, muri, stili (di quota), texture }: quante volte è cambiata ognuna di queste cose
+//   volte       { scala, blocchi, lucidi, muri, modello, sezioni, stili (di quota), texture }: quante volte è cambiata ognuna di queste cose
 //   voci        id -> { o, n }: l'oggetto e il suo posto nell'ordine di disegno (n cresce, con salti). Si costruisce quando serve
 //   giornale    gli id toccati, in fila: da qui l'indice delle posizioni (22-indice.js) sa che cosa rifare. epoca: sale quando ricomincia
 const NESSUNO = [], STATI_DOC = new WeakMap(), CONTI = new WeakMap();
 function docStato(doc) {
   let s = STATI_DOC.get(doc);
   const elenco = doc.oggetti || NESSUNO;
-  if (!s) STATI_DOC.set(doc, s = { rev: 0, volte: { scala: 0, blocchi: 0, lucidi: 0, muri: 0, stili: 0, texture: 0 }, elenco, quanti: elenco.length, voci: null, giornale: [], epoca: 0, daBlocchi: null });
+  if (!s) STATI_DOC.set(doc, s = { rev: 0, volte: { scala: 0, blocchi: 0, lucidi: 0, muri: 0, modello: 0, sezioni: 0, stili: 0, texture: 0 }, elenco, quanti: elenco.length, voci: null, giornale: [], epoca: 0, daBlocchi: null });
   else if (s.elenco !== elenco || s.quanti !== elenco.length) docStatoNuovo(s, doc);   // l'elenco è cambiato senza passare da un'operazione
   return s;
 }
@@ -2046,7 +2060,7 @@ function docToccato(doc, op, o) {
   if (!op || s.elenco !== doc.oggetti) return docStatoNuovo(s, doc);
   s.rev++;
   if (op.su === 'lucidi' || op.su === 'blocchi') { s.volte[op.su]++; return; }
-  if (op.su === 'doc') { if ('scala' in op.campi) s.volte.scala++; if ('stiliQuota' in op.campi) s.volte.stili++; if ('texture' in op.campi) s.volte.texture++; if ('tipologie' in op.campi) s.volte.muri++; return; }
+  if (op.su === 'doc') { if ('scala' in op.campi) s.volte.scala++; if ('stiliQuota' in op.campi) s.volte.stili++; if ('texture' in op.campi) s.volte.texture++; if ('tipologie' in op.campi) s.volte.muri++; if ('piani' in op.campi) s.volte.modello++; return; }
   if (op.su !== 'oggetti') return;
   s.quanti = doc.oggetti.length;
   if (s.voci) { if (op.fa === 'aggiungi') docMetti(s, o, op.indice); else if (op.fa === 'togli') s.voci.delete(o.id); else s.voci.get(o.id).o = o; }
@@ -3440,7 +3454,7 @@ function datiDaParte() { try { return localStorage.getItem(CHIAVE_DA_PARTE); } c
 //   dati          le preferenze;   disegni   tutti i documenti;   illeggibili   [{ id, testo }] dei disegni che l'archivio non riesce a leggere, così come sono
 //   libreria      i blocchi personali (37-libreria-unione.js), se ce ne sono;   texture   le texture personali (37-texture-personale.js), se ce ne sono
 function pacchetto(dati, disegni = [], illeggibili = [], quando = new Date(), libreria = undefined, texture = undefined) {
-  return JSON.stringify({ app: 'lucido', versione: '0.12.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(texture ? { texture } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
+  return JSON.stringify({ app: 'lucido', versione: '0.13.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(texture ? { texture } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
 }
 
 // apriPacchetto(testo) -> { dati, disegni, libreria?, texture? }: preferenze (null se il file non le porta), documenti, controllati, blocchi e texture personali se ci sono. Se il file non va bene
@@ -6268,7 +6282,7 @@ function dwgChiedi(fai, dati) {
     }
     const n = ++dwgConto;
     dwgAttese.set(n, { ok, no });
-    dwgLavoratore.postMessage({ n, fai, dati, memoria: 'lucido-0.12.0-' });
+    dwgLavoratore.postMessage({ n, fai, dati, memoria: 'lucido-0.13.0-' });
   })).then(esito => {
     // la libreria occupa decine di MB: un minuto dopo l'ultimo uso il lavoratore si chiude, e alla prossima richiesta riparte
     if (dwgLavoratore) { clearTimeout(dwgRiposo); dwgRiposo = setTimeout(() => { if (dwgLavoratore && !dwgAttese.size) { dwgLavoratore.terminate(); dwgLavoratore = null; } }, 60000); }
@@ -16993,12 +17007,16 @@ function abaAnta(x1, x2, y1, y2, { apre, cerniere = 'sx', vetro = 0, maniglia })
   }
   return prim;
 }
+// abaQuanteAnte(apertura, dati liberi della tipologia) -> quante ante ha: quelle scritte, o quelle che il disegno ricava dalla larghezza
+function abaQuanteAnte(o, altri = {}) {
+  const scritte = Math.round(Number(String(altri.ante || '').replace(',', '.'))), anta = o.anta || 'battente';
+  return o.tipo === 'finestra' ? (scritte >= 1 && scritte <= 12 ? scritte : o.larghezza <= 0.9 ? 1 : o.larghezza <= 2.4 ? 2 : Math.ceil(o.larghezza / 1.2)) : anta === 'doppia' || (anta === 'scorrevole' && o.vetrata) ? 2 : 1;
+}
 // abaProspetto(pezzo, scala, mano) -> i segni di una porta o di una finestra vista dalla parte in cui si apre. I dati liberi "ante" e "apertura" della
 // tipologia di una finestra (scorrevole, fissa, vasistas, anta a ribalta) vincono sul numero di ante che il disegno ricava dalla larghezza
 function abaProspetto({ o, altri = {} }, S, mano) {
   const k = 1000 / S, L = o.larghezza * k, H = o.altezza * k, finestra = o.tipo === 'finestra', e = Math.min(0.05 * k, L / 8), vetro = finestra || o.vetrata ? Math.min(0.07 * k, L / 8) : 0;
-  const scritte = Math.round(Number(String(altri.ante || '').replace(',', '.'))), anta = finestra ? String(altri.apertura || 'battente').toLowerCase() : o.anta || 'battente';
-  const ante = finestra ? (scritte >= 1 && scritte <= 12 ? scritte : o.larghezza <= 0.9 ? 1 : o.larghezza <= 2.4 ? 2 : Math.ceil(o.larghezza / 1.2)) : anta === 'doppia' || (anta === 'scorrevole' && o.vetrata) ? 2 : 1;
+  const anta = finestra ? String(altri.apertura || 'battente').toLowerCase() : o.anta || 'battente', ante = abaQuanteAnte(o, altri);
   const prim = [abaRett(0, 0, L, H, 0.35)], larga = (L - 2 * e) / ante, y = finestra ? e : 0;
   for (let i = 0; i < ante; i++) prim.push(...abaAnta(e + larga * i, e + larga * (i + 1), y, H - e, { apre: anta, vetro, cerniere: ante === 1 ? mano : i * 2 < ante ? 'sx' : 'dx', maniglia: finestra ? y + (H - e - y) / 2 : i ? 0 : Math.min(1.05 * k, H * 0.6) }));
   if (!finestra) prim.push(abaLinea(0.35, -2, 0, L + 2, 0));
@@ -17268,7 +17286,7 @@ function mdlAvvisi(doc) {
 
 // le chiavi ammesse, con ciò che vogliono dire: è anche il testo che il motore da terminale dà a chi scrive (motore/istruzioni.js)
 const MDL_FORMA = {
-  '': { nome: 'come si chiama il disegno', scalaDisegno: 'la scala delle piante: 50 o 100', muri: 'esterno, interno e solaio: uno spessore, oppure il nome di una stratigrafia della libreria', pianta: '[larghezza, profondità] di un rettangolo da 0;0, oppure i punti del filo esterno', piani: 'dal basso in alto', scale: 'le scale fra un piano e quello sopra', tetto: 'uno, o un elenco' },
+  '': { nome: 'come si chiama il disegno', scalaDisegno: 'la scala delle piante: 50 o 100', muri: 'esterno, interno e solaio: uno spessore, oppure il nome di una stratigrafia della libreria', pianta: '[larghezza, profondità] di un rettangolo da 0;0, oppure i punti del filo esterno', piani: 'dal basso in alto', scale: 'le scale fra un piano e quello sopra', tetto: 'uno, o un elenco', viste: 'i disegni da ricavare, in fila sotto alle piante: ["prospetti", "assonometria"], oppure "sud", "nord", "est", "ovest"', sezioni: 'le linee di taglio; ognuna dà il suo disegno' },
   muri: { esterno: '0.35', interno: '0.10', solaio: '0.30' },
   piani: { nome: 'Piano terra', codice: 'PT, P1, S1: se manca lo sceglie il programma', quota: 'pavimento finito; se manca, sopra il piano di sotto', altezza: 'netta, da pavimento a soffitto; 2.70 se manca', come: 'nome o codice di un piano precedente: prende da lui tutto ciò che qui non c\'è scritto',
     pianta: 'se diversa da quella dell\'edificio', interni: 'i muri interni: ognuno un elenco di punti sull\'asse, oppure { punti, spessore, altezza }', aperture: 'porte e finestre', pilastri: '{ a, larghezza, profondita, forma, angolo, altezza }', travi: '{ da, a, larghezza, altezza, quota }',
@@ -17277,6 +17295,7 @@ const MDL_FORMA = {
     tipo: 'finestra, porta, portafinestra o vano', anta: 'battente, doppia, scorrevole, scomparsa', mano: 'sx o dx', lato: 'un punto dalla parte in cui apre', tipologia: 'un codice del disegno' },
   arredi: { blocco: 'nome nella libreria', a: '[x, y]', angolo: 'un blocco da parete a 0 ha il muro a sud, a 90 a est, a 180 a nord, a 270 a ovest', aggancia: 'true lo appoggia al muro più vicino e lo gira da solo', specchio: '' },
   scale: { piano: 'da quale piano parte', a: 'il mezzo della prima alzata; per la chiocciola il centro', angolo: 'dove si sale', forma: 'dritta, pianerottolo, elle, u, elle-ventaglio, u-ventaglio, chiocciola', larghezza: '', altezza: 'se manca, fino al pavimento di sopra', alzate: '', pedata: '', prima: 'alzate prima della svolta', pozzo: '', svolta: 'sx o dx' },
+  sezioni: { da: '[x, y] di un capo della linea, fuori dai muri', a: '[x, y] dell\'altro capo', guarda: 'un punto dalla parte verso cui si guarda', nome: 'A, B: se manca, il primo libero' },
   tetto: { forma: 'piano o falde', pendenza: 'in percento', timpani: 'corti per due falde, o nord, est, sud, ovest', sporto: '', spessore: '', parapetto: 'quanto sale', muretto: 'quanto è spesso', quota: '', pianta: 'se diversa', piano: 'se non è l\'ultimo' }
 };
 const MDL_ESEMPIO = { nome: 'Casa di prova', muri: { esterno: 0.35, interno: 0.1, solaio: 0.3 }, pianta: [10, 8],
@@ -17287,7 +17306,8 @@ const MDL_ESEMPIO = { nome: 'Casa di prova', muri: { esterno: 0.35, interno: 0.1
     { nome: 'Piano primo', come: 'Piano terra', aperture: [{ muro: 'sud', a: 2, larghezza: 1.4, altezza: 1.4, davanzale: 0.9 }, { muro: 0, a: 1, larghezza: 0.8, altezza: 2.1, tipo: 'porta', lato: [7, 1.4] }, { muro: 0, a: 6, larghezza: 0.8, altezza: 2.1, tipo: 'porta', lato: [5, 6.4] }], vani: { Camera: [3, 4], Bagno: [8, 1.5], Disimpegno: [8, 7.25] } }
   ],
   scale: [{ piano: 'Piano terra', a: [6.75, 3.9], angolo: 90, forma: 'u', larghezza: 1, pedata: 0.27, svolta: 'dx' }],
-  tetto: { forma: 'falde', pendenza: 35, timpani: 'corti', sporto: 0.5 } };
+  tetto: { forma: 'falde', pendenza: 35, timpani: 'corti', sporto: 0.5 },
+  viste: ['prospetti'], sezioni: [{ da: [-1, 4.5], a: [11, 4.5], guarda: [5, 8] }] };
 
 const mdlOggettoPiano = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const mdlEDescrizione = dati => mdlOggettoPiano(dati) && Array.isArray(dati.piani);
@@ -17352,6 +17372,14 @@ function mdlTraduci(d) {
     if (!su) return sbaglia(qui + ', piano', 'nessun piano si chiama "' + t.piano + '"');
     if (!giro) return;
     metti(qui, 'tetto', { forma: 'piano', ...(t.spessore === undefined ? { spessore: misure.solaio } : {}), ...(t.parapetto && t.muretto === undefined ? { muretto: misure.esterno } : {}), ...resto, punti: giro.map(p => pSomma(p, su.o)) });
+  });
+  // le viste per ultime: guardano l'edificio finito
+  elenco(d.viste, 'viste').forEach((v, i) => (['prospetti', 'assonometria', ...EDIL_LATI].includes(v) ? metti('viste ' + (i + 1), 'vista', { quale: v }) : sbaglia('viste ' + (i + 1), '"' + v + '" non si conosce. Vale prospetti, sud, nord, est, ovest, assonometria')));
+  elenco(d.sezioni, 'sezioni').forEach((s, i) => {
+    const qui = 'sezioni ' + (i + 1);
+    if (!chiavi(s, 'sezioni', qui)) return;
+    if (!punto(s.da) || !punto(s.a) || (s.guarda !== undefined && !punto(s.guarda))) return sbaglia(qui, 'servono i punti "da" e "a", e "guarda" se c\'è è un punto: [x, y]');
+    metti(qui, 'sezione', { nome: s.nome, da: pSomma(s.da, piani[0].o), a: pSomma(s.a, piani[0].o), guarda: s.guarda && pSomma(s.guarda, piani[0].o) });
   });
   return fine();
 }
@@ -17445,7 +17473,7 @@ function mdlTraduciPiano(p, i, cx) {
 //   vano     un punto dentro un locale, con il suo nome: contorno e superficie si leggono dai muri, quindi sono sempre quelli di adesso
 
 // I lucidi di questi oggetti nascono quando servono: [inchiostro, penna, tipo di linea]
-const MDL_LUCIDI = { SOLAI: ['piombo', 0.18, 'continua'], TETTO: ['marrone', 0.25, 'tratteggiata'], TRAVI: ['piombo', 0.25, 'tratteggiata'] };
+const MDL_LUCIDI = { VISTE: ['nero', 0.18, 'continua'], SOLAI: ['piombo', 0.18, 'continua'], TETTO: ['marrone', 0.25, 'tratteggiata'], TRAVI: ['piombo', 0.25, 'tratteggiata'] };
 function mdlSulLucido(ctx, scelto, nome) {
   if (scelto) return { lucido: scelto };
   const l = docLucido(ctx.doc, nome), [colore, penna, tipoLinea] = MDL_LUCIDI[nome];
@@ -17473,7 +17501,7 @@ function mdlCroce(punti) {
 tipoOggetto({
   nome: 'solaio', titolo: 'Solaio',
   campi: { contorno: { tipo: 'punti', titolo: 'Contorno' }, fori: { tipo: 'isole', titolo: 'Fori', facoltativo: true }, spessore: { tipo: 'verticale', titolo: 'Spessore', predefinito: MDL_SOLAIO }, quota: { tipo: 'numero', titolo: 'Quota dal pavimento', facoltativo: true }, tipologia: mdlSuoCampo },
-  dipende: ['scala'],
+  dipende: ['scala'], tocca: 'modello',
   primitive: (o, doc) => (libLivello(doc ? doc.scala : 100) >= 500 ? [] : [{ p: 'linea', chiusa: true, punti: o.contorno }, ...(o.fori || []).flatMap(f => [{ p: 'linea', chiusa: true, punti: f.punti, tipoLinea: 'continua' }, ...mdlCroce(f.punti)])]),
   misure: o => [{ titolo: 'Superficie', valore: mdlAreaSolaio(o), unita: 'm²' }, { titolo: 'Perimetro', valore: mdlPerimetro(o.contorno), unita: 'm' }],
   agganci: o => [o.contorno, ...(o.fori || []).map(f => f.punti)].flatMap(punti => punti.flatMap((p, i) => [{ tipo: 'estremo', p }, { tipo: 'medio', p: pMedio(p, punti[(i + 1) % punti.length]) }]))
@@ -17543,7 +17571,7 @@ tipoOggetto({
   campi: { contorno: { tipo: 'punti', titolo: 'Contorno' }, forma: { tipo: 'scelta', titolo: 'Forma', valori: ['piano', 'falde'], predefinito: 'piano' }, spessore: { tipo: 'verticale', titolo: 'Spessore', predefinito: MDL_SOLAIO },
     pendenza: { tipo: 'numero', titolo: 'Pendenza %', predefinito: 30, se: o => o.forma === 'falde' }, sporto: { tipo: 'verticale', titolo: 'Sporto', predefinito: 0, zero: true }, quota: { tipo: 'numero', titolo: 'Imposta dal pavimento', facoltativo: true },
     parapetto: { tipo: 'verticale', titolo: 'Parapetto', facoltativo: true, zero: true, se: o => o.forma === 'piano' }, muretto: { tipo: 'verticale', titolo: 'Spessore del parapetto', facoltativo: true, se: o => o.forma === 'piano' }, tipologia: mdlSuoCampo },
-  dipende: ['scala'], primitive: mdlTettoPrimitive,
+  dipende: ['scala'], tocca: 'modello', primitive: mdlTettoPrimitive,
   misure: o => { const t = mdlTetto(o); if (!t) return [{ titolo: 'Contorno', valore: 'non convesso', unita: '' }]; return [{ titolo: 'Superficie in pianta', valore: mdlArea(t.contorno), unita: 'm²' }, ...(o.forma === 'falde' ? [{ titolo: 'Superficie delle falde', valore: mdlArea(t.contorno) * Math.hypot(1, t.k), unita: 'm²' }, { titolo: 'Colmo sopra l\'imposta', valore: t.alto, unita: 'm' }] : [])]; },
   agganci: o => { const t = mdlTetto(o); return [...new Map((t ? t.falde.flatMap(f => f.punti) : o.contorno).map(p => [p.map(x => Math.round(x * 1e4)).join(), p])).values()].map(p => ({ tipo: 'estremo', p })); }
 });
@@ -17553,7 +17581,7 @@ const mdlTravePunti = o => { const L = pDist(o.da, o.a) || 1, n = pPer([o.da[1] 
 tipoOggetto({
   nome: 'trave', titolo: 'Trave',
   campi: { da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', predefinito: 0.3 }, altezza: { tipo: 'verticale', titolo: 'Altezza', predefinito: 0.3 }, quota: { tipo: 'numero', titolo: 'Faccia di sopra dal pavimento', facoltativo: true } },
-  dipende: [], primitive: o => [{ p: 'linea', chiusa: true, punti: mdlTravePunti(o) }],
+  dipende: [], tocca: 'modello', primitive: o => [{ p: 'linea', chiusa: true, punti: mdlTravePunti(o) }],
   misure: o => [{ titolo: 'Lunghezza', valore: pDist(o.da, o.a), unita: 'm' }],
   agganci: o => [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'medio', p: pMedio(o.da, o.a) }]
 });
@@ -17935,7 +17963,7 @@ tipoOggetto({
     svolta: { tipo: 'scelta', titolo: 'Svolta', valori: ['sx', 'dx'], predefinito: 'sx', se: o => !['dritta', 'pianerottolo'].includes(o.forma) },
     piano: { tipo: 'scelta', titolo: 'Piano', valori: SCA_PIANI, predefinito: 'partenza' }
   },
-  dipende: ['scala'], primitive: scaPrimitive,
+  dipende: ['scala'], tocca: 'modello', primitive: scaPrimitive,
   misure: o => { const g = scaGeo(o); return [{ titolo: 'Linea di passo', valore: g.lungo, unita: 'm' }, { titolo: 'Alzata', valore: scaCm(g.alzata) + ' cm', unita: '' }, { titolo: 'Pedata', valore: scaCm(o.pedata) + ' cm', unita: '' }, ...(g.interna ? [{ titolo: 'Pedata sul bordo interno', valore: scaCm(g.interna) + ' cm', unita: '' }] : []),
     { titolo: 'Due alzate più una pedata', valore: scaCm(g.somma) + ' cm', unita: '' }, { titolo: 'Superficie', valore: g.area, unita: 'm²' }]; },
   agganci: o => {
@@ -17971,7 +17999,7 @@ tipoOggetto({
     pos: { tipo: 'punto', titolo: 'Partenza' }, angolo: { tipo: 'angolo', titolo: 'Direzione', predefinito: 0 }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', predefinito: 1.5 }, lunghezza: { tipo: 'lunghezza', titolo: 'Lunghezza' },
     pendenza: { tipo: 'numero', titolo: 'Pendenza %', predefinito: 8 }, ripiani: { tipo: 'numero', titolo: 'Ripiani', predefinito: 0 }, ripiano: { tipo: 'lunghezza', titolo: 'Lunghezza di un ripiano', facoltativo: true, se: o => o.ripiani > 0 }
   },
-  dipende: ['scala'], primitive: scaRampaPrimitive,
+  dipende: ['scala'], tocca: 'modello', primitive: scaRampaPrimitive,
   misure: o => [{ titolo: 'Dislivello', valore: scaRampa(o).altezza, unita: 'm' }, { titolo: 'Superficie', valore: o.lunghezza * o.larghezza, unita: 'm²' }],
   agganci: o => { const u = pPolare([0, 0], 1, o.angolo), q = edilLocale(o.pos, u, [-u[1], u[0]]), h = o.larghezza / 2;
     return [{ tipo: 'inserimento', p: o.pos }, { tipo: 'estremo', p: q(o.lunghezza, 0) }, ...[0, ...scaRampa(o).bordi, o.lunghezza].flatMap(x => [-h, h].map(y => ({ tipo: 'estremo', p: q(x, y) })))]; }
@@ -19112,6 +19140,650 @@ function tplLeggiStrati(testo) {
   return strati;
 }
 
+// ---- 37-viste-ifc.js ----
+// VISTE, QUARTA PARTE: l'edificio in un file IFC4 (ISO 16739), per passarlo a un altro programma. Motore, senza pagina: si prova con node
+// (prove/viste.test.mjs). Contratti, O5. Piani, muri con le loro aperture, porte, finestre, solai, tetti, travi, pilastri, scale e vani,
+// ognuno con il suo solido, le misure e, se ha una tipologia, i suoi strati. Misure in metri.
+
+const IFC_TIPI = { muro: 'IFCWALL', solaio: 'IFCSLAB', tetto: 'IFCROOF', pilastro: 'IFCCOLUMN', trave: 'IFCBEAM', porta: 'IFCDOOR', finestra: 'IFCWINDOW', scala: 'IFCSTAIR', rampa: 'IFCRAMP' };
+const IFC_CIFRE = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
+// ifcId(testo) -> l'identificativo di 22 caratteri, sempre lo stesso per lo stesso testo: rifare il file non cambia i nomi degli elementi
+function ifcId(testo) {
+  let h = [1779033703, 3144134277, 1013904242, 2773480762];
+  const k = [597399067, 2869860233, 951274213, 2716044179];
+  for (let i = 0; i < testo.length; i++) { const c = testo.charCodeAt(i); h = h.map((x, j) => h[(j + 1) % 4] ^ Math.imul(x ^ c, k[j])); }
+  h = h.map((x, j) => Math.imul(h[(j + 2) % 4] ^ (x >>> 18), k[j])).map((x, j, v) => (x ^ v[(j + 1) % 4] ^ (v[(j + 3) % 4] >>> 9)) >>> 0);
+  let n = h.reduce((t, x) => t * 4294967296n + BigInt(x), 0n), fuori = '';
+  for (let i = 0; i < 22; i++) { fuori = IFC_CIFRE[Number(n % 64n)] + fuori; n /= 64n; }
+  return fuori;
+}
+const ifcTesto = s => "'" + String(s).replace(/[\\']/g, c => c + c).replace(/[^\x20-\x7e]+/g, c => '\\X2\\' + Array.from({ length: c.length }, (_, i) => c.charCodeAt(i).toString(16).toUpperCase().padStart(4, '0')).join('') + '\\X0\\') + "'";
+const ifcNumero = x => { const n = Math.round(x * 1e6) / 1e6 || 0, t = n.toString(); return /e/.test(t) ? n.toFixed(6) : t.includes('.') ? t : t + '.'; };
+
+function vstIfc(doc) {
+  const quadro = mdlQuadro(doc), righe = [], detto = new Map();
+  if (!vstSolidi(doc).corpi.length) throw erroreUtente('Nel disegno non c\'è ancora un edificio da esportare: servono almeno dei muri', 'vuoto');
+  // scrivi('IFCWALL', ...) -> '#12'. Gli argomenti sono già testo IFC: '$' vuol dire nessun valore
+  const scrivi = (tipo, ...v) => { righe.push('#' + (righe.length + 1) + '=' + tipo + '(' + v.join(',') + ');'); return '#' + righe.length; };
+  const una = (tipo, ...v) => { const k = tipo + v.join(); if (!detto.has(k)) detto.set(k, scrivi(tipo, ...v)); return detto.get(k); };   // punti e direzioni uguali si scrivono una volta
+  const gruppo = v => '(' + v.join(',') + ')', punto = p => una('IFCCARTESIANPOINT', gruppo(p.map(ifcNumero))), verso = p => una('IFCDIRECTION', gruppo(p.map(ifcNumero))), id = k => ifcTesto(ifcId(doc.id + '/' + k));
+  const assi = p => una('IFCAXIS2PLACEMENT3D', punto(p), '$', '$'), posto = (dentro, p) => scrivi('IFCLOCALPLACEMENT', dentro || '$', assi(p)), lega = (tipo, k, ...v) => scrivi(tipo, id(k), '$', '$', '$', ...v);
+  const contesto = scrivi('IFCGEOMETRICREPRESENTATIONCONTEXT', '$', "'Model'", '3', '1.E-05', assi([0, 0, 0]), '$'), corpo = scrivi('IFCGEOMETRICREPRESENTATIONSUBCONTEXT', "'Body'", "'Model'", '*', '*', '*', '*', contesto, '$', '.MODEL_VIEW.', '$');
+  const unita = scrivi('IFCUNITASSIGNMENT', gruppo([['LENGTHUNIT', 'METRE'], ['AREAUNIT', 'SQUARE_METRE'], ['VOLUMEUNIT', 'CUBIC_METRE'], ['PLANEANGLEUNIT', 'RADIAN']].map(([a, b]) => scrivi('IFCSIUNIT', '*', '.' + a + '.', '$', '.' + b + '.'))));
+  const progetto = scrivi('IFCPROJECT', id('progetto'), '$', ifcTesto(doc.nome), '$', '$', '$', '$', gruppo([contesto]), unita), dove0 = posto(null, [0, 0, 0]);
+  const area = scrivi('IFCSITE', id('area'), '$', "'Area'", '$', '$', dove0, '$', '$', '.ELEMENT.', '$', '$', '$', '$', '$'), doveE = posto(dove0, [0, 0, 0]), edificio = scrivi('IFCBUILDING', id('edificio'), '$', ifcTesto(doc.nome), '$', '$', doveE, '$', '$', '.ELEMENT.', '$', '$', '$');
+  lega('IFCRELAGGREGATES', 'r-progetto', progetto, gruppo([area])); lega('IFCRELAGGREGATES', 'r-area', area, gruppo([edificio]));
+  // solidi
+  const forma = (tipo, pezzi) => scrivi('IFCPRODUCTDEFINITIONSHAPE', '$', '$', gruppo([scrivi('IFCSHAPEREPRESENTATION', corpo, "'Body'", "'" + tipo + "'", gruppo(pezzi))]));
+  const brep = (celle, O) => forma('Brep', celle.map(c => scrivi('IFCFACETEDBREP', scrivi('IFCCLOSEDSHELL', gruppo(c.facce.map(f => scrivi('IFCFACE', gruppo([scrivi('IFCFACEOUTERBOUND', scrivi('IFCPOLYLOOP', gruppo(f.punti.map(p => punto(v3Meno(p, O))))), '.T.')]))))))));
+  const giro = P => scrivi('IFCPOLYLINE', gruppo([...P, P[0]].map(p => una('IFCCARTESIANPOINT', gruppo(p.map(ifcNumero)))))), estruso = (P, fori, O, z0, z1) => forma('SweptSolid', [scrivi('IFCEXTRUDEDAREASOLID', fori.length ? scrivi('IFCARBITRARYPROFILEDEFWITHVOIDS', '.AREA.', '$', giro(P.map(p => pMeno(p, O))), gruppo(fori.map(f => giro(f.map(p => pMeno(p, O)))))) : scrivi('IFCARBITRARYCLOSEDPROFILEDEF', '.AREA.', '$', giro(P.map(p => pMeno(p, O)))), assi([0, 0, z0]), verso([0, 0, 1]), ifcNumero(z1 - z0))]);
+  // dati: un gruppo di proprietà per elemento, e gli strati della tipologia
+  const dati = (o, cosa, voci) => { const v = Object.entries(voci).filter(([, x]) => x !== undefined && x !== ''); if (v.length) lega('IFCRELDEFINESBYPROPERTIES', 'r-dati-' + o.id, gruppo([cosa]), scrivi('IFCPROPERTYSET', id('dati-' + o.id), '$', ifcTesto('lucido'), '$', gruppo(v.map(([k, x]) => scrivi('IFCPROPERTYSINGLEVALUE', ifcTesto(k), '$', typeof x === 'number' ? 'IFCREAL(' + ifcNumero(x) + ')' : 'IFCLABEL(' + ifcTesto(x) + ')', '$'))))); };
+  const strati = new Map(), elementi = { piani: [] };
+  for (const { piano, oggetti } of quadro.piani) {
+    const O3 = [...piano.origine, piano.quota], O = piano.origine, x = vstContesto(doc, piano, oggetti), k = piano.id || 'pt', dove = posto(doveE, [0, 0, piano.quota]), suoi = [];
+    const livello = scrivi('IFCBUILDINGSTOREY', id('piano-' + k), '$', ifcTesto(piano.codice), '$', '$', dove, '$', ifcTesto(piano.titolo || piano.codice), '.ELEMENT.', ifcNumero(piano.quota));
+    elementi.piani.push(livello);
+    const fatti = new Map(), qui = () => scrivi('IFCLOCALPLACEMENT', dove, assi([0, 0, 0]));
+    for (const o of oggetti) {
+      const tipo = IFC_TIPI[o.tipo], z = tipo && mdlAlzato(doc, o, piano);
+      if (!tipo || (o.tipo === 'scala' && o.piano === 'arrivo')) continue;
+      const celle = o.tipo === 'muro' ? vstMuro(o, x, true)[0]?.celle || [] : o.tipo === 'solaio' ? [] : VST_FORME[o.tipo](o, x).flatMap(c => c.celle).filter(Boolean);
+      if (!celle.length && o.tipo !== 'solaio') continue;
+      const t = tplDi(doc, o.tipologia), nome = ifcTesto((t ? t.codice + ' ' : '') + (TIPI[o.tipo].titolo || o.tipo)), figura = o.tipo === 'solaio' ? estruso(o.contorno, (o.fori || []).map(f => f.punti), O, z.da, z.a) : brep(celle, O3);
+      const testa = [id(o.id), '$', nome, '$', '$', qui(), figura, ifcTesto(o.id)], apertura = EDIL_APERTURE.includes(o.tipo) ? [ifcNumero(z.a - z.da), ifcNumero(o.larghezza), '.NOTDEFINED.', '.NOTDEFINED.', '$'] : ['.' + ({ solaio: 'FLOOR', tetto: o.forma === 'falde' ? 'NOTDEFINED' : 'FLAT_ROOF' }[o.tipo] || 'NOTDEFINED') + '.'];
+      const e = scrivi(tipo, ...testa, ...apertura);
+      fatti.set(o.id, e); suoi.push(e);
+      dati(o, e, { Tipologia: t ? t.codice + ' ' + t.titolo : '', Spessore: o.spessore, Pendenza: o.tipo === 'tetto' && o.forma === 'falde' ? o.pendenza : undefined, 'Misure presunte, da confermare': z.presunte.join(', ') });
+      if (t && t.strati && tplDelPezzo(doc, o)) { if (!strati.has(t.id)) strati.set(t.id, { t, di: [] }); strati.get(t.id).di.push(e); }
+    }
+    // i vuoti nei muri, e ciò che li riempie
+    for (const o of oggetti) {
+      const muro = EDIL_APERTURE.includes(o.tipo) && fatti.get(o.muro), { muro: m } = muro ? edilOspite(doc, o) : {}, v = m && edilVano(o, m), z = v && mdlAlzato(doc, o, piano);
+      if (!v) continue;
+      const n = m.curva ? 8 : 1, s = Array.from({ length: n + 1 }, (_, i) => v.s0 + (v.s1 - v.s0) * i / n), P = [...s.map(q => edilPunto(m, q, m.lo)), ...s.reverse().map(q => edilPunto(m, q, m.hi))];
+      const vuoto = scrivi('IFCOPENINGELEMENT', id('vuoto-' + o.id), '$', "'Vuoto'", '$', '$', qui(), estruso(P, [], O, z.da, z.a), ifcTesto(o.id), '.OPENING.');
+      lega('IFCRELVOIDSELEMENT', 'r-vuoto-' + o.id, muro, vuoto);
+      if (fatti.has(o.id)) lega('IFCRELFILLSELEMENT', 'r-pieno-' + o.id, vuoto, fatti.get(o.id));
+    }
+    const vani = oggetti.filter(o => o.tipo === 'vano').flatMap(o => {
+      const v = mdlVanoDi(doc, o);
+      if (!v) return [];
+      const e = scrivi('IFCSPACE', id(o.id), '$', ifcTesto(o.codice || o.nome), '$', '$', qui(), estruso(v.contorno, [], O, 0, piano.altezza), ifcTesto(o.nome), '.ELEMENT.', '.SPACE.', '$');
+      lega('IFCRELDEFINESBYPROPERTIES', 'r-misure-' + o.id, gruppo([e]), scrivi('IFCELEMENTQUANTITY', id('misure-' + o.id), '$', "'Qto_SpaceBaseQuantities'", '$', '$', gruppo([scrivi('IFCQUANTITYAREA', "'NetFloorArea'", '$', '$', ifcNumero(v.area), '$'), scrivi('IFCQUANTITYLENGTH', "'Height'", '$', '$', ifcNumero(piano.altezza), '$')])));
+      return [e];
+    });
+    if (suoi.length) lega('IFCRELCONTAINEDINSPATIALSTRUCTURE', 'r-piano-' + k, gruppo(suoi), livello);
+    if (vani.length) lega('IFCRELAGGREGATES', 'r-vani-' + k, livello, gruppo(vani));
+  }
+  lega('IFCRELAGGREGATES', 'r-edificio', edificio, gruppo(elementi.piani));
+  for (const { t, di } of strati.values()) lega('IFCRELASSOCIATESMATERIAL', 'r-strati-' + t.id, gruppo(di), scrivi('IFCMATERIALLAYERSET', gruppo(t.strati.map(s => scrivi('IFCMATERIALLAYER', una('IFCMATERIAL', ifcTesto(s.titolo || mtrDi(s.materiale).titolo), '$', '$'), ifcNumero(s.spessore), '$', '$', '$', '$', '$'))), ifcTesto(t.codice + ' ' + t.titolo), '$'));
+  const quando = new Date().toISOString().slice(0, 19);
+  return ['ISO-10303-21;', 'HEADER;', "FILE_DESCRIPTION(('ViewDefinition [DesignTransferView]'),'2;1');", 'FILE_NAME(' + ifcTesto(doc.nome + '.ifc') + ",'" + quando + "',(''),(''),'lucido 0.13.0','lucido 0.13.0','');", "FILE_SCHEMA(('IFC4'));", 'ENDSEC;', 'DATA;', ...righe, 'ENDSEC;', 'END-ISO-10303-21;', ''].join('\n');
+}
+convertitore({ nome: 'ifc', titolo: 'IFC', estensioni: ['.ifc'], mime: 'application/x-step', scrivi: async doc => vstIfc(doc) });
+
+// ---- 37-viste-solidi.js ----
+// VISTE, PRIMA PARTE: dai piani ai solidi. Motore, senza pagina: si prova con node (prove/viste.test.mjs). Contratti, O.
+//   vstSolidi(doc) -> { corpi, avvisi }     corpo: { id, tipo, piano, ruolo, famiglia, lucido, celle }     cella: { facce: [{ n, punti }] }
+// Una cella è un poliedro convesso chiuso, con i punti [x, y, z] nelle coordinate dell'edificio e le facce viste da fuori in senso antiorario.
+// Un muro con una finestra è fatto di quattro celle: convesse, perché tagliarle con un piano e sapere che cosa coprono sono conti brevi ed esatti.
+// Le linee fra una cella e l'altra non si vedono: le toglie vstSpigoli (37-viste-spigoli.js).
+
+const VST_TELAIO = 0.06, VST_VETRO = 0.02, VST_ANTA = 0.045;   // infissi: larghezza del telaio, spessore del vetro e dell'anta. Misure di disegno, non di un prodotto
+const VST_SOLETTA = 0.15;   // spessore della soletta di una scala, sotto lo spigolo interno dei gradini. Misura di disegno
+const VST_FORME = {};       // tipo -> (oggetto, { doc, piano, tetti, muro }) => [{ ruolo, famiglia, celle }], nelle coordinate del disegno con z vera
+const vstForma = (tipo, fai) => { VST_FORME[tipo] = fai; };
+
+// ---------- tre dimensioni ----------
+const v3Meno = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const v3Somma = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const v3Per = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const v3Scalare = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const v3Croce = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const v3Lungo = a => Math.hypot(a[0], a[1], a[2]);
+const v3Uno = a => v3Per(a, 1 / (v3Lungo(a) || 1));
+// vstNormale(punti) -> la normale di un poligono piano (metodo di Newell: regge anche con tre punti in fila)
+function vstNormale(punti) {
+  const n = [0, 0, 0];
+  for (let i = 0; i < punti.length; i++) { const a = punti[i], b = punti[(i + 1) % punti.length]; n[0] += (a[1] - b[1]) * (a[2] + b[2]); n[1] += (a[2] - b[2]) * (a[0] + b[0]); n[2] += (a[0] - b[0]) * (a[1] + b[1]); }
+  return v3Lungo(n) < 1e-10 ? null : v3Uno(n);
+}
+function vstFaccia(punti) {
+  const puliti = punti.filter((p, i) => v3Lungo(v3Meno(p, punti[(i + 1) % punti.length])) > 1e-6), n = puliti.length >= 3 ? vstNormale(puliti) : null;
+  return n ? { n, punti: puliti } : null;
+}
+
+// ---------- celle ----------
+// vstPrisma(poligono convesso, sotto, sopra) -> una cella. sotto e sopra: una quota, oppure una funzione lineare del punto
+function vstPrisma(poligono, sotto, sopra) {
+  const P = mdlConvesso(poligono) < 0 ? poligono.slice().reverse() : poligono, z = (f, p) => (typeof f === 'function' ? f(p) : f), giu = P.map(p => [p[0], p[1], z(sotto, p)]), su = P.map(p => [p[0], p[1], z(sopra, p)]), n = P.length;
+  if (!su.some((p, i) => p[2] - giu[i][2] > 1e-6)) return null;
+  const facce = [vstFaccia(su), vstFaccia(giu.slice().reverse()), ...P.map((_, i) => { const j = (i + 1) % n; return vstFaccia([giu[i], giu[j], su[j], su[i]]); })].filter(Boolean);
+  return facce.length >= 4 ? { facce } : null;
+}
+// vstTaglia(cella, n, d) -> la parte dove n per p <= d, con la faccia del taglio segnata "taglio"; la cella stessa se non si tocca, null se non resta nulla
+function vstTaglia(cella, n, d) {
+  let tocca = false, resta = false;
+  for (const f of cella.facce) for (const p of f.punti) { const k = v3Scalare(n, p) - d; if (k > 1e-7) tocca = true; else if (k < -1e-7) resta = true; }
+  if (!tocca) return cella;
+  if (!resta) return null;
+  const facce = [], bordo = [];
+  for (const f of cella.facce) {
+    const v = f.punti.map(p => { const k = v3Scalare(n, p) - d; return Math.abs(k) < 1e-7 ? 0 : k; }), nuovi = [];
+    f.punti.forEach((p, i) => {
+      const j = (i + 1) % f.punti.length, q = f.punti[j];
+      if (v[i] <= 0) { nuovi.push(p); if (v[i] === 0) bordo.push(p); }
+      if (v[i] * v[j] < 0) { const x = v3Somma(p, v3Meno(q, p), v[i] / (v[i] - v[j])); nuovi.push(x); bordo.push(x); }
+    });
+    const nuova = nuovi.length >= 3 ? vstFaccia(nuovi) : null;
+    if (nuova) facce.push({ ...f, n: f.n, punti: nuova.punti });
+  }
+  // il taglio di un convesso è convesso: i suoi punti in giro intorno al centro
+  const c = v3Per(bordo.reduce((s, p) => v3Somma(s, p), [0, 0, 0]), 1 / (bordo.length || 1)), u = v3Uno(Math.abs(n[2]) < 0.9 ? v3Croce([0, 0, 1], n) : v3Croce([0, 1, 0], n)), w = v3Croce(n, u);
+  const giro = bordo.map(p => { const q = v3Meno(p, c); return [Math.atan2(v3Scalare(q, w), v3Scalare(q, u)), p]; }).sort((a, b) => a[0] - b[0]).map(x => x[1]), chiusa = vstFaccia(giro);
+  if (chiusa) facce.push({ n: n.slice(), punti: chiusa.punti, taglio: true });
+  return facce.length >= 4 ? { ...cella, facce } : null;
+}
+// vstTriangoli(punti, fori) -> triangoli che riempiono un poligono qualsiasi con i suoi fori
+function vstTriangoli(punti, fori = []) {
+  const area = g => g.reduce((t, p, i) => t + edilVettore(p, g[(i + 1) % g.length]), 0), verso = (g, s) => (area(g) * s < 0 ? g.slice().reverse() : g.slice());
+  let P = verso(punti, 1);
+  // ogni foro si unisce al contorno con un ponte, a partire da quello più a destra
+  for (const f of fori.map(g => verso(g, -1)).sort((a, b) => Math.max(...b.map(p => p[0])) - Math.max(...a.map(p => p[0])))) {
+    const k = f.reduce((m, p, i) => (p[0] > f[m][0] ? i : m), 0), da = f[k], libero = q => [P, ...fori].every(g => g.every((a, i) => { const b = g[(i + 1) % g.length]; return [da, q].some(x => pUguali(x, a, 1e-9) || pUguali(x, b, 1e-9)) || !segIncrocio(da, q, a, b); }));
+    const dentro = (i, q) => { const a = P[(i - 1 + P.length) % P.length], b = P[i], c = P[(i + 1) % P.length], s = edilVettore(pMeno(b, a), pMeno(c, b)) >= 0, x = edilVettore(pMeno(b, a), pMeno(q, b)) > 0, y = edilVettore(pMeno(c, b), pMeno(q, b)) > 0; return s ? x && y : x || y; };
+    const scelte = P.map((q, i) => [pDist(q, da), i]).sort((a, b) => a[0] - b[0]), t = scelte.find(([, i]) => dentro(i, da) && libero(P[i])) || scelte[0], i = t[1];
+    P = [...P.slice(0, i + 1), ...f.slice(k), ...f.slice(0, k + 1), ...P.slice(i)];
+  }
+  const fuori = [], in_ = (p, a, b, c) => edilVettore(pMeno(b, a), pMeno(p, a)) > 1e-12 && edilVettore(pMeno(c, b), pMeno(p, b)) > 1e-12 && edilVettore(pMeno(a, c), pMeno(p, c)) > 1e-12;
+  for (let guardia = P.length * 3; P.length > 3 && guardia > 0; guardia--) {
+    let fatto = false;
+    for (let i = 0; i < P.length && !fatto; i++) {
+      const a = P[(i - 1 + P.length) % P.length], b = P[i], c = P[(i + 1) % P.length], k = edilVettore(pMeno(b, a), pMeno(c, b));
+      if (Math.abs(k) < 1e-12) { P.splice(i, 1); fatto = true; } else if (k > 0 && !P.some(p => in_(p, a, b, c))) { fuori.push([a, b, c]); P.splice(i, 1); fatto = true; }
+    }
+    if (!fatto) break;
+  }
+  if (P.length === 3 && area(P) > 1e-12) fuori.push(P);
+  return fuori;
+}
+// vstEstrusi(punti, fori, sotto, sopra) -> celle: una se il poligono è convesso e senza fori, altrimenti una per triangolo
+const vstEstrusi = (punti, fori, sotto, sopra) => (!(fori && fori.length) && mdlConvesso(punti) ? [punti] : vstTriangoli(punti, fori)).map(p => vstPrisma(p, sotto, sopra)).filter(Boolean);
+
+// ---------- muri ----------
+// vstCima(x, punto) -> { z, piani }: fin dove arriva ciò che non dice la sua altezza: il soffitto, o l'intradosso del tetto che gli sta sopra.
+// piani: con un tetto a falde i piani [n, d] che tagliano la cella
+function vstCima({ piano, tetti }, punto) {
+  const t = tetti.find(x => poligonoContiene(x.o.contorno, punto) || x.o.contorno.some((a, i) => segDistanza(punto, a, x.o.contorno[(i + 1) % x.o.contorno.length]) < 0.01));
+  if (!t) return { z: piano.quota + piano.altezza, piani: [] };
+  if (t.o.forma !== 'falde') return { z: t.imposta, piani: [] };
+  return { z: t.imposta + t.t.alto + 1, piani: t.t.lati.filter(l => l.falda).map(l => { const n = [-l.n[0] * t.t.k, -l.n[1] * t.t.k, 1], L = v3Lungo(n); return [v3Per(n, 1 / L), (t.imposta - edilScalare(l.a, l.n) * t.t.k) / L]; }) };
+}
+const vstSotto = (celle, piani) => piani.reduce((v, [n, d]) => v.map(c => vstTaglia(c, n, d)).filter(Boolean), celle);
+// vstMuro: fra un'apertura e l'altra il muro è pieno; dove c'è un'apertura restano la parte sotto e quella sopra. intero: senza le aperture
+function vstMuro(o, x, intero = false) {
+  const quadro = edilQuadro(x.doc), m = quadro.perId.get(o.id);
+  if (!m || !(m.L > EPS)) return [];
+  const Q = x.piano.quota, cima = o.altezza ? { z: Q + o.altezza, piani: [] } : vstCima(x, edilPunto(m, m.L / 2, m.c)), altri = quadro.presso(rqAllarga(m.rq, 0.01)).filter(y => y !== m && !y.pilastro);
+  const vani = (intero ? [] : m.vani).map(v => { const a = mdlAlzato(x.doc, docOggetto(x.doc, v.id), x.piano); return { ...v, da: Q + a.da, a: Q + a.a }; }), celle = [];
+  const angolo = (s, lato) => (s <= EDIL_TOLL ? m.capi[0][lato] : s >= m.L - EDIL_TOLL ? m.capi[1][lato] : edilPunto(m, s, m[lato]));
+  const passi = (s0, s1) => { if (!m.curva) return [s0, s1]; const n = Math.max(1, Math.ceil((s1 - s0) / m.curva.r * 180 / Math.PI / 7.5)); return Array.from({ length: n + 1 }, (_, i) => s0 + (s1 - s0) * i / n); };
+  const pezzo = (s0, s1, z0, z1) => {
+    if (s1 - s0 < EDIL_TOLL || z1 - z0 < 1e-4) return;
+    const v = passi(s0, s1);
+    for (let i = 0; i + 1 < v.length; i++) {
+      let q = [angolo(v[i], 'lo'), angolo(v[i + 1], 'lo'), angolo(v[i + 1], 'hi'), angolo(v[i], 'hi')];
+      // un muro che ne incontra un altro si ferma alla sua faccia
+      if (!m.curva) { const a = m.capi[0].unito || v[i] > EDIL_TOLL ? [] : altri, b = m.capi[1].unito || v[i + 1] < m.L - EDIL_TOLL ? [] : altri; q = [tplFinoA(q[1], q[0], a), tplFinoA(q[0], q[1], b), tplFinoA(q[3], q[2], b), tplFinoA(q[2], q[3], a)]; }
+      if (mdlArea(q) > 1e-7) celle.push(...vstEstrusi(q, null, z0, z1).map(c => (m.curva ? { ...c, tonda: true } : c)));
+    }
+  };
+  let s = 0;
+  for (const v of vani) {
+    pezzo(s, v.s0, Q, cima.z);
+    const da = Math.max(s, v.s0), a = Math.max(s, v.s1);
+    pezzo(da, a, Q, Math.min(v.da, cima.z)); pezzo(da, a, v.a, cima.z);
+    s = a;
+  }
+  pezzo(s, m.L, Q, cima.z);
+  return [{ ruolo: 'muro', celle: vstSotto(celle, cima.piani) }];
+}
+// vstInfisso: telaio, ante e vetri nella mezzeria del muro, chiusi. Un vano senza serramento non ha nulla
+function vstInfisso(o, x) {
+  const { muro: m, dentro } = edilOspite(x.doc, o);
+  if (o.anta === 'nessuna') return [];
+  const [a, b] = edilEstremi(o), L = o.larghezza, u = pPer(pMeno(b, a), 1 / (pDist(a, b) || 1)), n = [-u[1], u[0]], z = mdlAlzato(x.doc, o, x.piano), Q = x.piano.quota, T = Math.min(VST_TELAIO, L / 6), H0 = Q + z.da, H1 = Q + z.a;
+  if (!(H1 - H0 > 2 * T) || (m && !dentro)) return [];
+  const spesso = Math.min(0.08, m ? m.t : o.spessore || 0.1), pezzo = (s0, s1, z0, z1, t) => vstPrisma([[s0, -t / 2], [s1, -t / 2], [s1, t / 2], [s0, t / 2]].map(([s, d]) => pSomma(a, pSomma(pPer(u, s), pPer(n, d)))), z0, z1);
+  const finestra = o.tipo === 'finestra', ante = abaQuanteAnte(o, (tplDelPezzo(x.doc, o) || {}).altri), basso = finestra ? H0 + T : H0, telaio = [pezzo(0, T, H0, H1, spesso), pezzo(L - T, L, H0, H1, spesso), pezzo(T, L - T, H1 - T, H1, spesso)], anta = [], vetro = [];
+  if (finestra) telaio.push(pezzo(T, L - T, H0, H0 + T, spesso));
+  const largo = (L - 2 * T) / ante;
+  for (let i = 0; i < ante; i++) {
+    const s0 = T + largo * i, s1 = s0 + largo;
+    if (!finestra && !o.vetrata) { anta.push([pezzo(s0, s1, basso, H1 - T, VST_ANTA)]); continue; }
+    const t = Math.min(T, largo / 5);   // ogni anta vetrata ha il suo telaio
+    anta.push([pezzo(s0, s0 + t, basso, H1 - T, VST_ANTA), pezzo(s1 - t, s1, basso, H1 - T, VST_ANTA), pezzo(s0 + t, s1 - t, H1 - T - t, H1 - T, VST_ANTA), pezzo(s0 + t, s1 - t, basso, basso + t, VST_ANTA)]);
+    vetro.push(pezzo(s0 + t, s1 - t, basso + t, H1 - T - t, VST_VETRO));
+  }
+  // ogni anta è una famiglia a sé: fra due ante la linea resta
+  return [{ ruolo: 'telaio', famiglia: o.id, celle: telaio }, ...anta.map((celle, i) => ({ ruolo: 'anta', famiglia: o.id + '/' + i, celle })), { ruolo: 'vetro', famiglia: o.id + '/vetro', celle: vetro }];
+}
+vstForma('muro', (o, x) => vstMuro(o, x));
+vstForma('porta', vstInfisso);
+vstForma('finestra', vstInfisso);
+
+// ---------- gli altri elementi ----------
+vstForma('pilastro', (o, x) => {
+  const cima = o.altezza ? { z: x.piano.quota + o.altezza, piani: [] } : vstCima(x, o.pos), p = o.forma === 'circolare' ? edilPilastroPunti(o).filter((_, i) => i % 2 === 0) : edilPilastroPunti(o);
+  return [{ ruolo: 'pilastro', celle: vstSotto([vstPrisma(p, x.piano.quota, cima.z)].filter(Boolean).map(c => (o.forma === 'circolare' ? { ...c, tonda: true } : c)), cima.piani) }];
+});
+vstForma('trave', (o, x) => { const z = mdlAlzato(x.doc, o, x.piano); return [{ ruolo: 'trave', celle: [vstPrisma(mdlTravePunti(o), x.piano.quota + z.da, x.piano.quota + z.a)] }]; });
+vstForma('solaio', (o, x) => { const z = mdlAlzato(x.doc, o, x.piano); return [{ ruolo: 'solaio', celle: vstEstrusi(o.contorno, (o.fori || []).map(f => f.punti), x.piano.quota + z.da, x.piano.quota + z.a) }]; });
+vstForma('tetto', (o, x) => {
+  const qui = x.tetti.find(t => t.o === o);
+  if (!qui) return [];
+  const { t, imposta } = qui, alto = mdlTettoSpesso(o), z = p => imposta + t.z(p);
+  if (o.forma === 'falde') return [{ ruolo: 'tetto', famiglia: 'tetto', celle: t.falde.map(f => { const l = t.lati.find(y => y.i === f.lato), piana = p => imposta + edilScalare(pMeno(p, l.a), l.n) * t.k; return vstPrisma(f.punti, piana, p => piana(p) + alto); }) }];
+  const celle = [vstPrisma(t.contorno, imposta, imposta + alto)];
+  if (o.parapetto && o.muretto) { const dentro = mdlRientra(t.contorno, o.muretto), n = dentro.length; t.contorno.forEach((p, i) => celle.push(vstPrisma([p, t.contorno[(i + 1) % n], dentro[(i + 1) % n], dentro[i]], imposta + alto, imposta + alto + o.parapetto))); }
+  return [{ ruolo: 'tetto', celle }];
+});
+// Una scala è fatta di un pezzo per gradino. Nei tratti dritti la soletta è inclinata, nelle svolte e nei ripiani è piana
+vstForma('scala', (o, x) => {
+  if (o.piano === 'arrivo') return [];   // è la scala del piano di sotto, vista dall'alto
+  const g = scaGeo(o), u = pPolare([0, 0], 1, o.angolo), q0 = edilLocale(o.pos, u, [-u[1], u[0]]), q = ([a, b]) => q0(a, o.svolta === 'dx' ? -b : b), Q = x.piano.quota, sp = VST_SOLETTA * Math.hypot(1, g.alzata / o.pedata), celle = [];
+  const lungoDi = (linea, p) => { let fatto = 0, meglio = [Infinity, 0]; for (let i = 0; i + 1 < linea.length; i++) { const d = segDistanza(p, linea[i], linea[i + 1]), L = pDist(linea[i], linea[i + 1]); if (d < meglio[0] - 1e-9) meglio = [d, fatto + Math.min(L, pDist(linea[i], segVicino(p, linea[i], linea[i + 1])))]; fatto += L; } return meglio[1]; };
+  const fra = (linea, a, b) => { const da = lungoDi(linea, a), fino = lungoDi(linea, b); let fatto = 0; return linea.filter((p, i) => { if (i) fatto += pDist(linea[i - 1], p); return fatto > da + 1e-4 && fatto < fino - 1e-4; }); };
+  for (let i = 0; i + 1 < g.alzate.length; i++) {
+    const a = g.bordo(g.alzate[i]), b = g.bordo(g.alzate[i + 1]), su = Q + (i + 1) * g.alzata, giro = [a[0], ...fra(g.dx, a[0], b[0]), b[0], b[1], ...fra(g.sx, a[1], b[1]).reverse(), a[1]];
+    const ripiano = g.alzate[i + 1] - g.alzate[i] > o.pedata + 1e-6, da = pMedio(a[0], a[1]), d = pMeno(pMedio(b[0], b[1]), da), dritto = !ripiano && Math.abs(edilVettore(pMeno(a[1], a[0]), pMeno(b[1], b[0]))) < 1e-9, L2 = edilScalare(d, d);
+    const sotto = dritto ? p => su - g.alzata - sp + edilScalare(pMeno(p, da), d) / L2 * g.alzata : su - g.alzata - VST_SOLETTA, netti = mdlDritto(giro);
+    // la pendenza si misura nelle coordinate della scala: il punto del disegno torna indietro
+    const pezzi = mdlConvesso(netti) ? [netti] : vstTriangoli(netti);
+    for (const p of pezzi) { const alte = new Map(p.map(v => [q(v), typeof sotto === 'function' ? sotto(v) : sotto])), vere = [...alte.keys()], z = v => alte.get(v), c = vstPrisma(vere, z, su), sopra = c && vstTaglia(c, [0, 0, -1], -Q); if (sopra) celle.push(sopra); }
+  }
+  return [{ ruolo: 'scala', famiglia: 'scala', celle }];
+});
+vstForma('rampa', (o, x) => {
+  const g = scaRampa(o), u = pPolare([0, 0], 1, o.angolo), q = edilLocale(o.pos, u, [-u[1], u[0]]), h = o.larghezza / 2, s = [0, ...g.bordi, o.lunghezza], celle = [];
+  for (let i = 0, z = x.piano.quota; i + 1 < s.length; i++) { const sale = i % 2 === 0 ? (s[i + 1] - s[i]) * o.pendenza / 100 : 0, p = [q(s[i], -h), q(s[i + 1], -h), q(s[i + 1], h), q(s[i], h)], z0 = z; celle.push(vstPrisma(p, x.piano.quota, v => (v === p[0] || v === p[3] ? z0 : z0 + sale))); z += sale; }
+  return [{ ruolo: 'scala', famiglia: 'scala', celle }];
+});
+
+// ---------- tutto l'edificio ----------
+// vstSolidi(doc) -> { corpi, avvisi }. Si rifà solo quando cambiano muri, aperture, piani, solai, tetti o scale
+const VST_FATTI = new WeakMap(), VST_FAMIGLIA = 'opera';   // muri, solai, pilastri, travi: la stessa famiglia, perché su una facciata piana non c'è una linea a ogni solaio
+// ciò che una forma può guardare: il piano e i tetti che ha sopra
+const vstContesto = (doc, piano, oggetti) => ({ doc, piano, tetti: oggetti.filter(o => o.tipo === 'tetto').map(o => ({ o, t: mdlTetto(o), imposta: piano.quota + (o.quota ?? piano.altezza) })).filter(t => t.t) });
+const vstChiave = doc => docVolte(doc, 'muri') + '/' + docVolte(doc, 'modello');
+function vstSolidi(doc) {
+  const chiave = vstChiave(doc), fatto = VST_FATTI.get(doc.oggetti);
+  if (fatto && fatto.chiave === chiave && fatto.piani === doc.piani) return fatto.dati;
+  const quadro = mdlQuadro(doc), corpi = [], mancano = [];
+  for (const { piano, oggetti } of quadro.piani) {
+    const contesto = vstContesto(doc, piano, oggetti), O = piano.origine;
+    for (const o of oggetti) {
+      const fai = VST_FORME[o.tipo];
+      if (!fai) continue;
+      let pezzi = [];
+      try { pezzi = fai(o, contesto); } catch (e) { mancano.push(o.id); }   // una misura impossibile lascia fuori quel pezzo, non tutto l'edificio
+      for (const { ruolo, famiglia = VST_FAMIGLIA, celle } of pezzi) {
+        const vere = celle.filter(Boolean).map(c => ({ ...c, facce: c.facce.map(f => ({ ...f, punti: f.punti.map(p => [p[0] - O[0], p[1] - O[1], p[2]]) })) }));
+        if (vere.length) corpi.push({ id: o.id, tipo: o.tipo, piano: piano.id, ruolo, famiglia, lucido: o.lucido, celle: vere });
+      }
+    }
+  }
+  const dati = { corpi, avvisi: [...mdlAvvisi(doc), ...(mancano.length ? [conta(mancano.length, 'elemento senza', 'elementi senza') + ' forma: le misure non vanno'] : [])] };
+  VST_FATTI.set(doc.oggetti, { chiave, piani: doc.piani, dati });
+  return dati;
+}
+// vstScatola(corpi) -> [[x, y, z] minimo, massimo], null se non c'è nulla
+function vstScatola(corpi) {
+  const a = [Infinity, Infinity, Infinity], b = [-Infinity, -Infinity, -Infinity];
+  for (const c of corpi) for (const x of c.celle) for (const f of x.facce) for (const p of f.punti) for (let i = 0; i < 3; i++) { if (p[i] < a[i]) a[i] = p[i]; if (p[i] > b[i]) b[i] = p[i]; }
+  return a[0] <= b[0] ? [a, b] : null;
+}
+
+// ---- 37-viste-tipi.js ----
+// VISTE, TERZA PARTE: la linea di sezione e la vista come oggetti del disegno. Motore, senza pagina: si prova con node (prove/viste.test.mjs).
+// La vista non ha linee sue: le ricava dal modello ogni volta che cambia. "pos" è il punto del disegno dove cade lo 0;0;0 dell'edificio.
+
+const VST_LATI = { sud: 90, ovest: 0, nord: 270, est: 180 };   // il prospetto sud si guarda verso nord
+const VST_GENERI = ['prospetto', 'sezione', 'assonometria'];
+const VST_PENNE = { taglio: 0.5, vista: 0.18, fine: 0.13, terra: 0.7 };   // millimetri sulla carta
+
+// vstPianoSezione(doc, sezione) -> { verso, taglio, direzione }: il piano di taglio nelle coordinate dell'edificio; null se la linea non passa da nessun piano
+function vstPianoSezione(doc, s) {
+  const piani = mdlPiani(doc), rq = rqDaPunti([s.da, s.a]), m = pMedio(s.da, s.a), p = !piani.length ? MDL_PROVVISORIO : piani.find(x => mdlDentro(x, m)) || piani.find(x => rqSiToccano(mdlRq(x), rq));
+  if (!p || pUguali(s.da, s.a)) return null;
+  const direzione = aNorma(pAngolo(s.da, s.a) + 90 * (s.verso === 'destra' ? -1 : 1)), verso = vstVerso(direzione), da = pMeno(s.da, p.origine);
+  return { verso, direzione, taglio: verso[0] * da[0] + verso[1] * da[1], piano: p };
+}
+// vstLato(direzione) -> 'sud' se è uno dei quattro lati, altrimenti null
+const vstLato = g => Object.keys(VST_LATI).find(k => Math.abs(aNorma(g - VST_LATI[k] + 180) - 180) < 0.01) || null;
+function vstTitolo(doc, o) {
+  if (o.titolo) return o.titolo;
+  if (o.genere === 'sezione') { const s = doc && docOggetto(doc, o.sezione); return s ? 'Sezione ' + s.nome + '-' + s.nome : 'Sezione'; }
+  if (o.genere === 'assonometria') return 'Assonometria';
+  const lato = vstLato(o.direzione);
+  return lato ? 'Prospetto ' + lato : 'Prospetto, verso ' + gradi(o.direzione);
+}
+// vstCalcola(doc, vista) -> { linee, anelli, tagliate, rq, destra, terra } in metri, con lo 0;0 in pos. Ogni vista diversa si calcola una volta sola
+const VST_VISTE = new WeakMap();
+// Con un edificio grande rifare le viste a ogni gesto costa: VST_PIGRO.fa(doc), se la pagina la dà (67-viste-3d.js) e risponde vero, lascia per un
+// momento quelle di prima. Chi scrive un file o lavora da terminale ha sempre quelle giuste.
+const VST_PIGRO = { fa: null, ultime: new Map(), tempo: 0 };
+function vstSpigoliDi(solidi) { return solidi.spigoli || (solidi.spigoli = vstSpigoli(solidi.corpi)); }
+function vstCalcola(doc, o) {
+  const solidi = vstSolidi(doc);
+  let dette = VST_VISTE.get(solidi);
+  if (!dette) VST_VISTE.set(solidi, dette = new Map());
+  const s = o.genere === 'sezione' ? docOggetto(doc, o.sezione) : null, p = s && s.tipo === 'sezione' ? vstPianoSezione(doc, s) : null;
+  if (!solidi.corpi.length || (o.genere === 'sezione' && !p)) return null;
+  const direzione = p ? p.direzione : o.direzione, alzata = o.genere === 'assonometria' ? o.alzata : 0, terra = o.genere === 'prospetto' ? o.terra || 0 : undefined, chiave = [o.genere, direzione, alzata, p ? p.taglio : '', terra].join('/');
+  if (!dette.has(chiave)) {
+    if (VST_PIGRO.fa && o.id && VST_PIGRO.ultime.has(o.id) && VST_PIGRO.fa(doc)) return VST_PIGRO.ultime.get(o.id);
+    const inizio = Date.now(), verso = vstVerso(direzione, alzata), v = vstVista(solidi.corpi, { verso, ...(p ? { taglio: p.taglio } : { spigoli: vstSpigoliDi(solidi), terra }) });
+    dette.set(chiave, rqEVuoto(v.rq) ? null : { ...v, destra: vstAssi(verso).destra });
+    solidi.tempo = VST_PIGRO.tempo = (solidi.tempo || 0) + Date.now() - inizio;
+  }
+  const v = dette.get(chiave);
+  if (v && o.id && VST_PIGRO.fa) VST_PIGRO.ultime.set(o.id, v);
+  return v;
+}
+const VST_MINUTI = ['telaio', 'anta', 'vetro'];
+function vstPrimitive(o, doc) {
+  if (!doc || !doc.oggetti) return [];
+  const v = vstCalcola(doc, o), mm = doc.scala / 1000, [X, Y] = o.pos, q = p => [p[0] + X, p[1] + Y], liv = libLivello(doc.scala);
+  if (!v) return [{ p: 'testo', pos: o.pos, testo: vstTitolo(doc, o) + ': ' + (o.genere === 'sezione' ? 'la linea di sezione non taglia nessun piano' : 'nessun elemento da mostrare'), h: 2.5 * mm, angolo: 0, all: 'sx' }];
+  const { x1, x2, y1, y2 } = v.rq, prim = [], riga = (a, b, penna, altro) => ({ p: 'linea', punti: [q(a), q(b)], penna, tipoLinea: 'continua', ...altro });
+  for (const a of v.anelli) prim.push({ p: 'linea', chiusa: true, riempi: 'campitura', tipoLinea: 'nessuna', punti: a.punti.map(q), ...(a.isole.length ? { isole: a.isole.map(i => ({ punti: i.punti.map(q) })) } : {}) });
+  for (const l of v.linee) { const minuto = VST_MINUTI.includes(l.ruolo); if (!minuto || liv <= 200) prim.push(riga(l.a, l.b, minuto ? VST_PENNE.fine : VST_PENNE.vista)); }
+  for (const l of v.tagliate) prim.push(riga(l.a, l.b, VST_MINUTI.includes(l.ruolo) ? VST_PENNE.vista : VST_PENNE.taglio));
+  if (o.genere === 'prospetto') prim.push(riga([x1 - 8 * mm, o.terra || 0], [x2 + 8 * mm, o.terra || 0], VST_PENNE.terra));
+  if (o.quote && o.genere !== 'assonometria') prim.push(...vstQuote(doc, o, v, mm).map(x => (x.punti ? { ...x, punti: x.punti.map(q) } : { ...x, pos: q(x.pos) })));
+  prim.push({ p: 'testo', pos: q([(x1 + x2) / 2, Math.min(y1, o.genere === 'prospetto' ? o.terra || 0 : y1) - 9 * mm]), testo: vstTitolo(doc, o), h: 3.5 * mm, angolo: 0, all: 'centro' });
+  return prim;
+}
+// le quote di livello a sinistra: i pavimenti e il punto più alto. Due troppo vicine non si scrivono una sull'altra: resta la prima
+function vstQuote(doc, o, v, mm) {
+  const piani = mdlPiani(doc), alti = [...(piani.length ? piani : [MDL_PROVVISORIO]).map(p => p.quota), v.rq.y2].filter(z => z <= v.rq.y2 + 1e-6 && (o.genere !== 'prospetto' || z >= (o.terra || 0) - 1e-6)), prim = [], messi = [], x = v.rq.x1 - 12 * mm;
+  for (const z of alti) {
+    if (messi.some(y => Math.abs(y - z) < 3.5 * mm)) continue;
+    messi.push(z);
+    prim.push({ p: 'linea', punti: [[x - 14 * mm, z], [v.rq.x1 - 2 * mm, z]], penna: VST_PENNE.fine, tipoLinea: 'continua' }, { p: 'linea', chiusa: true, riempi: 'pieno', punti: [[x, z], [x - 1.2 * mm, z + 2 * mm], [x + 1.2 * mm, z + 2 * mm]], penna: VST_PENNE.fine }, { p: 'testo', pos: [x - 2 * mm, z + 0.8 * mm], testo: (Math.abs(z) < 0.005 ? '±' : '') + vstQuotaDetta(z), h: 2.5 * mm, angolo: 0, all: 'dx' });
+  }
+  return prim;
+}
+const vstQuotaDetta = q => (q >= 0.005 ? '+' : q <= -0.005 ? '-' : '') + misura(Math.abs(q));
+
+// ---------- linea di sezione ----------
+// La linea a tratto e punto, grossa ai due capi, con una freccia verso ciò che si guarda e la lettera
+function vstLineaPrimitive(o, doc) {
+  const mm = (doc ? doc.scala : 100) / 1000, L = pDist(o.da, o.a), u = L > EPS ? pPer(pMeno(o.a, o.da), 1 / L) : [1, 0], n = pPer([-u[1], u[0]], o.verso === 'destra' ? -1 : 1), k = Math.min(8 * mm, L / 3), h = altezzaVera(o, doc), prim = [{ p: 'linea', punti: [o.da, o.a], tipoLinea: 'tratto-punto' }];
+  for (const [p, s] of [[o.da, 1], [o.a, -1]]) {
+    const in_ = (x, y) => pSomma(p, pSomma(pPer(u, x * s), pPer(n, y)));
+    prim.push({ p: 'linea', punti: [p, in_(k, 0)], penna: 0.5, tipoLinea: 'continua' }, { p: 'linea', punti: [p, in_(0, 5 * mm)], tipoLinea: 'continua' }, { p: 'linea', chiusa: true, riempi: 'pieno', punti: [in_(0, 8 * mm), in_(-1.3 * mm, 5 * mm), in_(1.3 * mm, 5 * mm)], tipoLinea: 'continua' },
+      { p: 'testo', pos: pSomma(in_(0, 8 * mm + h), [0, -h / 2]), testo: o.nome, h, angolo: 0, all: 'centro' });
+  }
+  return prim;
+}
+tipoOggetto({
+  nome: 'sezione', titolo: 'Linea di sezione', plurale: 'Linee di sezione', senzaLegenda: true,
+  campi: { da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' }, verso: { tipo: 'scelta', titolo: 'Guarda a', valori: ['sinistra', 'destra'], predefinito: 'sinistra' }, nome: { tipo: 'testo', titolo: 'Nome', predefinito: 'A' },
+    altezza: { tipo: 'lunghezza', titolo: 'Altezza della lettera', facoltativo: true }, altezzaCarta: { tipo: 'numero', titolo: 'Altezza (mm carta)', facoltativo: true } },
+  dipende: ['scala'], tocca: 'sezioni', primitive: vstLineaPrimitive,
+  dopoSpecchio: o => ({ verso: o.verso === 'destra' ? 'sinistra' : 'destra' }),
+  misure: o => [{ titolo: 'Lunghezza', valore: pDist(o.da, o.a), unita: 'm' }],
+  agganci: o => [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'medio', p: pMedio(o.da, o.a) }]
+});
+// ---------- vista ----------
+tipoOggetto({
+  nome: 'vista', titolo: 'Vista', plurale: 'Viste', senzaLegenda: true,
+  campi: { pos: { tipo: 'punto', titolo: 'Zero dell\'edificio' }, genere: { tipo: 'scelta', titolo: 'Genere', valori: VST_GENERI, predefinito: 'prospetto' },
+    direzione: { tipo: 'numero', titolo: 'Si guarda verso, gradi', predefinito: 90, se: o => o.genere !== 'sezione' }, alzata: { tipo: 'numero', titolo: 'Dall\'alto, gradi', predefinito: 30, se: o => o.genere === 'assonometria' },
+    sezione: { tipo: 'rif', titolo: 'Linea di sezione', facoltativo: true, se: o => o.genere === 'sezione' }, terra: { tipo: 'numero', titolo: 'Quota del terreno', facoltativo: true, se: o => o.genere === 'prospetto' },
+    titolo: { tipo: 'testo', titolo: 'Titolo', facoltativo: true, mostra: (o, doc) => vstTitolo(doc, o) }, quote: { tipo: 'booleano', titolo: 'Quote dei piani', predefinito: true, se: o => o.genere !== 'assonometria' } },
+  dipende: ['scala', 'muri', 'modello', 'sezioni'], primitive: vstPrimitive,
+  agganci: (o, doc) => (doc ? oggettoPrimitive(doc, o) : []).filter(x => x.p === 'linea' && !x.riempi && x.punti.length === 2).flatMap(x => x.punti.map(p => ({ tipo: 'estremo', p })))
+});
+if (typeof DIS_NON_CONTORNO !== 'undefined') { DIS_NON_CONTORNO.push('vista', 'sezione'); MOD_NON_LIMITI.push('vista', 'sezione'); }   // senza il modulo del disegno non servono
+
+// vstPosto(doc, riquadri) -> dove mettere viste nuove, in fila sotto a tutto ciò che c'è: il punto dello zero di ognuna
+function vstPosto(doc, riquadri, punto) {
+  const mm = doc.scala / 1000, aria = 20 * mm, tutto = mdlPiani(doc).filter(p => p.zona).reduce((r, p) => rqUnisci(r, mdlRq(p)), docIngombro(doc) || rqVuoto()), vuoto = rqEVuoto(tutto), alto = Math.max(...riquadri.map(r => r.y2));
+  let [x, y] = punto || [vuoto ? 0 : tutto.x1, (vuoto ? 0 : tutto.y1) - aria - alto];
+  return riquadri.map(r => { const sinistra = punto && r === riquadri[0] ? 0 : 30 * mm, p = [x + sinistra - r.x1, y]; x = p[0] + r.x2 + aria; return p.map(edilTondo); });
+}
+
+// ---- 37-viste-vista.js ----
+// VISTE, SECONDA PARTE: dai solidi alle linee. Motore, senza pagina: si prova con node (prove/viste.test.mjs). Contratti, O3 e O4.
+//   vstSpigoli(corpi) -> [{ a, b, ruolo, id, liscio }]       gli spigoli veri, senza quelli fra due celle che continuano una nell'altra
+//   vstVista(corpi, { verso, alto, taglio, terra, spigoli }) -> { linee, anelli, tagliate, rq }       ciò che si vede guardando in una direzione:
+//     taglio   a che distanza, lungo il verso, passa il piano di sezione       terra   sotto questa quota non si vede nulla (viste orizzontali)
+//     spigoli  quelli di vstSpigoli(corpi), se chi chiama li ha già
+
+const VST_TOLL = 2e-4;
+// vstScatole(cose, riquadro) -> cerca(min, max): le cose la cui scatola tocca quella chiesta. Una griglia, in due o tre dimensioni
+function vstScatole(cose, scatola, quante = 3) {
+  const S = cose.map(scatola), lati = S.map(([a, b]) => Math.max(...a.slice(0, quante).map((x, i) => b[i] - x))).sort((a, b) => a - b), passo = Math.max(0.5, (lati[Math.floor(lati.length * 0.8)] || 1) * 1.5), grandi = [], celle = new Map();
+  const giro = (a, b, fai) => { const da = a.slice(0, quante).map(x => Math.floor(x / passo)), al = b.slice(0, quante).map(x => Math.floor(x / passo)); for (let i = da[0]; i <= al[0]; i++) for (let j = da[1]; j <= al[1]; j++) for (let k = da[2] || 0; k <= (al[2] || 0); k++) fai(i + ',' + j + ',' + k); };
+  const tante = (a, b) => a.slice(0, quante).reduce((t, x, i) => t * ((b[i] - x) / passo + 1), 1) > 200;
+  S.forEach(([a, b], n) => { if (tante(a, b)) grandi.push(n); else giro(a, b, c => { const v = celle.get(c); if (v) v.push(n); else celle.set(c, [n]); }); });
+  const tocca = (n, a, b) => { const s = S[n]; for (let i = 0; i < quante; i++) if (s[0][i] > b[i] || s[1][i] < a[i]) return false; return true; };
+  return (a, b) => {
+    if (tante(a, b)) return S.map((_, n) => n).filter(n => tocca(n, a, b));
+    const visti = new Set(grandi);
+    giro(a, b, c => { for (const n of celle.get(c) || []) visti.add(n); });
+    return [...visti].filter(n => tocca(n, a, b)).sort((x, y) => x - y);
+  };
+}
+function vstLimiti(punti, quante, aria = 0) {
+  const a = Array(quante).fill(Infinity), b = Array(quante).fill(-Infinity);
+  for (const p of punti) for (let i = 0; i < quante; i++) { if (p[i] - aria < a[i]) a[i] = p[i] - aria; if (p[i] + aria > b[i]) b[i] = p[i] + aria; }
+  return [a, b];
+}
+
+// ---------- spigoli ----------
+// Intorno a un punto di uno spigolo ogni cella occupa uno spicchio. Se gli spicchi insieme fanno un giro intero o mezzo giro, lì non c'è nessuno spigolo:
+// c'è il pieno, o una faccia che continua.
+function vstSpicchio(cella, m, d, u, w) {
+  const qui = [];
+  for (const f of cella.facce) {
+    const k = v3Scalare(f.n, m) - v3Scalare(f.n, f.punti[0]);
+    if (k > VST_TOLL) return null;
+    if (k > -VST_TOLL && Math.abs(v3Scalare(f.n, d)) < 0.999) { const g = Math.atan2(v3Scalare(f.n, w), v3Scalare(f.n, u)) * 180 / Math.PI; if (!qui.some(x => Math.abs(aNorma(x - g + 180) - 180) < 0.05)) qui.push(g); }
+  }
+  if (!qui.length) return { da: 0, largo: 360 };
+  if (qui.length === 1) return { da: aNorma(qui[0] + 90), largo: 180 };
+  // due facce (in un convesso non possono essere di più, lungo uno spigolo): la parte comune ai due mezzi giri
+  const [a, b] = qui.map(g => aNorma(g + 90)), k = aNorma(b - a);
+  return k <= 180 ? { da: b, largo: 180 - k } : { da: a, largo: k - 180 };
+}
+// vstGiro(spicchi) -> gli archi coperti, uniti: [{ da, largo }]
+function vstGiro(spicchi) {
+  if (spicchi.some(s => s.largo >= 359.9)) return [{ da: 0, largo: 360 }];
+  const ord = spicchi.filter(s => s.largo > 0.05).sort((a, b) => a.da - b.da), archi = [];
+  for (const s of ord) { const u = archi[archi.length - 1]; if (u && s.da <= u.da + u.largo + 0.1) u.largo = Math.max(u.largo, s.da + s.largo - u.da); else archi.push({ ...s }); }
+  while (archi.length > 1 && archi[archi.length - 1].da + archi[archi.length - 1].largo >= 360 + archi[0].da - 0.1) { const u = archi[archi.length - 1], p = archi.shift(); u.largo = Math.max(u.largo, p.da + 360 + p.largo - u.da); }
+  return archi.length === 1 && archi[0].largo >= 359.9 ? [{ da: 0, largo: 360 }] : archi;
+}
+// il tratto di a-b che sta nella cella, bordi compresi: [t0, t1] o null
+function vstDentro(cella, a, b) {
+  let t0 = 0, t1 = 1;
+  for (const f of cella.facce) {
+    const k = v3Scalare(f.n, f.punti[0]) + VST_TOLL / 2, x = v3Scalare(f.n, a) - k, y = v3Scalare(f.n, b) - k;
+    if (x > 0 && y > 0) return null;
+    if (Math.abs(x - y) < 1e-12) continue;
+    const t = x / (x - y);
+    if (x > 0) t0 = Math.max(t0, t); else if (y > 0) t1 = Math.min(t1, t);
+  }
+  return t1 - t0 > 1e-9 ? [t0, t1] : null;
+}
+function vstSpigoli(corpi) {
+  const famiglie = new Map(), fuori = [];
+  for (const c of corpi) { if (!famiglie.has(c.famiglia)) famiglie.set(c.famiglia, []); for (const cella of c.celle) famiglie.get(c.famiglia).push({ cella, c }); }
+  for (const celle of famiglie.values()) {
+    const cerca = vstScatole(celle, x => vstLimiti(x.cella.facce.flatMap(f => f.punti), 3, VST_TOLL));
+    celle.forEach(({ cella, c }, n) => {
+      const visti = new Set();
+      for (const f of cella.facce) f.punti.forEach((a, i) => {
+        const b = f.punti[(i + 1) % f.punti.length], chiave = [a, b].map(p => p.map(x => Math.round(x * 1e5)).join()).sort().join(';'), L = v3Lungo(v3Meno(b, a));
+        if (visti.has(chiave) || L < 1e-4) return;
+        visti.add(chiave);
+        const d = v3Per(v3Meno(b, a), 1 / L), u = v3Uno(Math.abs(d[2]) < 0.9 ? v3Croce([0, 0, 1], d) : v3Croce([0, 1, 0], d)), w = v3Croce(d, u), vicine = cerca(...vstLimiti([a, b], 3)).filter(k => vstDentro(celle[k].cella, a, b)), tagli = [0, 1];
+        for (const k of vicine) for (const t of vstDentro(celle[k].cella, a, b)) tagli.push(t);
+        tagli.sort((x, y) => x - y);
+        const in_ = t => v3Somma(a, v3Meno(b, a), t);
+        let aperto = null;
+        const chiudi = () => { if (aperto) { fuori.push({ a: in_(aperto.da), b: in_(aperto.a), ruolo: c.ruolo, id: c.id, ...(aperto.liscio ? { liscio: aperto.liscio } : {}) }); aperto = null; } };
+        for (let j = 0; j + 1 < tagli.length; j++) {
+          if ((tagli[j + 1] - tagli[j]) * L < 3 * VST_TOLL) continue;
+          const m = in_((tagli[j] + tagli[j + 1]) / 2), spicchi = vicine.map(k => ({ k, s: vstSpicchio(celle[k].cella, m, d, u, w) })).filter(x => x.s);
+          // lo stesso spigolo di una cella già vista si conta una volta sola
+          if (spicchi.some(x => x.k < n && x.s.largo < 179.9)) { chiudi(); continue; }
+          const archi = vstGiro(spicchi.map(x => x.s));
+          if (archi.length === 1 && (archi[0].largo >= 359.9 || Math.abs(archi[0].largo - 180) < 0.1)) { chiudi(); continue; }
+          let liscio = null;
+          if (archi.length === 1 && Math.abs(archi[0].largo - 180) < 20 && spicchi.every(x => celle[x.k].cella.tonda)) { const v = g => v3Somma(v3Per(u, Math.cos(g * Math.PI / 180)), w, Math.sin(g * Math.PI / 180)); liscio = [v(archi[0].da - 90), v(archi[0].da + archi[0].largo + 90)]; }
+          if (aperto && !!aperto.liscio === !!liscio) aperto.a = tagli[j + 1]; else { chiudi(); aperto = { da: tagli[j], a: tagli[j + 1], liscio }; }
+        }
+        chiudi();
+      });
+    });
+  }
+  return fuori;
+}
+
+// ---------- vista ----------
+// vstAssi(verso, alto) -> { v, destra, su }: il piano di chi guarda. Guardando a nord la destra è l'est
+function vstAssi(verso, alto = [0, 0, 1]) { const v = v3Uno(verso), destra = v3Uno(v3Croce(v, alto)); return { v, destra, su: v3Croce(destra, v) }; }
+// vstVerso(direzione, alzata) -> da che parte si guarda: 90 verso nord, 0 verso est; alzata: quanto si guarda dall'alto, in gradi
+const vstVerso = (g, alzata = 0) => { const a = alzata * Math.PI / 180, d = pPolare([0, 0], Math.cos(a), g); return [d[0], d[1], -Math.sin(a)]; };
+// vstLati(poligono) -> i suoi lati come [ex, ey, d]: un punto sta dentro se ex y - ey x - d non è negativo per nessuno
+const vstLati = P => P.flatMap((p, i) => { const q = P[(i + 1) % P.length], L = pDist(p, q); if (L < 1e-9) return []; const ex = (q[0] - p[0]) / L, ey = (q[1] - p[1]) / L; return [[ex, ey, ex * p[1] - ey * p[0] - 1e-5]]; });
+// il tratto [t0, t1] di a-b dentro un poligono convesso dato con i suoi lati, bordi compresi, o null
+function vstNelPoligono(lati, a, b) {
+  let t0 = 0, t1 = 1;
+  for (const [ex, ey, d] of lati) {
+    const x = ex * a[1] - ey * a[0] - d, y = ex * b[1] - ey * b[0] - d;
+    if (x < 0 && y < 0) return null;
+    if (Math.abs(x - y) < 1e-12) continue;
+    const t = x / (x - y);
+    if (x < 0) t0 = Math.max(t0, t); else if (y < 0) t1 = Math.min(t1, t);
+    if (t1 <= t0) return null;
+  }
+  return [t0, t1];
+}
+function vstVista(corpi, { verso, alto, taglio, terra, spigoli } = {}) {
+  const { v, destra, su } = vstAssi(verso, alto), piano = p => [v3Scalare(p, destra), v3Scalare(p, su)], taglia = (c, n, d) => ({ ...c, celle: c.celle.map(x => vstTaglia(x, n, d)).filter(Boolean) });
+  let qui = corpi;
+  if (taglio !== undefined) qui = qui.map(c => taglia(c, v3Per(v, -1), -taglio));
+  qui = qui.filter(c => c.celle.length);
+  // le facce rivolte a chi guarda, con la loro profondità come funzione del punto: profondità = k0 + k1 x + k2 y
+  const facce = [];
+  for (const c of qui) for (const cella of c.celle) for (const f of cella.facce) {
+    const k = v3Scalare(f.n, v);
+    if (k > -1e-6) continue;
+    facce.push({ P: f.punti.map(piano).reverse(), vicina: Math.min(...f.punti.map(p => v3Scalare(p, v))) + 1e-3, k: [v3Scalare(f.n, f.punti[0]) / k, -v3Scalare(f.n, destra) / k, -v3Scalare(f.n, su) / k] });
+  }
+  for (const f of facce) { if (mdlConvesso(f.P) < 0) f.P.reverse(); f.lati = vstLati(f.P); }
+  const cerca = vstScatole(facce, f => vstLimiti(f.P, 2, 1e-4), 2), linee = [];
+  for (const s of (taglio === undefined && spigoli) || vstSpigoli(qui)) {
+    if (s.liscio && (v3Scalare(s.liscio[0], v) < -1e-6) === (v3Scalare(s.liscio[1], v) < -1e-6)) continue;   // uno spigolo di una superficie curva si vede solo di profilo
+    const a = piano(s.a), b = piano(s.b), za = v3Scalare(s.a, v), zb = v3Scalare(s.b, v), L = pDist(a, b), nascosti = [];
+    if (L < 1e-4) continue;
+    if (terra !== undefined) { const x = a[1] - terra - 1e-4, y = b[1] - terra - 1e-4; if (x <= 0 && y <= 0) continue; if (x < 0) nascosti.push([0, x / (x - y)]); else if (y < 0) nascosti.push([x / (x - y), 1]); }
+    for (const n of cerca(...vstLimiti([a, b], 2))) {
+      const { lati, k, vicina } = facce[n];
+      if (vicina >= za && vicina >= zb) continue;   // la faccia è tutta più lontana
+      const t = vstNelPoligono(lati, a, b);
+      if (!t) continue;
+      const dietro = x => za + (zb - za) * x - k[0] - k[1] * (a[0] + (b[0] - a[0]) * x) - k[2] * (a[1] + (b[1] - a[1]) * x) - 1e-3, d0 = dietro(t[0]), d1 = dietro(t[1]);
+      if (d0 <= 0 && d1 <= 0) continue;
+      nascosti.push(d0 > 0 && d1 > 0 ? t : d0 > 0 ? [t[0], t[0] + (t[1] - t[0]) * d0 / (d0 - d1)] : [t[0] + (t[1] - t[0]) * d0 / (d0 - d1), t[1]]);
+    }
+    for (const [t0, t1] of vstMeno([0, 1], nascosti)) if ((t1 - t0) * L > 1e-3) linee.push({ a: pSomma(a, pPer(pMeno(b, a), t0)), b: pSomma(a, pPer(pMeno(b, a), t1)), ruolo: s.ruolo });
+  }
+  const anelli = [], tagliate = [];
+  if (taglio !== undefined) {
+    const famiglie = new Map(), voce = c => { if (!famiglie.has(c.famiglia)) famiglie.set(c.famiglia, { ruolo: c.ruolo, P: [], inizia: [], finisce: [] }); return famiglie.get(c.famiglia); };
+    // una faccia che sta già sul piano è tagliata solo se il pieno continua anche dall'altra parte
+    const sul = f => Math.abs(v3Scalare(f.punti[0], v) - taglio) < 1e-5;
+    for (const c of qui) for (const cella of c.celle) for (const f of cella.facce) if (v3Scalare(f.n, v) < -0.99999 && sul(f)) voce(c)[f.taglio ? 'P' : 'inizia'].push(f.punti.map(piano));
+    for (const c of corpi) for (const cella of c.celle) for (const f of cella.facce) if (v3Scalare(f.n, v) > 0.99999 && sul(f)) voce(c).finisce.push(f.punti.map(piano));
+    for (const x of famiglie.values()) for (const P of x.inizia) { const c = pPer(P.reduce(pSomma, [0, 0]), 1 / P.length); if (x.finisce.some(y => poligonoContiene(y, c))) x.P.push(P); }
+    for (const { ruolo, P } of famiglie.values()) { const u = vstUnisci(P); for (const x of u.anelli) anelli.push({ ...x, ruolo }); tagliate.push(...vstFondi(u.bordi.map(x => ({ a: x[0], b: x[1], ruolo })))); }
+  }
+  const sopra = l => tagliate.some(t => { const u = pMeno(t.b, t.a), L = pDist(t.a, t.b); return [l.a, l.b].every(p => { const q = pMeno(p, t.a), s = edilScalare(q, u) / L; return s > -1e-3 && s < L + 1e-3 && Math.abs(edilVettore(u, q)) / L < 1e-3; }); });
+  const pulite = vstFondi(linee).filter(l => !sopra(l)), punti = [...pulite, ...tagliate].flatMap(l => [l.a, l.b]);
+  return { linee: pulite, anelli, tagliate, rq: rqDaPunti(punti) };
+}
+// vstMeno([0, 1], intervalli) -> ciò che resta
+function vstMeno([da, a], via) {
+  const resta = [];
+  for (const [x, y] of via.sort((p, q) => p[0] - q[0])) { if (x > da + 1e-9) resta.push([da, Math.min(x, a)]); da = Math.max(da, y); if (da >= a) break; }
+  if (da < a - 1e-9) resta.push([da, a]);
+  return resta;
+}
+// vstFondi(linee) -> le stesse senza doppioni, con i tratti in fila uniti: due spigoli uno davanti all'altro cadono sulla stessa riga
+function vstFondi(linee) {
+  const righe = new Map(), fuori = [];
+  for (const l of linee) {
+    let u = pPer(pMeno(l.b, l.a), 1 / pDist(l.a, l.b));
+    if (u[0] < -1e-6 || (Math.abs(u[0]) <= 1e-6 && u[1] < 0)) u = pPer(u, -1);
+    const o = edilVettore(u, l.a), k = [Math.round(Math.atan2(u[1], u[0]) * 2000), Math.round(o * 500)].join(), s = [edilScalare(l.a, u), edilScalare(l.b, u)].sort((x, y) => x - y);
+    if (!righe.has(k)) righe.set(k, { u, o, tratti: [] });
+    righe.get(k).tratti.push([...s, l.ruolo]);
+  }
+  for (const { u, o, tratti } of righe.values()) {
+    const punto = s => [u[0] * s - u[1] * o, u[1] * s + u[0] * o];
+    let qui = null;
+    for (const t of tratti.sort((x, y) => x[0] - y[0])) { if (qui && t[0] <= qui[1] + 2e-3) qui[1] = Math.max(qui[1], t[1]); else { if (qui) fuori.push({ a: punto(qui[0]), b: punto(qui[1]), ruolo: qui[2] }); qui = t.slice(); } }
+    if (qui) fuori.push({ a: punto(qui[0]), b: punto(qui[1]), ruolo: qui[2] });
+  }
+  return fuori;
+}
+// vstUnisci(poligoni convessi) -> { bordi: [[a, b]], anelli: [{ punti, isole }] }: il contorno di tutti insieme
+function vstUnisci(poligoni) {
+  const P = poligoni.map(p => (mdlConvesso(p) < 0 ? p.slice().reverse() : p)), lati = P.map(vstLati), rq = P.map(p => rqAllarga(rqDaPunti(p), 1e-3)), bordi = [], sonda = 4e-4;
+  P.forEach((p, n) => p.forEach((a, i) => {
+    const b = p[(i + 1) % p.length], L = pDist(a, b);
+    if (L < 1e-5) return;
+    const d = pPer(pMeno(b, a), 1 / L), fuori = [d[1] * sonda, -d[0] * sonda], dentro = pPer(fuori, -1), q = rqDaPunti([a, b]), via = [];
+    P.forEach((x, k) => {
+      if (k === n || !rqSiToccano(rq[k], q)) return;
+      const t = vstNelPoligono(lati[k], pSomma(a, fuori), pSomma(b, fuori));   // al di là del bordo c'è altro pieno
+      if (t) via.push(t);
+      if (k < n) { const s = vstNelPoligono(lati[k], pSomma(a, dentro), pSomma(b, dentro)); if (s && !t && vstSulBordo(x, a, b)) via.push(s); }   // lo stesso bordo, già preso
+    });
+    for (const [t0, t1] of vstMeno([0, 1], via)) if ((t1 - t0) * L > 1e-3) bordi.push([pSomma(a, pPer(d, t0 * L)), pSomma(a, pPer(d, t1 * L))]);
+  }));
+  return { bordi, anelli: vstCatena(bordi) || P.map(punti => ({ punti, isole: [] })) };
+}
+const vstSulBordo = (P, a, b) => P.some((p, i) => { const q = P[(i + 1) % P.length], L = pDist(p, q); return L > 1e-6 && [a, b].every(x => Math.abs(edilVettore(pMeno(q, p), pMeno(x, p))) / L < 1e-4); });
+// i bordi, tutti con il pieno a sinistra, messi uno dietro l'altro fino a chiudere; null se non tornano
+function vstCatena(bordi) {
+  const resta = bordi.map(b => b.slice()), giri = [];
+  while (resta.length) {
+    const giro = resta.shift(), primo = giro[0];
+    for (let guardia = bordi.length + 1; pDist(giro[giro.length - 1], primo) > 3e-3 || giro.length < 4; guardia--) {
+      if (guardia < 0) return null;
+      const fine = giro[giro.length - 1], u = pMeno(fine, giro[giro.length - 2]), vicini = resta.map((b, i) => [i, pDist(b[0], fine)]).filter(x => x[1] < 3e-3);
+      if (!vicini.length) { if (pDist(fine, primo) <= 3e-3) break; return null; }
+      const svolta = i => { const w = pMeno(resta[i][1], resta[i][0]); return Math.atan2(edilVettore(u, w), edilScalare(u, w)); };
+      const [i] = vicini.reduce((m, x) => (svolta(x[0]) < svolta(m[0]) ? x : m));
+      giro.push(resta.splice(i, 1)[0][1]);
+    }
+    giro.pop();
+    const netto = giro.length > 3 ? mdlDritto(giro) : giro;
+    if (netto.length >= 3) giri.push(netto);
+  }
+  const area = g => g.reduce((t, p, i) => t + edilVettore(p, g[(i + 1) % g.length]), 0), pieni = giri.filter(g => area(g) > 0), vuoti = giri.filter(g => area(g) < 0);
+  return pieni.map(punti => ({ punti, isole: vuoti.filter(v => poligonoContiene(punti, pMedio(v[0], v[1]))).map(v => ({ punti: v })) }));
+}
+
 // ---- 38-assistente.js ----
 // ASSISTENTE, IL MOTORE: la chiave di chi usa l'app, la richiesta al servizio, gli strumenti dati al modello, il ciclo a più passi,
 // la proposta (docs/moduli/assistente.md). Qui non si tocca la pagina: pannello e Impostazioni stanno in 68-assistente.js.
@@ -19354,7 +20026,7 @@ function assLeggeri(comandi) {
   const detti = new Map(), corta = (chiave, testo, nome) => { const k = chiave + '|' + testo, primo = detti.get(k); if (!primo) { detti.set(k, nome); return testo.replace(ASS_UNITA, ''); } const rimando = 'Come in ' + primo; return rimando.length < testo.replace(ASS_UNITA, '').length ? rimando : testo.replace(ASS_UNITA, ''); };
   return comandi.map((s, i) => {
     const { properties, required } = s.input_schema, voci = Object.entries(properties).map(([k, v]) => [k, { ...assPuntoCorto(v), description: corta(k, v.description, s.name) }]);
-    return i ? { ...s, description: s.description.replace(/^(.*?) \([\w-]+\.[\w-]+(?:, (sigla [^)]*))?\): /, (tutto, titolo, sigla) => titolo + (sigla ? ' (' + sigla + ')' : '') + ': ').replace(' Modifica: entra nella proposta.', ''), input_schema: { type: 'object', properties: Object.fromEntries(voci), ...(required.length ? { required } : {}) } } : s;
+    return i ? { ...s, description: s.description.replace(/^(.*?) \([\w-]+\.[\w-]+(?:, sigla ([^)]*))?\): /, (tutto, titolo, sigla) => titolo + (sigla ? ' (' + sigla + ')' : '') + ': ').replace(' Modifica: entra nella proposta.', ''), input_schema: { type: 'object', properties: Object.fromEntries(voci), ...(required.length ? { required } : {}) } } : s;
   });
 }
 const assPuntoCorto = v => { if (v.type !== 'array') return v; const { minItems, maxItems, ...resto } = v; return minItems === 2 && maxItems === 2 ? resto : { ...v, items: assPuntoCorto(v.items) }; };
@@ -20814,7 +21486,7 @@ gdCapitolo({ id: 'sottofondi', titolo: 'Sottofondi e riferimenti esterni', ordin
   voci: ['gd-sottofondi', 'gd-sottofondi-collegati', 'gd-sottofondi-ricalco'], parole: ['sotto', 'rif', 'xref', 'immagin', 'ricalc'] });
 gdCapitolo({ id: 'libreria', titolo: 'Libreria edilizia', ordine: 110, intro: 'Muri, porte, finestre, blocchi pronti per impianti e arredi, texture per riempire le aree.',
   voci: ['gd-libreria'], parole: ['legend', 'lib', 'edil', 'blocc', 'mur', 'port', 'finestr', 'textur'] });
-gdCapitolo({ id: 'edificio', titolo: 'Modello dell\'edificio', ordine: 112, intro: 'Dalle piante all\'edificio intero: piani, solai, tetti, vani.', voci: ['mdl-piani', 'mdl-solaio-tetto', 'mdl-vano', 'mdl-descrizione'], parole: ['mdl'] });
+gdCapitolo({ id: 'edificio', titolo: 'Modello dell\'edificio', ordine: 112, intro: 'Dalle piante all\'edificio intero: piani, solai, tetti, vani; poi sezioni, prospetti e vista 3D.', voci: ['mdl-piani', 'mdl-solaio-tetto', 'mdl-vano', 'mdl-descrizione', 'vst-viste', 'vst-tredi', 'vst-ifc'], parole: ['mdl', 'vst'] });
 gdCapitolo({ id: 'assistente', titolo: 'Assistente', ordine: 120, intro: 'Chiedere le modifiche a parole: l\'assistente le prepara come proposta e tu decidi.',
   voci: ['gd-assistente', 'proposta', 'gd-assistente-allegati', 'gd-assistente-chiave'], parole: ['ass', 'propost', 'chiave', 'skill'] });
 gdCapitolo({ id: 'tablet', titolo: 'Tablet e telefono', ordine: 130, intro: 'Sugli schermi piccoli il disegno si legge e si rivede; le modifiche passano dall\'assistente.',
@@ -21209,6 +21881,34 @@ Object.assign(AIUTO, {
     opzioni: 'Senza mouse: L 0;0 0,60;0 è una linea, PL una spezzata (C in fondo la chiude), REC un rettangolo, C 0,30;0,30 0,10 un cerchio con il raggio, A centro raggio e due angoli un arco, PT un punto. Con un segno scelto la casella lo riscrive. Le frecce spostano i segni scelti di un passo di griglia. La rotella ingrandisce, Alt e trascina sposta la vista.',
     esempio: 'Modulo 0,60 per 0,30, sfalsamento 0,30, un rettangolo di 0,597 per 0,297: piastrelle sfalsate con la fuga di 3 mm.',
     attenzione: 'Annulla e Ripeti valgono per i passi dell\'editor. Uscendo con modifiche non salvate l\'app chiede prima. Disegnando a mano sopra un modello le sue misure non valgono più.'
+  }
+});
+
+// ---- 47-aiuto-viste.js ----
+// AIUTO delle viste: sezioni, prospetti, vista 3D, IFC. Le voci "vst" vanno nel capitolo Modello dell'edificio (45b-guida-indice.js).
+Object.assign(AIUTO, {
+  'vst-viste': {
+    titolo: 'Sezioni e prospetti',
+    breve: 'Si ricavano dalle piante e si aggiornano da soli: spostare un muro o una finestra cambia anche le viste.',
+    serve: 'Non disegnare a mano ciò che il modello sa già.',
+    come: 'SZ: due punti per la linea di taglio, uno per dire da che parte si guarda, e il posto del disegno. VS: i quattro prospetti, uno solo, un\'assonometria, o una sezione già tracciata. Senza un posto indicato le viste vanno in fila sotto al disegno.',
+    opzioni: 'Da Proprietà si cambiano titolo, quote dei piani, direzione e quota del terreno. Spostare la linea di sezione cambia la sezione. Fino a 1:200 si vedono telai e ante.',
+    esempio: 'VS P Invio',
+    attenzione: 'Il dettaglio è quello del modello: muri, solai, tetti, travi, pilastri, scale, porte e finestre. Arredi, parapetti e strati ancora no. La linea di taglio è dritta: una sezione sfalsata non c\'è.'
+  },
+  'vst-tredi': {
+    titolo: 'Vista 3D e cubo di navigazione',
+    breve: 'Il cubo in alto a destra dice da che parte si guarda l\'edificio. In pianta mostra Alto; ogni altra faccia apre la vista 3D.',
+    come: 'Un clic su una faccia, uno spigolo o un vertice del cubo porta a quella vista; trascinandolo si gira intorno. Nella vista 3D: trascina per girare, tasto destro o due dita per spostare, rotella o pizzico per ingrandire, un clic per scegliere. Il comando 3D apre e chiude.',
+    opzioni: 'Il pulsante accanto al cubo elenca le stesse viste e mostra l\'edificio fino a un piano, senza copertura, per guardarci dentro. Con la tastiera: frecce per girare, + e - per ingrandire.',
+    esempio: '3D Invio',
+    attenzione: 'Il nord è quello del disegno, in alto sulla pianta; Fronte è il lato sud. In 3D si sceglie e si cambiano le proprietà; si disegna in pianta. La prima volta serve la rete.'
+  },
+  'vst-ifc': {
+    titolo: 'Esportare in IFC',
+    breve: 'Il file IFC contiene l\'edificio in tre dimensioni: piani, muri con le aperture, solai, tetti, scale, vani, tipologie.',
+    come: 'Menu File, Esporta in IFC. Il formato è IFC4, misure in metri.',
+    attenzione: 'Un\'altezza che nessuno ha scritto esce con la misura comune, e l\'elemento lo dice fra i suoi dati: conviene scriverle prima. lucido non legge i file IFC.'
   }
 });
 
@@ -32487,6 +33187,511 @@ comando({
   }
 });
 
+// ---- 67-viste-3d.js ----
+// VISTA 3D: lo stesso disegno, con la stessa selezione, guardato intorno. Usa three.js, in lib/three, caricata al primo uso (contratti, H7 e O6).
+// Qui si guarda, si sceglie e si cambiano le proprietà; si disegna in pianta. I solidi sono quelli di vstSolidi: gli stessi di sezioni e prospetti.
+//   sinistro trascina: gira      destro, centrale o due dita: sposta      rotella o pizzico: ingrandisce      clic: sceglie
+
+const TREDI = { aperta: false, lib: null, tentativi: 0, nodo: null, tela: null, messaggio: null, resa: null, scena: null, occhio: {}, pezzi: [], fino: null, chiave: '', centro: [0, 0, 0], dist: 20, moto: null, daFare: false, giu: null, dita: new Map(), pizzico: null };
+const TREDI_CAMPO = 32;   // gradi: l'apertura dell'occhio in prospettiva
+
+Object.assign(ICONE, { tredi: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5l8-4.5M12 12v9',
+  sezione: 'M4 20V9l8-5l8 5v11zM7.5 20v-8.5L12 8.7M7.5 15l4.5-4.5M7.5 19.5L12 15M12 2v20', vista: 'M3 20.5h18M5 20.5V10l7-5l7 5v10.5M8.5 12.5h3v3h-3zM14 20.5v-7h2.5v7', esportaifc: 'M12 5H4v15h15v-8M14 10l6.5-6.5M15.5 3.5h5v5M7.5 13l4-2.2l4 2.2v3.5l-4 2l-4-2z' });
+
+function trediLibreria() {
+  return TREDI.lib || (TREDI.lib = import('./lib/three/three.module.js' + (TREDI.tentativi ? '?' + TREDI.tentativi : ''))
+    .catch(() => { TREDI.lib = null; TREDI.tentativi++; throw erroreUtente('Per la prima vista 3D serve la rete: riprova', 'rete'); }));
+}
+function trediCostruisci(area) {
+  TREDI.tela = el('canvas', { id: 'tredi-tela', tabindex: '0', role: 'img', 'aria-label': 'Edificio in tre dimensioni' });
+  TREDI.messaggio = el('p', { id: 'tredi-messaggio', role: 'status' });
+  TREDI.nodo = el('div', { id: 'tredi', hidden: true }, TREDI.tela, TREDI.messaggio, el('div.sopra-area', { id: 'tredi-barra' },
+    el('button.btn', { type: 'button', id: 'tredi-pianta', onclick: () => trediChiudi(), testo: 'Torna alla pianta' }), el('span', { id: 'tredi-detto' })));
+  area.append(TREDI.nodo);
+  new ResizeObserver(trediMisura).observe(TREDI.nodo);
+  const t = TREDI.tela;
+  t.addEventListener('pointerdown', trediGiu); t.addEventListener('pointermove', trediMosso); t.addEventListener('pointerup', trediSu); t.addEventListener('pointercancel', trediSu);
+  t.addEventListener('wheel', e => { e.preventDefault(); trediZoom(Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0012)), trediDove(e)); }, { passive: false });
+  t.addEventListener('contextmenu', e => e.preventDefault());
+  t.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  t.addEventListener('auxclick', e => { if (e.button === 1 && e.detail === 2) trediTutto(); });
+  t.addEventListener('keydown', e => {
+    const passo = { ArrowLeft: [-15, 0], ArrowRight: [15, 0], ArrowUp: [0, 15], ArrowDown: [0, -15] }[e.key];
+    if (e.ctrlKey || e.altKey || e.metaKey || !(passo || ['+', '-'].includes(e.key))) return;
+    e.preventDefault(); e.stopPropagation();
+    if (passo) trediGira(...passo); else trediZoom(e.key === '+' ? 0.8 : 1.25);
+  });
+  const se = fai => () => { if (TREDI.aperta) fai(); };
+  for (const nome of ['documento', 'proposta']) alla(nome, se(trediRifai));
+  alla('selezione', se(trediTinte)); alla('tema', se(() => { TREDI.chiave = ''; trediRifai(); }));
+  alla('aperto', se(() => trediChiudi())); alla('tavola', se(() => { if (W.tavola) trediChiudi(); }));
+  // un comando che chiede un punto o degli oggetti si dà in pianta
+  alla('comando', se(() => { const a = W.sessione.attiva(); if (a && ['punto', 'distanza', 'angolo', 'oggetto', 'selezione'].includes(a.richiesta.tipo)) { trediChiudi(); avviso(a.comando.titolo + ' si dà in pianta'); } }));
+}
+
+// ---------- aprire e chiudere ----------
+// trediApri({ ferma }): mostra la vista 3D. ferma: senza portarla in assonometria, perché la sta girando il cubo
+async function trediApri({ ferma = false } = {}) {
+  if (TREDI.aperta || !W) return;
+  if (W.tavola) tavApri(null);
+  W.sessione.termina();
+  TREDI.aperta = true; TREDI.chiave = ''; TREDI.centro = null;
+  TREDI.nodo.hidden = false;
+  document.getElementById('area').dataset.tredi = 'si';
+  CUBO.dir = 90; CUBO.alz = 90;
+  trediDice('Apro la vista 3D');
+  cuboAggiorna(); notizia('tredi', true);
+  if (!ferma) trediVai(cuboVista([-1, -1, 1]));
+  try {
+    const T = await trediLibreria();
+    if (!TREDI.aperta) return;
+    if (!TREDI.resa) trediPrepara(T);
+    trediMisura(); trediRifai();
+  } catch (e) {
+    if (!TREDI.aperta) return;
+    trediChiudi();
+    avviso(e.utente ? e.message : 'Questo dispositivo non mostra il 3D. Le assonometrie si fanno lo stesso: comando VS', { durata: 6 });
+  }
+}
+function trediChiudi() {
+  if (!TREDI.aperta) return;
+  cancelAnimationFrame(TREDI.moto); TREDI.moto = null; TREDI.aperta = false; TREDI.giu = TREDI.pizzico = null; TREDI.dita.clear();
+  const fuoco = TREDI.nodo.contains(document.activeElement);
+  TREDI.nodo.hidden = true;
+  delete document.getElementById('area').dataset.tredi;
+  if (fuoco) AREA.sopra.focus({ preventScroll: true });
+  cuboAggiorna(); ridisegna(); notizia('tredi', false);
+}
+const trediDice = testo => { TREDI.messaggio.textContent = testo; TREDI.messaggio.hidden = !testo; };
+function trediPrepara(T) {
+  TREDI.T = T;
+  TREDI.resa = new T.WebGLRenderer({ canvas: TREDI.tela, antialias: true, preserveDrawingBuffer: true });
+  TREDI.scena = new T.Scene();
+  TREDI.occhio = { prospettiva: new T.PerspectiveCamera(TREDI_CAMPO, 1, 0.1, 1000), dritto: new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000) };
+  TREDI.cielo = new T.HemisphereLight(0xffffff, 0xffffff, 1.9); TREDI.cielo.position.set(0, 0, 1);
+  TREDI.sole = new T.DirectionalLight(0xffffff, 1.5);
+  TREDI.scena.add(TREDI.cielo, TREDI.sole, TREDI.sole.target);
+}
+function trediMisura() {
+  const r = TREDI.nodo.getBoundingClientRect();
+  if (!TREDI.resa || !r.width || !r.height) return;
+  TREDI.largo = r.width; TREDI.alto = r.height;
+  TREDI.resa.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); TREDI.resa.setSize(r.width, r.height, false);
+  trediDisegna();
+}
+
+// ---------- dai solidi alla scena ----------
+// quanto inchiostro in ogni pezzo, sul fondo chiaro e sul fondo scuro: un plastico, non un render
+const TREDI_TINTE = { muro: [0.05, 0.62], pilastro: [0.3, 0.45], trave: [0.22, 0.5], solaio: [0.16, 0.5], scala: [0.12, 0.56], tetto: [0.34, 0.5, '--ink-marrone'], telaio: [0.02, 0.78], anta: [0.4, 0.6, '--ink-marrone'], vetro: [0.45, 0.5, '--ink-azzurro'] };
+function trediTinta(ruolo) {
+  const T = TREDI.T, scuro = document.documentElement.dataset.tema === 'scuro', [chiara, scura, ruoloTinta = '--ink-nero'] = TREDI_TINTE[ruolo] || TREDI_TINTE.muro;
+  return new T.Color(colore('--tavolo')).lerp(new T.Color(colore(ruoloTinta)), scuro ? scura : chiara);
+}
+const trediPiani = () => mdlQuadro(W.doc).piani.map(x => x.piano);   // anche quello sottinteso, se nel disegno non ce ne sono
+// i corpi che si vedono: con "fino a un piano" niente di ciò che gli sta sopra, e nemmeno la sua copertura
+function trediCorpi() {
+  const { corpi } = vstSolidi(W.doc), piani = trediPiani(), p = piani.find(x => x.id === TREDI.fino);
+  if (!p) return corpi;
+  const sotto = new Set(piani.filter(x => x.quota <= p.quota + 1e-6).map(x => x.id));
+  return corpi.filter(c => sotto.has(c.piano) && !(c.tipo === 'tetto' && c.piano === p.id));
+}
+// la parte di un poligono convesso dove n per p è al più d
+function trediMeta(P, n, d) {
+  const r = [], h = P.map(p => v3Scalare(p, n) - d);
+  P.forEach((p, i) => { const j = (i + 1) % P.length; if (h[i] <= 0) r.push(p); if ((h[i] < 0 && h[j] > 0) || (h[i] > 0 && h[j] < 0)) r.push(v3Somma(p, v3Meno(P[j], p), h[i] / (h[i] - h[j]))); });
+  return r;
+}
+const trediArea = (P, n) => P.reduce((t, p, i) => (i < 2 ? t : t + v3Scalare(v3Croce(v3Meno(P[i - 1], P[0]), v3Meno(p, P[0])), n) / 2), 0);
+// trediScoperte(corpi) -> faccia -> i pezzi che si vedono: dove due solidi si toccano non c'è niente da disegnare, e sulla facciata affiorerebbe un filo chiaro
+function trediScoperte(corpi) {
+  const facce = corpi.flatMap(c => c.celle.flatMap(x => x.facce)), cerca = vstScatole(facce, f => vstLimiti(f.punti, 3, 1e-4)), r = new Map();
+  for (const f of facce) {
+    const d = v3Scalare(f.n, f.punti[0]);
+    let pezzi = [f.punti];
+    for (const k of cerca(...vstLimiti(f.punti, 3))) {
+      const g = facce[k];
+      if (v3Scalare(f.n, g.n) > -0.99999 || g.punti.some(p => Math.abs(v3Scalare(f.n, p) - d) > 1e-4)) continue;
+      pezzi = pezzi.flatMap(P => {
+        const resto = [];
+        for (let i = 0; i < g.punti.length && P.length > 2; i++) {
+          const a = g.punti[i], l = v3Meno(g.punti[(i + 1) % g.punti.length], a);
+          if (v3Lungo(l) < 1e-6) continue;
+          const m = v3Uno(v3Croce(l, g.n)), q = v3Scalare(m, a), via = trediMeta(P, v3Per(m, -1), -q);
+          if (via.length > 2 && trediArea(via, f.n) > 1e-5) resto.push(via);
+          P = trediMeta(P, m, q);
+        }
+        return resto;
+      });
+      if (!pezzi.length) break;
+    }
+    r.set(f, pezzi);
+  }
+  return r;
+}
+function trediRifai() {
+  const T = TREDI.T;
+  if (!TREDI.aperta || !TREDI.resa) return;
+  if (TREDI.fino !== null && !trediPiani().some(p => p.id === TREDI.fino)) TREDI.fino = null;
+  const chiave = vstChiave(W.doc) + '/' + W.doc.id + '/' + TREDI.fino + '/' + docRevisione(W.doc);
+  if (chiave === TREDI.chiave) return trediDisegna();
+  TREDI.chiave = chiave;
+  for (const o of TREDI.pezzi) { TREDI.scena.remove(o); o.geometry.dispose(); o.material.dispose(); }
+  TREDI.pezzi = [];
+  const corpi = trediCorpi(), scatola = vstScatola(corpi), presunte = mdlAvvisi(W.doc);
+  TREDI.scena.background = new T.Color(colore('--tavolo'));
+  document.getElementById('tredi-detto').textContent = ['Edificio in 3D', ...(TREDI.fino !== null ? ['fino a ' + mdlDetto(trediPiani().find(p => p.id === TREDI.fino))] : []), ].join(', ') + (presunte.length ? '. ' + presunte[0] : '');
+  TREDI.scatola = scatola;
+  trediDice(scatola ? '' : 'Nel disegno non c\'è ancora un edificio: disegna dei muri, in pianta');
+  if (!scatola) return trediDisegna();
+  // una rete per ciò che è pieno e una per i vetri; di ogni oggetto si sa quali triangoli sono suoi
+  for (const vetro of [false, true]) {
+    const suoi = corpi.filter(c => (c.ruolo === 'vetro') === vetro), scoperte = trediScoperte(suoi), P = [], N = [], tratti = [];
+    // il bordo di un solaio ha la tinta dei muri: su una facciata continua, e non è una fascia
+    for (const c of suoi) for (const bordo of c.ruolo === 'solaio' ? [false, true] : [null]) {
+      const da = P.length / 3;
+      for (const x of c.celle) for (const f of x.facce) if (bordo === null || bordo === (Math.abs(f.n[2]) < 0.5)) for (const Q of scoperte.get(f)) for (let i = 1; i + 1 < Q.length; i++) for (const p of [Q[0], Q[i], Q[i + 1]]) { P.push(...p); N.push(...f.n); }
+      tratti.push({ id: c.id, ruolo: bordo ? 'muro' : c.ruolo, da, a: P.length / 3 });
+    }
+    if (!P.length) continue;
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(new Float32Array(P.length), 3));
+    const rete = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...(vetro ? { transparent: true, opacity: 0.45, depthWrite: false } : {}) }));
+    rete.userData.tratti = tratti;
+    TREDI.pezzi.push(rete);
+  }
+  const spigoli = (TREDI.fino !== null ? vstSpigoli(corpi) : vstSpigoliDi(vstSolidi(W.doc))).filter(s => !s.liscio), g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(spigoli.flatMap(s => [...s.a, ...s.b]), 3));
+  TREDI.pezzi.push(new T.LineSegments(g, new T.LineBasicMaterial({ color: new T.Color(colore('--ink-nero')), transparent: true, opacity: 0.55 })));
+  // il terreno: una maglia di un metro, sotto il piano più basso
+  const [a, b] = scatola, M = 2, da = [Math.floor(a[0]) - M, Math.floor(a[1]) - M], al = [Math.ceil(b[0]) + M, Math.ceil(b[1]) + M], passo = Math.max(1, Math.ceil(Math.max(al[0] - da[0], al[1] - da[1]) / 100)), R = [], z = a[2] - 0.005;
+  for (let x = da[0]; x <= al[0]; x += passo) R.push(x, da[1], z, x, al[1], z);
+  for (let y = da[1]; y <= al[1]; y += passo) R.push(da[0], y, z, al[0], y, z);
+  const maglia = new T.BufferGeometry();
+  maglia.setAttribute('position', new T.Float32BufferAttribute(R, 3));
+  TREDI.pezzi.push(new T.LineSegments(maglia, new T.LineBasicMaterial({ color: new T.Color(colore('--griglia')) })));
+  TREDI.scena.add(...TREDI.pezzi);
+  if (!TREDI.centro) trediTutto();
+  trediTinte();
+}
+// i colori: ciò che è scelto prende l'accento
+function trediTinte() {
+  if (!TREDI.T) return;
+  const tinte = new Map(), di = r => { if (!tinte.has(r)) tinte.set(r, trediTinta(r)); return tinte.get(r); }, scelta = new TREDI.T.Color(colore('--accento'));
+  for (const o of TREDI.pezzi) if (o.userData.tratti) {
+    const c = o.geometry.getAttribute('color');
+    for (const t of o.userData.tratti) { const x = W.selezione.ha(t.id) ? scelta : di(t.ruolo); for (let i = t.da; i < t.a; i++) c.setXYZ(i, x.r, x.g, x.b); }
+    c.needsUpdate = true;
+  }
+  trediDisegna();
+}
+
+// ---------- guardare ----------
+function trediDisegna() {
+  if (TREDI.daFare) return;
+  TREDI.daFare = true;
+  requestAnimationFrame(() => { TREDI.daFare = false; if (TREDI.aperta && TREDI.resa && TREDI.largo) { trediOcchio(); TREDI.resa.render(TREDI.scena, TREDI.vede); } });
+}
+// di fronte a una faccia si guarda senza prospettiva, come in un disegno; altrimenti con la prospettiva
+const trediDritta = () => Math.abs(CUBO.alz) > 89.5 || (Math.abs(CUBO.alz) < 0.5 && Math.abs(aNorma(CUBO.dir + 45) % 90 - 45) < 0.5);
+function trediOcchio() {
+  const { v, su } = cuboAssi(CUBO.dir, CUBO.alz), C = TREDI.centro || [0, 0, 0], dritta = trediDritta(), o = TREDI.vede = dritta ? TREDI.occhio.dritto : TREDI.occhio.prospettiva, grande = TREDI.scatola ? v3Lungo(v3Meno(TREDI.scatola[1], TREDI.scatola[0])) : 20, lontano = dritta ? grande + 50 : TREDI.dist, k = TREDI.largo / TREDI.alto;
+  const P = v3Somma(C, v, -lontano), h = TREDI.dist * Math.tan(TREDI_CAMPO * Math.PI / 360);
+  if (dritta) { o.left = -h * k; o.right = h * k; o.top = h; o.bottom = -h; } else o.aspect = k;
+  const fuori = v3Lungo(v3Meno(C, TREDI.scatola ? v3Per(v3Somma(...TREDI.scatola), 0.5) : C));
+  o.near = dritta ? 0.1 : Math.max(0.05, TREDI.dist / 200); o.far = lontano + grande * 2 + fuori + 50;
+  o.up.set(...su); o.position.set(...P); o.lookAt(...C); o.updateProjectionMatrix(); o.updateMatrixWorld();
+  // la luce viene da sopra la spalla sinistra di chi guarda: ogni faccia ha il suo tono, da qualunque parte
+  const { destra } = cuboAssi(CUBO.dir, CUBO.alz), L = v3Somma(v3Somma(v3Per(v, -1), destra, -0.55), su, 0.75);
+  TREDI.sole.position.set(...v3Somma(C, L, 10)); TREDI.sole.target.position.set(...C); TREDI.sole.target.updateMatrixWorld();
+}
+function trediTutto() {
+  if (!TREDI.scatola) return;
+  const [a, b] = TREDI.scatola, k = Math.min(1, (TREDI.largo || 1) / (TREDI.alto || 1));
+  TREDI.centro = v3Per(v3Somma(a, b), 0.5);
+  TREDI.dist = Math.max(1, v3Lungo(v3Meno(b, a)) / 2 * 1.08 / Math.sin(TREDI_CAMPO * Math.PI / 360) / k);
+  trediDisegna();
+}
+// trediGira(gradi intorno, gradi in su)
+function trediGira(intorno, alto) {
+  if (!TREDI.aperta) return;
+  cancelAnimationFrame(TREDI.moto); TREDI.moto = null;
+  CUBO.dir = aNorma(CUBO.dir + intorno); CUBO.alz = Math.max(-90, Math.min(90, CUBO.alz + alto));
+  cuboRidisegna(); trediDisegna();
+}
+// trediVai({ dir, alz }): ci arriva in un terzo di secondo, o subito se chi usa il dispositivo non vuole movimenti. Dall'alto si torna alla pianta
+function trediVai(dove) {
+  const allaPianta = dove.alz > 89.9;
+  if (allaPianta && !TREDI.aperta) return;
+  if (!TREDI.aperta) trediApri({ ferma: true });
+  cancelAnimationFrame(TREDI.moto);
+  const da = { dir: CUBO.dir, alz: CUBO.alz }, giro = aNorma(dove.dir - da.dir + 180) - 180, inizio = performance.now(), dura = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320;
+  const passo = ora => {
+    const t = dura ? Math.max(0, Math.min(1, (ora - inizio) / dura)) : 1, k = t * t * (3 - 2 * t);
+    CUBO.dir = aNorma(da.dir + giro * k); CUBO.alz = da.alz + (dove.alz - da.alz) * k;
+    cuboRidisegna(); trediDisegna();
+    TREDI.moto = t < 1 ? requestAnimationFrame(passo) : null;
+    if (t === 1 && allaPianta) trediChiudi();
+  };
+  if (dura) TREDI.moto = requestAnimationFrame(passo); else passo(inizio);
+}
+function trediFino(id) { TREDI.fino = id; if (TREDI.aperta) trediRifai(); else trediApri(); }
+// trediZoom(quanto, punto): il punto sotto il puntatore resta dov'è
+function trediZoom(k, p = [0, 0]) {
+  const prima = TREDI.dist, dopo = TREDI.dist = Math.max(0.5, Math.min(5000, prima * k)), { destra, su } = cuboAssi(CUBO.dir, CUBO.alz), h = (prima - dopo) * Math.tan(TREDI_CAMPO * Math.PI / 360);
+  if (TREDI.centro) TREDI.centro = v3Somma(v3Somma(TREDI.centro, destra, p[0] * h * TREDI.largo / TREDI.alto), su, p[1] * h);
+  trediDisegna();
+}
+function trediSposta(dx, dy) {
+  const { destra, su } = cuboAssi(CUBO.dir, CUBO.alz), m = 2 * TREDI.dist * Math.tan(TREDI_CAMPO * Math.PI / 360) / (TREDI.alto || 1);
+  if (TREDI.centro) TREDI.centro = v3Somma(v3Somma(TREDI.centro, destra, -dx * m), su, dy * m);
+  trediDisegna();
+}
+
+// ---------- puntatore ----------
+const trediDove = e => { const r = TREDI.tela.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2]; };
+function trediGiu(e) {
+  TREDI.tela.setPointerCapture(e.pointerId);
+  TREDI.dita.set(e.pointerId, [e.clientX, e.clientY]);
+  TREDI.giu = TREDI.dita.size > 1 ? null : { x: e.clientX, y: e.clientY, mosso: false, sposta: e.button > 0 || e.shiftKey && e.pointerType === 'mouse' && e.button === 1, clic: e.button === 0 };
+  TREDI.pizzico = TREDI.dita.size === 2 ? trediDita() : null;
+}
+function trediDita() { const [a, b] = [...TREDI.dita.values()]; return { c: pMedio(a, b), d: pDist(a, b) || 1 }; }
+function trediMosso(e) {
+  if (TREDI.dita.has(e.pointerId)) TREDI.dita.set(e.pointerId, [e.clientX, e.clientY]);
+  if (TREDI.pizzico && TREDI.dita.size === 2) { const ora = trediDita(), prima = TREDI.pizzico; trediSposta(ora.c[0] - prima.c[0], ora.c[1] - prima.c[1]); trediZoom(prima.d / ora.d); TREDI.pizzico = ora; return; }
+  const g = TREDI.giu;
+  if (!g) return;
+  const dx = e.clientX - g.x, dy = e.clientY - g.y;
+  if (!g.mosso && Math.hypot(dx, dy) < (e.pointerType === 'mouse' ? 4 : 9)) return;
+  g.mosso = true; g.x = e.clientX; g.y = e.clientY;
+  if (g.sposta) trediSposta(dx, dy); else trediGira(-dx * 0.35, dy * 0.35);
+}
+function trediSu(e) {
+  const g = TREDI.giu;
+  TREDI.dita.delete(e.pointerId); TREDI.giu = null; TREDI.pizzico = null;
+  if (!g || g.mosso || !g.clic || e.type !== 'pointerup') return;
+  const id = trediSotto(trediDove(e));
+  if (id) { if (e.shiftKey) W.selezione.inverti([id]); else W.selezione.solo([id]); } else if (!e.shiftKey) W.selezione.svuota();
+}
+// trediSotto([x, y] da -1 a 1) -> l'id dell'oggetto che si vede lì, o null
+function trediSotto(p) {
+  if (!TREDI.T || !TREDI.vede) return null;
+  const raggio = new TREDI.T.Raycaster();
+  raggio.setFromCamera(new TREDI.T.Vector2(...p), TREDI.vede);
+  const colpo = raggio.intersectObjects(TREDI.pezzi.filter(o => o.userData.tratti), false)[0];
+  if (!colpo) return null;
+  const v = colpo.faceIndex * 3, t = colpo.object.userData.tratti.find(x => v >= x.da && v < x.a);
+  return t ? t.id : null;
+}
+
+// ---------- viste che costano ----------
+// Se rifare sezioni e prospetti chiede più di un quinto di secondo si aspetta che chi disegna si fermi un momento, poi si rifanno tutte insieme
+let vstAttesa = null, vstAdesso = false;
+VST_PIGRO.fa = doc => {
+  if (!W || doc !== W.doc || vstAdesso || VST_PIGRO.tempo < 200) return false;
+  clearTimeout(vstAttesa);
+  vstAttesa = setTimeout(() => {
+    vstAttesa = null;
+    if (!W || doc !== W.doc) return;
+    vstAdesso = true;
+    try { docStato(doc).volte.sezioni++; for (const o of doc.oggetti) if (o.tipo === 'vista') oggettoIngombro(doc, o); } finally { vstAdesso = false; }
+    ridisegna();
+  }, 350);
+  return true;
+};
+alla('aperto', () => { VST_PIGRO.ultime.clear(); VST_PIGRO.tempo = 0; });
+
+// ---------- comando e menu ----------
+comando({
+  nome: 'tredi', sigla: '3D', alias: ['3DVIEW'], titolo: 'Vista 3D', gruppo: 'vista', icona: 'tredi', ordine: 30, solaLettura: true, subito: true, assistente: false,
+  parametri: {},
+  aiuto: {
+    breve: 'Mostra l\'edificio in tre dimensioni, o torna alla pianta.',
+    passi: ['Scrivi 3D e Invio, oppure fai clic su una faccia del cubo di navigazione.', 'Trascina per girare intorno; con il tasto destro si sposta, con la rotella si ingrandisce.', 'Scrivi ancora 3D, o scegli Alto sul cubo, per tornare alla pianta.'],
+    esempio: '3D Invio',
+    attenzione: 'In 3D si guarda, si sceglie e si cambiano le proprietà: si disegna in pianta. La prima volta serve la rete.'
+  },
+  esegui() { if (TREDI.aperta) { trediChiudi(); return { messaggio: 'Pianta' }; } trediApri(); return { messaggio: 'Vista 3D' }; }
+});
+voceMenu({ menu: 'Vista', comando: 'tredi', ordine: 12 });
+voceMenu({ menu: 'Inserisci', comando: 'sezione', dentro: 'edilizia', ordine: 149.6 });
+voceMenu({ menu: 'Inserisci', comando: 'vista', dentro: 'edilizia', ordine: 149.7 });
+voceMenu({ menu: 'File', id: 'esporta-ifc', titolo: 'Esporta in IFC', icona: 'esportaifc', ordine: 81, fai: async () => { await scaricaDisegno('ifc'); } });
+queueMicrotask(() => { const area = document.getElementById('area'); if (area && !TREDI.nodo) { trediCostruisci(area); cuboCostruisci(area); cuboAggiorna(); } });
+
+// ---- 67-viste-comandi.js ----
+// COMANDI DELLE VISTE: sezione e vista. Non toccano la pagina: si provano con node (prove/viste.test.mjs). Gli oggetti sono in 37-viste-tipi.js.
+
+// vstMetti(ctx, voci, punto, lucido) -> mette una vista per ogni voce { genere, ... }, in fila; gli id creati
+function vstMetti(ctx, voci, punto, lucido) {
+  const fatte = voci.map(v => ({ v: { tipo: 'vista', quote: v.genere !== 'assonometria', ...v }, c: vstCalcola(ctx.doc, { terra: 0, alzata: 30, ...v }) })), manca = fatte.find(x => !x.c);
+  if (manca) throw erroreUtente(vstSolidi(ctx.doc).corpi.length ? 'Questa linea di sezione non taglia nessun piano' : 'Nel disegno non c\'è ancora un edificio: servono almeno dei muri', 'argomento');
+  const posti = vstPosto(ctx.doc, fatte.map(x => x.c.rq), punto);
+  return fatte.map((x, i) => ctx.t.aggiungi({ ...x.v, pos: posti[i], ...mdlSulLucido(ctx, lucido, 'VISTE') }));
+}
+const vstAvviso = doc => { const a = mdlAvvisi(doc); return a.length ? '. ' + a.join('. ') : ''; };
+// il primo nome libero: A, B, ... Z, AA
+function vstNome(doc) {
+  const usati = new Set(doc.oggetti.filter(o => o.tipo === 'sezione').map(o => o.nome));
+  for (let i = 0; ; i++) { const n = (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + i % 26); if (!usati.has(n)) return n; }
+}
+comando({
+  nome: 'sezione', sigla: 'SZ', alias: ['SECTION'], titolo: 'Sezione', gruppo: 'edilizia', icona: 'sezione', ordine: 67,
+  parametri: {
+    da: { tipo: 'punto', descrizione: 'Un capo della linea di taglio, su una pianta' },
+    a: { tipo: 'punto', descrizione: 'L\'altro capo' },
+    guarda: { tipo: 'punto', facoltativo: true, descrizione: 'Un punto dalla parte guardata; se manca, a sinistra' },
+    nome: { tipo: 'testo', facoltativo: true, descrizione: 'A, B; se manca, il primo libero' },
+    punto: { tipo: 'punto', facoltativo: true, descrizione: 'Dove sta il disegno; se manca, sotto a tutto' }
+  },
+  aiuto: {
+    breve: 'Taglia l\'edificio lungo una linea e ne disegna la sezione, che segue il modello.',
+    passi: ['Indica i due capi della linea su una pianta.', 'Indica da che parte si guarda.', 'Indica dove mettere il disegno, oppure Invio.'],
+    esempio: 'SZ 4;-1 4;9 8;4 Invio',
+    attenzione: 'Il taglio passa per tutti i piani, anche se la linea sta su una pianta sola.'
+  },
+  esegui(ctx, { da, a, guarda, nome, punto }) {
+    if (pDist(da, a) < 0.01) throw erroreUtente('I due capi della linea coincidono', 'argomento');
+    const lato = guarda ? edilVettore(pMeno(a, da), pMeno(guarda, da)) : 1, n = (nome || '').trim() || vstNome(ctx.doc);
+    if (ctx.doc.oggetti.some(o => o.tipo === 'sezione' && o.nome.toLowerCase() === n.toLowerCase())) throw erroreUtente('La sezione ' + n + ' c\'è già', 'argomento');
+    const linea = ctx.t.aggiungi({ tipo: 'sezione', da, a, verso: lato < 0 ? 'destra' : 'sinistra', nome: n, altezzaCarta: 4, ...mdlSulLucido(ctx, undefined, 'VISTE') }), vista = vstMetti(ctx, [{ genere: 'sezione', sezione: linea }], punto);
+    return { creati: [linea, ...vista], messaggio: 'Sezione ' + n + '-' + n + vstAvviso(ctx.doc) };
+  },
+  *guida(ctx) {
+    const da = yield chiedi.punto('Primo capo della linea di taglio'), a = yield chiedi.punto('Secondo capo', { da, anteprima: p => [{ tipo: 'linea', da, a: p }] });
+    const nome = vstNome(ctx.doc), guarda = yield chiedi.punto('Da che parte si guarda', { anteprima: p => [{ tipo: 'sezione', da, a, nome, altezzaCarta: 4, verso: edilVettore(pMeno(a, da), pMeno(p, da)) < 0 ? 'destra' : 'sinistra' }] });
+    const punto = yield chiedi.punto('Dove sta il disegno: il suo angolo in basso a sinistra, o Invio per sotto a tutto', { facoltativo: true });
+    ctx.esegui({ da, a, guarda, ...(punto ? { punto } : {}) });
+  }
+});
+comando({
+  nome: 'vista', sigla: 'VS', alias: ['PROSPETTO', 'ELEVATION'], titolo: 'Prospetti e viste', gruppo: 'edilizia', icona: 'vista', ordine: 68,
+  parametri: {
+    quale: { tipo: 'testo', predefinito: 'prospetti', descrizione: 'prospetti (quattro), sud, nord, est, ovest, assonometria, o il nome di una sezione' },
+    direzione: { tipo: 'numero', facoltativo: true, descrizione: 'Gradi verso cui si guarda: 90 nord. Per un prospetto inclinato o un\'assonometria' },
+    punto: { tipo: 'punto', facoltativo: true, descrizione: 'Dove sta; se manca, sotto a tutto' }
+  },
+  aiuto: {
+    breve: 'Ricava dal modello i prospetti, un\'assonometria o una sezione già tracciata. Le viste si aggiornano quando cambia la pianta.',
+    passi: ['Scegli quale vista.', 'Indica dove metterla, oppure Invio.'],
+    opzioni: 'Prospetti: tutti e quattro, in fila. Sud, Ovest, Nord, Est: uno solo. Assonometria: da sud-ovest, dall\'alto.',
+    esempio: 'VS P Invio',
+    attenzione: 'Le sue linee non si modificano: si cambia la pianta. Scomposta, non si aggiorna più.'
+  },
+  esegui(ctx, { quale, direzione, punto }) {
+    const q = String(quale || '').trim().toLowerCase(), s = ctx.doc.oggetti.find(o => o.tipo === 'sezione' && o.nome.toLowerCase() === q), lati = ['ovest', 'sud', 'est', 'nord'];
+    const voci = s ? [{ genere: 'sezione', sezione: s.id }] : q === 'assonometria' ? [{ genere: 'assonometria', direzione: aNorma(direzione ?? 45), alzata: 30 }] : direzione !== undefined ? [{ genere: 'prospetto', direzione: aNorma(direzione) }] : (q === 'prospetti' ? lati : lati.filter(l => l === q)).map(l => ({ genere: 'prospetto', direzione: VST_LATI[l] }));
+    if (!voci.length) throw erroreUtente('La vista "' + quale + '" non c\'è. Vale prospetti, sud, nord, est, ovest, assonometria' + ctx.doc.oggetti.filter(o => o.tipo === 'sezione').map(o => ', ' + o.nome).join(''), 'argomento');
+    return { creati: vstMetti(ctx, voci, punto), messaggio: voci.map(v => vstTitolo(ctx.doc, v)).join(', ') + vstAvviso(ctx.doc) };
+  },
+  *guida(ctx) {
+    const nomi = ctx.doc.oggetti.filter(o => o.tipo === 'sezione').map(o => 'Sezione ' + o.nome), scelta = yield chiedi.opzione('Quale vista', ['Prospetti', 'Sud', 'Ovest', 'Nord', 'Est', 'Assonometria', ...nomi], { predefinito: 'Prospetti' });
+    const quale = scelta.replace(/^Sezione /, ''), punto = yield chiedi.punto('Dove sta: l\'angolo in basso a sinistra, o Invio per sotto a tutto', { facoltativo: true });
+    ctx.esegui({ quale, ...(punto ? { punto } : {}) });
+  }
+});
+
+// ---- 67-viste-cubo.js ----
+// CUBO DI NAVIGAZIONE: in alto a destra sul Modello, sulla pianta e sulla vista 3D. Dice da che parte si guarda; un clic su una faccia, uno spigolo
+// o un vertice porta a quella vista, trascinandolo si gira intorno all'edificio. È disegnato su una tela sua: la libreria del 3D non serve finché si resta in pianta.
+//   CUBO.dir, CUBO.alz   da che parte si guarda, come in vstVerso: 90 verso nord; 90 gradi di alzata è la pianta
+
+const CUBO = { nodo: null, tela: null, dir: 90, alz: 90, sopra: null, giu: null, daFare: false, moto: 0 };
+// nome, normale, e i due assi della scritta (verso destra e verso l'alto)
+const CUBO_FACCE = [['Alto', [0, 0, 1], [1, 0, 0], [0, 1, 0]], ['Basso', [0, 0, -1], [1, 0, 0], [0, -1, 0]], ['Fronte', [0, -1, 0], [1, 0, 0], [0, 0, 1]], ['Retro', [0, 1, 0], [-1, 0, 0], [0, 0, 1]], ['Sinistra', [-1, 0, 0], [0, -1, 0], [0, 0, 1]], ['Destra', [1, 0, 0], [0, 1, 0], [0, 0, 1]]];
+const CUBO_BORDO = 0.62, CUBO_RAGGIO = 0.27;   // da dove comincia lo spigolo, su una faccia; quanto è mezzo lato rispetto alla tela
+// cuboAssi(dir, alz) -> { v, destra, su }, anche guardando dritto in giù, dove "l'alto" da solo non basta
+function cuboAssi(dir, alz) { const v = vstVerso(dir, alz), a = dir * Math.PI / 180, destra = [Math.sin(a), -Math.cos(a), 0]; return { v, destra, su: v3Croce(destra, v) }; }
+// cuboVista(direzione) -> { dir, alz } per guardare il cubo da quella parte; dalla pianta e da sotto il nord sta in alto
+function cuboVista([x, y, z]) { return { dir: x || y ? aNorma(Math.atan2(-y, -x) * 180 / Math.PI) : 90, alz: Math.atan2(z, Math.hypot(x, y)) * 180 / Math.PI }; }
+
+function cuboCostruisci(area) {
+  CUBO.tela = el('canvas', { id: 'cubo-tela', role: 'img', 'aria-label': 'Cubo di navigazione' });
+  const altre = el('button.bq', { type: 'button', id: 'cubo-viste', 'aria-label': 'Viste e piani', title: 'Viste e piani', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => menuApri(altre, cuboVoci) }, icona('tredi'));
+  CUBO.nodo = el('div.sopra-area', { id: 'cubo', hidden: true }, CUBO.tela, altre);
+  area.append(CUBO.nodo);
+  const t = CUBO.tela, dove = e => { const r = t.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2]; };
+  t.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); e.stopPropagation(); t.setPointerCapture(e.pointerId); CUBO.giu = { x: e.clientX, y: e.clientY, mosso: false }; });
+  t.addEventListener('pointermove', e => {
+    const g = CUBO.giu;
+    if (!g) { CUBO.sopra = cuboSotto(dove(e)); return cuboRidisegna(); }
+    if (!g.mosso && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 4) return;
+    if (!g.mosso) { g.mosso = true; CUBO.sopra = null; trediApri({ ferma: true }); }
+    trediGira((g.x - e.clientX) * 0.8, (e.clientY - g.y) * 0.8);
+    g.x = e.clientX; g.y = e.clientY;
+  });
+  const su = e => { const g = CUBO.giu; CUBO.giu = null; if (g && !g.mosso && e.type === 'pointerup') { const z = cuboSotto(dove(e)); if (z) trediVai(cuboVista(z.n)); } };
+  t.addEventListener('pointerup', su); t.addEventListener('pointercancel', su);
+  t.addEventListener('pointerleave', () => { if (!CUBO.giu) { CUBO.sopra = null; cuboRidisegna(); } });
+  t.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  for (const nome of ['documento', 'aperto', 'tavola', 'vista', 'modo']) alla(nome, cuboAggiorna);
+  alla('tema', cuboRidisegna);
+}
+// il cubo c'è solo sul Modello, e solo se c'è un edificio da guardare
+function cuboAggiorna() {
+  if (!W || !CUBO.nodo) return;
+  const serve = !W.tavola && (TREDI.aperta || W.doc.oggetti.some(o => o.tipo === 'muro' || o.tipo === 'solaio' || o.tipo === 'tetto'));
+  if (!TREDI.aperta) { CUBO.dir = aNorma(90 - (W.vista.giro || 0)); CUBO.alz = 90; }
+  CUBO.nodo.hidden = !serve;
+  if (serve) cuboRidisegna();
+}
+function cuboRidisegna() { if (CUBO.daFare) return; CUBO.daFare = true; requestAnimationFrame(() => { CUBO.daFare = false; if (CUBO.nodo && !CUBO.nodo.hidden) cuboDisegna(); }); }
+// cuboSotto([x, y] da -1 a 1) -> { n, faccia, a, b }: la faccia, lo spigolo o il vertice sotto il puntatore
+function cuboSotto(p) {
+  const { v, destra, su } = cuboAssi(CUBO.dir, CUBO.alz), q = p.map(x => x / (2 * CUBO_RAGGIO)), piano = d => [v3Scalare(d, destra), v3Scalare(d, su)];
+  for (const [faccia, n, u, w] of CUBO_FACCE) {
+    if (v3Scalare(n, v) > -0.02) continue;
+    const c = piano(n), U = piano(u), V = piano(w), det = edilVettore(U, V), d = pMeno(q, c), a = edilVettore(d, V) / det, b = edilVettore(U, d) / det;
+    if (Math.abs(a) > 1 || Math.abs(b) > 1) continue;
+    const i = Math.abs(a) > CUBO_BORDO ? Math.sign(a) : 0, j = Math.abs(b) > CUBO_BORDO ? Math.sign(b) : 0;
+    return { faccia, n: v3Somma(v3Somma(n, u, i), w, j), i, j };
+  }
+  return null;
+}
+function cuboDisegna() {
+  const t = CUBO.tela, L = t.clientWidth, k = devicePixelRatio || 1;
+  if (!L) return;
+  if (t.width !== Math.round(L * k)) t.width = t.height = Math.round(L * k);
+  const c = t.getContext('2d'), { v, destra, su } = cuboAssi(CUBO.dir, CUBO.alz), R = L * CUBO_RAGGIO, piano = d => [L / 2 + v3Scalare(d, destra) * R, L / 2 - v3Scalare(d, su) * R], giro = P => { c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p))); c.closePath(); };
+  c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, L, L);
+  // la bussola, sotto il cubo: il nord è quello del disegno, in alto sulla pianta
+  const bussola = () => {
+    c.strokeStyle = colore('--contorno'); c.lineWidth = 1; c.globalAlpha = 0.8;
+    giro(Array.from({ length: 48 }, (_, i) => { const q = pPolare([0, 0], 1.45, i * 7.5); return piano([q[0], q[1], -1]); })); c.stroke(); c.globalAlpha = 1;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const [s, x, y] of [['N', 0, 1], ['E', 1, 0], ['S', 0, -1], ['O', -1, 0]]) { c.font = `${s === 'N' ? 600 : 400} ${Math.round(L * 0.095)}px "Space Grotesk", system-ui, sans-serif`; c.fillStyle = colore(s === 'N' ? '--accento-testo' : '--testo-2'); const q = piano([x * 1.45, y * 1.45, -1]); if (Math.abs(CUBO.alz) < 14 && Math.abs(q[0] - L / 2) < R * 1.3) continue; c.save(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(...q, L * 0.06, 0, 7); c.fill(); c.restore(); c.fillText(s, ...q); }
+  };
+  const daSotto = CUBO.alz < 0;
+  if (!daSotto) bussola();
+  const z = CUBO.sopra;
+  for (const [nome, n, u, w] of CUBO_FACCE) {
+    const verso = v3Scalare(n, v);
+    if (verso > -0.02) continue;
+    const punto = (a, b) => piano(v3Somma(v3Somma(n, u, a), w, b)), rett = (a0, a1, b0, b1) => giro([punto(a0, b0), punto(a1, b0), punto(a1, b1), punto(a0, b1)]);
+    rett(-1, 1, -1, 1);
+    c.fillStyle = colore('--rialzo'); c.fill();
+    c.globalAlpha = (1 + verso) * 0.8; c.fillStyle = colore('--piano'); c.fill(); c.globalAlpha = 1;   // più una faccia è di taglio, più è scura
+    if (z) {   // ciò che un clic sceglierebbe, su tutte le facce che lo toccano
+      const [i, j] = [v3Scalare(z.n, u), v3Scalare(z.n, w)], k = CUBO_BORDO, fra = x => (x > 0.5 ? [k, 1] : x < -0.5 ? [-1, -k] : [-k, k]);
+      if (v3Scalare(z.n, n) > 0.5) { rett(...fra(i), ...fra(j)); c.fillStyle = colore('--accento'); c.globalAlpha = 0.55; c.fill(); c.globalAlpha = 1; }
+    }
+    rett(-1, 1, -1, 1); c.strokeStyle = colore('--contorno'); c.lineWidth = 1; c.lineJoin = 'round'; c.stroke();
+    if (verso < -0.25) {
+      const [ux, uy] = pMeno(piano(u), piano([0, 0, 0])), [wx, wy] = pMeno(piano(w), piano([0, 0, 0])), o = punto(0, 0), alto = 0.46;
+      c.save(); c.transform(ux, uy, -wx, -wy, o[0], o[1]); c.fillStyle = colore('--testo'); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '500 20px "Space Grotesk", system-ui, sans-serif'; c.scale(alto / 20, alto / 20); c.fillText(nome, 0, 1); c.restore();
+    }
+  }
+  if (daSotto) bussola();
+}
+// il menu accanto al cubo: le stesse viste, per chi usa la tastiera, e quali piani si vedono
+function cuboVoci() {
+  const qui = TREDI.aperta, pari = d => { const x = cuboVista(d); return qui && Math.abs(x.alz - CUBO.alz) < 0.5 && Math.abs(aNorma(x.dir - CUBO.dir + 180) - 180) < 0.5; }, piani = trediPiani();
+  return [{ titolo: 'Pianta', segno: !qui, fai: () => trediChiudi() }, { titolo: 'Assonometria', segno: pari([-1, -1, 1]), fai: () => trediVai(cuboVista([-1, -1, 1])) }, { separatore: true },
+    ...CUBO_FACCE.filter(([nome]) => nome !== 'Alto').map(([nome, n]) => ({ titolo: nome, segno: pari(n), fai: () => trediVai(cuboVista(n)) })),
+    ...(piani.length ? [{ separatore: true }, { titolo: 'Tutto l\'edificio', segno: qui && TREDI.fino === null, fai: () => trediFino(null) }, ...[...piani].reverse().map(p => ({ titolo: 'Fino a ' + mdlDetto(p) + ', senza copertura', segno: qui && TREDI.fino === p.id, fai: () => trediFino(p.id) }))] : []),
+    ...(qui ? [{ separatore: true }, { titolo: 'Inquadra tutto', fai: trediTutto }] : [])];
+}
+
 // ---- 68-assistente.js ----
 // ASSISTENTE, LA PAGINA: il pannello a destra (a tutto schermo su tablet e telefono), gli allegati, la sezione delle Impostazioni
 // con la chiave, il comando ASSISTENTE. Il motore è in 38-assistente.js; qui non si decide nulla sul disegno: ogni modifica
@@ -34187,7 +35392,7 @@ function vistaImpostazioni() {
 
     // versione e firma in fondo (R2, R7): lo stesso numero della schermata di avvio, perché arriva dalla stessa fonte (R11).
     // Se una versione nuova aspetta, qui resta il pulsante per passarci anche dopo che l'avviso è andato via (R9).
-    el('footer.piede', {}, el('span', { testo: 'lucido' }), el('span.mono', { id: 'versione', testo: 'versione 0.12.0' }), el('b', { testo: 'nautargo' }),
+    el('footer.piede', {}, el('span', { testo: 'lucido' }), el('span.mono', { id: 'versione', testo: 'versione 0.13.0' }), el('b', { testo: 'nautargo' }),
       aggiorna && el('button.btn', { type: 'button', id: 'aggiorna', testo: 'Aggiorna alla versione nuova', onclick: aggiorna }))
   ];
 }
@@ -35216,7 +36421,7 @@ let aggiorna = null;   // quando una versione nuova è pronta: la funzione che c
 function servizio() {
   // dopo un aggiornamento chiesto da qui, la pagina ricaricata lo conferma
   try {
-    if (sessionStorage.getItem('lucido-aggiornata')) { sessionStorage.removeItem('lucido-aggiornata'); avviso('Aggiornata alla versione 0.12.0'); }
+    if (sessionStorage.getItem('lucido-aggiornata')) { sessionStorage.removeItem('lucido-aggiornata'); avviso('Aggiornata alla versione 0.13.0'); }
   } catch (e) {}
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   const sw = navigator.serviceWorker;
