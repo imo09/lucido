@@ -65,6 +65,7 @@ Dopo i primi sette moduli un numero può essere di più moduli: conta il nome ch
 | scala e rampa come oggetti (blocco R) | - | `37-scale*` | - | `67-scale*` | `sca` | `scale*` |
 | abaco (blocco Q) | `17-m-abaco` | `37-m-abaco` | `47-aiuto-abaco` | `67-m-abaco*` | `aba` | `abaco*` |
 | nodi che seguono gli strati (blocco R) | - | `37-nodi` | `47-aiuto-nodi` | `67-nodi-comandi` | `nos` | `nodi` |
+| modello dell'edificio: piani, solai, tetti, travi, vani, descrizione (blocco V) | `17-modello*` | `37-modello*` | `47-aiuto-modello*` | `67-modello*` | `mdl` | `modello*` |
 | file corte di scelte (G9) | `13-file-corte` | - | - | `53-file-corte` | `fila` | `libreria-schermo`, `texture-schermo` |
 | texture: menu, scala, editor (richiesta del 31/12/2026) | `17-texture*` | `37-texture*` | `47-aiuto-texture*` | `67-texture*` | `tex` | `texture*` |
 | maniglie (blocco G) | `13-maniglie*` | `33-maniglie*` | `42-aiuto-maniglie*` | `63-maniglie*` | `man` | `maniglie*` |
@@ -101,6 +102,7 @@ doc = {
   datiTavole: { committente: '...', logo: 'data:image/png;base64,...' },   // facoltativo: i dati comuni dei cartigli (C6)
   cartigli: [ { nome: 'Studio', posto: 'basso', alto: 36, colonne: [...] } ],   // facoltativo: i cartigli propri usati nel disegno (C6)
   texture: { 'PIASTRELLE-60X60': { nome, titolo, categoria, misura: 'vera', largo: 0.6, alto: 0.6, sfalso: 0, oggetti: [...] } },   // facoltativo: le texture usate (C1, 8)
+  piani: [ { id: 'p50', codice: 'PT', titolo: 'Piano terra', quota: 0, altezza: 2.7, origine: [0, 0], zona: [-2, -2, 12, 10] } ],   // facoltativo: i piani dell'edificio (N)
   vista: { cx, cy, zoom },               // l'ultima vista: non è un passo di annulla, la scrive il salvataggio
   prossimo: 42                           // contatore degli id: va solo avanti, un id non si ripete mai nemmeno dopo un annulla
 }
@@ -143,7 +145,11 @@ Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli 
 | `muro` | `da`, `a`, `spessore`, `filo` (`asse`, `sinistra`, `destra`); facoltativi `arco` (muro curvo: tangente di un quarto dell'angolo, positiva in senso antiorario da `da` ad `a`, come il "bulge" del DXF) e `altezza` | modulo 6 |
 | `porta` | `pos` (il capo del vano da cui l'anta si muove: il cardine), `larghezza`, `angolo` (direzione del vano), `mano` (`sx`, `dx`), `verso` (1 o -1: da che parte apre), `anta` (`battente`, `doppia`, `scorrevole`, `scomparsa`, `nessuna`), `muro` (id o `null`); facoltativi `vetrata` (`true`: portafinestra) e `altezza` | modulo 6 |
 | `finestra` | `pos`, `larghezza`, `angolo`, `spessore`, `muro` (id o `null`); facoltativi `altezza` e `davanzale` | modulo 6 |
-| `pilastro` | `pos` (centro), `forma` (`rettangolare`, `circolare`), `larghezza` (il diametro, se circolare), `profondita`, `angolo` | modulo 6 |
+| `pilastro` | `pos` (centro), `forma` (`rettangolare`, `circolare`), `larghezza` (il diametro, se circolare), `profondita`, `angolo`; facoltativo `altezza` | modulo 6 |
+| `solaio` | `contorno` (punti, chiuso), `fori` (facoltativo, come le isole del tratteggio), `spessore` (0,30), `quota` (facoltativa: l'estradosso rispetto al suo piano, 0 se manca, anche negativa), `tipologia` (facoltativa) | modello |
+| `tetto` | `contorno` (punti, chiuso, convesso: il filo esterno dei muri), `forma` (`piano`, `falde`), `spessore` (0,30), `sporto` (0: quanto esce dal contorno), `pendenza` (%, 30, solo a falde), `quota` (facoltativa: l'imposta rispetto al piano; se manca, l'altezza del piano), `parapetto` e `muretto` (facoltativi, solo piano: altezza e spessore del parapetto), `tipologia` (facoltativa). Fuori dai campi dichiarati: `timpani`, i numeri dei lati, da 0, dove la falda non c'è | modello |
+| `trave` | `da`, `a` (l'asse), `larghezza` (0,30), `altezza` (0,30: della sezione), `quota` (facoltativa: la faccia di sopra rispetto al piano; se manca, l'altezza del piano) | modello |
+| `vano` | `pos` (un punto dentro il vano), `nome`, `codice` e `uso` (facoltativi), `altezza` e `altezzaCarta` (del testo, come in `testo`). Contorno e superficie si leggono dai muri, e si aggiornano da soli | modello |
 | `paragrafo` | testo su più righe: `pos` (inizio della prima riga, sulla linea di base), `testo` (le righe separate da un a capo, `\n`), `altezza` (0,20), `altezzaCarta` (come nel testo), `interlinea` (1,60: quante altezze fra una riga e l'altra), `angolo` (0), `all` (`sx`, `centro`, `dx`) | maniglie |
 | `direttrice` | nota con la freccia: `punti` (dalla punta verso la nota, almeno due), `testo` (una o più righe, sempre orizzontali), `altezza` (0,15), `altezzaCarta` (come nel testo), `punta` (`freccia`, `punto`, `nessuna`) | maniglie |
 | `ellisse` | `centro`, `semiasse1`, `semiasse2`, `angolo` (direzione del primo semiasse, 0) | maniglie |
@@ -679,6 +685,7 @@ Un disegno, o una sua parte, scritto come elenco di comandi in JSON: lo prepara 
 4. Un lucido che c'è già resta com'è e riceve gli oggetti: `lucido` con `nuovo` o `imposta` su di lui non cambia nulla.
 5. `elcProva(doc, voci, punto)` prova tutto su una copia e dà `{ ops, oggetti, errori, note }`; `elcProponi(lavoro, prova, titolo)` ne fa una proposta con un passo solo. Le proposte, di chiunque siano, si sfoltiscono con `elcTogli(proposta, ids)` ed `elcSposta(proposta, da, a)`.
 6. Le istruzioni per scrivere un elenco non stanno più nell'app: le dà a pezzi il motore da terminale (H8).
+7. Al posto dell'elenco si può dare la descrizione di un edificio (N5): `elcLeggi` la riconosce da `piani`, la traduce in un elenco, e gli errori dicono il punto della descrizione (`dove`) al posto del numero del comando.
 
 ### H8. Motore da terminale e skill
 
@@ -692,7 +699,7 @@ Lo stesso motore dell'app, usato con node e senza browser. Serve alla skill, cio
 | `skill/SKILL.md` | l'unico file della skill: come scaricare la repo e quale comando dare per primo |
 | `skill/lucido-skill.zip` | il pacchetto, fatto dalla build da `skill/SKILL.md`; l'app lo offre nelle Impostazioni |
 
-1. **Verbi**: `istruzioni` (anche senza verbo), `comandi <nomi>`, `libreria <parole>`, `regole <parole>`, `disegna <elenco.json>`, `leggi <file>`. Un blocco nuovo aggiunge i suoi verbi a `VERBI`, e si presenta da solo nelle istruzioni: la skill non cambia.
+1. **Verbi**: `istruzioni` (anche senza verbo), `comandi <nomi>`, `libreria <parole>`, `regole <parole>`, `disegna <elenco.json>`, `edificio <descrizione.json>` (N5; senza file spiega la forma), `leggi <file>`. Un blocco nuovo aggiunge i suoi verbi a `VERBI`, e si presenta da solo nelle istruzioni: la skill non cambia.
 2. **`disegna`** prova ogni comando dell'elenco (`elcControlla`) e scrive nella cartella indicata `.lucido`, `.dwg` e un'anteprima. Con anche un solo errore non scrive nulla, dice tutti gli errori ed esce con codice 1. Con `--su` parte da un file che c'è già.
 3. **Allineamento**: la skill contiene solo il modo di scaricare la repo dal ramo main. Ciò che cambia con le versioni (comandi, libreria, regole, verbi) sta nella repo. `SKILL.md` si tocca solo se cambia il modo di scaricare o di partire: allora va reinstallata, e si scrive nell'handoff.
 4. Il pacchetto è uguale a parità di contenuto (nessuna data vera dentro), così la build non lo cambia da sola. Entra fra i file che l'app tiene in memoria: si scarica anche senza rete.
@@ -786,3 +793,18 @@ sincVoce({
 10. **Nodi**: un nodo dichiara in `ruoli` le stratigrafie che mette insieme, le riceve già risolte, e in `serve: { ruolo: 'criteri' }` (nono posto della voce) che cosa devono avere (`NOS_CRITERI`, `37-nodi.js`): nessuno spessore di strato è scritto nel disegno del nodo, che è `disegno(livello, scelte)`. Il comando NODO ne fa un blocco del disegno con `origine.nodo`, `ruoli` e `tipologie` (una copia di quelle usate). Quando cambia una tipologia del disegno i suoi nodi si rifanno nello stesso passo (`nosDopoPasso`); se non possono, o se la tipologia è eliminata, restano com'erano. Un richiamo che parla di uno strato passa da `nosDi`. AGGIORNABLOCCHI rifà un nodo di un'edizione prima con i suoi ruoli. NODO, azione cambia, con `nodo` mette quel nodo al posto dei blocchi indicati.
 11. **Regole** (`LIB_REGOLE`): misure e regole scritte, ognuna con la fonte. Le leggono il pannello e il comando REGOLE. Non sono norme e non si applicano da sole.
 12. **Esiti lunghi**: un comando di sola lettura può dichiarare `accorcia(esito, limite)`: quando l'esito intero non entra in una risposta, l'assistente riceve quello corto. Lo usano LIBRERIA e REGOLE.
+
+## N. Modello dell'edificio
+
+Dalla pianta si ricava un modello: niente si disegna due volte. Motore in `37-modello*`, documento `docs/moduli/modello.md`.
+
+1. **Piani** (`doc.piani`, campo presente solo se ce n'è almeno uno). Le piante stanno affiancate nel Modello. `zona` è il riquadro che ne raccoglie gli oggetti: un oggetto è del piano nella cui zona cade il suo punto (`mdlPunto`), un'apertura segue il suo muro. Nessun oggetto porta scritto il suo piano. Ciò che sta fuori da ogni zona (sezioni, legende) non è nel modello. Un piano solo può stare senza `zona`: allora prende tutto.
+   - `quota`: pavimento finito, dallo zero dell'edificio. `altezza`: netta, da pavimento a soffitto. Fra il soffitto di un piano e il pavimento di quello sopra sta il solaio.
+   - `origine`: il punto del disegno che corrisponde allo 0;0 dell'edificio. Il punto vero è punto meno origine.
+   - Si scrivono solo con `mdlScrivi`, si leggono con `mdlPiani(doc)`, in ordine di quota. Un piano scritto male si salta all'apertura. `VERSIONE_DOC` non sale.
+   - Senza piani il disegno vale come un piano terra provvisorio, quota 0 e altezza 2,70, e chi lo usa lo dice.
+2. **Chi sta dove**: `mdlQuadro(doc)` dà i piani con i loro oggetti, ciò che resta fuori e le misure presunte. Si tiene da parte finché il disegno non cambia.
+3. **Altezze**: `mdlAlzato(doc, oggetto, piano)` dà `{ da, a, presunte }`, le quote dal pavimento del piano. Un muro o un pilastro senza `altezza` arriva al soffitto: non è una misura presunta. Una porta o una finestra senza altezza o davanzale prende i valori di `MDL_TIPICHE`, ognuno con la fonte o senza, e compare in `presunte`: chi la mostra deve dirlo, e chi conta quantità la lascia vuota.
+4. **Vani**: il nome di un vano è quello dell'oggetto `vano` che ci sta dentro; se manca, il testo, come prima. `edilMaglie(doc, buono)` dà i contorni senza nomi.
+5. **Descrizione dell'edificio**: un JSON in metri, la via breve per chi scrive un edificio intero (motore H8, finestra Importa un elenco). La forma sta in `MDL_FORMA` e in `docs/moduli/modello.md`; `mdlTraduci(descrizione)` ne fa `{ comandi, dove, errori }`, cioè un elenco H6. Ogni chiave sconosciuta è un errore, con il punto in cui sta.
+6. **Identità**: un elemento si indica con il suo id nel disegno. L'identificativo per gli scambi si calcola da lì (`modello-dati.md`, C3).

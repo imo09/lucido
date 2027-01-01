@@ -172,8 +172,10 @@ test('vani: superficie netta da faccia a faccia, dimensioni, pareti con il loro 
   { const { m } = c, d = JSON.parse(JSON.stringify(doc)), testi = d.oggetti.filter(o => o.tipo === 'testo'); testi[0].pos = [1, 1]; uguale(m('edilVani')(d).map(w => w.nome), ['Camera 1', 'Vano 2']); testi[0].testo = 'Vano 2'; uguale(m('edilVani')(d).map(w => w.nome), ['Vano 2', 'Vano 3']); }
   uguale(c.esegui('vani', { punto: [4, 1] }).esito.vani.map(w => w.nome), ['Camera 1']);
   const prima = doc.oggetti.length;
-  uguale([c.esegui('etichettavani', {}).messaggio, doc.oggetti.length - prima], ['2 vani etichettati', 3], 'un nome e due superfici');
-  assert.deepEqual(semplice(doc.oggetti.slice(-3).map(o => o.testo)), ['Vano 1', '6,66 m²', '10,36 m²']);
+  uguale([c.esegui('etichettavani', {}).messaggio, doc.oggetti.length - prima], ['2 vani etichettati', 1], 'due vani al posto della scritta di prima e di niente');
+  assert.deepEqual(semplice(doc.oggetti.filter(o => o.tipo === 'vano').map(o => [o.nome, c.m('oggettoPrimitive')(doc, o).filter(p => p.p === 'testo').map(p => p.testo)])), [['Vano 1', ['Vano 1', '6,66 m²']], ['Camera 1', ['Camera 1', '10,36 m²']]]);
+  assert.deepEqual(semplice(doc.oggetti.find(o => o.nome === 'Camera 1').pos), [3, 3], 'dove stava il testo');
+  assert.equal(doc.oggetti.some(o => o.tipo === 'testo'), false);
   uguale([c.esegui('etichettavani', { vano: 'vano 1', nome: 'Bagno' }).messaggio, c.esegui('vani').esito.vani.map(w => w.nome)], ['Il vano vano 1 ora si chiama Bagno', ['Bagno', 'Camera 1']]);
   assert.equal(c.esegui('etichettavani', {}).codice, 'vuoto');
   // un vano si indica anche con un punto
@@ -432,6 +434,6 @@ test('i comandi dell\'edilizia si descrivono da soli: sigle, esempi, strumenti p
   uguale(m('comandoSchema')(m('COMANDI').inserisci).required, ['blocco']);
   uguale(m('GRUPPI').edilizia, { ordine: 15, tavolozza: true, id: 'edilizia', titolo: 'Edilizia' });
   // tipi con i campi del contratto
-  uguale(['muro', 'porta', 'finestra', 'pilastro'].map(t => Object.keys(m('TIPI')[t].campi)), [['da', 'a', 'spessore', 'filo', 'arco', 'altezza', 'tipologia', 'rovescio'], ['pos', 'larghezza', 'angolo', 'mano', 'verso', 'anta', 'vetrata', 'altezza', 'tipologia', 'muro'], ['pos', 'larghezza', 'angolo', 'spessore', 'altezza', 'davanzale', 'tipologia', 'muro'], ['pos', 'forma', 'larghezza', 'profondita', 'angolo', 'tipologia']]);
+  uguale(['muro', 'porta', 'finestra', 'pilastro'].map(t => Object.keys(m('TIPI')[t].campi)), [['da', 'a', 'spessore', 'filo', 'arco', 'altezza', 'tipologia', 'rovescio'], ['pos', 'larghezza', 'angolo', 'mano', 'verso', 'anta', 'vetrata', 'altezza', 'tipologia', 'muro'], ['pos', 'larghezza', 'angolo', 'spessore', 'altezza', 'davanzale', 'tipologia', 'muro'], ['pos', 'forma', 'larghezza', 'profondita', 'angolo', 'altezza', 'tipologia']]);
   uguale(m('oggettoDescrivi')(m('docNuovo')('x'), { id: 'o1', tipo: 'muro', lucido: 'l2', da: [0, 0], a: [4.4, 0], spessore: 0.3, filo: 'asse' }), 'Muro su MURI, 4,40 m');
 });

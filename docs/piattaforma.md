@@ -2,7 +2,7 @@
 
 Le idee e le decisioni per portare lucido da programma di disegno in due dimensioni a piattaforma di progetto: modello dell'edificio, viste che ne derivano, oggetti in tre dimensioni, quantità, costi, tempi. Chi apre una sessione su questi temi parte da qui.
 
-Le voci **[deciso]** sono scelte dell'autore. Le voci [proposto] sono raccomandazioni: si possono cambiare, scrivendolo nell'handoff. Le voci [provato] sono state eseguite. Ciò che è già nell'app è segnato [fatto]: per ora i blocchi T e U.
+Le voci **[deciso]** sono scelte dell'autore. Le voci [proposto] sono raccomandazioni: si possono cambiare, scrivendolo nell'handoff. Le voci [provato] sono state eseguite. Ciò che è già nell'app è segnato [fatto]: per ora i blocchi T, U e V.
 
 ## A. L'idea
 
@@ -45,7 +45,7 @@ Le voci **[deciso]** sono scelte dell'autore. Le voci [proposto] sono raccomanda
 ## C. Il modello dell'edificio
 
 1. **Che cosa c'è già**: altezza su muri, porte e finestre, davanzale, tipologie con strati, scale e rampe. I piani sono decisi (`piano.md`, sezione Q) ma non fatti.
-2. **Che cosa manca**: piani come raccolta del disegno, solai con fori, tetti piani e a falde, vano come oggetto, pilastri e travi con altezza.
+2. **Che cosa mancava** [fatto, `moduli/modello.md`]: piani come raccolta del disegno, solai con fori, tetti piani e a falde, vano come oggetto, pilastri e travi con altezza.
 3. **[deciso] Sezione, prospetto, IFC e 3D diventano motore di lucido**, in JavaScript, usati allo stesso modo dall'app e dalla skill.
 4. **Identità**: ogni elemento nasce con un codice stabile e una tipologia. Computo, costi, tempi e fasi usano quel legame. Un solo identificativo per lo scambio, calcolato (`modello-dati.md`, C3).
 5. **Descrizione dell'edificio**: un JSON breve, in metri, che l'assistente scrive e chiunque può leggere. Forma usata nella prova, da rivedere nei contratti prima del codice:
@@ -150,7 +150,7 @@ Un blocco è una sessione, come in `piano.md`. L'ordine è **[deciso]**, tranne 
 |---|---|---|---|
 | 1 | T [fatto] | skill che scarica il motore, pacchetto dalle Impostazioni, via IS, prove automatiche su GitHub | prova nella chat vera |
 | 2 | U [fatto] | icone per tutte le voci, difetto della scheda sui menu | - |
-| 3 | V | modello dell'edificio: piani, solai, tetti, vani; descrizione nei contratti | - |
+| 3 | V [fatto] | modello dell'edificio: piani, solai, tetti, vani; descrizione nei contratti | - |
 | 4 | W | sezioni, prospetti, IFC; vista 3D con three.js e cubo di navigazione | V |
 | 5 | X | regole come controlli, provate sugli ambienti tipo | V |
 | 6 | Y | oggetti in 3D: prima sanitari, cucina e arredi, poi tutte le altre categorie | W |

@@ -31,13 +31,18 @@ function elcLeggi(testo) {
     try { dati = JSON.parse(json.replace(/"(?:[^"\\]|\\.)*"|,(?=\s*[\]}])/g, x => x === ',' ? '' : x)); }
     catch (e2) { const posto = Number((/position (\d+)/.exec(e.message) || [])[1]); return solo('L\'elenco non è JSON valido' + (Number.isFinite(posto) ? ', riga ' + json.slice(0, posto).split('\n').length : '') + ': forse è stato tagliato, o manca una virgola o una parentesi'); }
   }
+  // la descrizione di un edificio (37-modello-descrizione.js) diventa un elenco; gli errori dicono il punto della descrizione, non il numero del comando
+  const edificio = mdlEDescrizione(dati) ? mdlTraduci(dati) : null;
+  if (edificio && edificio.errori.length) return { voci: [], errori: edificio.errori, quanti: 0, edificio: dati };
+  const d0 = dati;
+  if (edificio) dati = edificio.comandi;
   const elenco = Array.isArray(dati) ? dati : dati && Array.isArray(dati.comandi) ? dati.comandi : dati && dati.comando ? [dati] : null;
   if (!elenco) return solo('Serve un elenco di comandi: [ { "comando": "muro", "argomenti": { ... } } ]');
   if (!elenco.length) return solo('L\'elenco è vuoto');
   if (elenco.length > ELC_MASSIMO) return solo(`L'elenco ha ${elenco.length} comandi: al massimo ${ELC_MASSIMO} per volta`);
   const voci = [], errori = [], nomi = new Set();
   elenco.forEach((v, i) => {
-    const oggetto = x => !!x && typeof x === 'object' && !Array.isArray(x), voce = { n: i + 1, nome: oggetto(v) && typeof v.nome === 'string' ? v.nome : '', comando: oggetto(v) && typeof v.comando === 'string' ? v.comando : '', argomenti: oggetto(v) && v.argomenti || {} };
+    const oggetto = x => !!x && typeof x === 'object' && !Array.isArray(x), voce = { n: i + 1, nome: oggetto(v) && typeof v.nome === 'string' ? v.nome : '', comando: oggetto(v) && typeof v.comando === 'string' ? v.comando : '', argomenti: oggetto(v) && v.argomenti || {}, ...(edificio ? { dove: edificio.dove[i] } : {}) };
     const no = cosa => errori.push({ ...voce, testo: cosa }), def = voce.comando && comandoTrova(voce.comando);
     if (!voce.comando) no('manca "comando"');
     else if (!def) no('il comando non esiste');
@@ -49,7 +54,7 @@ function elcLeggi(testo) {
     else { voci.push(voce); if (voce.nome) nomi.add(voce.nome); return; }
     voci.push({ ...voce, rotta: true });   // resta in fila: chi la indica deve sapere che non è riuscita
   });
-  return { voci, errori, quanti: elenco.length };
+  return { voci, errori, quanti: elenco.length, ...(edificio ? { edificio: d0 } : {}) };
 }
 
 // ---------- prova ----------
@@ -103,7 +108,7 @@ function elcProva(doc, voci, punto = [0, 0]) {
       segna({ ids: esito.esito.creati || [] }); quanti++;
     } catch (e) {
       // un guasto del comando con argomenti strani non deve fermare gli altri: si segnala come errore di quella voce
-      errori.push({ n: v.n, nome: v.nome, comando: v.comando, testo: e.utente ? e.message : 'il comando non è riuscito con questi argomenti', conseguenza: !!e.conseguenza });
+      errori.push({ n: v.n, nome: v.nome, comando: v.comando, ...(v.dove ? { dove: v.dove } : {}), testo: e.utente ? e.message : 'il comando non è riuscito con questi argomenti', conseguenza: !!e.conseguenza });
       segna({ rotto: true });
     }
   }
@@ -114,12 +119,13 @@ function elcProva(doc, voci, punto = [0, 0]) {
 // elcControlla(doc, testo, punto) -> la prova di un testo intero: { ops, oggetti, quanti, totale, errori, note }, errori in ordine
 function elcControlla(doc, testo, punto = [0, 0]) {
   const letto = elcLeggi(testo), prova = elcProva(doc, letto.voci, punto);
-  return { ...prova, totale: letto.quanti, errori: [...letto.errori, ...prova.errori].sort((a, b) => a.n - b.n) };
+  return { ...prova, totale: letto.quanti, ...(letto.edificio ? { edificio: letto.edificio } : {}), errori: [...letto.errori, ...prova.errori].sort((a, b) => a.n - b.n) };
 }
 // elcErrori(errori, totale) -> il testo da rimandare a chi ha preparato l'elenco
 function elcErrori(errori, totale) {
   if (!errori.length) return '';
-  const riga = e => e.n ? `${e.n}. ${e.comando || 'senza comando'}${e.nome ? ' "' + e.nome + '"' : ''}: ${e.testo}` : e.testo;
+  const riga = e => e.dove ? '- ' + e.dove + ': ' + e.testo : e.n ? `${e.n}. ${e.comando || 'senza comando'}${e.nome ? ' "' + e.nome + '"' : ''}: ${e.testo}` : e.testo;
+  if (errori.some(e => e.dove)) return `La descrizione dell'edificio ha ${conta(errori.length, 'errore', 'errori')}. Ogni riga dice il punto, contato da 1.\n\n${errori.map(riga).join('\n')}\n\nCorreggi e riscrivi la descrizione intera, nella stessa forma.\n`;
   return `L'elenco di comandi ha ${conta(errori.length, 'errore', 'errori')}${totale ? ' su ' + conta(totale, 'comando', 'comandi') : ''}. Il numero è il posto nell'elenco, da 1.\n\n${errori.map(riga).join('\n')}\n\nCorreggi e riscrivi l'elenco intero, nella stessa forma.\n`;
 }
 // elcProponi(lavoro, prova, titolo) -> la proposta, con dentro un passo solo

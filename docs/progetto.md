@@ -79,7 +79,9 @@ Il lavoro è diviso in blocchi, con le scelte e l'ordine in `piano.md`. Le versi
 | 0.8 | libreria arricchita: fonti e filtri, stratigrafie e muri a strati, nodi costruttivi, ambienti tipo, scale e rampe, regole | R |
 | 0.9 | seconda fase della libreria, tipologie di porte e finestre, abaco, nodi che seguono gli strati, barra delle finestre di tavola, scelte su una riga | R, Q |
 | 0.10 | motore da terminale, skill per una chat, prove automatiche su GitHub | T |
-| 0.11 e oltre | icone, modello dell'edificio, viste e 3D, regole, oggetti in 3D, computi e costi, tempi (`piattaforma.md`, sezione M) | U, V, W, X, Y, Z, N |
+| 0.11 | icone in tutti i menu | U |
+| 0.12 | modello dell'edificio: piani, solai, tetti, travi, vani, descrizione | V |
+| 0.13 e oltre | viste e 3D, regole, oggetti in 3D, computi e costi, tempi (`piattaforma.md`, sezione M) | W, X, Y, Z, N |
 | 1.0 | dopo la prova fisica su computer, tablet e telefono e la revisione indipendente prevista dal Metodo di fabbrica | - |
 
 ## F. Punti aperti
@@ -134,3 +136,4 @@ I blocchi di `piano.md` le riprendono, tranne la 23 (più schede), che per ora r
 36. **Abaco, limiti**: PORTAFINESTRA non ha un argomento tipologia, si usa PORTA con una tipologia vetrata. Il verso di apertura di una finestra non è un dato del disegno: il prospetto è convenzionale. La mano di una porta segue la convenzione dei simboli della libreria, da verificare. Senza altezza c'è solo la pianta. La superficie dei muri è lorda. Una tabella lunga non si divide in due colonne. Incollato in un altro disegno, l'abaco perde le note legate alle tipologie.
 37. **Seconda fase della libreria, che cosa resta fuori**: piante riconoscibili di architetti, profili e sistemi di un produttore, particolari poco usati in Italia, tabelle con dati termici (punto 34). Misure spesso indicative, dichiarate nella nota di ogni voce; campi sportivi, scuole, sanità, strade, fuoco e strutture sono da verificare.
 38. **Versioni di prima e tipologie**: la 0.7 e quelle prima aprono un disegno con tipologie di porte, finestre e pilastri e lo disegnano, ma se lo salvano quelle tipologie si perdono; i pezzi restano con le loro misure.
+39. **Altezze tipiche senza fonte**: finestra 1,40 m e davanzale 0,90 m, usate nel modello quando il disegno non le dice. Ogni volta l'app dichiara quante sono; da confermare con una fonte (`moduli/modello.md`, C7).

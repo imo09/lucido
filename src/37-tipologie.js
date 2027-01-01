@@ -9,6 +9,7 @@
 
 const TPL_DI = { muro: ['Muri', 'M'], tramezzo: ['Tramezzi', 'T'], solaio: ['Solai e pavimenti', 'S'], tetto: ['Coperture', 'C'], terra: ['Contro terra', 'CT'], controsoffitto: ['Controsoffitti', 'K'], porta: ['Porte', 'P'], finestra: ['Finestre', 'F'], pilastro: ['Pilastri', 'PL'] };
 const TPL_IN_PIEDI = ['muro', 'tramezzo'];   // queste si danno ai muri; le altre per ora sono sezioni da inserire
+const TPL_STRATI = ['muro', 'solaio', 'tetto'];   // gli oggetti fatti di strati: lo spessore è la loro somma
 const TPL_CAMPI = { muro: ['spessore'], tramezzo: ['spessore'], porta: ['larghezza', 'altezza', 'anta', 'vetrata'], finestra: ['larghezza', 'altezza', 'davanzale'], pilastro: ['forma', 'larghezza', 'profondita'] };
 const TPL_TOLL = 0.0005;
 const tplOggetto = di => (TPL_IN_PIEDI.includes(di) ? 'muro' : di);   // il tipo di oggetto a cui si dà
@@ -101,11 +102,11 @@ const tplPari = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math
 function tplDiversi(t, o) { const suoi = tplCampi(o); return TPL_CAMPI[o.tipo].filter(k => (k === 'vetrata' || t.campi[k] !== undefined) && !tplPari(suoi[k], t.campi[k])); }
 // tplDelPezzo(doc, oggetto) -> la tipologia che il pezzo segue, muri compresi; undefined se non ne ha o se è stato cambiato a mano
 function tplDelPezzo(doc, o) {
-  if (o.tipo === 'muro') return tplDelMuro(doc, o);
+  if (TPL_STRATI.includes(o.tipo)) return tplDelMuro(doc, o);
   const t = TPL_CAMPI[o.tipo] && tplDi(doc, o.tipologia);
   return t && t.di === o.tipo && !tplDiversi(t, o).length ? t : undefined;
 }
-const tplDetta = (doc, o) => { const t = tplDi(doc, o.tipologia); return t ? t.codice + ' ' + t.titolo + (tplDelPezzo(doc, o) ? '' : o.tipo === 'muro' ? ', spessore cambiato' : ', cambiata a mano') : ''; };   // per Proprietà
+const tplDetta = (doc, o) => { const t = tplDi(doc, o.tipologia); return t ? t.codice + ' ' + t.titolo + (tplDelPezzo(doc, o) ? '' : TPL_STRATI.includes(o.tipo) ? ', spessore cambiato' : ', cambiata a mano') : ''; };   // per Proprietà
 // tplDalPezzo(oggetto) -> la tipologia che lo descrive, senza id e codice. Di un muro si sa solo lo spessore
 const tplDalPezzo = o => (o.tipo !== 'muro' ? { di: o.tipo, titolo: edilNome(o), campi: tplCampi(o) } : { di: o.spessore <= 0.15 ? 'tramezzo' : 'muro', titolo: o.spessore <= 0.15 ? 'Tramezzo' : 'Muro', campi: { spessore: o.spessore } });
 // tplVeste(doc, oggetto, campi) -> i campi da scrivere sul pezzo; null se l'apertura più larga non ci sta nel suo muro. Il cardine resta dov'è;

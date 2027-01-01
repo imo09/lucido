@@ -81,6 +81,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 | `src/37-libreria-*.js` `37-tipologie.js` `37-dettagli.js` `37-scale.js` | modulo 6, libreria arricchita: fonti, materiali, stratigrafie, nodi, ambienti tipo, persone, simboli, regole; strati dei muri; scale e rampe (`docs/moduli/libreria.md`, sezione G) |
 | `src/67-tipologie-comandi.js` `67-scale-comandi.js` `67-libreria-consulta.js` | TIPOLOGIA, SCALAGRADINI, RAMPA, LIBRERIA, REGOLE |
 | `src/67-edilizia-comandi.js` `67-libreria-pannello.js` | modulo 6: MURO, PORTA, FINESTRA, APRIMURO, VANI, INSERISCI, BLOCCO; pannello Libreria |
+| `src/37-modello-*.js` `67-modello-*.js` | modello dell'edificio: piani, solai, tetti, travi, vani, descrizione (`docs/moduli/modello.md`) |
 | `src/68-assistente.js` | modulo 5: pannello, allegati, sezione delle Impostazioni con la chiave |
 | `src/69-riferimenti-comandi.js` `69-riferimenti-schermo.js` | modulo 7: i comandi SF, lettura dei file, lettore di PDF a richiesta, resa, pannello Sottofondi |
 | `src/70-impostazioni.js` | Impostazioni, esporta e importa |

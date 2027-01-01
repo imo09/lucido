@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-EPjhMfxYDjP+PuKlsJIawRTXwTVeu/Q0Q3rRd5Fp6hE=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-fQiYuknchjZ4/LQNqBCJVz7m6Lv5L7FdES4urKArATY='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-X/gNvdKeuf1mN3qaRSN0FI98iXeBb4zV2GpOQvTbS0U=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-lNqhYL1QS+IfHP/Ic3kBC5ZNS0XzE5pQomial9xAWuU='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -948,6 +948,13 @@ body[data-modo]:not([data-modo="desktop"]) #laterali:not(:has(> :not(#pannello-l
 .aba-apri[aria-expanded="true"]::before { transform: rotate(45deg); }
 .aba-quanti { flex: none; min-width: 20px; padding: 0 2px; font-size: 11px; text-align: right; color: var(--testo-2); }
 
+/* MODELLO DELL'EDIFICIO: il pannello con i piani. Prende le forme della legenda (17-legende.css). Solo ruoli dei temi, nessun colore scritto a mano. */
+.mdl-quota { flex: none; padding: 0 6px; font-size: 11px; color: var(--testo-2); }
+.mdl-piano dl { margin: 2px 0 8px; }
+.mdl-piano[data-aperto="si"] .leg-nome { font-weight: 600; }
+.mdl-piano .leg-da { margin-top: 4px; text-align: center; }
+.mdl-piano .leg-campo { width: 100%; }
+
 /* STILI DI QUOTA: la finestra con l'elenco, l'anteprima e i campi. Solo ruoli dei temi, nessun colore scritto a mano. */
 .finestra.dst-finestra { width: min(1000px, calc(100vw - 24px)); }
 .dst-finestra > div:first-child { gap: 10px; padding: 16px 20px; max-height: calc(100vh - 32px); grid-template-rows: auto minmax(0, 1fr) auto; }
@@ -1254,7 +1261,7 @@ function applicaTema(nuovo) {
   <svg viewBox="0 0 64 64" width="128" height="128" aria-hidden="true"><path class="tratto elle" d="M12 8V52H56" pathLength="100"/><path class="tratto quarto" d="M20 26A18 18 0 0 1 38 44" pathLength="100"/></svg>
   <span class="nome-app">lucido</span>
   <button type="button" class="avvio-entra">Tocca per continuare</button>
-  <p class="avvio-piede"><span class="mono">versione 0.11.0</span><b>nautargo</b></p>
+  <p class="avvio-piede"><span class="mono">versione 0.12.0</span><b>nautargo</b></p>
 </div>
 <script>
 // ---- 20-formati.js ----
@@ -1999,13 +2006,14 @@ function docControlla(d) {
   }
   if (d.texture !== undefined) texDocControlla(doc);
   if (d.tipologie !== undefined) tplDocControlla(doc);
+  if (d.piani !== undefined) mdlDocControlla(doc);
   doc.tavole = (Array.isArray(d.tavole) ? d.tavole : []).filter(t => t && typeof t.id === 'string' && typeof t.nome === 'string').map(tavControlla);
   tavControllaDati(doc);
   doc.sottofondi = (Array.isArray(d.sottofondi) ? d.sottofondi : []).map(sottofondoControlla);
   for (const s of doc.sottofondi) if (!lucidi.has(s.lucido)) throw new Error('sottofondo ' + s.id + ' su un lucido che non esiste');
   if (!Number.isFinite(doc.scala) || doc.scala <= 0) doc.scala = 100;
   // il contatore degli id sta sempre oltre il più alto in uso: un id non si ripete mai, nemmeno dopo un annulla
-  const numeri = [...doc.oggetti, ...doc.lucidi, ...doc.tavole, ...doc.sottofondi, ...(doc.tipologie || [])].map(v => Number((/(\d+)$/.exec(v.id) || [0, 0])[1]));
+  const numeri = [...doc.oggetti, ...doc.lucidi, ...doc.tavole, ...doc.sottofondi, ...(doc.tipologie || []), ...(doc.piani || [])].map(v => Number((/(\d+)$/.exec(v.id) || [0, 0])[1]));
   doc.prossimo = Math.max(Number.isFinite(d.prossimo) ? d.prossimo : 1, ...numeri.map(n => n + 1), 1);
   return doc;
 }
@@ -3432,7 +3440,7 @@ function datiDaParte() { try { return localStorage.getItem(CHIAVE_DA_PARTE); } c
 //   dati          le preferenze;   disegni   tutti i documenti;   illeggibili   [{ id, testo }] dei disegni che l'archivio non riesce a leggere, così come sono
 //   libreria      i blocchi personali (37-libreria-unione.js), se ce ne sono;   texture   le texture personali (37-texture-personale.js), se ce ne sono
 function pacchetto(dati, disegni = [], illeggibili = [], quando = new Date(), libreria = undefined, texture = undefined) {
-  return JSON.stringify({ app: 'lucido', versione: '0.11.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(texture ? { texture } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
+  return JSON.stringify({ app: 'lucido', versione: '0.12.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(texture ? { texture } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
 }
 
 // apriPacchetto(testo) -> { dati, disegni, libreria?, texture? }: preferenze (null se il file non le porta), documenti, controllati, blocchi e texture personali se ci sono. Se il file non va bene
@@ -5782,13 +5790,18 @@ function elcLeggi(testo) {
     try { dati = JSON.parse(json.replace(/"(?:[^"\\]|\\.)*"|,(?=\s*[\]}])/g, x => x === ',' ? '' : x)); }
     catch (e2) { const posto = Number((/position (\d+)/.exec(e.message) || [])[1]); return solo('L\'elenco non è JSON valido' + (Number.isFinite(posto) ? ', riga ' + json.slice(0, posto).split('\n').length : '') + ': forse è stato tagliato, o manca una virgola o una parentesi'); }
   }
+  // la descrizione di un edificio (37-modello-descrizione.js) diventa un elenco; gli errori dicono il punto della descrizione, non il numero del comando
+  const edificio = mdlEDescrizione(dati) ? mdlTraduci(dati) : null;
+  if (edificio && edificio.errori.length) return { voci: [], errori: edificio.errori, quanti: 0, edificio: dati };
+  const d0 = dati;
+  if (edificio) dati = edificio.comandi;
   const elenco = Array.isArray(dati) ? dati : dati && Array.isArray(dati.comandi) ? dati.comandi : dati && dati.comando ? [dati] : null;
   if (!elenco) return solo('Serve un elenco di comandi: [ { "comando": "muro", "argomenti": { ... } } ]');
   if (!elenco.length) return solo('L\'elenco è vuoto');
   if (elenco.length > ELC_MASSIMO) return solo(`L'elenco ha ${elenco.length} comandi: al massimo ${ELC_MASSIMO} per volta`);
   const voci = [], errori = [], nomi = new Set();
   elenco.forEach((v, i) => {
-    const oggetto = x => !!x && typeof x === 'object' && !Array.isArray(x), voce = { n: i + 1, nome: oggetto(v) && typeof v.nome === 'string' ? v.nome : '', comando: oggetto(v) && typeof v.comando === 'string' ? v.comando : '', argomenti: oggetto(v) && v.argomenti || {} };
+    const oggetto = x => !!x && typeof x === 'object' && !Array.isArray(x), voce = { n: i + 1, nome: oggetto(v) && typeof v.nome === 'string' ? v.nome : '', comando: oggetto(v) && typeof v.comando === 'string' ? v.comando : '', argomenti: oggetto(v) && v.argomenti || {}, ...(edificio ? { dove: edificio.dove[i] } : {}) };
     const no = cosa => errori.push({ ...voce, testo: cosa }), def = voce.comando && comandoTrova(voce.comando);
     if (!voce.comando) no('manca "comando"');
     else if (!def) no('il comando non esiste');
@@ -5800,7 +5813,7 @@ function elcLeggi(testo) {
     else { voci.push(voce); if (voce.nome) nomi.add(voce.nome); return; }
     voci.push({ ...voce, rotta: true });   // resta in fila: chi la indica deve sapere che non è riuscita
   });
-  return { voci, errori, quanti: elenco.length };
+  return { voci, errori, quanti: elenco.length, ...(edificio ? { edificio: d0 } : {}) };
 }
 
 // ---------- prova ----------
@@ -5854,7 +5867,7 @@ function elcProva(doc, voci, punto = [0, 0]) {
       segna({ ids: esito.esito.creati || [] }); quanti++;
     } catch (e) {
       // un guasto del comando con argomenti strani non deve fermare gli altri: si segnala come errore di quella voce
-      errori.push({ n: v.n, nome: v.nome, comando: v.comando, testo: e.utente ? e.message : 'il comando non è riuscito con questi argomenti', conseguenza: !!e.conseguenza });
+      errori.push({ n: v.n, nome: v.nome, comando: v.comando, ...(v.dove ? { dove: v.dove } : {}), testo: e.utente ? e.message : 'il comando non è riuscito con questi argomenti', conseguenza: !!e.conseguenza });
       segna({ rotto: true });
     }
   }
@@ -5865,12 +5878,13 @@ function elcProva(doc, voci, punto = [0, 0]) {
 // elcControlla(doc, testo, punto) -> la prova di un testo intero: { ops, oggetti, quanti, totale, errori, note }, errori in ordine
 function elcControlla(doc, testo, punto = [0, 0]) {
   const letto = elcLeggi(testo), prova = elcProva(doc, letto.voci, punto);
-  return { ...prova, totale: letto.quanti, errori: [...letto.errori, ...prova.errori].sort((a, b) => a.n - b.n) };
+  return { ...prova, totale: letto.quanti, ...(letto.edificio ? { edificio: letto.edificio } : {}), errori: [...letto.errori, ...prova.errori].sort((a, b) => a.n - b.n) };
 }
 // elcErrori(errori, totale) -> il testo da rimandare a chi ha preparato l'elenco
 function elcErrori(errori, totale) {
   if (!errori.length) return '';
-  const riga = e => e.n ? `${e.n}. ${e.comando || 'senza comando'}${e.nome ? ' "' + e.nome + '"' : ''}: ${e.testo}` : e.testo;
+  const riga = e => e.dove ? '- ' + e.dove + ': ' + e.testo : e.n ? `${e.n}. ${e.comando || 'senza comando'}${e.nome ? ' "' + e.nome + '"' : ''}: ${e.testo}` : e.testo;
+  if (errori.some(e => e.dove)) return `La descrizione dell'edificio ha ${conta(errori.length, 'errore', 'errori')}. Ogni riga dice il punto, contato da 1.\n\n${errori.map(riga).join('\n')}\n\nCorreggi e riscrivi la descrizione intera, nella stessa forma.\n`;
   return `L'elenco di comandi ha ${conta(errori.length, 'errore', 'errori')}${totale ? ' su ' + conta(totale, 'comando', 'comandi') : ''}. Il numero è il posto nell'elenco, da 1.\n\n${errori.map(riga).join('\n')}\n\nCorreggi e riscrivi l'elenco intero, nella stessa forma.\n`;
 }
 // elcProponi(lavoro, prova, titolo) -> la proposta, con dentro un passo solo
@@ -6254,7 +6268,7 @@ function dwgChiedi(fai, dati) {
     }
     const n = ++dwgConto;
     dwgAttese.set(n, { ok, no });
-    dwgLavoratore.postMessage({ n, fai, dati, memoria: 'lucido-0.11.0-' });
+    dwgLavoratore.postMessage({ n, fai, dati, memoria: 'lucido-0.12.0-' });
   })).then(esito => {
     // la libreria occupa decine di MB: un minuto dopo l'ultimo uso il lavoratore si chiude, e alla prossima richiesta riparte
     if (dwgLavoratore) { clearTimeout(dwgRiposo); dwgRiposo = setTimeout(() => { if (dwgLavoratore && !dwgAttese.size) { dwgLavoratore.terminate(); dwgLavoratore = null; } }, 60000); }
@@ -8423,11 +8437,11 @@ function edilPilastroPrimitive(o, doc, scala = doc ? doc.scala : 100) {
   return [{ p: 'linea', chiusa: true, riempi, tipoLinea: 'nessuna', punti }, { p: 'cerchio', c: o.pos, r: o.larghezza / 2 }];
 }
 // edilPilastriDentro(doc, contorno) -> { area, ids }: quanto spazio tolgono a un vano i pilastri visibili che ci stanno, del tutto o in parte
-function edilPilastriDentro(doc, contorno) {
+function edilPilastriDentro(doc, contorno, buono = o => lucidoUsabile(doc, o, true)) {
   const rq = rqDaPunti(contorno), ids = [];
   let area = 0;
   for (const x of edilQuadro(doc).pilastri) {
-    if (!rqSiToccano(rq, x.rq) || !lucidoUsabile(doc, x.o, true)) continue;
+    if (!rqSiToccano(rq, x.rq) || !buono(x.o)) continue;
     let dentro = contorno;   // il contorno tagliato con ogni lato del pilastro, che è convesso e gira in senso antiorario
     x.poligono.forEach((a, i) => {
       const b = x.poligono[(i + 1) % x.poligono.length], sta = p => edilVettore(pMeno(b, a), pMeno(p, a)) >= 0, prima = dentro;
@@ -8443,7 +8457,7 @@ function edilPilastriDentro(doc, contorno) {
 tipoOggetto({
   nome: 'pilastro', titolo: 'Pilastro',
   campi: { pos: { tipo: 'punto', titolo: 'Centro' }, forma: { tipo: 'scelta', titolo: 'Forma', valori: ['rettangolare', 'circolare'], predefinito: 'rettangolare' }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', predefinito: 0.3 },
-    profondita: { tipo: 'lunghezza', titolo: 'Profondità', predefinito: 0.3 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 },
+    profondita: { tipo: 'lunghezza', titolo: 'Profondità', predefinito: 0.3 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 }, altezza: { tipo: 'verticale', titolo: 'Altezza', facoltativo: true },
     tipologia: { tipo: 'tipologia', titolo: 'Tipologia', facoltativo: true, mostra: (o, doc) => tplDetta(doc, o) } },
   dipende: ['scala'], tocca: 'muri', primitive: (o, doc) => edilPilastroPrimitive(o, doc),   // tocca: copre i bordi dei muri
   misure: o => [{ titolo: 'Area', valore: o.forma === 'circolare' ? Math.PI * o.larghezza * o.larghezza / 4 : o.larghezza * o.profondita, unita: 'm²' }],
@@ -8867,11 +8881,14 @@ function edilAggancioMuro(doc, p, tolleranza = 0.5) {
 
 // ---------- vani ----------
 // edilVani(doc) -> i vani chiusi dai muri, ognuno con nome, superficie netta, perimetro, dimensioni, contorno netto, centro, muri, pareti e aperture.
+// Di un vano che ha il suo oggetto (37-modello-elementi.js) "vano" ne è l'id.
 // Come li trova: le mezzerie dei muri, allungate di poco, si tagliano a vicenda e formano una rete; ogni maglia chiusa è un vano.
 // Il contorno netto è fatto dalle facce dei muri che guardano dentro. Il nome è il testo scritto dentro il vano, se c'è; altrimenti "Vano 1", "Vano 2".
 const EDIL_LATI = ['est', 'nord', 'ovest', 'sud'];
-function edilVani(doc) {
-  const veri = edilQuadro(doc).muri.filter(m => lucidoUsabile(doc, m.o, true)), muri = veri.flatMap(edilSpicchi);
+// edilMaglie(doc, buono) -> gli stessi vani senza nome; buono(oggetto) dice quali muri e pilastri contano.
+// Con fuori: true dà invece i contorni esterni delle costruzioni, dalle facce dei muri che guardano fuori
+function edilMaglie(doc, buono = o => lucidoUsabile(doc, o, true), fuori = false) {
+  const veri = edilQuadro(doc).muri.filter(m => buono(m.o)), muri = veri.flatMap(edilSpicchi);
   if (muri.length < 3) return [];
   const allunga = Math.max(...muri.map(m => m.t)) / 2 + 0.02;
   // gli spicchi di un muro curvo si toccano nei loro vertici e si allungano solo ai due capi del muro
@@ -8922,15 +8939,21 @@ function edilVani(doc) {
     }
     let area = 0;   // le aree si contano dal primo punto, non dall'origine: valgono anche con coordinate di milioni di metri
     for (const x of giro) area += edilVettore(pMeno(nodi[x.u], nodi[giro[0].u]), pMeno(nodi[x.v], nodi[giro[0].u]));
-    if (area / 2 > 0.01) maglie.push(giro);   // le maglie interne girano in senso antiorario; quella di fuori no
+    if ((fuori ? -area : area) / 2 > 0.01) maglie.push(giro);   // le maglie interne girano in senso antiorario; quella di fuori no
   }
-  const vani = maglie.map(giro => edilVanoDaMaglia(doc, giro, nodi)).filter(Boolean);
-  // i nomi: il testo scritto dentro, altrimenti un numero, dall'alto in basso e da sinistra a destra
-  const testi = doc.oggetti.filter(o => o.tipo === 'testo' && lucidoUsabile(doc, o, true) && !/m²\s*$/.test(o.testo) && o.testo.trim());
+  return maglie.map(giro => edilVanoDaMaglia(doc, giro, nodi, buono)).filter(Boolean);
+}
+function edilVani(doc) {
+  const vani = edilMaglie(doc);
+  if (!vani.length) return [];
+  // i nomi: l'oggetto vano, poi il testo scritto dentro, altrimenti un numero, dall'alto in basso e da sinistra a destra
+  const nomi = doc.oggetti.filter(o => o.tipo === 'vano' && o.nome.trim() && lucidoUsabile(doc, o, true)), testi = doc.oggetti.filter(o => o.tipo === 'testo' && lucidoUsabile(doc, o, true) && !/m²\s*$/.test(o.testo) && o.testo.trim());
   vani.sort((a, b) => Math.round((b.centro[1] - a.centro[1]) * 2) || a.centro[0] - b.centro[0]);
   // il numero è il posto fra tutti i vani: dare un nome a uno non rinumera gli altri. Un numero già scritto in un altro vano si salta
   const usati = new Set(), scritti = new Set();
   for (const v of vani) {
+    const suo = nomi.find(o => !usati.has(o.id) && poligonoContiene(v.contorno, o.pos));
+    if (suo) { usati.add(suo.id); v.nome = suo.nome.trim(); v.etichetta = v.vano = suo.id; v.superficieScritta = true; scritti.add(v.nome.toLowerCase()); continue; }
     const dentro = testi.find(o => !usati.has(o.id) && poligonoContiene(v.contorno, o.pos));
     if (dentro) { usati.add(dentro.id); v.nome = dentro.testo.trim(); v.etichetta = dentro.id; scritti.add(v.nome.toLowerCase()); }
     v.superficieScritta = doc.oggetti.some(o => o.tipo === 'testo' && /m²\s*$/.test(o.testo) && poligonoContiene(v.contorno, o.pos));
@@ -8943,7 +8966,7 @@ function edilVani(doc) {
   });
   return vani;
 }
-function edilVanoDaMaglia(doc, giro, nodi) {
+function edilVanoDaMaglia(doc, giro, nodi, buono) {
   // una retta per ogni muro del giro: la faccia che guarda dentro (il vano sta a sinistra di chi percorre il giro)
   const rette = [];
   for (const e of giro) {
@@ -8979,8 +9002,8 @@ function edilVanoDaMaglia(doc, giro, nodi) {
   if (contorno.length < 3) return null;
   let doppia = 0, cx = 0, cy = 0, perimetro = 0;
   contorno.forEach((v, i) => { const p = pMeno(v, contorno[0]), q = pMeno(contorno[(i + 1) % contorno.length], contorno[0]), k = edilVettore(p, q); doppia += k; cx += (p[0] + q[0]) * k; cy += (p[1] + q[1]) * k; perimetro += pDist(p, q); });
-  if (!(doppia / 2 > 0.01)) return null;
-  const dentro = edilPilastriDentro(doc, contorno), unite = edilPareteUnite(pareti);
+  if (!(Math.abs(doppia) / 2 > 0.01)) return null;
+  const dentro = edilPilastriDentro(doc, contorno, buono), unite = edilPareteUnite(pareti);
   const rq = rqDaPunti(contorno), retto = contorno.length === 4 && contorno.every((p, i) => Math.abs(edilScalare(pMeno(contorno[(i + 1) % 4], p), pMeno(contorno[(i + 3) % 4], p))) < 1e-6);
   let centro = pSomma(contorno[0], [cx / (3 * doppia), cy / (3 * doppia)]);
   if (!poligonoContiene(contorno, centro)) {   // un vano a L: il baricentro può cadere fuori; si prende il punto interno più lontano dai bordi
@@ -9238,7 +9261,7 @@ legFonte({ nome: 'tracciati', titolo: 'Linee e percorsi', ordine: 25,
   }).sort(legPerPosto) });
 
 legFonte({ nome: 'vani', titolo: 'Vani', ordine: 30,
-  raccogli: (doc, oggetti) => legRaggruppa(edilVani({ ...doc, oggetti: oggetti.filter(o => o.tipo === 'muro' || o.tipo === 'testo' || o.tipo === 'pilastro') }), v => v.nome).map(([nome, vani]) => ({
+  raccogli: (doc, oggetti) => legRaggruppa(edilVani({ ...doc, oggetti: oggetti.filter(o => ['muro', 'testo', 'vano', 'pilastro'].includes(o.tipo)) }), v => v.nome).map(([nome, vani]) => ({
     chiave: 'vano:' + nome, nome, conteggio: vani.length, superficie: legSomma(vani, v => v.area), lunghezza: legSomma(vani, v => v.perimetro), campione: legCampioneForma(vani[0].contorno)
   })) });
 
@@ -17109,6 +17132,456 @@ function abaCsv(doc, o) {
   return '\uFEFF' + [ABA_CSV, ...righe].map(r => r.join(';')).join('\r\n') + '\r\n';
 }
 
+// ---- 37-modello-base.js ----
+// MODELLO DELL'EDIFICIO, PRIMA PARTE: i piani, e a quale piano sta ogni oggetto. Motore, senza pagina: si prova con node (prove/modello.test.mjs).
+// Le piante stanno affiancate nel Modello. Un piano ha un riquadro, "zona": ciò che ci cade dentro è suo; nessun oggetto porta scritto il suo piano.
+// "origine" è il punto del disegno che corrisponde allo 0;0 dell'edificio: il punto vero è punto meno origine. Contratti, N.
+//   doc.piani = [{ id: 'p50', codice: 'PT', titolo: 'Piano terra', quota: 0, altezza: 2.7, origine: [0, 0], zona: [x1, y1, x2, y2] }]
+
+const MDL_ALTEZZA = 2.7, MDL_SOLAIO = 0.3, MDL_MARGINE = 2, MDL_MASSIMO = 200;   // altezza netta e solaio di partenza; quanto la zona va oltre gli oggetti; quanti piani al massimo
+// Le misure che si usano quando un'apertura non le dice. Con una fonte: [valore, [testo, pagina]]; senza, è un valore comune, da confermare. Chi le usa lo dice.
+const MDL_TIPICHE = {
+  porta: { altezza: [2.1, ['neufert', 113]] },
+  finestra: { altezza: [1.4], davanzale: [0.9] }
+};
+const MDL_PROVVISORIO = Object.freeze({ id: '', codice: 'PT', titolo: 'Piano terra', quota: 0, altezza: MDL_ALTEZZA, origine: [0, 0], provvisorio: true });
+
+// ---------- la raccolta ----------
+const mdlPiani = doc => (doc && Array.isArray(doc.piani) ? doc.piani : []);
+const mdlDetto = p => p.codice + (p.titolo ? ' ' + p.titolo : '');
+// mdlControlla(piano) -> lo stesso, completo; errore a parole se non va
+function mdlControlla(p) {
+  const no = cosa => erroreUtente('Piano ' + ((p && (p.codice || p.titolo)) || '') + ': ' + cosa, 'argomento');
+  if (!p || typeof p !== 'object' || typeof p.codice !== 'string' || !p.codice.trim()) throw no('manca il codice');
+  if (!Number.isFinite(p.quota) || Math.abs(p.quota) > 9000) throw no('la quota non va');
+  if (!Number.isFinite(p.altezza) || !(p.altezza > 0) || p.altezza > 100) throw no('l\'altezza va da 0 a 100 m');
+  if (p.zona !== undefined && !(Array.isArray(p.zona) && p.zona.length === 4 && p.zona.every(Number.isFinite) && p.zona[2] - p.zona[0] > 0.01 && p.zona[3] - p.zona[1] > 0.01)) throw no('la zona non va: servono due angoli opposti');
+  return { ...p, codice: p.codice.trim(), titolo: typeof p.titolo === 'string' ? p.titolo.trim() : '', origine: ePunto(p.origine) ? p.origine : [0, 0] };
+}
+const mdlRq = p => (p.zona ? { x1: p.zona[0], y1: p.zona[1], x2: p.zona[2], y2: p.zona[3] } : null);
+const mdlSopra = (a, b) => a.x1 < b.x2 - EPS && b.x1 < a.x2 - EPS && a.y1 < b.y2 - EPS && b.y1 < a.y2 - EPS;   // due zone si sovrappongono (toccarsi va bene)
+// mdlInsieme(piani) -> gli stessi in ordine di quota; errore se insieme non vanno: codici doppi, zone mancanti o sovrapposte
+function mdlInsieme(piani) {
+  const buoni = piani.map(mdlControlla).sort((a, b) => a.quota - b.quota);
+  if (buoni.length > MDL_MASSIMO) throw erroreUtente('I piani sono più di ' + MDL_MASSIMO);
+  buoni.forEach((p, i) => buoni.slice(0, i).forEach(x => {
+    if (libChiave(x.codice) === libChiave(p.codice)) throw erroreUtente('Il codice ' + p.codice + ' è già di un altro piano', 'argomento');
+    if (!x.zona || !p.zona) throw erroreUtente('Con più piani ognuno ha la sua zona: manca quella di ' + mdlDetto(x.zona ? p : x), 'argomento');
+    if (mdlSopra(mdlRq(x), mdlRq(p))) throw erroreUtente('Le zone di ' + x.codice + ' e ' + p.codice + ' si sovrappongono: le piante stanno affiancate', 'argomento');
+  }));
+  return buoni;
+}
+const mdlScrivi = (ctx, piani) => { const buoni = mdlInsieme(piani); ctx.t.op({ su: 'doc', fa: 'cambia', campi: { piani: buoni.length ? buoni : undefined } }); return buoni; };
+// mdlDocControlla(doc): all'apertura restano solo i piani che vanno
+function mdlDocControlla(doc) {
+  let buoni = [];
+  for (const p of mdlPiani(doc)) try { if (p && typeof p.id === 'string' && p.id && !buoni.some(x => x.id === p.id)) buoni = mdlInsieme([...buoni, p]); } catch (e) { /* un piano scritto male si salta, il disegno si apre lo stesso */ }
+  if (buoni.length) doc.piani = buoni; else delete doc.piani;
+}
+// mdlCerca(doc, 'PT') -> il piano con quell'id, codice o titolo; errore che elenca quelli che ci sono
+function mdlCerca(doc, testo) {
+  const c = libChiave(testo), tutti = mdlPiani(doc), p = tutti.find(x => x.id === testo) || tutti.find(x => libChiave(x.codice) === c) || tutti.find(x => x.titolo && libChiave(x.titolo) === c);
+  if (!p) throw erroreUtente(tutti.length ? 'Il piano ' + testo + ' non c\'è. Ci sono: ' + tutti.map(mdlDetto).join(', ') : 'Il disegno non ha ancora piani', 'argomento');
+  return p;
+}
+// mdlCodice(piani, quota) -> il primo codice libero: PT a quota zero, P1, P2 sopra, S1, S2 sotto
+function mdlCodice(piani, quota) {
+  const usati = new Set(piani.map(p => libChiave(p.codice)));
+  if (Math.abs(quota) < 1.2 && !usati.has('PT')) return 'PT';
+  for (let n = 1; ; n++) { const c = (quota < 0 ? 'S' : 'P') + n; if (!usati.has(libChiave(c))) return c; }
+}
+const MDL_ORDINALI = ['', 'primo', 'secondo', 'terzo', 'quarto', 'quinto', 'sesto', 'settimo', 'ottavo', 'nono', 'decimo'];
+function mdlTitolo(codice) { const r = /^([PS])(\d+)$/.exec(codice); return codice === 'PT' ? 'Piano terra' : r ? (r[1] === 'S' ? 'Interrato' + (r[2] === '1' ? '' : ' ' + r[2]) : 'Piano ' + (MDL_ORDINALI[r[2]] || r[2])) : ''; }
+
+// ---------- chi sta dove ----------
+// mdlPunto(oggetto) -> il punto che dice in quale zona sta
+function mdlPunto(o) {
+  if (ePunto(o.da) && ePunto(o.a)) return pMedio(o.da, o.a);
+  const punti = o.contorno || o.punti;
+  if (Array.isArray(punti) && punti.length) return rqCentro(rqDaPunti(punti));
+  return [o.pos, o.centro, o.vertice].find(ePunto) || null;
+}
+const mdlDentro = (p, q) => !p.zona || rqContienePunto(mdlRq(p), q);
+const mdlPianoA = (doc, punto) => mdlPiani(doc).find(p => mdlDentro(p, punto)) || null;   // il piano di un punto del disegno
+const MDL_ELEMENTI = ['muro', 'porta', 'finestra', 'pilastro', 'solaio', 'tetto', 'trave', 'scala', 'rampa', 'vano'];   // ciò di cui è fatto l'edificio
+// mdlQuadro(doc) -> { piani: [{ piano, oggetti }], di: id -> piano, fuori, provvisorio }, in ordine di quota. Si rifà solo quando il disegno cambia.
+//   fuori   gli elementi dell'edificio che non stanno in nessuna zona: non sono nel modello
+const MDL_QUADRI = new WeakMap();
+function mdlQuadro(doc) {
+  const rev = docRevisione(doc), fatto = MDL_QUADRI.get(doc);
+  if (fatto && fatto.rev === rev) return fatto;
+  const veri = mdlPiani(doc), piani = (veri.length ? veri : [MDL_PROVVISORIO]).map(piano => ({ piano, oggetti: [] })), di = new Map(), fuori = [], dopo = [];
+  const metti = (o, q) => { if (q) { q.oggetti.push(o); di.set(o.id, q.piano); } else if (MDL_ELEMENTI.includes(o.tipo)) fuori.push(o); };
+  for (const o of doc.oggetti) {
+    if (EDIL_APERTURE.includes(o.tipo) && o.muro) { dopo.push(o); continue; }   // un'apertura sta dove sta il suo muro
+    const p = mdlPunto(o);
+    metti(o, p && piani.find(x => mdlDentro(x.piano, p)));
+  }
+  for (const o of dopo) { const suo = di.get(o.muro), p = mdlPunto(o); metti(o, suo ? piani.find(x => x.piano === suo) : piani.find(x => mdlDentro(x.piano, p))); }
+  const quadro = { rev, piani, di, fuori, provvisorio: !veri.length };
+  MDL_QUADRI.set(doc, quadro);
+  return quadro;
+}
+
+// ---------- altezze ----------
+// mdlAlzato(doc, oggetto, piano) -> { da, a, presunte }: da che altezza a che altezza sta, dal pavimento del piano. presunte: i campi che l'oggetto
+// non dice e che si sono presi da MDL_TIPICHE. Un muro o un pilastro senza altezza arriva al soffitto: quella è l'altezza del piano, non una presunta.
+function mdlAlzato(doc, o, piano) {
+  const sua = tplDelPezzo(doc, o), presunte = [], leggi = campo => {
+    const v = o[campo] ?? (sua && sua.campi ? sua.campi[campo] : undefined);
+    if (v !== undefined && v !== null) return v;
+    const t = (MDL_TIPICHE[o.tipo] || {})[campo];
+    if (!t) return undefined;
+    presunte.push(campo);
+    return t[0];
+  };
+  if (o.tipo === 'porta') return o.anta === 'nessuna' && !o.altezza ? { da: 0, a: piano.altezza, presunte } : { da: 0, a: leggi('altezza'), presunte };   // un vano senza serramento, se non dice altro, arriva al soffitto
+  if (o.tipo === 'finestra') { const da = leggi('davanzale'); return { da, a: da + leggi('altezza'), presunte }; }
+  if (o.tipo === 'solaio') return { da: (o.quota || 0) - o.spessore, a: o.quota || 0, presunte };
+  if (o.tipo === 'trave') { const a = o.quota ?? piano.altezza; return { da: a - o.altezza, a, presunte }; }
+  if (o.tipo === 'tetto') { const da = o.quota ?? piano.altezza; return { da, a: da + mdlTettoAlto(o), presunte }; }
+  if (o.tipo === 'scala') return { da: 0, a: o.altezza, presunte };
+  if (o.tipo === 'rampa') return { da: 0, a: scaRampa(o).altezza, presunte };
+  return { da: 0, a: o.altezza || piano.altezza, presunte };
+}
+// mdlPresunte(doc) -> { porte: 3, finestre: 2, ids }: quante aperture usano una misura che nessuno ha scritto
+function mdlPresunte(doc) {
+  const r = { porte: 0, finestre: 0, ids: [] };
+  for (const { piano, oggetti } of mdlQuadro(doc).piani) for (const o of oggetti) if (EDIL_APERTURE.includes(o.tipo) && mdlAlzato(doc, o, piano).presunte.length) { r[o.tipo === 'porta' ? 'porte' : 'finestre']++; r.ids.push(o.id); }
+  return r;
+}
+const mdlPresunteTesto = r => [r.porte && conta(r.porte, 'porta', 'porte'), r.finestre && conta(r.finestre, 'finestra', 'finestre')].filter(Boolean).join(' e ');
+// mdlAvvisi(doc) -> ciò che chi guarda il modello deve sapere, a parole
+function mdlAvvisi(doc) {
+  const q = mdlQuadro(doc), r = mdlPresunte(doc), avvisi = [], m = (tipo, campo) => misura(MDL_TIPICHE[tipo][campo][0]) + ' m';
+  if (q.provvisorio) avvisi.push('Il disegno non ha piani: vale come un piano terra alto ' + misura(MDL_ALTEZZA) + ' m');
+  if (r.ids.length) avvisi.push(mdlPresunteTesto(r) + ' senza altezza: valgono misure comuni, da confermare (' + [r.porte && 'porte ' + m('porta', 'altezza'), r.finestre && 'finestre ' + m('finestra', 'altezza') + ' con davanzale ' + m('finestra', 'davanzale')].filter(Boolean).join(', ') + ')');
+  if (q.fuori.length) avvisi.push(conta(q.fuori.length, 'elemento fuori', 'elementi fuori') + ' dalle zone dei piani: non ' + (q.fuori.length > 1 ? 'sono' : 'è') + ' nel modello');
+  return avvisi;
+}
+
+// ---- 37-modello-descrizione.js ----
+// MODELLO DELL'EDIFICIO, TERZA PARTE: la descrizione, un JSON breve in metri che dice un edificio intero. Motore, senza pagina (prove/modello.test.mjs).
+//   mdlTraduci(descrizione) -> { comandi, dove, errori }   l'elenco di comandi che lo disegna (contratti, H6), e per ognuno da che punto della descrizione viene
+// La descrizione usa le misure dell'edificio, le stesse per ogni piano: la traduzione mette le piante una accanto all'altra e dà a ogni piano zona e origine.
+// Il perimetro è sul filo esterno; i muri interni sono sull'asse. Ciò che non si riconosce è un errore, mai un silenzio.
+
+// le chiavi ammesse, con ciò che vogliono dire: è anche il testo che il motore da terminale dà a chi scrive (motore/istruzioni.js)
+const MDL_FORMA = {
+  '': { nome: 'come si chiama il disegno', scalaDisegno: 'la scala delle piante: 50 o 100', muri: 'esterno, interno e solaio: uno spessore, oppure il nome di una stratigrafia della libreria', pianta: '[larghezza, profondità] di un rettangolo da 0;0, oppure i punti del filo esterno', piani: 'dal basso in alto', scale: 'le scale fra un piano e quello sopra', tetto: 'uno, o un elenco' },
+  muri: { esterno: '0.35', interno: '0.10', solaio: '0.30' },
+  piani: { nome: 'Piano terra', codice: 'PT, P1, S1: se manca lo sceglie il programma', quota: 'pavimento finito; se manca, sopra il piano di sotto', altezza: 'netta, da pavimento a soffitto; 2.70 se manca', come: 'nome o codice di un piano precedente: prende da lui tutto ciò che qui non c\'è scritto',
+    pianta: 'se diversa da quella dell\'edificio', interni: 'i muri interni: ognuno un elenco di punti sull\'asse, oppure { punti, spessore, altezza }', aperture: 'porte e finestre', pilastri: '{ a, larghezza, profondita, forma, angolo, altezza }', travi: '{ da, a, larghezza, altezza, quota }',
+    vani: '{ "Soggiorno": [x, y] } con il punto in cui va la scritta, oppure [{ nome, a }] se due hanno lo stesso nome', arredi: 'blocchi della libreria', fori: 'vuoti nel solaio su cui si cammina: elenchi di punti. Quelli delle scale si aprono da soli', solaio: 'false se il piano non ha un pavimento suo', comandi: 'altri comandi di un elenco, per esempio le quote, con i punti nelle misure dell\'edificio' },
+  aperture: { muro: '"sud", "est", "nord" o "ovest" per il perimetro; "lato 3" per il terzo lato della pianta; un numero per un muro interno, da 0; [0, 1] per il secondo tratto del primo muro interno', a: 'distanza del bordo più vicino: da ovest per sud e nord, da sud per est e ovest, altrimenti dal primo punto del muro', larghezza: '', altezza: '', davanzale: 'solo finestre',
+    tipo: 'finestra, porta, portafinestra o vano', anta: 'battente, doppia, scorrevole, scomparsa', mano: 'sx o dx', lato: 'un punto dalla parte in cui apre', tipologia: 'un codice del disegno' },
+  arredi: { blocco: 'nome nella libreria', a: '[x, y]', angolo: 'un blocco da parete a 0 ha il muro a sud, a 90 a est, a 180 a nord, a 270 a ovest', aggancia: 'true lo appoggia al muro più vicino e lo gira da solo', specchio: '' },
+  scale: { piano: 'da quale piano parte', a: 'il mezzo della prima alzata; per la chiocciola il centro', angolo: 'dove si sale', forma: 'dritta, pianerottolo, elle, u, elle-ventaglio, u-ventaglio, chiocciola', larghezza: '', altezza: 'se manca, fino al pavimento di sopra', alzate: '', pedata: '', prima: 'alzate prima della svolta', pozzo: '', svolta: 'sx o dx' },
+  tetto: { forma: 'piano o falde', pendenza: 'in percento', timpani: 'corti per due falde, o nord, est, sud, ovest', sporto: '', spessore: '', parapetto: 'quanto sale', muretto: 'quanto è spesso', quota: '', pianta: 'se diversa', piano: 'se non è l\'ultimo' }
+};
+const MDL_ESEMPIO = { nome: 'Casa di prova', muri: { esterno: 0.35, interno: 0.1, solaio: 0.3 }, pianta: [10, 8],
+  piani: [
+    { nome: 'Piano terra', altezza: 2.7, interni: [[[6, 0], [6, 8]], [[6, 3], [10, 3]]],
+      aperture: [{ muro: 'sud', a: 2.9, larghezza: 2.4, altezza: 2.2, tipo: 'portafinestra' }, { muro: 'nord', a: 2, larghezza: 1.4, altezza: 1.4, davanzale: 0.9 }, { muro: 'est', a: 1, larghezza: 1.2, altezza: 1.4, davanzale: 0.9 }, { muro: 0, a: 1, larghezza: 0.8, altezza: 2.1, tipo: 'porta', lato: [7, 1.4] }, { muro: 0, a: 6, larghezza: 0.9, tipo: 'vano', altezza: 2.1 }],
+      vani: { Soggiorno: [3, 4], Studio: [8, 1.5], Scala: [8, 7.25] } },
+    { nome: 'Piano primo', come: 'Piano terra', aperture: [{ muro: 'sud', a: 2, larghezza: 1.4, altezza: 1.4, davanzale: 0.9 }, { muro: 0, a: 1, larghezza: 0.8, altezza: 2.1, tipo: 'porta', lato: [7, 1.4] }, { muro: 0, a: 6, larghezza: 0.8, altezza: 2.1, tipo: 'porta', lato: [5, 6.4] }], vani: { Camera: [3, 4], Bagno: [8, 1.5], Disimpegno: [8, 7.25] } }
+  ],
+  scale: [{ piano: 'Piano terra', a: [6.75, 3.9], angolo: 90, forma: 'u', larghezza: 1, pedata: 0.27, svolta: 'dx' }],
+  tetto: { forma: 'falde', pendenza: 35, timpani: 'corti', sporto: 0.5 } };
+
+const mdlOggettoPiano = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const mdlEDescrizione = dati => mdlOggettoPiano(dati) && Array.isArray(dati.piani);
+const MDL_BORDO = 3;   // quanto la zona di un piano va oltre la pianta: ci stanno le quote
+function mdlTraduci(d) {
+  const comandi = [], dove = [], errori = [], sbaglia = (qui, testo) => errori.push({ n: 0, nome: '', comando: '', dove: qui, testo });
+  const metti = (qui, comando, argomenti, nome) => { comandi.push({ ...(nome ? { nome } : {}), comando, argomenti: Object.fromEntries(Object.entries(argomenti).filter(([, v]) => v !== undefined)) }); dove.push(qui); };
+  const numero = Number.isFinite, punto = ePunto;
+  // chiavi(oggetto, forma, dove): ogni chiave che la forma non conosce è un errore
+  const chiavi = (o, forma, qui) => { if (!mdlOggettoPiano(o)) { sbaglia(qui, 'deve essere un oggetto { ... }'); return false; } for (const k of Object.keys(o)) if (!Object.hasOwn(MDL_FORMA[forma], k)) sbaglia(qui, '"' + k + '" non si conosce. Vanno: ' + Object.keys(MDL_FORMA[forma]).join(', ')); return true; };
+  const elenco = (v, qui) => { if (v === undefined || v === null) return []; if (Array.isArray(v)) return v; sbaglia(qui, 'deve essere un elenco [ ... ]'); return []; };
+  const pianta = (v, qui) => {
+    const giro = Array.isArray(v) && v.length === 2 && v.every(n => numero(n) && n > 0) ? [[0, 0], [v[0], 0], [v[0], v[1]], [0, v[1]]] : v;
+    if (!Array.isArray(giro) || giro.length < 3 || !giro.every(punto) || mdlArea(giro) < 0.01) { sbaglia(qui, 'serve [larghezza, profondità], oppure almeno tre punti [[x, y], ...]'); return null; }
+    return giro;
+  };
+  const fine = () => ({ comandi, dove, errori });
+  chiavi(d, '', 'descrizione');
+  const muri = { esterno: 0.35, interno: 0.1, solaio: MDL_SOLAIO, ...(mdlOggettoPiano(d.muri) ? d.muri : {}) };
+  if (d.muri !== undefined) chiavi(d.muri, 'muri', 'muri');
+  // spesso('esterno') -> la misura; di(...) -> gli argomenti del comando: spessore oppure tipologia
+  const spesso = k => { const v = muri[k]; if (numero(v) && v > 0) return v; const c = typeof v === 'string' && libChiave(v), p = c && Object.hasOwn(TPL_PRONTE, c) && tplPronta(c); if (p) return tplSpessore(p); sbaglia('muri, ' + k, 'serve uno spessore in metri, o il nome di una stratigrafia della libreria'); return 0.3; };
+  const misure = { esterno: spesso('esterno'), interno: spesso('interno'), solaio: spesso('solaio') }, di = k => (typeof muri[k] === 'string' ? { tipologia: muri[k] } : { spessore: muri[k] });
+  if (!d.piani.length) sbaglia('piani', 'serve almeno un piano');
+  const base = d.pianta !== undefined ? pianta(d.pianta, 'pianta') : null, piani = [];
+  // prima i piani con ciò che ereditano, le quote e le piante: la zona è la stessa per tutti
+  d.piani.forEach((p, i) => {
+    const qui = 'piani ' + (i + 1) + (p && p.nome ? ' (' + p.nome + ')' : '');
+    if (!chiavi(p, 'piani', qui)) return;
+    const prima = piani[piani.length - 1], modello = p.come === undefined ? null : piani.find(x => [x.nome, x.codice].some(n => n && libChiave(n) === libChiave(String(p.come))));
+    if (p.come !== undefined && !modello) sbaglia(qui + ', come', 'nessun piano precedente si chiama "' + p.come + '"');
+    const { nome: _n, codice: _c, quota: _q, qui: _d, giro: _g, ...eredita } = modello || {}, x = { ...eredita, ...p, qui };
+    for (const k of ['quota', 'altezza']) if (x[k] !== undefined && (!numero(x[k]) || (k === 'altezza' && !(x[k] > 0)))) { sbaglia(qui + ', ' + k, 'serve un numero in metri'); delete x[k]; }
+    x.altezza = x.altezza || MDL_ALTEZZA;
+    if (x.quota === undefined) x.quota = prima ? edilTondo(prima.quota + prima.altezza + misure.solaio) : 0;
+    x.codice = p.codice || mdlCodice(piani, x.quota); x.nome = p.nome || mdlTitolo(x.codice) || x.codice;
+    if (prima && x.quota < prima.quota + 0.01) sbaglia(qui + ', quota', 'i piani vanno dal basso in alto: ' + misura(x.quota) + ' non sta sopra ' + misura(prima.quota));
+    x.giro = x.pianta !== undefined ? pianta(x.pianta, qui + ', pianta') : base;
+    if (!x.giro && !(d.pianta !== undefined || x.pianta !== undefined)) sbaglia(qui, 'manca la pianta: [larghezza, profondità] o i punti del filo esterno');
+    if (x.giro) piani.push(x);
+  });
+  if (!piani.length) return fine();
+  const rq = rqDaPunti(piani.flatMap(p => p.giro)), passo = rq.x2 - rq.x1 + 2 * MDL_BORDO + 1, trova = nome => piani.find(x => [x.nome, x.codice].some(n => libChiave(n) === libChiave(String(nome))));
+  piani.forEach((p, i) => { p.o = [edilTondo(passo * i), 0]; });
+  piani.forEach((p, i) => mdlTraduciPiano(p, i, { rq, misure, di, metti, sbaglia, chiavi, elenco, scale: d.scale }));
+  // le scale, e il foro nel solaio a cui arrivano
+  elenco(d.scale, 'scale').forEach((s, i) => {
+    const qui = 'scale ' + (i + 1);
+    if (!chiavi(s, 'scale', qui)) return;
+    const da = s.piano === undefined ? piani[0] : trova(s.piano), sopra = da && piani[piani.indexOf(da) + 1];
+    if (!da) return sbaglia(qui + ', piano', 'nessun piano si chiama "' + s.piano + '"');
+    if (!punto(s.a)) return sbaglia(qui + ', a', 'serve il punto [x, y] della prima alzata');
+    if (!sopra && s.altezza === undefined) return sbaglia(qui, 'sopra ' + da.nome + ' non c\'è un piano: serve l\'altezza da salire');
+    const { piano: _p, a, ...resto } = s;
+    metti(qui, 'scalagradini', { ...resto, punto: pSomma(a, da.o), altezza: s.altezza === undefined ? edilTondo(sopra.quota - da.quota) : s.altezza }, 'scala' + i);
+    if (sopra && sopra.solaio !== false) metti(qui + ', foro nel solaio di ' + sopra.nome, 'solaio', { azione: 'foro', solaio: '$solaio' + piani.indexOf(sopra) + '.0', scala: '$scala' + i + '.0' });
+  });
+  (Array.isArray(d.tetto) ? d.tetto : d.tetto ? [d.tetto] : []).forEach((t, i) => {
+    const qui = 'tetto' + (Array.isArray(d.tetto) ? ' ' + (i + 1) : '');
+    if (!chiavi(t, 'tetto', qui)) return;
+    const su = t.piano === undefined ? piani[piani.length - 1] : trova(t.piano), giro = t.pianta !== undefined ? pianta(t.pianta, qui + ', pianta') : su && su.giro, { piano: _p, pianta: _g, ...resto } = t;
+    if (!su) return sbaglia(qui + ', piano', 'nessun piano si chiama "' + t.piano + '"');
+    if (!giro) return;
+    metti(qui, 'tetto', { forma: 'piano', ...(t.spessore === undefined ? { spessore: misure.solaio } : {}), ...(t.parapetto && t.muretto === undefined ? { muretto: misure.esterno } : {}), ...resto, punti: giro.map(p => pSomma(p, su.o)) });
+  });
+  return fine();
+}
+// mdlTraduciPiano: un piano solo. cx è ciò che mdlTraduci tiene per tutti
+function mdlTraduciPiano(p, i, cx) {
+  const { rq, misure, di, metti, sbaglia, chiavi, elenco } = cx, { qui, giro, o } = p, in_ = q => pSomma(q, o), antiorario = disAreaGiro(disGiro(giro, null, true)) > 0, n = giro.length, e = misure.esterno;
+  metti(qui, 'piano', { azione: 'nuovo', codice: p.codice, titolo: p.nome, quota: p.quota, altezza: p.altezza, origine: o, zona: [[rq.x1 - MDL_BORDO, rq.y1 - MDL_BORDO], [rq.x2 + MDL_BORDO, rq.y2 + MDL_BORDO]].map(in_) });
+  // il perimetro gira in senso antiorario sul filo esterno; i lati restano quelli scritti
+  const punti = antiorario ? giro : giro.slice().reverse(), lati = punti.map((a, k) => { const b = punti[(k + 1) % n], lato = EDIL_LATI[Math.round(aNorma(pAngolo(a, b) - 90) / 90) % 4]; return { rif: '$esterni' + i + '.' + k, da: a, a: b, L: pDist(a, b), lato, scritto: antiorario ? k : (2 * n - 2 - k) % n }; });
+  metti(qui + ', pianta', 'muro', { punti: punti.map(in_), chiudi: true, filo: 'destra', ...di('esterno') }, 'esterni' + i);
+  if (p.solaio !== false) metti(qui + ', solaio', 'solaio', { punti: punti.map(in_), ...di('solaio') }, 'solaio' + i);
+  // i muri interni, sull'asse: un capo che cade nello spessore del perimetro si ferma sulla sua faccia interna
+  const interni = elenco(p.interni, qui + ', interni').map((m, k) => {
+    const suo = qui + ', interni ' + (k + 1), v = Array.isArray(m) ? { punti: m } : m || {}, noto = ['punti', 'spessore', 'altezza', 'tipologia'], strana = mdlOggettoPiano(v) ? Object.keys(v).find(c => !noto.includes(c)) : undefined;
+    if (strana) sbaglia(suo, '"' + strana + '" non si conosce. Vanno: ' + noto.join(', '));
+    if (!Array.isArray(v.punti) || v.punti.length < 2 || !v.punti.every(ePunto)) return void sbaglia(suo, 'servono almeno due punti [[x, y], [x, y]]');
+    const fuori = v.punti.find(q => !poligonoContiene(giro, q) && !lati.some(l => segDistanza(q, l.da, l.a) < 0.005));
+    if (fuori) return void sbaglia(suo, 'il punto ' + coppia(fuori) + ' sta fuori dalla pianta');
+    const capo = (q, altro) => {   // quanto si accorcia
+      const u = pPer(pMeno(altro, q), 1 / (pDist(altro, q) || 1));
+      return Math.max(0, ...lati.map(l => { const d = pPer(pMeno(l.a, l.da), 1 / l.L), nn = [-d[1], d[0]], s = segDistanza(q, l.da, l.a), va = edilScalare(u, nn); return s < e - 1e-6 && va > 0.05 ? (e - s) / va : 0; }));
+    };
+    const P = v.punti.slice(), ultimo = P.length - 1, d0 = capo(P[0], P[1]), d1 = capo(P[ultimo], P[ultimo - 1]), sposta = (q, verso, d) => pSomma(q, pPer(pMeno(verso, q), d / pDist(verso, q)));
+    if (d0 + d1 >= (ultimo === 1 ? pDist(P[0], P[1]) : Infinity)) return void sbaglia(suo, 'il muro sta tutto dentro il perimetro');
+    const veri = P.map((q, j) => (j === 0 && d0 ? sposta(q, P[1], d0) : j === ultimo && d1 ? sposta(q, P[ultimo - 1], d1) : q).map(edilTondo));
+    metti(suo, 'muro', { punti: veri.map(in_), altezza: v.altezza, ...(v.tipologia ? { tipologia: v.tipologia } : v.spessore ? { spessore: v.spessore } : di('interno')) }, 'interni' + i + '-' + k);
+    return P.slice(1).map((b, j) => ({ rif: '$interni' + i + '-' + k + '.' + j, da: P[j], a: b, L: pDist(P[j], b), tolto: j === 0 ? d0 : 0 }));
+  });
+  // muroDi(apertura) -> il muro con quanto della misura "a" va tolto, o girato, per contarla dal suo primo punto
+  const muroDi = (v, suo) => {
+    if (typeof v === 'string') {
+      const r = /^lato\s*(\d+)$/i.exec(v.trim()), c = v.trim().toLowerCase(), trovati = r ? lati.filter(l => l.scritto === r[1] - 1) : lati.filter(l => l.lato === c);
+      if (r && !trovati.length) return void sbaglia(suo, 'la pianta ha ' + n + ' lati: "' + v + '" non c\'è');
+      if (!r && !EDIL_LATI.includes(c)) return void sbaglia(suo, '"' + v + '" non si conosce: vale sud, est, nord, ovest, "lato 3", oppure il numero di un muro interno');
+      if (trovati.length !== 1) return void sbaglia(suo, trovati.length ? 'a ' + c + ' guardano più lati: scrivi ' + trovati.map(l => '"lato ' + (l.scritto + 1) + '"').join(' o ') : 'nessun lato guarda a ' + c);
+      const l = trovati[0];
+      return { ...l, tolto: 0, gira: r ? !antiorario : c === 'nord' || c === 'ovest' };
+    }
+    const [k, j = 0] = Array.isArray(v) ? v : [v];
+    if (!Number.isInteger(k) || !Number.isInteger(j)) return void sbaglia(suo, 'serve il muro: sud, est, nord, ovest, "lato 3", oppure il numero di un muro interno, da 0');
+    if (k < 0 || k >= interni.length) return void sbaglia(suo, 'il muro interno ' + k + ' non c\'è: ce ne sono ' + interni.length + ', contati da 0');
+    if (!interni[k]) return;   // il muro ha già il suo errore
+    if (!interni[k][j]) return void sbaglia(suo, 'il muro interno ' + k + ' ha ' + conta(interni[k].length, 'tratto', 'tratti') + ', contati da 0');
+    return interni[k][j];
+  };
+  elenco(p.aperture, qui + ', aperture').forEach((a, k) => {
+    const suo = qui + ', aperture ' + (k + 1);
+    if (!chiavi(a, 'aperture', suo)) return;
+    const { muro, a: da, tipo = 'finestra', lato, ...resto } = a, comando = { finestra: 'finestra', porta: 'porta', portafinestra: 'portafinestra', vano: 'aprimuro' }[tipo], largo = a.larghezza ?? { finestra: 1.2, porta: 0.8, portafinestra: 1.2, vano: 0.9 }[tipo];
+    if (!comando) return sbaglia(suo + ', tipo', '"' + tipo + '" non si conosce: vale finestra, porta, portafinestra, vano');
+    if (!Number.isFinite(da)) return sbaglia(suo + ', a', 'serve la distanza dell\'apertura, in metri');
+    if (!(largo > 0)) return sbaglia(suo + ', larghezza', 'serve una misura in metri');
+    const m = muroDi(muro, suo + ', muro');
+    if (!m) return;
+    if (da < -1e-6 || da + largo > m.L + 1e-6) return sbaglia(suo, 'da ' + misura(da) + ' a ' + misura(da + largo) + ' m non sta nel muro, che è lungo ' + misura(m.L) + ' m');
+    const distanza = edilTondo((m.gira ? m.L - da - largo : da) - m.tolto);
+    if (distanza < 0) return sbaglia(suo, 'comincia dentro lo spessore del muro perimetrale: spostala di almeno ' + misura(-distanza) + ' m');
+    metti(suo, comando, { ...resto, muro: m.rif, distanza, ...(lato !== undefined ? { lato: ePunto(lato) ? in_(lato) : lato } : {}) });
+  });
+  for (const [campo, comando] of [['pilastri', 'pilastro'], ['travi', 'trave']]) elenco(p[campo], qui + ', ' + campo).forEach((v, k) => {
+    const suo = qui + ', ' + campo + ' ' + (k + 1);
+    if (!mdlOggettoPiano(v)) return sbaglia(suo, 'deve essere un oggetto { ... }');
+    const { a, da, ...resto } = v;
+    if (!ePunto(a) || (campo === 'travi' && !ePunto(da))) return sbaglia(suo, campo === 'travi' ? 'servono i due capi, "da" e "a"' : 'serve il punto "a": [x, y]');
+    metti(suo, comando, { ...resto, ...(campo === 'travi' ? { da: in_(da), a: in_(a) } : { punto: in_(a) }) });
+  });
+  elenco(p.fori, qui + ', fori').forEach((f, k) => (Array.isArray(f) && f.length >= 3 && f.every(ePunto) ? metti(qui + ', fori ' + (k + 1), 'solaio', { azione: 'foro', solaio: '$solaio' + i + '.0', punti: f.map(in_) }) : sbaglia(qui + ', fori ' + (k + 1), 'servono almeno tre punti')));
+  const vani = Array.isArray(p.vani) ? p.vani.map(v => [v && v.nome, v && v.a]) : mdlOggettoPiano(p.vani) ? Object.entries(p.vani) : [];
+  for (const [nome, a] of vani) if (ePunto(a) && typeof nome === 'string' && nome.trim()) metti(qui + ', vani, ' + nome, 'etichettavani', { punto: in_(a), nome, qui: true }); else sbaglia(qui + ', vani, ' + nome, 'serve un punto dentro il locale: [x, y]');
+  elenco(p.arredi, qui + ', arredi').forEach((v, k) => {
+    const suo = qui + ', arredi ' + (k + 1) + (v && v.blocco ? ' (' + v.blocco + ')' : '');
+    if (!chiavi(v, 'arredi', suo)) return;
+    const { a, ...resto } = v;
+    if (!ePunto(a)) return sbaglia(suo, 'serve il punto "a": [x, y]');
+    metti(suo, 'inserisci', { ...resto, punto: in_(a) });
+  });
+  // comandi sciolti: i loro punti sono nelle misure dell'edificio
+  elenco(p.comandi, qui + ', comandi').forEach((v, k) => {
+    const suo = qui + ', comandi ' + (k + 1), def = v && typeof v.comando === 'string' && comandoTrova(v.comando);
+    if (!def || !elcAmmesso(def)) return sbaglia(suo, def ? 'il comando ' + v.comando + ' non si può usare in un elenco' : 'il comando ' + ((v && v.comando) || '') + ' non esiste');
+    metti(suo, v.comando, Object.fromEntries(Object.entries(v.argomenti || {}).map(([c, x]) => { const t = (def.parametri[c] || {}).tipo; return [c, t === 'punto' && ePunto(x) ? in_(x) : t === 'punti' && Array.isArray(x) && x.every(ePunto) ? x.map(in_) : x]; })), v.nome);
+  });
+}
+
+// ---- 37-modello-elementi.js ----
+// MODELLO DELL'EDIFICIO, SECONDA PARTE: solaio, tetto, trave e vano, gli oggetti che mancavano alla pianta. Motore, senza pagina (prove/modello.test.mjs).
+//   solaio   un contorno con i suoi fori; "quota" è la faccia di sopra rispetto al pavimento del piano, "spessore" va verso il basso
+//   tetto    piano, con o senza parapetto, oppure a falde: da ogni lato del contorno sale un piano inclinato, e il tetto è il più basso di tutti in ogni
+//            punto. I lati in "timpani" non hanno falda. Il contorno è il filo esterno dei muri, e deve essere convesso: per una pianta a L servono due tetti
+//   trave    un asse, larghezza e altezza della sezione; "quota" è la faccia di sopra
+//   vano     un punto dentro un locale, con il suo nome: contorno e superficie si leggono dai muri, quindi sono sempre quelli di adesso
+
+// I lucidi di questi oggetti nascono quando servono: [inchiostro, penna, tipo di linea]
+const MDL_LUCIDI = { SOLAI: ['piombo', 0.18, 'continua'], TETTO: ['marrone', 0.25, 'tratteggiata'], TRAVI: ['piombo', 0.25, 'tratteggiata'] };
+function mdlSulLucido(ctx, scelto, nome) {
+  if (scelto) return { lucido: scelto };
+  const l = docLucido(ctx.doc, nome), [colore, penna, tipoLinea] = MDL_LUCIDI[nome];
+  return l ? (l.bloccato ? {} : { lucido: l.id }) : { lucido: ctx.t.lucido.aggiungi({ nome, colore, penna, tipoLinea }) };
+}
+// mdlInFondo(ctx, id): sotto a tutto il resto, così il filo di un solaio non copre quello dei muri che ci stanno sopra
+function mdlInFondo(ctx, id) { const voce = docOggetto(ctx.doc, id); ctx.t.togli(id); ctx.t.op({ su: 'oggetti', fa: 'aggiungi', voce, indice: 0 }); return id; }
+// mdlDritto(punti) -> gli stessi, senza doppi e senza quelli in mezzo a un lato
+function mdlDritto(punti) {
+  const v = punti.filter((p, i) => !pUguali(p, punti[(i + 1) % punti.length], EDIL_TOLL));
+  return v.filter((p, i) => { const a = v[(i - 1 + v.length) % v.length], b = v[(i + 1) % v.length]; return Math.abs(edilVettore(pMeno(p, a), pMeno(b, p))) > 1e-6; });
+}
+const mdlSuoCampo = { tipo: 'tipologia', titolo: 'Tipologia', facoltativo: true, mostra: (o, doc) => tplDetta(doc, o) };
+
+// ---------- solaio ----------
+const mdlArea = punti => Math.abs(punti.reduce((t, p, i) => { const q = punti[(i + 1) % punti.length], a = pMeno(p, punti[0]), b = pMeno(q, punti[0]); return t + edilVettore(a, b); }, 0)) / 2;
+const mdlPerimetro = punti => punti.reduce((t, p, i) => t + pDist(p, punti[(i + 1) % punti.length]), 0);
+const mdlAreaSolaio = o => mdlArea(o.contorno) - (o.fori || []).reduce((t, f) => t + mdlArea(f.punti), 0);
+// mdlCroce(punti) -> le due diagonali di un foro, il segno del vuoto: fra i vertici più lontani
+function mdlCroce(punti) {
+  if (punti.length < 4) return [];
+  const m = Math.floor(punti.length / 2), q = Math.floor(punti.length / 4);
+  return [[punti[0], punti[m]], [punti[q], punti[(q + m) % punti.length]]].map(punti => ({ p: 'linea', punti, tenue: true }));
+}
+tipoOggetto({
+  nome: 'solaio', titolo: 'Solaio',
+  campi: { contorno: { tipo: 'punti', titolo: 'Contorno' }, fori: { tipo: 'isole', titolo: 'Fori', facoltativo: true }, spessore: { tipo: 'verticale', titolo: 'Spessore', predefinito: MDL_SOLAIO }, quota: { tipo: 'numero', titolo: 'Quota dal pavimento', facoltativo: true }, tipologia: mdlSuoCampo },
+  dipende: ['scala'],
+  primitive: (o, doc) => (libLivello(doc ? doc.scala : 100) >= 500 ? [] : [{ p: 'linea', chiusa: true, punti: o.contorno }, ...(o.fori || []).flatMap(f => [{ p: 'linea', chiusa: true, punti: f.punti, tipoLinea: 'continua' }, ...mdlCroce(f.punti)])]),
+  misure: o => [{ titolo: 'Superficie', valore: mdlAreaSolaio(o), unita: 'm²' }, { titolo: 'Perimetro', valore: mdlPerimetro(o.contorno), unita: 'm' }],
+  agganci: o => [o.contorno, ...(o.fori || []).map(f => f.punti)].flatMap(punti => punti.flatMap((p, i) => [{ tipo: 'estremo', p }, { tipo: 'medio', p: pMedio(p, punti[(i + 1) % punti.length]) }]))
+});
+
+// ---------- tetto ----------
+// mdlConvesso(punti) -> 1 se gira in senso antiorario, -1 se orario, 0 se non è convesso
+function mdlConvesso(punti) {
+  let verso = 0;
+  for (let i = 0; i < punti.length; i++) {
+    const a = punti[i], b = punti[(i + 1) % punti.length], c = punti[(i + 2) % punti.length], k = edilVettore(pMeno(b, a), pMeno(c, b));
+    if (Math.abs(k) < 1e-9) continue;
+    if (verso && Math.sign(k) !== verso) return 0;
+    verso = Math.sign(k);
+  }
+  return verso;
+}
+// mdlTetto(tetto) -> { contorno, lati: [{ a, n, falda }], falde: [{ lato, punti }], alto, z }, o null se il contorno non va
+//   contorno   quello del tetto, sporto compreso          falde   i pezzi in pianta: [x, y] di ogni punto; la quota la dà z
+//   z(p)       quanto l'intradosso sta sopra l'imposta in quel punto: zero sul filo dei muri, sotto zero nello sporto
+function mdlTetto(o) {
+  const P = o.contorno, n = P.length, verso = n >= 3 ? mdlConvesso(P) : 0, k = o.forma === 'falde' ? o.pendenza / 100 : 0, s = o.sporto || 0;
+  if (!verso) return null;
+  const lati = P.map((a, i) => { const b = P[(i + 1) % n], d = pMeno(b, a), L = pDist(a, b); return L < EPS ? null : { i, a, d: pPer(d, 1 / L), n: pPer([-d[1], d[0]], verso / L), falda: o.forma === 'falde' && !(o.timpani || []).includes(i) }; }).filter(Boolean);
+  const dista = (l, p) => edilScalare(pMeno(p, l.a), l.n), inclinati = lati.filter(l => l.falda);
+  // il contorno con lo sporto: ogni lato si porta in fuori, e i vertici sono gli incroci
+  const fuori = lati.map(l => pSomma(l.a, pPer(l.n, -s))), contorno = s ? lati.map((l, i) => { const j = (i - 1 + lati.length) % lati.length, x = lati[j]; return segIncrocio(fuori[j], pSomma(fuori[j], x.d), fuori[i], pSomma(fuori[i], l.d), true) || fuori[i]; }) : lati.map(l => l.a);
+  const z = p => (inclinati.length ? Math.min(...inclinati.map(l => dista(l, p))) * k : 0);
+  const falde = !inclinati.length ? [{ lato: -1, punti: contorno }] : inclinati.map(l => ({ lato: l.i, punti: inclinati.reduce((poli, x) => (x === l ? poli : mdlTaglia(poli, p => dista(x, p) - dista(l, p))), contorno) })).filter(f => f.punti.length >= 3 && mdlArea(f.punti) > 1e-6);
+  return { contorno, lati, falde, z, k, alto: Math.max(...falde.flatMap(f => f.punti.map(z))) };
+}
+// mdlTaglia(poligono convesso, f) -> la parte in cui f non è negativa; f è lineare
+function mdlTaglia(punti, f) {
+  const fuori = [], v = punti.map(f);
+  punti.forEach((p, i) => {
+    const j = (i + 1) % punti.length, q = punti[j];
+    if (v[i] >= -1e-9) fuori.push(p);
+    if ((v[i] > 1e-9 && v[j] < -1e-9) || (v[i] < -1e-9 && v[j] > 1e-9)) { const t = v[i] / (v[i] - v[j]); fuori.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+  });
+  return fuori;
+}
+// lo spessore del tetto misurato in verticale
+const mdlTettoSpesso = o => (o.forma === 'falde' ? o.spessore * Math.hypot(1, o.pendenza / 100) : o.spessore);
+const mdlTettoAlto = o => { const t = mdlTetto(o); return (t ? t.alto : 0) + mdlTettoSpesso(o) + (o.forma === 'piano' ? o.parapetto || 0 : 0); };
+function mdlTettoPrimitive(o, doc) {
+  const t = mdlTetto(o), scala = doc ? doc.scala : 100;
+  if (!t) return [{ p: 'linea', chiusa: true, punti: o.contorno, tenue: true }];
+  const prim = [{ p: 'linea', chiusa: true, punti: t.contorno }], mm = scala / 1000;
+  if (o.forma !== 'falde') return [...prim, ...(o.parapetto && o.muretto ? [{ p: 'linea', chiusa: true, punti: mdlRientra(t.contorno, o.muretto) }] : [])];
+  // colmi, displuvi e timpani: i lati delle falde che non stanno sul contorno, una volta sola
+  const visti = new Set(), chiave = (a, b) => [a, b].map(p => p.map(x => Math.round(x * 1e4)).join()).sort().join(';'), bordo = (a, b) => t.contorno.some((c, i) => { const d = t.contorno[(i + 1) % t.contorno.length], m = pMedio(a, b); return segDistanza(m, c, d) < 1e-4; });
+  for (const f of t.falde) f.punti.forEach((a, i) => { const b = f.punti[(i + 1) % f.punti.length], c = chiave(a, b); if (pDist(a, b) < 1e-3 || bordo(a, b) || visti.has(c)) return; visti.add(c); prim.push({ p: 'linea', punti: [a, b] }); });
+  // una freccia per falda, nel verso in cui scende l'acqua
+  if (libLivello(scala) <= 200) for (const f of t.falde) {
+    const l = t.lati.find(x => x.i === f.lato), c = pPer(f.punti.reduce(pSomma, [0, 0]), 1 / f.punti.length), largo = Math.min(6 * mm, mdlArea(f.punti) ** 0.5 / 3), a = pSomma(c, pPer(l.n, largo / 2)), b = pSomma(c, pPer(l.n, -largo / 2));
+    prim.push({ p: 'linea', punti: [a, b], tipoLinea: 'continua' }, { ...scaPunta(b, pAngolo(a, b), mm), tipoLinea: 'continua' });
+  }
+  return prim;
+}
+// mdlRientra(contorno convesso, d) -> il contorno portato dentro di d
+function mdlRientra(punti, d) {
+  const verso = mdlConvesso(punti) || 1, n = punti.length, r = punti.map((a, i) => { const b = punti[(i + 1) % n], L = pDist(a, b) || 1, u = pPer(pMeno(b, a), 1 / L), k = pPer([-u[1], u[0]], d * verso); return [pSomma(a, k), pSomma(b, k)]; });
+  return r.map((l, i) => { const x = r[(i - 1 + n) % n]; return segIncrocio(x[0], x[1], l[0], l[1], true) || l[0]; });
+}
+tipoOggetto({
+  nome: 'tetto', titolo: 'Tetto',
+  campi: { contorno: { tipo: 'punti', titolo: 'Contorno' }, forma: { tipo: 'scelta', titolo: 'Forma', valori: ['piano', 'falde'], predefinito: 'piano' }, spessore: { tipo: 'verticale', titolo: 'Spessore', predefinito: MDL_SOLAIO },
+    pendenza: { tipo: 'numero', titolo: 'Pendenza %', predefinito: 30, se: o => o.forma === 'falde' }, sporto: { tipo: 'verticale', titolo: 'Sporto', predefinito: 0, zero: true }, quota: { tipo: 'numero', titolo: 'Imposta dal pavimento', facoltativo: true },
+    parapetto: { tipo: 'verticale', titolo: 'Parapetto', facoltativo: true, zero: true, se: o => o.forma === 'piano' }, muretto: { tipo: 'verticale', titolo: 'Spessore del parapetto', facoltativo: true, se: o => o.forma === 'piano' }, tipologia: mdlSuoCampo },
+  dipende: ['scala'], primitive: mdlTettoPrimitive,
+  misure: o => { const t = mdlTetto(o); if (!t) return [{ titolo: 'Contorno', valore: 'non convesso', unita: '' }]; return [{ titolo: 'Superficie in pianta', valore: mdlArea(t.contorno), unita: 'm²' }, ...(o.forma === 'falde' ? [{ titolo: 'Superficie delle falde', valore: mdlArea(t.contorno) * Math.hypot(1, t.k), unita: 'm²' }, { titolo: 'Colmo sopra l\'imposta', valore: t.alto, unita: 'm' }] : [])]; },
+  agganci: o => { const t = mdlTetto(o); return [...new Map((t ? t.falde.flatMap(f => f.punti) : o.contorno).map(p => [p.map(x => Math.round(x * 1e4)).join(), p])).values()].map(p => ({ tipo: 'estremo', p })); }
+});
+
+// ---------- trave ----------
+const mdlTravePunti = o => { const L = pDist(o.da, o.a) || 1, n = pPer([o.da[1] - o.a[1], o.a[0] - o.da[0]], o.larghezza / 2 / L); return [pMeno(o.da, n), pMeno(o.a, n), pSomma(o.a, n), pSomma(o.da, n)]; };
+tipoOggetto({
+  nome: 'trave', titolo: 'Trave',
+  campi: { da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', predefinito: 0.3 }, altezza: { tipo: 'verticale', titolo: 'Altezza', predefinito: 0.3 }, quota: { tipo: 'numero', titolo: 'Faccia di sopra dal pavimento', facoltativo: true } },
+  dipende: [], primitive: o => [{ p: 'linea', chiusa: true, punti: mdlTravePunti(o) }],
+  misure: o => [{ titolo: 'Lunghezza', valore: pDist(o.da, o.a), unita: 'm' }],
+  agganci: o => [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'medio', p: pMedio(o.da, o.a) }]
+});
+
+// ---------- vano ----------
+// mdlMaglie(doc) -> i vani senza nomi, tenuti da parte finché non cambiano muri e lucidi. Non guarda il filtro di una finestra di tavola.
+const MDL_MAGLIE = new WeakMap();
+function mdlMaglie(doc) {
+  const chiave = docVolte(doc, 'muri') + '/' + docVolte(doc, 'lucidi'), fatto = MDL_MAGLIE.get(doc);
+  if (fatto && fatto.chiave === chiave && fatto.lucidi === doc.lucidi) return fatto.maglie;
+  const maglie = edilMaglie(doc, o => edilSiVede(doc, o));
+  MDL_MAGLIE.set(doc, { chiave, lucidi: doc.lucidi, maglie });
+  return maglie;
+}
+const mdlVanoDi = (doc, o) => (doc && doc.oggetti && doc.lucidi ? mdlMaglie(doc).find(v => poligonoContiene(v.contorno, o.pos)) || null : null);
+function mdlVanoPrimitive(o, doc) {
+  const v = mdlVanoDi(doc, o), h = altezzaVera(o, doc), riga = (testo, h, giu) => ({ p: 'testo', pos: [o.pos[0], o.pos[1] - giu], testo, h, angolo: 0, all: 'centro' });
+  return [riga((o.codice ? o.codice + ' ' : '') + o.nome, h, v ? -0.3 * h : h / 2), ...(v ? [riga(misura(v.area) + ' m²', h * 0.8, 1.1 * h)] : [])];
+}
+tipoOggetto({
+  nome: 'vano', titolo: 'Vano', senzaLegenda: true,
+  campi: { pos: { tipo: 'punto', titolo: 'Posizione' }, nome: { tipo: 'testo', titolo: 'Nome', predefinito: 'Vano' }, codice: { tipo: 'testo', titolo: 'Codice', facoltativo: true }, uso: { tipo: 'testo', titolo: 'Uso', facoltativo: true },
+    altezza: { tipo: 'lunghezza', titolo: 'Altezza del testo', predefinito: 0.2 }, altezzaCarta: CAMPO_CARTA },
+  dipende: ['scala', 'muri', 'lucidi'], primitive: mdlVanoPrimitive,
+  misure: (o, doc) => { const v = mdlVanoDi(doc, o); return v ? [{ titolo: 'Superficie', valore: v.area, unita: 'm²' }, { titolo: 'Perimetro', valore: v.perimetro, unita: 'm' }] : [{ titolo: 'Superficie', valore: 'non sta in un vano chiuso', unita: '' }]; },
+  agganci: o => [{ tipo: 'inserimento', p: o.pos }]
+});
+
 // ---- 37-nodi.js ----
 // NODI CHE SEGUONO GLI STRATI: lo stesso nodo costruttivo rifatto con altre stratigrafie. Motore, senza pagina: si prova con node (prove/nodi.test.mjs).
 // Un nodo rifatto è un blocco del disegno con un nome suo (NODO-SOLAIO-CAPPOTTO-2) e, oltre ai campi di ogni blocco della libreria:
@@ -18426,6 +18899,7 @@ const texCampione = (def, o) => (q, doc) => {
 
 const TPL_DI = { muro: ['Muri', 'M'], tramezzo: ['Tramezzi', 'T'], solaio: ['Solai e pavimenti', 'S'], tetto: ['Coperture', 'C'], terra: ['Contro terra', 'CT'], controsoffitto: ['Controsoffitti', 'K'], porta: ['Porte', 'P'], finestra: ['Finestre', 'F'], pilastro: ['Pilastri', 'PL'] };
 const TPL_IN_PIEDI = ['muro', 'tramezzo'];   // queste si danno ai muri; le altre per ora sono sezioni da inserire
+const TPL_STRATI = ['muro', 'solaio', 'tetto'];   // gli oggetti fatti di strati: lo spessore è la loro somma
 const TPL_CAMPI = { muro: ['spessore'], tramezzo: ['spessore'], porta: ['larghezza', 'altezza', 'anta', 'vetrata'], finestra: ['larghezza', 'altezza', 'davanzale'], pilastro: ['forma', 'larghezza', 'profondita'] };
 const TPL_TOLL = 0.0005;
 const tplOggetto = di => (TPL_IN_PIEDI.includes(di) ? 'muro' : di);   // il tipo di oggetto a cui si dà
@@ -18518,11 +18992,11 @@ const tplPari = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math
 function tplDiversi(t, o) { const suoi = tplCampi(o); return TPL_CAMPI[o.tipo].filter(k => (k === 'vetrata' || t.campi[k] !== undefined) && !tplPari(suoi[k], t.campi[k])); }
 // tplDelPezzo(doc, oggetto) -> la tipologia che il pezzo segue, muri compresi; undefined se non ne ha o se è stato cambiato a mano
 function tplDelPezzo(doc, o) {
-  if (o.tipo === 'muro') return tplDelMuro(doc, o);
+  if (TPL_STRATI.includes(o.tipo)) return tplDelMuro(doc, o);
   const t = TPL_CAMPI[o.tipo] && tplDi(doc, o.tipologia);
   return t && t.di === o.tipo && !tplDiversi(t, o).length ? t : undefined;
 }
-const tplDetta = (doc, o) => { const t = tplDi(doc, o.tipologia); return t ? t.codice + ' ' + t.titolo + (tplDelPezzo(doc, o) ? '' : o.tipo === 'muro' ? ', spessore cambiato' : ', cambiata a mano') : ''; };   // per Proprietà
+const tplDetta = (doc, o) => { const t = tplDi(doc, o.tipologia); return t ? t.codice + ' ' + t.titolo + (tplDelPezzo(doc, o) ? '' : TPL_STRATI.includes(o.tipo) ? ', spessore cambiato' : ', cambiata a mano') : ''; };   // per Proprietà
 // tplDalPezzo(oggetto) -> la tipologia che lo descrive, senza id e codice. Di un muro si sa solo lo spessore
 const tplDalPezzo = o => (o.tipo !== 'muro' ? { di: o.tipo, titolo: edilNome(o), campi: tplCampi(o) } : { di: o.spessore <= 0.15 ? 'tramezzo' : 'muro', titolo: o.spessore <= 0.15 ? 'Tramezzo' : 'Muro', campi: { spessore: o.spessore } });
 // tplVeste(doc, oggetto, campi) -> i campi da scrivere sul pezzo; null se l'apertura più larga non ci sta nel suo muro. Il cardine resta dov'è;
@@ -18875,14 +19349,15 @@ function assStrumenti(ganci = {}, aPezzi = true) {
 }
 
 // assLeggeri(comandi) -> gli stessi strumenti senza ripetizioni. Il primo resta per intero; negli altri ciò che vale per tutti sta nelle istruzioni (punto 6):
-// la coda sulla proposta, l'unità fra parentesi, additionalProperties; una descrizione già data rimanda allo strumento che la dà.
+// la coda sulla proposta, l'unità fra parentesi, additionalProperties, quanti numeri ha un punto; una descrizione già data rimanda allo strumento che la dà.
 function assLeggeri(comandi) {
   const detti = new Map(), corta = (chiave, testo, nome) => { const k = chiave + '|' + testo, primo = detti.get(k); if (!primo) { detti.set(k, nome); return testo.replace(ASS_UNITA, ''); } const rimando = 'Come in ' + primo; return rimando.length < testo.replace(ASS_UNITA, '').length ? rimando : testo.replace(ASS_UNITA, ''); };
   return comandi.map((s, i) => {
-    const { properties, required } = s.input_schema, voci = Object.entries(properties).map(([k, v]) => [k, { ...v, description: corta(k, v.description, s.name) }]);
+    const { properties, required } = s.input_schema, voci = Object.entries(properties).map(([k, v]) => [k, { ...assPuntoCorto(v), description: corta(k, v.description, s.name) }]);
     return i ? { ...s, description: s.description.replace(/^(.*?) \([\w-]+\.[\w-]+(?:, (sigla [^)]*))?\): /, (tutto, titolo, sigla) => titolo + (sigla ? ' (' + sigla + ')' : '') + ': ').replace(' Modifica: entra nella proposta.', ''), input_schema: { type: 'object', properties: Object.fromEntries(voci), ...(required.length ? { required } : {}) } } : s;
   });
 }
+const assPuntoCorto = v => { if (v.type !== 'array') return v; const { minItems, maxItems, ...resto } = v; return minItems === 2 && maxItems === 2 ? resto : { ...v, items: assPuntoCorto(v.items) }; };
 const ASS_UNITA = / \((?:metri(?:, \[.*\])?|gradi|id dell'oggetto|id degli oggetti|nome del lucido)\)/;
 
 // ---------- conversazione ----------
@@ -20339,6 +20814,7 @@ gdCapitolo({ id: 'sottofondi', titolo: 'Sottofondi e riferimenti esterni', ordin
   voci: ['gd-sottofondi', 'gd-sottofondi-collegati', 'gd-sottofondi-ricalco'], parole: ['sotto', 'rif', 'xref', 'immagin', 'ricalc'] });
 gdCapitolo({ id: 'libreria', titolo: 'Libreria edilizia', ordine: 110, intro: 'Muri, porte, finestre, blocchi pronti per impianti e arredi, texture per riempire le aree.',
   voci: ['gd-libreria'], parole: ['legend', 'lib', 'edil', 'blocc', 'mur', 'port', 'finestr', 'textur'] });
+gdCapitolo({ id: 'edificio', titolo: 'Modello dell\'edificio', ordine: 112, intro: 'Dalle piante all\'edificio intero: piani, solai, tetti, vani.', voci: ['mdl-piani', 'mdl-solaio-tetto', 'mdl-vano', 'mdl-descrizione'], parole: ['mdl'] });
 gdCapitolo({ id: 'assistente', titolo: 'Assistente', ordine: 120, intro: 'Chiedere le modifiche a parole: l\'assistente le prepara come proposta e tu decidi.',
   voci: ['gd-assistente', 'proposta', 'gd-assistente-allegati', 'gd-assistente-chiave'], parole: ['ass', 'propost', 'chiave', 'skill'] });
 gdCapitolo({ id: 'tablet', titolo: 'Tablet e telefono', ordine: 130, intro: 'Sugli schermi piccoli il disegno si legge e si rivede; le modifiche passano dall\'assistente.',
@@ -20653,6 +21129,40 @@ Object.assign(AIUTO, {
     opzioni: 'Filo del muro: Asse se i punti che indichi stanno in mezzeria, Sinistra o Destra se stanno su una faccia. Spessori più usati: 0,30 per i muri perimetrali, 0,10 per i tramezzi. Anta, in PO: Battente, Doppia, Scorrevole lungo la parete, Scomparsa dentro il muro. Strati, in MU: il muro prende una tipologia, cioè una stratigrafia della libreria o del disegno; TP la dà a muri già fatti, la cambia o la rovescia. Gli strati si vedono da 1:50 in giù. In Proprietà si possono scrivere l\'altezza di muri, porte e finestre e il davanzale: sono dati, in pianta non cambiano nulla e Scala non li moltiplica.',
     esempio: 'MU 0;0 5;0 @0;4 @-5;0 C disegna una stanza di 5 per 4 metri, misurati in asse.',
     attenzione: 'Cancellando un muro, le sue porte e finestre restano nel disegno, tratteggiate: vanno cancellate o rimesse in un muro. Il nome di un vano è il testo scritto al suo interno.'
+  }
+});
+
+// ---- 47-aiuto-modello.js ----
+// AIUTO del modello dell'edificio: piani, solai, tetti, vani, descrizione. Le voci "mdl" vanno nel capitolo Modello dell'edificio (45b-guida-indice.js).
+Object.assign(AIUTO, {
+  'mdl-piani': {
+    titolo: 'Piani dell\'edificio',
+    breve: 'Dalle piante si ricava l\'edificio: ogni piano ha quota, altezza e una zona del disegno.',
+    serve: 'Non disegnare due volte la stessa cosa: muri, porte e solai della pianta sono già il modello.',
+    come: 'Disegna le piante una accanto all\'altra. PI crea un piano: quota del pavimento, altezza fino al soffitto, due angoli della zona che contiene la pianta, e uno spigolo che si ripete in ogni pianta, perché i piani vadano uno sopra l\'altro. PI Copia rifà la pianta di un piano un livello più su. Nel pannello Edificio i piani stanno dall\'alto in basso: un clic sul nome lo inquadra e mostra i suoi dati, che si cambiano lì.',
+    opzioni: 'ED dice che cosa c\'è in ogni piano e quali altezze mancano. Un muro senza altezza arriva al soffitto; una porta o una finestra senza altezza prende una misura comune, e il pannello dice quante sono.',
+    esempio: 'PI Copia PT Invio',
+    attenzione: 'Un oggetto è del piano nella cui zona cade. Sezioni, legende e schizzi vanno fuori dalle zone, e non entrano nel modello.'
+  },
+  'mdl-solaio-tetto': {
+    titolo: 'Solai, travi e tetti',
+    breve: 'Ciò che in pianta si vede poco ma chiude l\'edificio: il pavimento di ogni piano, le travi e la copertura.',
+    come: 'SOL e un clic dentro la pianta: il contorno è quello esterno dei muri. SOL Foro apre un vuoto, anche dalla scala che ci passa. TET e un clic copre l\'ultimo piano: Piano, Padiglione o Due falde, con pendenza e sporto. TRA mette una trave fra due punti.',
+    esempio: 'TET D 4;3',
+    attenzione: 'Solai e tetti non seguono i muri: se la pianta cambia, rifalli o sposta i loro punti. Una pianta a L si copre con due tetti.'
+  },
+  'mdl-vano': {
+    titolo: 'Il vano',
+    breve: 'Un nome dentro un locale, con la superficie che si aggiorna da sola quando i muri cambiano.',
+    come: 'EV li mette in tutti i locali chiusi dai muri. Il nome si cambia da Proprietà, o con EV e il nome di prima. Codice e Uso sono dati facoltativi.',
+    esempio: 'EV Invio Invio',
+    attenzione: 'Se un locale non è più chiuso resta il nome e la superficie sparisce.'
+  },
+  'mdl-descrizione': {
+    titolo: 'Un edificio da una descrizione',
+    breve: 'Un testo breve, scritto da un assistente esterno, diventa un edificio a più piani: muri, porte, finestre, scale, solai e tetto.',
+    come: 'Nella finestra Importa un elenco di comandi (EC) incolla la descrizione al posto dell\'elenco. Se qualcosa non va, l\'app dice in quale punto: piani 1, aperture 2. Il risultato è una proposta: la guardi e decidi.',
+    attenzione: 'La forma della descrizione la conosce la skill, che si scarica dalle Impostazioni.'
   }
 });
 
@@ -26263,7 +26773,7 @@ function elcFinestra() {
       r.oggetti.length > 0 && el('p', { id: 'elc-riassunto', testo: conta(r.oggetti.length, 'oggetto pronto', 'oggetti pronti') + ', da ' + conta(r.quanti, 'comando', 'comandi') + (r.errori.length ? '. I comandi con errori restano fuori.' : '') }),
       ...r.note.map(n => el('p.elc-nota', { testo: n })),
       r.errori.length > 0 && el('p.errore', { testo: conta(r.errori.length, 'errore', 'errori') }),
-      r.errori.length > 0 && el('ol.elc-errori', { id: 'elc-errori', tabindex: '0', 'aria-label': 'Errori' }, r.errori.map(e => el('li', { testo: (e.n ? e.n + '. ' + (e.comando || 'senza comando') + (e.nome ? ' "' + e.nome + '"' : '') + ': ' : '') + e.testo }))),
+      r.errori.length > 0 && el('ol.elc-errori', { id: 'elc-errori', tabindex: '0', 'aria-label': 'Errori' }, r.errori.map(e => el('li', { testo: (e.dove ? e.dove + ': ' : e.n ? e.n + '. ' + (e.comando || 'senza comando') + (e.nome ? ' "' + e.nome + '"' : '') + ': ' : '') + e.testo }))),
       r.errori.length > 0 && el('button.btn', { type: 'button', id: 'elc-copia-errori', testo: 'Copia gli errori', onclick: () => elcCopia(errori, 'Errori copiati: rimandali a chi ha fatto l\'elenco', 'errori.txt') })].filter(Boolean));
   }
   function inserisci(inOrigine) {
@@ -28731,6 +29241,7 @@ comando({
     ...EDIL_POSTO,
     punto: { tipo: 'punto', facoltativo: true, descrizione: 'Il centro del vano: viene portato sul muro' },
     larghezza: { tipo: 'distanza', predefinito: 0.9, descrizione: 'La larghezza del vano' },
+    altezza: { tipo: 'distanza', facoltativo: true, descrizione: 'Un dato; se manca arriva al soffitto' },
     lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, APERTURE' }
   },
   aiuto: {
@@ -28740,9 +29251,9 @@ comando({
     esempio: 'AM L 1,20 Invio, poi un clic sul muro',
     attenzione: 'Il vano è un oggetto: si seleziona dalle due linee sottili sulle facce del muro e si toglie con Cancella, che richiude il muro.'
   },
-  esegui(ctx, { muro, punto, distanza, larghezza, lucido }) {
+  esegui(ctx, { muro, punto, distanza, larghezza, altezza, lucido }) {
     const { m, s0, s1 } = edilPosto(ctx.doc, { muro, punto, distanza }, larghezza, 'centro');
-    const id = ctx.t.aggiungi({ tipo: 'porta', anta: 'nessuna', pos: edilPunto(m, s0, m.c), larghezza, angolo: edilAngoloVano(m, s0, s1), mano: 'sx', verso: 1, muro: m.id, ...edilSuLucido(ctx.doc, lucido, 'APERTURE') });
+    const id = ctx.t.aggiungi({ tipo: 'porta', anta: 'nessuna', pos: edilPunto(m, s0, m.c), larghezza, ...(altezza ? { altezza } : {}), angolo: edilAngoloVano(m, s0, s1), mano: 'sx', verso: 1, muro: m.id, ...edilSuLucido(ctx.doc, lucido, 'APERTURE') });
     return { creati: [id], muro: m.id, messaggio: 'Vano da ' + misura(larghezza) + ' m nel muro ' + m.id + ', a ' + misura(s0) + ' m dal suo inizio' };
   },
   *guida(ctx) {
@@ -28775,24 +29286,25 @@ comando({
     vano: { tipo: 'testo', facoltativo: true, descrizione: 'Il nome di un vano solo. Senza una scritta dentro si chiama Vano 1, Vano 2, dall\'alto in basso e da sinistra a destra; se mancano vano e punto, tutti' },
     punto: { tipo: 'punto', facoltativo: true, descrizione: 'In alternativa a vano: un punto qualsiasi dentro il vano' },
     nome: { tipo: 'testo', facoltativo: true, descrizione: 'Con vano o con punto: il nome da dargli, per esempio Camera 2' },
-    lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido dei testi; se manca, TESTI' }
+    qui: { tipo: 'booleano', predefinito: false, descrizione: 'Con punto: la scritta va in quel punto, non al centro del vano' },
+    lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, TESTI' }
   },
   aiuto: {
     breve: 'Scrive dentro ogni vano il suo nome e la superficie netta. Con un nome nuovo, rinomina un vano.',
     passi: ['Scrivi EV e Invio per etichettare tutti i vani.', 'Oppure scrivi il nome di un vano e, dopo, il nome nuovo da dargli.'],
     esempio: 'EV Invio Invio',
-    attenzione: 'La superficie scritta è un testo: se poi sposti i muri non cambia da sola. Cancellala e ripeti il comando. Le scritte sono in millimetri di carta: 2 il nome, 1,60 la superficie, a ogni scala.'
+    attenzione: 'Nome e superficie sono un oggetto solo, il vano: la superficie si aggiorna quando i muri cambiano, e il nome si cambia anche da Proprietà. Una scritta che c\'era già lascia il posto al vano, con lo stesso nome. Altezze in millimetri di carta: 2 il nome, 1,60 la superficie, a ogni scala.'
   },
-  esegui(ctx, { vano, punto, nome, lucido }) {
+  esegui(ctx, { vano, punto, nome, qui, lucido }) {
     if (nome && !vano && !punto) throw erroreUtente('Per dare un nome serve dire a quale vano: il suo nome di adesso, oppure un punto al suo interno', 'argomento');
     const vani = vano ? [edilVanoDi(ctx.doc, vano)] : edilVani(ctx.doc).filter(v => !punto || poligonoContiene(v.contorno, punto)), dove = edilSuLucido(ctx.doc, lucido, 'TESTI'), creati = [], cambiati = [];
     if (!vani.length) throw erroreUtente(punto ? 'Il punto ' + coppia(punto) + ' non sta in un vano chiuso dai muri' : 'Nessun vano chiuso dai muri');
-    // altezze in millimetri di carta: 2 per il nome, 1,6 per la superficie. I due testi hanno lo stesso punto e si scostano con "riga"
-    const scrivi = (v, testo, mm, riga) => creati.push(ctx.t.aggiungi({ tipo: 'testo', pos: v.centro, testo, altezza: edilTondo(mm * ctx.doc.scala / 1000), altezzaCarta: mm, riga, all: 'centro', ...dove }));
+    // un vano che ha già il suo oggetto si rinomina; gli altri lo ricevono, e prende il posto delle scritte che c'erano, con il loro nome
     for (const v of vani) {
-      if (v.etichetta && nome && nome.trim() !== v.nome) { ctx.t.cambia(v.etichetta, { testo: nome.trim() }); cambiati.push(v.etichetta); }
-      if (!v.etichetta) scrivi(v, (nome || v.nome).trim(), 2, -0.3);
-      if (!v.superficieScritta) scrivi(v, misura(v.area) + ' m²', 1.6, 1.375);
+      if (v.vano) { if (nome && nome.trim() !== v.nome) { ctx.t.cambia(v.vano, { nome: nome.trim() }); cambiati.push(v.vano); } continue; }
+      const scritte = ctx.doc.oggetti.filter(o => o.tipo === 'testo' && (o.id === v.etichetta || (/m²\s*$/.test(o.testo) && poligonoContiene(v.contorno, o.pos))) && lucidoUsabile(ctx.doc, o)), prima = scritte.find(o => o.id === v.etichetta);
+      for (const o of scritte) ctx.t.togli(o.id);
+      creati.push(ctx.t.aggiungi({ tipo: 'vano', pos: qui && punto ? punto : prima ? prima.pos : v.centro, nome: (nome || v.nome).trim(), altezza: edilTondo(2 * ctx.doc.scala / 1000), altezzaCarta: 2, ...dove }));
     }
     if (!creati.length && !cambiati.length) throw erroreUtente('I vani hanno già nome e superficie', 'vuoto');
     return { creati, cambiati, messaggio: nome ? 'Il vano ' + (vano || vani[0].nome) + ' ora si chiama ' + nome.trim() : conta(vani.length, 'vano etichettato', 'vani etichettati') };
@@ -28953,6 +29465,7 @@ comando({
     larghezza: { tipo: 'distanza', predefinito: 0.3, descrizione: 'La larghezza; per un pilastro circolare, il diametro' },
     profondita: { tipo: 'distanza', facoltativo: true, descrizione: 'Se manca, uguale alla larghezza' },
     angolo: { tipo: 'angolo', predefinito: 0, descrizione: 'Di quanto è girato' },
+    altezza: { tipo: 'distanza', facoltativo: true, descrizione: 'Un dato; se manca arriva al soffitto' },
     lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, MURI' }
   },
   aiuto: {
@@ -28962,8 +29475,8 @@ comando({
     esempio: 'PIL R 0,30 0,50 4;2 Invio',
     attenzione: 'Un pilastro sta per conto suo: non segue un muro che si sposta.'
   },
-  esegui(ctx, { punto, forma, larghezza, profondita, angolo, lucido }) {
-    const o = { tipo: 'pilastro', pos: punto, forma, larghezza, profondita: forma === 'circolare' ? larghezza : profondita || larghezza, angolo, ...edilSuLucido(ctx.doc, lucido, 'MURI') };
+  esegui(ctx, { punto, forma, larghezza, profondita, angolo, altezza, lucido }) {
+    const o = { tipo: 'pilastro', pos: punto, forma, larghezza, profondita: forma === 'circolare' ? larghezza : profondita || larghezza, angolo, ...(altezza ? { altezza } : {}), ...edilSuLucido(ctx.doc, lucido, 'MURI') };
     return { creati: [ctx.t.aggiungi(o)], messaggio: edilNome(o) + ', ' + edilPilastroTesto(o) };
   },
   *guida(ctx) {
@@ -30302,6 +30815,376 @@ pannello({
   }
 });
 
+// ---- 67-modello-comandi.js ----
+// COMANDI DEL MODELLO DELL'EDIFICIO: edificio (sola lettura), piano, solaio, tetto, trave. Non toccano la pagina: si provano con node (prove/modello.test.mjs).
+// I piani stanno in 37-modello-base.js, gli oggetti in 37-modello-elementi.js.
+
+// ---------- EDIFICIO: che cosa c'è nel modello ----------
+// mdlRiassunto(doc) -> { piani: [{ piano, codice, titolo, quota, altezza, vani, superficie, elementi }], superficie, avvisi }
+function mdlRiassunto(doc) {
+  const q = mdlQuadro(doc), vani = edilVani(doc), suoi = vani.map(v => (q.provvisorio ? '' : (mdlPianoA(doc, v.centro) || {}).id));
+  const piani = q.piani.map(({ piano, oggetti }) => {
+    const qui = vani.filter((v, i) => suoi[i] === piano.id), elementi = {};
+    for (const o of oggetti) if (MDL_ELEMENTI.includes(o.tipo)) elementi[o.tipo] = (elementi[o.tipo] || 0) + 1;
+    return { piano: piano.id, codice: piano.codice, titolo: piano.titolo, quota: piano.quota, altezza: piano.altezza, vani: qui.map(v => ({ nome: v.nome, area: arrotonda(v.area), altezza: piano.altezza })), superficie: arrotonda(qui.reduce((s, v) => s + v.area, 0)), elementi };
+  });
+  return { piani, superficie: arrotonda(piani.reduce((s, p) => s + p.superficie, 0)), avvisi: mdlAvvisi(doc) };
+}
+const mdlQuota = q => (q > 0 ? '+' : q < 0 ? '-' : '') + misura(Math.abs(q));
+comando({
+  nome: 'edificio', sigla: 'ED', alias: ['BUILDING'], titolo: 'Edificio', gruppo: 'interroga', icona: 'edificio', ordine: 45, solaLettura: true, subito: true,
+  parametri: {},
+  aiuto: {
+    breve: 'Dice com\'è fatto l\'edificio: i piani con quota, altezza e superficie netta, quanti elementi ha ognuno, e che cosa manca.',
+    passi: ['Scrivi ED e Invio.'],
+    esempio: 'ED Invio',
+    attenzione: 'Le altezze che nessuno ha scritto sono misure comuni, da confermare: il comando dice quante sono.'
+  },
+  esegui(ctx) {
+    const r = mdlRiassunto(ctx.doc);
+    return { ...r, messaggio: r.piani.map(p => mdlDetto(p) + ', quota ' + mdlQuota(p.quota) + ', alto ' + misura(p.altezza) + ' m' + (p.vani.length ? ', ' + conta(p.vani.length, 'vano', 'vani') + ', ' + misura(p.superficie) + ' m²' : '')).join('; ') + (r.avvisi.length ? '. ' + r.avvisi.join('. ') : '') };
+  }
+});
+
+// ---------- PIANO ----------
+// mdlZonaDa(doc, oggetti) -> il riquadro che li contiene, con un margine; null se non ce ne sono
+function mdlZonaDa(doc, oggetti, margine = MDL_MARGINE) {
+  const r = oggetti.reduce((x, o) => rqUnisci(x, oggettoIngombro(doc, o)), rqVuoto());
+  return rqEVuoto(r) ? null : [r.x1 - margine, r.y1 - margine, r.x2 + margine, r.y2 + margine].map(edilTondo);
+}
+const mdlDueAngoli = punti => { const r = rqDaPunti(punti); return [r.x1, r.y1, r.x2, r.y2].map(edilTondo); };
+// mdlConZone(doc, piani, nuova) -> gli stessi piani: il solo che non aveva una zona la riceve, intorno ai suoi oggetti e fuori da quella nuova
+function mdlConZone(doc, piani, nuova) {
+  return piani.map(p => {
+    if (p.zona) return p;
+    const n = { x1: nuova[0], y1: nuova[1], x2: nuova[2], y2: nuova[3] }, suoi = doc.oggetti.filter(o => MDL_ELEMENTI.includes(o.tipo) && mdlPunto(o) && !rqContienePunto(n, mdlPunto(o)));
+    for (const margine of [MDL_MARGINE, 1, 0.5, 0]) { const zona = mdlZonaDa(doc, suoi, margine); if (!zona) break; if (!mdlSopra(mdlRq({ zona }), n)) return { ...p, zona }; }
+    throw erroreUtente('La zona nuova tocca ' + mdlDetto(p) + ', che finora prendeva tutto il disegno: spostala, oppure dai prima una zona a quel piano', 'argomento');
+  });
+}
+comando({
+  nome: 'piano', sigla: 'PI', alias: ['LEVEL', 'STOREY'], titolo: 'Piano', gruppo: 'edilizia', icona: 'piano', ordine: 62,
+  parametri: {
+    azione: { tipo: 'scelta', valori: ['nuovo', 'copia', 'modifica', 'elimina'], predefinito: 'nuovo', descrizione: 'copia: un piano nuovo sopra quello indicato, con gli stessi muri; elimina: toglie il piano, non gli oggetti' },
+    piano: { tipo: 'testo', facoltativo: true, descrizione: 'Quale piano, per copia, modifica ed elimina: codice o titolo' },
+    codice: { tipo: 'testo', facoltativo: true, descrizione: 'PT, P1, S1. Se manca, il primo libero' },
+    titolo: { tipo: 'testo', facoltativo: true, descrizione: 'Piano terra, Piano primo' },
+    quota: { tipo: 'numero', facoltativo: true, descrizione: 'Del pavimento finito, in metri dallo zero dell\'edificio. Se manca, sopra l\'ultimo piano con un solaio di 0.30' },
+    altezza: { tipo: 'distanza', facoltativo: true, descrizione: 'Netta, da pavimento a soffitto; se manca 2.70, o quella del piano copiato' },
+    zona: { tipo: 'punti', min: 2, facoltativo: true, descrizione: 'Due angoli opposti del riquadro che raccoglie gli oggetti del piano. Serve dal secondo piano in poi' },
+    origine: { tipo: 'punto', facoltativo: true, descrizione: 'Il punto del disegno che sta sopra lo 0;0 degli altri piani, per esempio lo stesso spigolo in ogni pianta' },
+    tutto: { tipo: 'booleano', predefinito: false, descrizione: 'Con copia: anche arredi, scritte e quote, non solo muri, aperture e solai' }
+  },
+  aiuto: {
+    breve: 'Crea, copia o cambia un piano dell\'edificio: quota, altezza e la zona del disegno in cui sta la sua pianta.',
+    passi: ['Disegna le piante una accanto all\'altra.', 'Per ogni pianta scrivi PI, dai quota e altezza, e indica due angoli del riquadro che la contiene.', 'Indica lo stesso spigolo in ogni pianta: è il punto che mette i piani uno sopra l\'altro.'],
+    opzioni: 'Copia: rifà a destra la pianta di un piano, un livello più su. Modifica: cambia quota, altezza, nome o zona. Elimina: toglie il piano e lascia i suoi oggetti.',
+    esempio: 'PI Copia PT Invio',
+    attenzione: 'Un oggetto è del piano nella cui zona cade: ciò che sta fuori da ogni zona, come sezioni e legende, non entra nel modello. Un piano solo può non avere una zona: prende tutto.'
+  },
+  esegui(ctx, { azione, piano, codice, titolo, quota, altezza, zona, origine, tutto }) {
+    const { doc } = ctx, tutti = mdlPiani(doc), pulito = v => (typeof v === 'string' && v.trim() ? v.trim() : undefined), detto = p => mdlDetto(p) + ', quota ' + mdlQuota(p.quota) + ', alto ' + misura(p.altezza) + ' m';
+    codice = pulito(codice); titolo = pulito(titolo);
+    if (azione === 'elimina' || azione === 'modifica') {
+      if (!piano && tutti.length !== 1) throw erroreUtente(tutti.length ? 'Serve il piano: ' + tutti.map(mdlDetto).join(', ') : 'Il disegno non ha ancora piani', 'argomento');
+      const p = piano ? mdlCerca(doc, piano) : tutti[0];
+      if (azione === 'elimina') { mdlScrivi(ctx, tutti.filter(x => x !== p)); return { piano: p.id, messaggio: 'Tolto il piano ' + mdlDetto(p) + ': i suoi oggetti restano' }; }
+      if ([codice, titolo, quota, altezza, zona, origine].every(v => v === undefined)) throw erroreUtente('Che cosa cambia? Servono quota, altezza, titolo, codice, zona o origine', 'argomento');
+      const nuovo = { ...p, ...(codice ? { codice } : {}), ...(titolo ? { titolo } : {}), ...(quota !== undefined ? { quota } : {}), ...(altezza ? { altezza } : {}), ...(zona ? { zona: mdlDueAngoli(zona) } : {}), ...(origine ? { origine } : {}) };
+      mdlScrivi(ctx, tutti.map(x => (x === p ? nuovo : x)));
+      return { piano: p.id, messaggio: detto(nuovo) };
+    }
+    const da = azione === 'copia' ? (piano ? mdlCerca(doc, piano) : tutti[tutti.length - 1]) : null, sotto = da || tutti[tutti.length - 1];
+    if (azione === 'copia' && !da) throw erroreUtente('Il disegno non ha ancora un piano da copiare', 'argomento');
+    if (quota === undefined) quota = sotto ? edilTondo(sotto.quota + sotto.altezza + MDL_SOLAIO) : 0;
+    codice = codice || mdlCodice(tutti, quota);
+    const nuovo = { id: docIdNuovo(doc, 'p'), codice, titolo: titolo || mdlTitolo(codice), quota, altezza: altezza || (da ? da.altezza : MDL_ALTEZZA), origine: origine || [0, 0], ...(zona ? { zona: mdlDueAngoli(zona) } : {}) };
+    if (!da) {
+      if (tutti.length && !nuovo.zona) throw erroreUtente('Dal secondo piano in poi serve la zona: due angoli opposti del riquadro che contiene la sua pianta', 'argomento');
+      mdlScrivi(ctx, [...(nuovo.zona ? mdlConZone(doc, tutti, nuovo.zona) : tutti), nuovo]);
+      return { piano: nuovo.id, messaggio: detto(nuovo) };
+    }
+    // la copia va a destra di tutte le zone; se il piano di partenza non ne ha una, la riceve adesso
+    const suoi = mdlQuadro(doc).piani.find(x => x.piano === da).oggetti, prima = da.zona || mdlZonaDa(doc, suoi.filter(o => MDL_ELEMENTI.includes(o.tipo)));
+    if (!prima) throw erroreUtente('In ' + mdlDetto(da) + ' non c\'è nulla da copiare');
+    const altri = tutti.map(x => (x === da ? { ...da, zona: prima } : x)), passo = [edilTondo(Math.max(...altri.map(x => x.zona[2])) - prima[0] + 1), 0];
+    Object.assign(nuovo, { origine: origine || pSomma(da.origine, passo), zona: [prima[0] + passo[0], prima[1], prima[2] + passo[0], prima[3]].map(edilTondo) });
+    const scelti = suoi.filter(o => (tutto || ['muro', 'porta', 'finestra', 'pilastro', 'solaio', 'trave', 'vano'].includes(o.tipo)) && lucidoUsabile(doc, o)), m = matTrasla(...passo);
+    const creati = modAggiungiTutti(ctx, scelti.map(o => oggettoTrasformato(doc, o, m)));
+    mdlScrivi(ctx, [...altri, nuovo]);
+    return { piano: nuovo.id, creati, messaggio: detto(nuovo) + ', da ' + da.codice + ' con ' + conta(creati.length, 'oggetto', 'oggetti') };
+  },
+  *guida(ctx) {
+    const tutti = mdlPiani(ctx.doc), cheCosa = tutti.length ? yield chiedi.opzione('Piano', ['Nuovo', 'Copia', 'Modifica', 'Elimina'], { predefinito: 'Nuovo' }) : 'Nuovo', azione = cheCosa.toLowerCase();
+    const piano = azione === 'nuovo' ? undefined : yield chiedi.testo('Quale piano (' + tutti.map(p => p.codice).join(', ') + ')', { predefinito: tutti[tutti.length - 1].codice });
+    if (azione === 'copia' || azione === 'elimina') return void ctx.esegui({ azione, piano });
+    const p = piano ? mdlCerca(ctx.doc, piano) : null, ultimo = tutti[tutti.length - 1];
+    const quota = yield chiedi.numero('Quota del pavimento', { predefinito: p ? p.quota : ultimo ? edilTondo(ultimo.quota + ultimo.altezza + MDL_SOLAIO) : 0 }), altezza = yield chiedi.distanza('Altezza da pavimento a soffitto', { predefinito: p ? p.altezza : ultimo ? ultimo.altezza : MDL_ALTEZZA });
+    const dati = { azione, ...(piano ? { piano } : {}), quota, altezza };
+    const primo = yield chiedi.punto('Un angolo della zona' + (p ? ', o Invio per lasciarla com\'è' : tutti.length ? '' : ', o Invio per tutto il disegno'), { facoltativo: !!p || !tutti.length });
+    if (primo === null) return void ctx.esegui(dati);
+    const opposto = yield chiedi.punto('L\'angolo opposto', { da: primo, anteprima: q => [{ tipo: 'polilinea', chiusa: true, punti: rqAngoli(rqDaPunti([primo, q])) }] });
+    const origine = yield chiedi.punto('Lo spigolo che sta sopra quello degli altri piani, o Invio per 0;0', { facoltativo: true });
+    ctx.esegui({ ...dati, zona: [primo, opposto], ...(origine ? { origine } : {}) });
+  }
+});
+
+// ---------- SOLAIO E TETTO ----------
+// mdlGiroDi(doc, punto) -> il contorno esterno della costruzione che contiene il punto, dalle facce esterne dei muri
+function mdlGiroDi(doc, punto) {
+  const giri = edilMaglie(doc, undefined, true).map(v => v.contorno.slice().reverse()).filter(c => poligonoContiene(c, punto)).sort((a, b) => mdlArea(a) - mdlArea(b));
+  if (!giri.length) throw erroreUtente('Nessun giro di muri chiuso intorno a quel punto: indica i punti del contorno', 'argomento');
+  return giri[0];
+}
+function mdlContorno(doc, punti, punto) {
+  if (!punti && !punto) throw erroreUtente('Servono i punti del contorno, oppure un punto dentro la pianta', 'argomento');
+  const c = mdlDritto(punti || mdlGiroDi(doc, punto));
+  if (c.length < 3 || mdlArea(c) < 0.01) throw erroreUtente('Il contorno non racchiude una superficie', 'argomento');
+  return c;
+}
+// mdlStrati(ctx, nome, generi) -> { tipologia, spessore } da dare all'oggetto, o {}
+function mdlStrati(ctx, nome, generi) {
+  if (!nome) return {};
+  const t = tplMetti(ctx, nome);
+  if (!t.strati || !generi.includes(t.di)) throw erroreUtente('La tipologia ' + t.codice + ' ' + t.titolo + ' non è di ' + generi.map(g => TPL_DI[g][0].toLowerCase()).join(', '), 'argomento');
+  return { tipologia: t.id, spessore: tplSpessore(t) };
+}
+// mdlForoScala(doc, scala, piano) -> il contorno della scala, portato sul piano del solaio
+function mdlForoScala(doc, o, solaio) {
+  const q = mdlQuadro(doc), a = q.di.get(o.id), b = q.di.get(solaio.id), passo = a && b ? pMeno(b.origine, a.origine) : [0, 0];
+  return mdlScalaGiro(o).map(p => pSomma(p, passo).map(edilTondo));
+}
+// mdlScalaGiro(scala o rampa) -> il contorno in pianta, pozzo compreso
+function mdlScalaGiro(o) {
+  const u = pPolare([0, 0], 1, o.angolo), q0 = edilLocale(o.pos, u, [-u[1], u[0]]);
+  if (o.tipo === 'rampa') return [[0, -1], [1, -1], [1, 1], [0, 1]].map(([x, y]) => q0(x * o.lunghezza, y * o.larghezza / 2));
+  const g = scaGeo(o), q = ([x, y]) => q0(x, o.svolta === 'dx' ? -y : y);
+  if (g.tonda) return Array.from({ length: 24 }, (_, i) => pPolare(o.pos, g.ri + o.larghezza, i * 15));
+  const sx = g.giro === 180 ? [g.sx[0], g.sx[g.sx.length - 1]] : g.sx;
+  return mdlDritto([...g.dx, ...sx.slice().reverse()].map(q));
+}
+comando({
+  nome: 'solaio', sigla: 'SOL', alias: ['SLAB'], titolo: 'Solaio', gruppo: 'edilizia', icona: 'solaio', ordine: 64,
+  parametri: {
+    azione: { tipo: 'scelta', valori: ['nuovo', 'foro'], predefinito: 'nuovo', descrizione: 'foro: apre un vuoto in un solaio' },
+    punto: { tipo: 'punto', facoltativo: true, descrizione: 'Un punto dentro la pianta: il contorno è quello esterno dei muri' },
+    punti: { tipo: 'punti', min: 3, facoltativo: true, descrizione: 'Il contorno del solaio, o del foro' },
+    spessore: { tipo: 'distanza', predefinito: MDL_SOLAIO, descrizione: 'Tutto compreso, pavimento e intonaco' },
+    quota: { tipo: 'numero', facoltativo: true, descrizione: 'La faccia di sopra rispetto al pavimento del piano; se manca 0, cioè il solaio su cui si cammina' },
+    tipologia: { tipo: 'testo', facoltativo: true, descrizione: 'Una stratigrafia di solaio o contro terra: lo spessore è il suo' },
+    solaio: { tipo: 'oggetto', facoltativo: true, descrizione: 'Con foro: quale solaio' },
+    scala: { tipo: 'oggetto', facoltativo: true, descrizione: 'Con foro, al posto dei punti: la scala o la rampa che ci passa, anche se sta nella pianta di sotto' },
+    lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, SOLAI' }
+  },
+  aiuto: {
+    breve: 'Mette un solaio sotto una pianta, con i suoi fori. Nel modello è il pavimento del piano.',
+    passi: ['Fai clic dentro la pianta: il contorno è quello esterno dei muri.', 'Oppure scegli Punti e indica il contorno.'],
+    opzioni: 'Punti: il contorno a mano. Foro: un vuoto in un solaio, dai punti o da una scala. Spessore: tutto compreso.',
+    esempio: 'SOL 4;3 Invio',
+    attenzione: 'Il contorno non segue i muri: se la pianta cambia, rifai il solaio o sposta i suoi punti. L\'ultimo piano è chiuso dal tetto, non da un solaio.'
+  },
+  esegui(ctx, { azione, punto, punti, spessore, quota, tipologia, solaio, scala, lucido }) {
+    if (azione === 'foro') {
+      const o = solaio && docOggetto(ctx.doc, solaio), s = scala && docOggetto(ctx.doc, scala);
+      if (!o || o.tipo !== 'solaio') throw erroreUtente('Serve il solaio da forare', 'argomento');
+      if (s && !['scala', 'rampa'].includes(s.tipo)) throw erroreUtente('L\'oggetto ' + scala + ' non è una scala', 'argomento');
+      if (!s && !punti) throw erroreUtente('Servono i punti del foro, oppure la scala che ci passa', 'argomento');
+      const giro = s ? mdlForoScala(ctx.doc, s, o) : punti;
+      if (!giro.every(p => poligonoContiene(o.contorno, p) || o.contorno.some((a, i) => segDistanza(p, a, o.contorno[(i + 1) % o.contorno.length]) < 0.005))) throw erroreUtente('Il foro esce dal solaio' + (s ? ': la scala non sta tutta sotto di lui' : ''), 'argomento');
+      ctx.t.cambia(o.id, { fori: [...(o.fori || []), { punti: giro }] });
+      return { cambiati: [o.id], messaggio: 'Foro di ' + misura(mdlArea(giro)) + ' m² nel solaio, ora di ' + misura(mdlAreaSolaio(docOggetto(ctx.doc, o.id))) + ' m²' };
+    }
+    const o = { tipo: 'solaio', contorno: mdlContorno(ctx.doc, punti, punto), spessore, ...mdlStrati(ctx, tipologia, ['solaio', 'terra', 'controsoffitto']), ...(quota ? { quota } : {}), ...mdlSulLucido(ctx, lucido, 'SOLAI') };
+    return { creati: [mdlInFondo(ctx, ctx.t.aggiungi(o))], messaggio: 'Solaio di ' + misura(mdlAreaSolaio(o)) + ' m², spesso ' + misura(o.spessore) + ' m' };
+  },
+  *guida(ctx) {
+    let spessore = MDL_SOLAIO;
+    for (;;) {
+      const r = yield chiedi.punto('Un punto dentro la pianta (spessore ' + misura(spessore) + ')', { opzioni: ['Punti', 'Foro', 'Spessore'] });
+      if (r.opzione === 'Spessore') { spessore = yield chiedi.distanza('Spessore del solaio', { predefinito: spessore }); continue; }
+      if (r.opzione === 'Punti') return void ctx.esegui({ punti: yield* mdlChiediGiro('Primo punto del contorno'), spessore });
+      if (r.opzione !== 'Foro') return void ctx.esegui({ punto: r, spessore });
+      const solaio = (yield chiedi.oggetto('Solaio da forare')).id, s = yield chiedi.oggetto('La scala che ci passa', { opzioni: ['Punti'] });
+      return void ctx.esegui({ azione: 'foro', solaio, ...(s.opzione ? { punti: yield* mdlChiediGiro('Primo punto del foro') } : { scala: s.id }) });
+    }
+  }
+});
+function* mdlChiediGiro(invito) {
+  const punti = [yield chiedi.punto(invito)];
+  for (;;) {
+    const p = yield chiedi.punto(punti.length < 3 ? 'Punto successivo' : 'Punto successivo, Invio per chiudere', { da: punti[punti.length - 1], facoltativo: punti.length >= 3, anteprima: q => [{ tipo: 'polilinea', chiusa: punti.length > 1, punti: [...punti, q] }] });
+    if (p === null) return punti;
+    punti.push(p);
+  }
+}
+// mdlTimpani(contorno, 'corti') -> i numeri dei lati senza falda, da 0. Vale: nessuno, corti, lunghi, nord, est, sud, ovest, o i numeri dei lati da 1
+function mdlTimpani(contorno, testo) {
+  const verso = mdlConvesso(contorno), lati = contorno.map((a, i) => { const b = contorno[(i + 1) % contorno.length]; return { i, L: pDist(a, b), lato: EDIL_LATI[Math.round(aNorma(pAngolo(a, b) - 90 * verso) / 90) % 4] }; }), L = lati.map(l => l.L), scelti = new Set();
+  for (const parola of String(testo || 'nessuno').toLowerCase().split(/[\s,;]+/).filter(Boolean)) {
+    const n = Number(parola), quali = parola === 'nessuno' ? [] : parola === 'corti' ? lati.filter(l => l.L < Math.min(...L) + 0.01) : parola === 'lunghi' ? lati.filter(l => l.L > Math.max(...L) - 0.01) : EDIL_LATI.includes(parola) ? lati.filter(l => l.lato === parola) : Number.isInteger(n) && n >= 1 && n <= lati.length ? [lati[n - 1]] : null;
+    if (!quali) throw erroreUtente('Timpani: "' + parola + '" non va. Vale nessuno, corti, lunghi, nord, est, sud, ovest, oppure i numeri dei lati, da 1 a ' + lati.length, 'argomento');
+    quali.forEach(l => scelti.add(l.i));
+  }
+  if (scelti.size === lati.length) throw erroreUtente('Un tetto a falde ha almeno una falda: non tutti i lati possono essere timpani', 'argomento');
+  return [...scelti].sort((a, b) => a - b);
+}
+comando({
+  nome: 'tetto', sigla: 'TET', alias: ['ROOF'], titolo: 'Tetto', gruppo: 'edilizia', icona: 'tetto', ordine: 66,
+  parametri: {
+    punto: { tipo: 'punto', facoltativo: true, descrizione: 'Un punto dentro la pianta dell\'ultimo piano: il contorno è quello esterno dei muri' },
+    punti: { tipo: 'punti', min: 3, facoltativo: true, descrizione: 'Al posto del punto: il contorno, sul filo esterno dei muri' },
+    forma: { tipo: 'scelta', valori: ['piano', 'falde'], predefinito: 'piano', descrizione: 'falde: da ogni lato sale una falda, tranne che dai timpani' },
+    pendenza: { tipo: 'numero', predefinito: 30, min: 1, descrizione: 'In percento, per le falde' },
+    timpani: { tipo: 'testo', facoltativo: true, descrizione: 'I lati senza falda: corti (tetto a due falde), lunghi, nord, est, sud, ovest, o i numeri dei lati. Tre timpani fanno una falda sola' },
+    sporto: { tipo: 'numero', min: 0, predefinito: 0, descrizione: 'Quanto il tetto esce dai muri, in metri' },
+    spessore: { tipo: 'distanza', predefinito: MDL_SOLAIO, descrizione: 'Tutto compreso, misurato di taglio' },
+    quota: { tipo: 'numero', facoltativo: true, descrizione: 'L\'imposta sul filo esterno dei muri, dal pavimento del piano; se manca, l\'altezza del piano' },
+    parapetto: { tipo: 'numero', min: 0, facoltativo: true, descrizione: 'Con forma piano: quanto il parapetto sale sopra il tetto' },
+    muretto: { tipo: 'distanza', facoltativo: true, descrizione: 'Lo spessore del parapetto; se manca, 0.20' },
+    tipologia: { tipo: 'testo', facoltativo: true, descrizione: 'Una stratigrafia di tetto o di solaio: lo spessore è il suo' },
+    lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, TETTO' }
+  },
+  aiuto: {
+    breve: 'Copre una pianta con un tetto piano o a falde. Di un tetto a falde trova da solo colmi e displuvi.',
+    passi: ['Scegli Piano, Padiglione o Due falde.', 'Fai clic dentro la pianta dell\'ultimo piano.'],
+    opzioni: 'Padiglione: una falda per lato. Due falde: i lati corti restano timpani. Pendenza, Sporto e Spessore si chiedono a richiesta.',
+    esempio: 'TET D 4;3',
+    attenzione: 'Il contorno deve essere convesso: una pianta a L si copre con due tetti che si incontrano. Tutte le falde hanno la stessa pendenza.'
+  },
+  esegui(ctx, { punto, punti, forma, pendenza, timpani, sporto, spessore, quota, parapetto, muretto, tipologia, lucido }) {
+    const contorno = mdlContorno(ctx.doc, punti, punto);
+    if (!mdlConvesso(contorno)) throw erroreUtente('Il contorno di un tetto deve essere convesso: copri la pianta con più tetti, uno per corpo', 'argomento');
+    if (pendenza > 300) throw erroreUtente('La pendenza è in percento: il massimo è ' + misura(300), 'argomento');
+    const falde = forma === 'falde', senza = falde ? mdlTimpani(contorno, timpani) : [];
+    const o = { tipo: 'tetto', contorno, forma, spessore, ...mdlStrati(ctx, tipologia, ['tetto', 'solaio']), ...(falde ? { pendenza } : {}), sporto, ...(quota !== undefined ? { quota } : {}), ...(!falde && parapetto ? { parapetto, muretto: muretto || 0.2 } : {}), ...(senza.length ? { timpani: senza } : {}), ...mdlSulLucido(ctx, lucido, 'TETTO') }, t = mdlTetto({ pendenza: 30, ...o });
+    return { creati: [ctx.t.aggiungi(o)], messaggio: falde ? 'Tetto a ' + conta(t.falde.length, 'falda', 'falde') + ', pendenza ' + misura(pendenza) + ' %, colmo ' + misura(t.alto) + ' m sopra l\'imposta' : 'Tetto piano di ' + misura(mdlArea(t.contorno)) + ' m²' };
+  },
+  *guida(ctx) {
+    const u = { forma: 'piano', pendenza: 30, sporto: 0, spessore: MDL_SOLAIO };
+    for (;;) {
+      const r = yield chiedi.punto('Un punto dentro la pianta (' + (u.forma === 'piano' ? 'piano' : (u.timpani ? 'due falde' : 'padiglione') + ', ' + misura(u.pendenza) + ' %') + ')', { opzioni: ['Piano', 'Padiglione', 'Due falde', 'Pendenza', 'Sporto', 'Spessore'] });
+      if (r.opzione === 'Piano') { u.forma = 'piano'; delete u.timpani; }
+      else if (r.opzione === 'Padiglione') { u.forma = 'falde'; delete u.timpani; }
+      else if (r.opzione === 'Due falde') { u.forma = 'falde'; u.timpani = 'corti'; }
+      else if (r.opzione === 'Pendenza') u.pendenza = yield chiedi.numero('Pendenza in percento', { predefinito: u.pendenza, min: 1 });
+      else if (r.opzione === 'Sporto') u.sporto = yield chiedi.numero('Sporto dai muri', { predefinito: u.sporto, min: 0 });
+      else if (r.opzione === 'Spessore') u.spessore = yield chiedi.distanza('Spessore del tetto', { predefinito: u.spessore });
+      else return void ctx.esegui({ punto: r, ...u });
+    }
+  }
+});
+
+// ---------- TRAVE ----------
+comando({
+  nome: 'trave', sigla: 'TRA', alias: ['BEAM'], titolo: 'Trave', gruppo: 'edilizia', icona: 'trave', ordine: 47,
+  parametri: {
+    da: { tipo: 'punto', descrizione: 'Il primo capo dell\'asse' },
+    a: { tipo: 'punto', descrizione: 'Il secondo capo' },
+    larghezza: { tipo: 'distanza', predefinito: 0.3, descrizione: 'In pianta' },
+    altezza: { tipo: 'distanza', predefinito: 0.3, descrizione: 'Della sezione' },
+    quota: { tipo: 'numero', facoltativo: true, descrizione: 'La faccia di sopra, dal pavimento del piano; se manca, il soffitto: la trave resta a vista sotto il solaio' },
+    lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, TRAVI' }
+  },
+  aiuto: {
+    breve: 'Mette una trave, tratteggiata in pianta perché sta sopra il taglio.',
+    passi: ['Indica i due capi dell\'asse.'],
+    opzioni: 'Larghezza e Altezza: la sezione.',
+    esempio: 'TRA 0;3 5;3',
+    attenzione: 'Le misure sono di disegno: non c\'è un calcolo.'
+  },
+  esegui(ctx, { da, a, larghezza, altezza, quota, lucido }) {
+    if (pUguali(da, a, EDIL_TOLL)) throw erroreUtente('I due capi della trave coincidono');
+    return { creati: [ctx.t.aggiungi({ tipo: 'trave', da, a, larghezza, altezza, ...(quota !== undefined ? { quota } : {}), ...mdlSulLucido(ctx, lucido, 'TRAVI') })], messaggio: 'Trave ' + misura(larghezza) + ' x ' + misura(altezza) + ' m, lunga ' + misura(pDist(da, a)) + ' m' };
+  },
+  *guida(ctx) {
+    const u = { larghezza: 0.3, altezza: 0.3 };
+    for (;;) {
+      const da = yield chiedi.punto('Primo capo (' + misura(u.larghezza) + ' x ' + misura(u.altezza) + ')', { opzioni: ['Larghezza', 'Altezza'] });
+      if (da.opzione) { const k = da.opzione.toLowerCase(); u[k] = yield chiedi.distanza(da.opzione, { predefinito: u[k] }); continue; }
+      const a = yield chiedi.punto('Secondo capo', { da, anteprima: p => [{ tipo: 'trave', da, a: p, ...u }] });
+      return void ctx.esegui({ da, a, ...u });
+    }
+  }
+});
+
+// ---- 67-modello-pannello.js ----
+// MODELLO DELL'EDIFICIO A SCHERMO: il pannello Edificio con i piani, le zone disegnate sul Modello, le voci dei menu e le icone.
+// Ogni gesto è un comando di 67-modello-comandi.js: si annulla e si ritrova nella storia.
+
+Object.assign(ICONE, {
+  edificio: 'M4 20V9l8-5 8 5v11zM4 14.5h16M10 20v-5.5h4V20M9 11.5h.1M15 11.5h.1',
+  piano: 'M3.5 20h17M3.5 14h17M3.5 8h17M6 20V8M18 20V8M10 4.5l2-2 2 2M12 2.5V8',
+  solaio: 'M3 9l9-4 9 4-9 4zM3 9v3.5l9 4 9-4V9M12 13v3.5',
+  tetto: 'M2.5 13L12 5l9.5 8M5 11v8.5h14V11M12 5v4',
+  trave: 'M3 7h18v4.5H3zM6 11.5V20M18 11.5V20',
+  'piano-copia': 'M4 19h11v-4H4zM9 11h11V7H9zM17.5 19v-4M15.5 17h4'
+});
+voceMenu({ menu: 'Inserisci', comando: 'trave', dentro: 'edilizia', ordine: 145.5 });
+voceMenu({ menu: 'Inserisci', comando: 'solaio', dentro: 'edilizia', ordine: 148 });
+voceMenu({ menu: 'Inserisci', comando: 'tetto', dentro: 'edilizia', ordine: 149 });
+voceMenu({ menu: 'Inserisci', comando: 'piano', dentro: 'edilizia', ordine: 149.5 });
+voceMenu({ menu: 'Strumenti', comando: 'edificio', ordine: 42 });
+
+const MDL_STATO = { aperto: '' };   // il piano aperto nel pannello
+// mdlInquadra(piano): porta la vista sulla sua zona
+function mdlInquadra(p) {
+  const r = mdlRq(p);
+  if (!r) return;
+  vistaInquadra(W.vista, r, 0.05);
+  notizia('vista');
+}
+// mdlCampo(pulsante, piano, 'quota'): al posto del valore un campo. Invio scrive, Esc lascia, uscire scrive se è cambiato
+function mdlCampo(pulsante, p, chiave) {
+  const numero = ['quota', 'altezza'].includes(chiave), prima = numero ? misura(p[chiave]) : p[chiave];
+  let chiuso = false;
+  const chiudi = (scrivi, conFuoco) => {
+    if (chiuso) return;
+    chiuso = true;
+    const testo = campo.value.trim(), v = numero ? leggiMisura(testo) : testo;
+    if (scrivi && testo && testo !== prima) { if (numero && !Number.isFinite(v)) avviso('"' + testo + '" non è un numero'); else faiComando('piano', { azione: 'modifica', piano: p.id, [chiave]: v }); }
+    if (campo.isConnected) campo.replaceWith(pulsante);
+    const nuovo = document.getElementById(pulsante.id);
+    if (conFuoco && nuovo) nuovo.focus();
+  };
+  const campo = el('input.leg-campo', { type: 'text', id: 'mdl-campo', value: prima, autocomplete: 'off', inputmode: numero ? 'decimal' : 'text', 'aria-label': chiave[0].toUpperCase() + chiave.slice(1) + ' di ' + mdlDetto(p),
+    onkeydown: e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); chiudi(true, true); } else if (e.key === 'Escape') { e.preventDefault(); chiudi(false, true); } }, onblur: () => chiudi(true, false) });
+  pulsante.replaceWith(campo);
+  campo.focus(); campo.select();
+}
+pannello({
+  id: 'edificio', titolo: 'Edificio', ordine: 12, quando: () => !!W && mdlPiani(W.doc).length > 0, aiuto: 'mdl-piani', ascolta: ['documento', 'aperto', 'proposta'],
+  azioni: () => [el('button.bq', { type: 'button', id: 'mdl-copia', 'aria-label': 'Copia l\'ultimo piano un livello più su', title: 'Copia l\'ultimo piano un livello più su (PI Copia)', 'data-comando': 'piano', onclick: () => faiComando('piano', { azione: 'copia' }) }, icona('piano-copia')),
+    el('button.bq', { type: 'button', id: 'mdl-nuovo', 'aria-label': 'Nuovo piano', title: 'Nuovo piano (PI)', 'data-comando': 'piano', onclick: () => { if (avviaComando('piano', 'pannello')) W.sessione.opzione('Nuovo'); } }, icona('aggiungi'))],
+  disegna: () => {
+    const r = mdlRiassunto(W.doc), piani = mdlPiani(W.doc);
+    const riga = (p, n) => {
+      const suo = r.piani.find(x => x.piano === p.id), aperto = MDL_STATO.aperto === p.id, dato = (chiave, titolo, valore) => { const b = el('button.prop-valore', { type: 'button', id: 'mdl-' + chiave + '-' + n, testo: valore, title: valore, 'aria-label': titolo + ': ' + valore + ', cambia', onclick: () => mdlCampo(b, p, chiave) }); return el('div.prop', {}, el('dt', { testo: titolo }), el('dd', {}, b)); };
+      const nome = el('button.leg-nome', { type: 'button', id: 'mdl-piano-' + n, testo: mdlDetto(p), title: 'Inquadra ' + mdlDetto(p), 'aria-expanded': String(aperto), onclick: () => { MDL_STATO.aperto = aperto ? '' : p.id; if (!aperto) mdlInquadra(p); pannelliAggiorna('documento'); const b = document.getElementById('mdl-piano-' + n); if (b) b.focus(); } });
+      return el('div.mdl-piano', { 'data-aperto': aperto ? 'si' : 'no' }, el('div.leg-riga', {}, nome, el('span.mdl-quota', { testo: mdlQuota(p.quota) })),
+        aperto && el('dl', {}, dato('quota', 'Quota', mdlQuota(p.quota) + ' m'), dato('altezza', 'Altezza', misura(p.altezza) + ' m'), dato('codice', 'Codice', p.codice), dato('titolo', 'Titolo', p.titolo || 'nessuno'),
+          el('div.prop', {}, el('dt', { testo: 'Superficie' }), el('dd', { testo: suo && suo.vani.length ? misura(suo.superficie) + ' m²' : 'nessun vano' })),
+          el('button.leg-da', { type: 'button', id: 'mdl-togli-' + n, testo: 'Togli il piano', title: 'Toglie il piano, non i suoi oggetti', onclick: () => faiComando('piano', { azione: 'elimina', piano: p.id }) })));
+    };
+    // dall'alto in basso, come in una sezione
+    return [...piani.map((p, i) => [p, i]).reverse().map(([p, i]) => riga(p, i)), ...r.avvisi.map(testo => el('p.pannello-nota', { testo }))];
+  }
+});
+
+// le zone dei piani sul Modello: una riga tratteggiata e il codice, in alto a sinistra
+sovrapposizione((c, { schermo, colore: tono, lavoro }) => {
+  if (lavoro.tavola || !mdlPiani(lavoro.doc).length) return;
+  c.save();
+  c.globalAlpha = 0.6; c.lineWidth = 1; c.setLineDash([6, 5]); c.strokeStyle = c.fillStyle = tono('--testo-2'); c.font = '600 11px "Space Grotesk", system-ui, sans-serif'; c.textBaseline = 'bottom'; c.textAlign = 'left';
+  for (const p of mdlPiani(lavoro.doc)) {
+    if (!p.zona) continue;
+    const [x1, y2] = schermo([p.zona[0], p.zona[1]]).map(Math.round), [x2, y1] = schermo([p.zona[2], p.zona[3]]).map(Math.round);
+    if (x2 - x1 < 24) continue;
+    c.strokeRect(x1 + 0.5, y1 + 0.5, x2 - x1, y2 - y1);
+    c.fillText(mdlDetto(p) + ' ' + mdlQuota(p.quota), x1 + 1, y1 - 3);
+  }
+  c.restore();
+}, 10);
+
 // ---- 67-nodi-comandi.js ----
 // NODI, il comando: un nodo costruttivo con gli strati scelti. Non tocca la pagina: i comandi si provano con node (prove/nodi.test.mjs). Motore: 37-nodi.js.
 
@@ -31533,7 +32416,7 @@ comando({
     const servono = tipo => { const m = tipo ? pezzi.filter(o => o.tipo === tipo) : pezzi; if (!m.length) throw erroreUtente('Servono ' + (tipo ? TPL_PAROLE[tipo][1] : 'muri, porte, finestre o pilastri') + ': fra gli oggetti indicati non ce ne sono', 'argomento'); return m; };
     const detta = t => t.codice + ' ' + t.titolo + (t.strati ? ', ' + misura(tplSpessore(t) * 100) + ' cm' : ', ' + tplTesto(t));
     // dai(pezzi, campi): le misure nuove, e la tipologia se è da dare. Rende i pezzi a cui non stanno nel muro, rimasti com'erano
-    const dai = (quali, t, altro = {}) => quali.filter(o => { const c = o.tipo === 'muro' ? { spessore: tplSpessore(t) } : tplVeste(doc, docOggetto(doc, o.id), t.campi); if (c) ctx.t.cambia(o.id, { ...c, ...altro }); return !c; });
+    const dai = (quali, t, altro = {}) => quali.filter(o => { const c = TPL_STRATI.includes(o.tipo) ? { spessore: tplSpessore(t) } : tplVeste(doc, docOggetto(doc, o.id), t.campi); if (c) ctx.t.cambia(o.id, { ...c, ...altro }); return !c; });
     const stretti = n => (n ? '. ' + (n > 1 ? n + ' non ci stanno nel loro muro e restano com\'erano' : '1 non ci sta nel suo muro e resta com\'era') : '');
     if (azione === 'ricava') {
       const { nuove, dati, bloccati } = tplRicava(ctx, oggetti ? servono() : doc.oggetti);
@@ -31585,7 +32468,7 @@ comando({
     const auto = tplPezzi(t.di) && t.titolo === edilNome({ ...c0, tipo: t.di }) ? { titolo: edilNome({ ...nuovi, tipo: t.di }) } : {};
     const nuova = tplControlla({ ...resto, ...auto, ...corpo, ...(Object.keys(dati).length ? { dati } : {}), ...(titolo ? { titolo: titolo.trim() } : {}), ...(codice ? { codice: libero(codice, t.id) } : {}) });
     // segue chi aveva le misure di prima; una misura che la tipologia non diceva e il pezzo sì è stata scritta a mano
-    const seguono = suoi.filter(o => tplDelPezzo(doc, o) && (o.tipo === 'muro' || Object.keys(nuova.campi).every(k => c0[k] !== undefined || k === 'vetrata' || o[k] === undefined)));
+    const seguono = suoi.filter(o => tplDelPezzo(doc, o) && (TPL_STRATI.includes(o.tipo) || Object.keys(nuova.campi).every(k => c0[k] !== undefined || k === 'vetrata' || o[k] === undefined)));
     tplScrivi(ctx, tplTutte(doc).map(x => (x === t ? nuova : x)));
     const mosso = nuova.strati ? Math.abs(tplSpessore(nuova) - tplSpessore(t)) >= 1e-6 : tplFirma(nuova.campi) !== tplFirma(c0), fuori = mosso ? dai(seguono, nuova) : [], fermi = suoi.length - seguono.length, presi = seguono.filter(o => !fuori.includes(o));
     return { cambiati: presi.map(o => o.id), tipologia: t.id, codice: nuova.codice, messaggio: detta(nuova) + ': ' + (TPL_CAMPI[t.di] ? conta(presi.length, { porta: 'porta aggiornata', finestra: 'finestra aggiornata', pilastro: 'pilastro aggiornato' }[t.di] || 'muro aggiornato', { porta: 'porte aggiornate', finestra: 'finestre aggiornate', pilastro: 'pilastri aggiornati' }[t.di] || 'muri aggiornati') : 'cambiata')
@@ -33304,7 +34187,7 @@ function vistaImpostazioni() {
 
     // versione e firma in fondo (R2, R7): lo stesso numero della schermata di avvio, perché arriva dalla stessa fonte (R11).
     // Se una versione nuova aspetta, qui resta il pulsante per passarci anche dopo che l'avviso è andato via (R9).
-    el('footer.piede', {}, el('span', { testo: 'lucido' }), el('span.mono', { id: 'versione', testo: 'versione 0.11.0' }), el('b', { testo: 'nautargo' }),
+    el('footer.piede', {}, el('span', { testo: 'lucido' }), el('span.mono', { id: 'versione', testo: 'versione 0.12.0' }), el('b', { testo: 'nautargo' }),
       aggiorna && el('button.btn', { type: 'button', id: 'aggiorna', testo: 'Aggiorna alla versione nuova', onclick: aggiorna }))
   ];
 }
@@ -34333,7 +35216,7 @@ let aggiorna = null;   // quando una versione nuova è pronta: la funzione che c
 function servizio() {
   // dopo un aggiornamento chiesto da qui, la pagina ricaricata lo conferma
   try {
-    if (sessionStorage.getItem('lucido-aggiornata')) { sessionStorage.removeItem('lucido-aggiornata'); avviso('Aggiornata alla versione 0.11.0'); }
+    if (sessionStorage.getItem('lucido-aggiornata')) { sessionStorage.removeItem('lucido-aggiornata'); avviso('Aggiornata alla versione 0.12.0'); }
   } catch (e) {}
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   const sw = navigator.serviceWorker;

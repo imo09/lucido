@@ -230,11 +230,14 @@ function edilAggancioMuro(doc, p, tolleranza = 0.5) {
 
 // ---------- vani ----------
 // edilVani(doc) -> i vani chiusi dai muri, ognuno con nome, superficie netta, perimetro, dimensioni, contorno netto, centro, muri, pareti e aperture.
+// Di un vano che ha il suo oggetto (37-modello-elementi.js) "vano" ne è l'id.
 // Come li trova: le mezzerie dei muri, allungate di poco, si tagliano a vicenda e formano una rete; ogni maglia chiusa è un vano.
 // Il contorno netto è fatto dalle facce dei muri che guardano dentro. Il nome è il testo scritto dentro il vano, se c'è; altrimenti "Vano 1", "Vano 2".
 const EDIL_LATI = ['est', 'nord', 'ovest', 'sud'];
-function edilVani(doc) {
-  const veri = edilQuadro(doc).muri.filter(m => lucidoUsabile(doc, m.o, true)), muri = veri.flatMap(edilSpicchi);
+// edilMaglie(doc, buono) -> gli stessi vani senza nome; buono(oggetto) dice quali muri e pilastri contano.
+// Con fuori: true dà invece i contorni esterni delle costruzioni, dalle facce dei muri che guardano fuori
+function edilMaglie(doc, buono = o => lucidoUsabile(doc, o, true), fuori = false) {
+  const veri = edilQuadro(doc).muri.filter(m => buono(m.o)), muri = veri.flatMap(edilSpicchi);
   if (muri.length < 3) return [];
   const allunga = Math.max(...muri.map(m => m.t)) / 2 + 0.02;
   // gli spicchi di un muro curvo si toccano nei loro vertici e si allungano solo ai due capi del muro
@@ -285,15 +288,21 @@ function edilVani(doc) {
     }
     let area = 0;   // le aree si contano dal primo punto, non dall'origine: valgono anche con coordinate di milioni di metri
     for (const x of giro) area += edilVettore(pMeno(nodi[x.u], nodi[giro[0].u]), pMeno(nodi[x.v], nodi[giro[0].u]));
-    if (area / 2 > 0.01) maglie.push(giro);   // le maglie interne girano in senso antiorario; quella di fuori no
+    if ((fuori ? -area : area) / 2 > 0.01) maglie.push(giro);   // le maglie interne girano in senso antiorario; quella di fuori no
   }
-  const vani = maglie.map(giro => edilVanoDaMaglia(doc, giro, nodi)).filter(Boolean);
-  // i nomi: il testo scritto dentro, altrimenti un numero, dall'alto in basso e da sinistra a destra
-  const testi = doc.oggetti.filter(o => o.tipo === 'testo' && lucidoUsabile(doc, o, true) && !/m²\s*$/.test(o.testo) && o.testo.trim());
+  return maglie.map(giro => edilVanoDaMaglia(doc, giro, nodi, buono)).filter(Boolean);
+}
+function edilVani(doc) {
+  const vani = edilMaglie(doc);
+  if (!vani.length) return [];
+  // i nomi: l'oggetto vano, poi il testo scritto dentro, altrimenti un numero, dall'alto in basso e da sinistra a destra
+  const nomi = doc.oggetti.filter(o => o.tipo === 'vano' && o.nome.trim() && lucidoUsabile(doc, o, true)), testi = doc.oggetti.filter(o => o.tipo === 'testo' && lucidoUsabile(doc, o, true) && !/m²\s*$/.test(o.testo) && o.testo.trim());
   vani.sort((a, b) => Math.round((b.centro[1] - a.centro[1]) * 2) || a.centro[0] - b.centro[0]);
   // il numero è il posto fra tutti i vani: dare un nome a uno non rinumera gli altri. Un numero già scritto in un altro vano si salta
   const usati = new Set(), scritti = new Set();
   for (const v of vani) {
+    const suo = nomi.find(o => !usati.has(o.id) && poligonoContiene(v.contorno, o.pos));
+    if (suo) { usati.add(suo.id); v.nome = suo.nome.trim(); v.etichetta = v.vano = suo.id; v.superficieScritta = true; scritti.add(v.nome.toLowerCase()); continue; }
     const dentro = testi.find(o => !usati.has(o.id) && poligonoContiene(v.contorno, o.pos));
     if (dentro) { usati.add(dentro.id); v.nome = dentro.testo.trim(); v.etichetta = dentro.id; scritti.add(v.nome.toLowerCase()); }
     v.superficieScritta = doc.oggetti.some(o => o.tipo === 'testo' && /m²\s*$/.test(o.testo) && poligonoContiene(v.contorno, o.pos));
@@ -306,7 +315,7 @@ function edilVani(doc) {
   });
   return vani;
 }
-function edilVanoDaMaglia(doc, giro, nodi) {
+function edilVanoDaMaglia(doc, giro, nodi, buono) {
   // una retta per ogni muro del giro: la faccia che guarda dentro (il vano sta a sinistra di chi percorre il giro)
   const rette = [];
   for (const e of giro) {
@@ -342,8 +351,8 @@ function edilVanoDaMaglia(doc, giro, nodi) {
   if (contorno.length < 3) return null;
   let doppia = 0, cx = 0, cy = 0, perimetro = 0;
   contorno.forEach((v, i) => { const p = pMeno(v, contorno[0]), q = pMeno(contorno[(i + 1) % contorno.length], contorno[0]), k = edilVettore(p, q); doppia += k; cx += (p[0] + q[0]) * k; cy += (p[1] + q[1]) * k; perimetro += pDist(p, q); });
-  if (!(doppia / 2 > 0.01)) return null;
-  const dentro = edilPilastriDentro(doc, contorno), unite = edilPareteUnite(pareti);
+  if (!(Math.abs(doppia) / 2 > 0.01)) return null;
+  const dentro = edilPilastriDentro(doc, contorno, buono), unite = edilPareteUnite(pareti);
   const rq = rqDaPunti(contorno), retto = contorno.length === 4 && contorno.every((p, i) => Math.abs(edilScalare(pMeno(contorno[(i + 1) % 4], p), pMeno(contorno[(i + 3) % 4], p))) < 1e-6);
   let centro = pSomma(contorno[0], [cx / (3 * doppia), cy / (3 * doppia)]);
   if (!poligonoContiene(contorno, centro)) {   // un vano a L: il baricentro può cadere fuori; si prende il punto interno più lontano dai bordi

@@ -80,11 +80,11 @@ function edilPilastroPrimitive(o, doc, scala = doc ? doc.scala : 100) {
   return [{ p: 'linea', chiusa: true, riempi, tipoLinea: 'nessuna', punti }, { p: 'cerchio', c: o.pos, r: o.larghezza / 2 }];
 }
 // edilPilastriDentro(doc, contorno) -> { area, ids }: quanto spazio tolgono a un vano i pilastri visibili che ci stanno, del tutto o in parte
-function edilPilastriDentro(doc, contorno) {
+function edilPilastriDentro(doc, contorno, buono = o => lucidoUsabile(doc, o, true)) {
   const rq = rqDaPunti(contorno), ids = [];
   let area = 0;
   for (const x of edilQuadro(doc).pilastri) {
-    if (!rqSiToccano(rq, x.rq) || !lucidoUsabile(doc, x.o, true)) continue;
+    if (!rqSiToccano(rq, x.rq) || !buono(x.o)) continue;
     let dentro = contorno;   // il contorno tagliato con ogni lato del pilastro, che è convesso e gira in senso antiorario
     x.poligono.forEach((a, i) => {
       const b = x.poligono[(i + 1) % x.poligono.length], sta = p => edilVettore(pMeno(b, a), pMeno(p, a)) >= 0, prima = dentro;
@@ -100,7 +100,7 @@ function edilPilastriDentro(doc, contorno) {
 tipoOggetto({
   nome: 'pilastro', titolo: 'Pilastro',
   campi: { pos: { tipo: 'punto', titolo: 'Centro' }, forma: { tipo: 'scelta', titolo: 'Forma', valori: ['rettangolare', 'circolare'], predefinito: 'rettangolare' }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', predefinito: 0.3 },
-    profondita: { tipo: 'lunghezza', titolo: 'Profondità', predefinito: 0.3 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 },
+    profondita: { tipo: 'lunghezza', titolo: 'Profondità', predefinito: 0.3 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 }, altezza: { tipo: 'verticale', titolo: 'Altezza', facoltativo: true },
     tipologia: { tipo: 'tipologia', titolo: 'Tipologia', facoltativo: true, mostra: (o, doc) => tplDetta(doc, o) } },
   dipende: ['scala'], tocca: 'muri', primitive: (o, doc) => edilPilastroPrimitive(o, doc),   // tocca: copre i bordi dei muri
   misure: o => [{ titolo: 'Area', valore: o.forma === 'circolare' ? Math.PI * o.larghezza * o.larghezza / 4 : o.larghezza * o.profondita, unita: 'm²' }],

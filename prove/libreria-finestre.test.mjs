@@ -50,27 +50,32 @@ test('ogni finestra ha il dettaglio della sua scala: porte, finestre, muri, bloc
 test('etichette dei vani: millimetri di carta, nome e superficie uno sotto l\'altro a ogni scala; i disegni già fatti non cambiano', () => {
   const b = cantiere(), { fai, m } = b;
   fai('etichettavani', {});
-  const [nome, area] = b.doc.oggetti.slice(-2), testi = scala => [nome, area].map(o => b.prim({ ...b.doc, scala }, o)[0]);
-  assert.deepEqual([nome.altezzaCarta, area.altezzaCarta, area.testo], [2, 1.6, '21,09 m²']);
+  const vano = b.doc.oggetti.at(-1), righe = (doc, o = vano) => b.prim(doc, o).filter(p => p.p === 'testo');
+  assert.deepEqual([vano.tipo, vano.nome, vano.altezzaCarta, righe(b.doc)[1].testo], ['vano', 'Vano 1', 2, '21,09 m²']);
   for (const scala of [20, 50, 100, 500]) {
-    const [n, a] = testi(scala), mm = 1000 / scala;
+    const [n, a] = righe({ ...b.doc, scala }), mm = 1000 / scala;
     vicino(n.h * mm, 2, 'nome a 1:' + scala); vicino(a.h * mm, 1.6, 'superficie a 1:' + scala);
     vicino((n.pos[1] - a.pos[1]) * mm, 2.8, 'distanza fra le righe a 1:' + scala); vicino(n.pos[0], a.pos[0]);
   }
   assert.deepEqual(semplice(b.esegui('vani').esito.vani.map(v => v.nome)), ['Vano 1']);
   assert.equal(b.esegui('etichettavani', {}).codice, 'vuoto');
-  // a 1:100 sta dove stava prima; in DXF il testo va dove si vede; ruotando il disegno le righe restano in fila
-  const [n, a] = testi(100); vicino(n.pos[1], area.pos[1] + 0.06); vicino(a.pos[1], area.pos[1] - 0.22);
-  const riletto = m('dxfLeggi')(m('dxfScrivi')(b.doc).testo).doc.oggetti.filter(o => o.tipo === 'testo');
+  // in DXF il testo va dove si vede
+  const [n, a] = righe(b.doc), riletto = m('dxfLeggi')(m('dxfScrivi')(b.doc).testo).doc.oggetti.filter(o => o.tipo === 'testo');
+  assert.deepEqual(semplice(riletto.map(o => o.testo)), ['Vano 1', '21,09 m²']);
   vicino(riletto[0].pos[1], n.pos[1]); vicino(riletto[1].pos[1], a.pos[1]); vicino(riletto[1].altezza, 0.16);
-  fai('ruota', { oggetti: [nome.id, area.id], centro: [3, 2], angolo: 90 });
-  const giro = b.doc.oggetti.slice(-2).map(o => b.prim(b.doc, o)[0]); vicino(giro[1].pos[0] - giro[0].pos[0], 0.28); vicino(giro[1].pos[1], giro[0].pos[1]);
+  // la superficie è viva: cambia con i muri, e se il giro si apre sparisce
+  const lato = b.doc.oggetti.filter(o => o.tipo === 'muro')[1];
+  fai('proprieta', { oggetti: [lato.id], campo: 'spessore', valore: '0.5' }); assert.deepEqual(righe(b.doc).map(p => p.testo), ['Vano 1', '20,72 m²']);
+  fai('cancella', { oggetti: [lato.id] }); assert.deepEqual(righe(b.doc).map(p => p.testo), ['Vano 1']);
   // un'etichetta di prima, in metri, resta com'è e vale ancora come nome e superficie
   const v = cantiere(), vecchi = [{ tipo: 'testo', pos: [3, 2.06], testo: 'Sala', altezza: 0.2, all: 'centro' }, { tipo: 'testo', pos: [3, 1.78], testo: '21,09 m²', altezza: 0.16, all: 'centro' }];
   v.lavoro.registro.esegui('prova', t => vecchi.forEach(o => t.aggiungi(o)));
   const uno = v.doc.oggetti.at(-2), com = s => v.prim({ ...v.doc, scala: s }, uno);
   assert.deepEqual(com(50), com(500)); assert.deepEqual(com(50)[0].pos, [3, 2.06]);
-  assert.equal(v.esegui('etichettavani', {}).codice, 'vuoto');
+  assert.deepEqual(semplice(v.esegui('vani').esito.vani.map(x => x.nome)), ['Sala']);
+  // EV la cambia in un vano, con lo stesso nome e nello stesso posto
+  v.fai('etichettavani', {});
+  assert.deepEqual(semplice(v.doc.oggetti.filter(o => ['testo', 'vano'].includes(o.tipo)).map(o => [o.tipo, o.nome, o.pos])), [['vano', 'Sala', [3, 2.06]]]);
 });
 
 test('LUCIDO scrive la descrizione, che le legende usano; vuota si toglie; un solo Annulla', () => {

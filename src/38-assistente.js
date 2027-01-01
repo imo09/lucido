@@ -234,14 +234,15 @@ function assStrumenti(ganci = {}, aPezzi = true) {
 }
 
 // assLeggeri(comandi) -> gli stessi strumenti senza ripetizioni. Il primo resta per intero; negli altri ciò che vale per tutti sta nelle istruzioni (punto 6):
-// la coda sulla proposta, l'unità fra parentesi, additionalProperties; una descrizione già data rimanda allo strumento che la dà.
+// la coda sulla proposta, l'unità fra parentesi, additionalProperties, quanti numeri ha un punto; una descrizione già data rimanda allo strumento che la dà.
 function assLeggeri(comandi) {
   const detti = new Map(), corta = (chiave, testo, nome) => { const k = chiave + '|' + testo, primo = detti.get(k); if (!primo) { detti.set(k, nome); return testo.replace(ASS_UNITA, ''); } const rimando = 'Come in ' + primo; return rimando.length < testo.replace(ASS_UNITA, '').length ? rimando : testo.replace(ASS_UNITA, ''); };
   return comandi.map((s, i) => {
-    const { properties, required } = s.input_schema, voci = Object.entries(properties).map(([k, v]) => [k, { ...v, description: corta(k, v.description, s.name) }]);
+    const { properties, required } = s.input_schema, voci = Object.entries(properties).map(([k, v]) => [k, { ...assPuntoCorto(v), description: corta(k, v.description, s.name) }]);
     return i ? { ...s, description: s.description.replace(/^(.*?) \([\w-]+\.[\w-]+(?:, (sigla [^)]*))?\): /, (tutto, titolo, sigla) => titolo + (sigla ? ' (' + sigla + ')' : '') + ': ').replace(' Modifica: entra nella proposta.', ''), input_schema: { type: 'object', properties: Object.fromEntries(voci), ...(required.length ? { required } : {}) } } : s;
   });
 }
+const assPuntoCorto = v => { if (v.type !== 'array') return v; const { minItems, maxItems, ...resto } = v; return minItems === 2 && maxItems === 2 ? resto : { ...v, items: assPuntoCorto(v.items) }; };
 const ASS_UNITA = / \((?:metri(?:, \[.*\])?|gradi|id dell'oggetto|id degli oggetti|nome del lucido)\)/;
 
 // ---------- conversazione ----------

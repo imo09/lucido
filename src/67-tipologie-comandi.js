@@ -38,7 +38,7 @@ comando({
     const servono = tipo => { const m = tipo ? pezzi.filter(o => o.tipo === tipo) : pezzi; if (!m.length) throw erroreUtente('Servono ' + (tipo ? TPL_PAROLE[tipo][1] : 'muri, porte, finestre o pilastri') + ': fra gli oggetti indicati non ce ne sono', 'argomento'); return m; };
     const detta = t => t.codice + ' ' + t.titolo + (t.strati ? ', ' + misura(tplSpessore(t) * 100) + ' cm' : ', ' + tplTesto(t));
     // dai(pezzi, campi): le misure nuove, e la tipologia se è da dare. Rende i pezzi a cui non stanno nel muro, rimasti com'erano
-    const dai = (quali, t, altro = {}) => quali.filter(o => { const c = o.tipo === 'muro' ? { spessore: tplSpessore(t) } : tplVeste(doc, docOggetto(doc, o.id), t.campi); if (c) ctx.t.cambia(o.id, { ...c, ...altro }); return !c; });
+    const dai = (quali, t, altro = {}) => quali.filter(o => { const c = TPL_STRATI.includes(o.tipo) ? { spessore: tplSpessore(t) } : tplVeste(doc, docOggetto(doc, o.id), t.campi); if (c) ctx.t.cambia(o.id, { ...c, ...altro }); return !c; });
     const stretti = n => (n ? '. ' + (n > 1 ? n + ' non ci stanno nel loro muro e restano com\'erano' : '1 non ci sta nel suo muro e resta com\'era') : '');
     if (azione === 'ricava') {
       const { nuove, dati, bloccati } = tplRicava(ctx, oggetti ? servono() : doc.oggetti);
@@ -90,7 +90,7 @@ comando({
     const auto = tplPezzi(t.di) && t.titolo === edilNome({ ...c0, tipo: t.di }) ? { titolo: edilNome({ ...nuovi, tipo: t.di }) } : {};
     const nuova = tplControlla({ ...resto, ...auto, ...corpo, ...(Object.keys(dati).length ? { dati } : {}), ...(titolo ? { titolo: titolo.trim() } : {}), ...(codice ? { codice: libero(codice, t.id) } : {}) });
     // segue chi aveva le misure di prima; una misura che la tipologia non diceva e il pezzo sì è stata scritta a mano
-    const seguono = suoi.filter(o => tplDelPezzo(doc, o) && (o.tipo === 'muro' || Object.keys(nuova.campi).every(k => c0[k] !== undefined || k === 'vetrata' || o[k] === undefined)));
+    const seguono = suoi.filter(o => tplDelPezzo(doc, o) && (TPL_STRATI.includes(o.tipo) || Object.keys(nuova.campi).every(k => c0[k] !== undefined || k === 'vetrata' || o[k] === undefined)));
     tplScrivi(ctx, tplTutte(doc).map(x => (x === t ? nuova : x)));
     const mosso = nuova.strati ? Math.abs(tplSpessore(nuova) - tplSpessore(t)) >= 1e-6 : tplFirma(nuova.campi) !== tplFirma(c0), fuori = mosso ? dai(seguono, nuova) : [], fermi = suoi.length - seguono.length, presi = seguono.filter(o => !fuori.includes(o));
     return { cambiati: presi.map(o => o.id), tipologia: t.id, codice: nuova.codice, messaggio: detta(nuova) + ': ' + (TPL_CAMPI[t.di] ? conta(presi.length, { porta: 'porta aggiornata', finestra: 'finestra aggiornata', pilastro: 'pilastro aggiornato' }[t.di] || 'muro aggiornato', { porta: 'porte aggiornate', finestra: 'finestre aggiornate', pilastro: 'pilastri aggiornati' }[t.di] || 'muri aggiornati') : 'cambiata')
