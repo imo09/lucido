@@ -20,6 +20,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 | `docs/piattaforma.md` | dal disegno al modello: idee, decisioni e blocchi per accesso da una chat, 3D, regole, costi e tempi |
 | `docs/importazione-comandi.md` | analisi e scelte per importare un elenco di comandi (blocco E) |
 | `docs/marchio/` | il marchio su scuro, su chiaro e a un colore |
+| `docs/consegna-manuali.md` `docs/misure/` | che cosa cercare nei manuali per regole e altezze, con le tabelle da riempire |
 | `docs/handoff.md` | lo stato del lavoro, versione per versione |
 | `CLAUDE.md` | istruzioni brevi per chi riprende il lavoro: che cosa leggere, comandi, vincoli |
 

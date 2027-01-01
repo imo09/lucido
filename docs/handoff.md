@@ -333,6 +333,9 @@ Versione 0.13.0. Documento: `moduli/viste.md`; contratto: sezione O.
 
 ### Da dove riprendere
 
-1. Blocco X, regole come controlli. Prima l'autore guarda 3D, sezioni e prospetti.
-2. **Manuali**: servono divisi in parti leggibili, o dal computer dell'autore.
-3. **Da provare a mano**: un IFC in un programma BIM, il 3D su un telefono vero.
+1. L'autore ha guardato e approvato 3D, sezioni e prospetti: si passa al blocco X.
+2. **Manuali**: che cosa cercare e in quale forma sta in `consegna-manuali.md`; le tabelle da riempire in `misure/`. Le riempie chi può aprire i manuali interi.
+3. **Prima dei comandi nuovi**: gli strumenti dell'assistente caricati a richiesta (`piattaforma.md`, L3). Non aspetta i manuali.
+4. **Blocco X**, poi **blocco Y** da sanitari, cucina e arredi: esempi in pianta, prospetto, sezione e 3D, e le altre categorie dopo l'ok dell'autore.
+5. Le richieste di unione si uniscono solo con l'ok dell'autore. Z, N, N2 e Z2 non si toccano.
+6. **Da provare a mano**: un IFC in un programma BIM, il 3D su un telefono vero.
