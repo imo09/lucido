@@ -55,3 +55,8 @@ test('un nodo porta con sé le sue texture, e tiene le penne dei suoi segni', ()
   const penne = new Set(b.m('TIPI').inserimento.primitive(b.m('docOggetto')(b.doc, e.esito.creati[0]), b.doc).map(x => x.penna));
   assert.ok([0.05, 0.13, 0.35].every(p => penne.has(p)), [...penne].join());
 });
+
+test('esiti lunghi: LIBRERIA e REGOLE si accorciano per stare in una risposta, e dicono che cosa manca', () => {
+  const b = banchetto();
+  for (const nome of ['libreria', 'regole']) { const c = b.m('COMANDI')[nome].accorcia(b.esegui(nome, {}).esito, 10500); assert.ok(JSON.stringify(c).length < 12000 && c.mostrate > 50 && c.mostrate <= c.totale, nome); }
+});

@@ -11,6 +11,13 @@ const LIB_FILTRI = {
   larga: { tipo: 'distanza', facoltativo: true, descrizione: 'Solo le voci larghe al massimo così' },
   profonda: { tipo: 'distanza', facoltativo: true, descrizione: 'Solo le voci profonde, o alte, al massimo così' }
 };
+// libAccorcia(voci, testo, limite) -> quante ne stanno nel limite, una per riga, e che cosa fare per le altre: un elenco intero non entra in una risposta
+function libAccorcia(voci, testo, limite) {
+  const righe = [];
+  let lunga = 0;
+  for (const v of voci) { const r = testo(v); if ((lunga += r.length + 3) > limite) break; righe.push(r); }
+  return { totale: voci.length, mostrate: righe.length, nota: 'Elenco corto: ' + (righe.length < voci.length ? 'ne mancano ' + (voci.length - righe.length) + '. ' : '') + 'usa cerca e gli altri filtri per avere misure, fonte e dettagli', voci: righe };
+}
 comando({
   nome: 'libreria', sigla: 'LIB', alias: ['LIBRARY'], titolo: 'Libreria', gruppo: 'blocchi', ordine: 20, tavolozza: 'altri', solaLettura: true, subito: true,
   parametri: {
@@ -23,6 +30,7 @@ comando({
     esempio: 'LIB Invio',
     attenzione: 'I nomi dell\'elenco sono quelli da dare al comando Inserisci. Misure e regole scritte stanno nel comando Regole.'
   },
+  accorcia: ({ blocchi, categorie }, limite) => ({ categorie, ...libAccorcia(blocchi, v => v.nome + ': ' + v.titolo, limite - 1500) }),
   esegui(ctx, filtri) {
     const blocchi = libFiltra(libElenco(ctx.doc), filtri), categorie = LIB_CATEGORIE.map(([id, titolo]) => ({ id, titolo, blocchi: blocchi.filter(b => b.categoria === id).length })).filter(c => c.blocchi);
     return { blocchi, categorie, livello: libLivello(ctx.doc.scala), messaggio: conta(blocchi.length, 'voce', 'voci') + (categorie.length ? ': ' + categorie.map(c => c.titolo + ' ' + c.blocchi).join(', ') : '') };
@@ -48,6 +56,7 @@ comando({
     esempio: 'REG Invio',
     attenzione: 'Sono indicazioni dei testi citati, non norme. Quelle segnate da verificare vanno confrontate con la norma in uso.'
   },
+  accorcia: ({ regole }, limite) => libAccorcia(regole, r => r.titolo + ': ' + r.testo + (r.stato ? ' (' + r.stato + ')' : ''), limite),
   esegui(ctx, { cerca, tema, fonte, stato }) {
     const regole = libRegole({ cerca, tema: tema && tema.trim().toLowerCase(), fonte, stato });
     return { regole: regole.map(({ nome, tema: t, titolo, descrizione, fonte: f, stato: s, nota }) => ({ nome, tema: t, titolo, testo: descrizione, fonte: libFonteTesto(f.map(x => [x.testo, x.pagina])), ...(nota ? { nota } : {}), ...(s ? { stato: LIB_STATI[s] } : {}) })),
