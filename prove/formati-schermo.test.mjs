@@ -149,6 +149,7 @@ test('DWG: si esporta in formato 2000 e lo dice, si riapre in copia; il converti
   // si riapre: in copia, con gli stessi oggetti
   await importa(p, 'Disegno 1.dwg', dwg.dati, dalMenu(p));
   await avvisoIntero(p, 'Aperto in copia: l\'originale resta com\'è');
+  await finche(p, () => INDICE.length >= 2);
   assert.deepEqual(await p.evaluate(() => [INDICE.length, W.doc.nome, W.doc.oggetti.map(o => o.tipo).join(' '), W.doc.origine.formato, W.doc.origine.versione]), [2, 'Disegno 1', 'linea linea cerchio', 'dwg', 'AC1015']);
   const righe = await storia(p);
   assert.ok(righe.includes('File DWG di AutoCAD 2000: 3 oggetti letti, 9 lucidi.') && righe.some(r => r.startsWith('Letto con LibreDWG 0.13.3: la conversione può perdere qualcosa. Lavori su una copia')), righe.join(' | '));
@@ -169,7 +170,8 @@ test('DWG: si esporta in formato 2000 e lo dice, si riapre in copia; il converti
   await contesto.setOffline(false);
   // un DWG rovinato: messaggio chiaro, nessun disegno nuovo
   await svuotaAvvisi(p);
-  const quanti = await p.evaluate(() => INDICE.length);
+  const quanti = 3;   // l'elenco si rilegge dall'archivio appena dopo il salvataggio: si aspetta che ci siano tutti
+  await finche(p, () => INDICE.length === 3);
   await importa(p, 'rovinato.dwg', Buffer.concat([Buffer.from('AC1027'), Buffer.alloc(3000)]), dalMenu(p));
   await finche(p, () => [...document.querySelectorAll('.avviso > span')].some(s => s.textContent.startsWith('LibreDWG non è riuscita a leggere questo DWG di AutoCAD 2013')));
   assert.equal(await p.evaluate(() => INDICE.length), quanti);
