@@ -109,6 +109,24 @@ function libRiquadro(v, insieme) {
   return el('button.lib-voce', { type: 'button', id: 'lib-voce-' + v.chiave.replace(':', '-'), 'data-blocco': v.chiave, 'aria-pressed': String(!!scelta), 'aria-label': (v.chiave.includes(':') ? 'Disegna ' : 'Inserisci ') + nome + (altre ? '. Altre varianti: ' + altre : ''),
     title: nome + ' (' + v.nome + ')', onclick: () => libScegli(v) }, libMini(v), el('span', { testo: titolo }), altre ? el('b.lib-quante', { 'aria-hidden': 'true', testo: String(fratelli.length) }) : null);
 }
+// Le categorie lunghe si sfogliano a parti, in una seconda fila: i nodi secondo la prima parola del nome, le stratigrafie secondo il genere.
+const LIB_PARTI_NODI = [['Terra', 'TERRA FONDAZIONE PLATEA DRENAGGIO SCAVO SOTTOMURAZIONE SOSTEGNO BOCCA CANTINA UMIDITA'], ['Muri', 'ANGOLO INNESTO PILASTRO MURO TESTA BLOCCHI VETROMATTONE PARAMENTO PIETRA VENTILATA PANNELLI DOGHE SCURETTO PARETE GIUNTO-MALTA BASE SPIGOLO'],
+  ['Solai', 'SOLAIO BALCONE PAVIMENTO CONTROSOFFITTO PASSAGGIO BATTISCOPA CALPESTIO SOFFITTO SOPRAELEVATO INTERPIANO GRADINO CORRIMANO'], ['Aperture', 'DAVANZALE ARCHITRAVE SPALLA CASSONETTO PERSIANA PENSILINA LAMELLE SOGLIA PORTA FINESTRA FACCIATA GUARNIZIONE FRANGISOLE VETRO MOSTRINA TESTA-VETRINA'],
+  ['Tetti', 'PARAPETTO TETTO SCARICO GRONDA COLMO BORDO-LATERALE CANNA LUCERNARIO SCOSSALINA LAMIERA'], ['Giunti e tenuta', 'GIUNTO SIGILLO NASTRO CONTROLLO TENUTA ISOLANTE MONTANTI TAGLIO'],
+  ['Legno e acciaio', 'TRAVE LEGNO ANCORAGGI GIUNTO-PUNTONE GIUNTO-MONACO GIUNTO-COLMO GIUNTO-ARCARECCIO'], ['Fuoco', 'FUOCO'], ['Impianti', 'TUBI ACUSTICA VENTILAZIONE PARETE-SCARICHI'], ['Esterni', 'PALO PERGOLA GRADINI BORDO CUNETTA CISTERNA ALBERO PISCINA COPERTINE MURO-GIARDINO']];
+function libParte(v) {
+  if (v.tipologia) return TPL_DI[TPL_PRONTE[v.tipologia][1]][0];
+  if (v.categoria !== 'nodi') return '';
+  const nome = v.nome.replace(/^NODO-/, '') + '-', lunga = (voce) => (nome.startsWith(voce + '-') ? voce.length : 0);
+  const [parte, quanto] = LIB_PARTI_NODI.map(([p, voci]) => [p, Math.max(...voci.split(' ').map(lunga))]).reduce((a, b) => (b[1] > a[1] ? b : a));   // vince la parola più precisa
+  return quanto ? parte : 'Altri';
+}
+function libFilaParti(voci) {
+  const ci = new Set(voci.map(libParte)), parti = [...new Set([...Object.values(TPL_DI), ...LIB_PARTI_NODI].map(d => d[0])), 'Altri'].filter(p => ci.has(p));
+  if (parti.length < 2) return null;
+  if (!parti.includes(LIB_STATO.parte)) LIB_STATO.parte = '';
+  return filaCorta({ id: 'lib-parti', etichetta: 'Parti', pulsanti: ['', ...parti].map(p => el('button.lib-cat', { type: 'button', 'data-parte': p, 'aria-pressed': String(p === LIB_STATO.parte), testo: p || 'Tutti', onclick: () => { Object.assign(LIB_STATO, { parte: p, quante: LIB_PAGINE }); libAggiornaVoci(); } })) });
+}
 // una regola è una riga di testo: titolo e valore, con la fonte nella scheda
 const libRigaRegola = r => el('button.lib-regola', { type: 'button', 'data-regola': r.nome, 'aria-pressed': String(LIB_STATO.scelta === r.chiave), onclick: () => { LIB_STATO.scelta = r.chiave; libAggiornaScheda(); } }, el('span', { testo: r.titolo }), el('small', { testo: r.descrizione }));
 // sfogliando se ne vede un tema per volta, scelto in una fila corta; cercando si vedono tutti i temi trovati
@@ -130,11 +148,11 @@ function libVoci() {
     insieme = true;
     voci = tutte.filter(v => v.categoria === scelta).flatMap(v => { if (!v.famiglia) return [v]; if (viste.has(v.famiglia)) return []; viste.add(v.famiglia); const f = libFratelli(v); return [f.find(x => x.nome === LIB_CAPI[v.famiglia]) || f[0]]; });
   }
-  const disegni = voci.filter(v => !v.regola);
+  const fila = insieme ? libFilaParti(voci) : null, disegni = voci.filter(v => !v.regola && (!fila || !LIB_STATO.parte || libParte(v) === LIB_STATO.parte));
   const vuoto = cerca || filtri ? 'Nessuna voce con questo nome o con questi filtri' : { preferiti: 'Nessun preferito. Scegli una voce e tocca la stella', recenti: 'Qui compaiono le voci che usi', personali: 'Nessun blocco personale. Salva un blocco del disegno, oppure importa una libreria' }[scelta] || 'Nessun blocco salvato in questo disegno';
   return [...(scelta === 'personali' && !cerca ? [el('div.lib-azioni', {}, el('button.btn', { type: 'button', id: 'lib-importa', testo: 'Importa', onclick: () => libPersonale({ azione: 'importa' }) }), el('button.btn', { type: 'button', id: 'lib-esporta', disabled: !Object.keys(LIB_PERSONALI.blocchi).length, testo: 'Esporta', onclick: () => libPersonale({ azione: 'esporta' }) }))] : []),
     ...(cerca || filtri ? [el('p.lib-conto', { role: 'status', testo: conta(voci.length, 'voce', 'voci') + ' in tutta la libreria' })] : []),
-    ...(voci.length ? [disegni.length ? el('div.lib-griglia', { id: 'lib-griglia' }, disegni.slice(0, LIB_STATO.quante).map(v => libRiquadro(v, insieme))) : null,
+    ...(voci.length ? [fila, disegni.length ? el('div.lib-griglia', { id: 'lib-griglia' }, disegni.slice(0, LIB_STATO.quante).map(v => libRiquadro(v, insieme))) : null,
       disegni.length > LIB_STATO.quante ? el('div.lib-azioni', {}, el('button.btn', { type: 'button', id: 'lib-altre', testo: 'Mostra altre ' + Math.min(LIB_PAGINE, disegni.length - LIB_STATO.quante), onclick: () => { LIB_STATO.quante += LIB_PAGINE; libAggiornaVoci(true); } })) : null, ...libVociRegoleVista(voci.filter(v => v.regola))] : [el('p.pannello-nota', { id: 'lib-vuoto', testo: vuoto })])].filter(Boolean);
 }
 

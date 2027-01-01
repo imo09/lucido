@@ -46,7 +46,7 @@ voceMenu({ menu: 'Strumenti', comando: 'etichettavani', ordine: 41 });
 
 // ---------- pannello ----------
 const LIB_PAGINE = 90;   // quante miniature per volta: una ricerca larga ne trova centinaia
-const LIB_STATO = { categoria: 'sanitari', tema: '', cerca: '', scelta: '', filtri: {}, aperti: false, quante: LIB_PAGINE };
+const LIB_STATO = { categoria: 'sanitari', tema: '', parte: '', cerca: '', scelta: '', filtri: {}, aperti: false, quante: LIB_PAGINE };
 // Cercando o filtrando si guarda in tutta la libreria; altrimenti si sfoglia una categoria. Scegliere una categoria azzera ricerca e filtri.
 const libFiltriAttivi = () => Object.values(LIB_STATO.filtri).filter(v => v !== '' && v !== undefined).length;
 function libVaiA(categoria) { Object.assign(LIB_STATO, { categoria, cerca: '', filtri: {}, quante: LIB_PAGINE }); notizia('libreria'); }

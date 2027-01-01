@@ -29,7 +29,7 @@ function elcComandoTesto(def, detti = new Map()) {
   return [`### ${def.nome}`, def.aiuto.breve + (def.aiuto.attenzione ? ' ' + def.aiuto.attenzione : ''), ...righe.map(([testo, cosa]) => '- ' + testo + ': ' + cosa)].join('\n');
 }
 // di simboli, sezioni e ambienti basta il nome: la misura non serve a scegliere, e le istruzioni devono stare in una chat
-const ELC_SOLO_NOMI = ['stratigrafie', 'nodi', 'ambienti'];
+const ELC_SOLO_NOMI = ['stratigrafie', 'nodi', 'ambienti', 'sport', 'mezzi', 'strade'];
 // elcBloccoTesto(voce) -> 'LAVABO 0,60 x 0,48'. Una misura che sta già nel nome non si ripete; un blocco del disegno porta la sua descrizione
 const elcBloccoTesto = v => { const m = v.simbolo || ELC_SOLO_NOMI.includes(v.categoria) ? null : v.misure, detta = m && m.every(n => v.nome.includes(String(Math.round(n * 100)))); return v.nome + (v.categoria === 'disegno' && v.descrizione && v.descrizione !== v.nome ? ' (' + v.descrizione + ')' : '') + (m && !detta ? ' ' + misura(m[0]) + ' x ' + misura(m[1]) : ''); };
 function elcIstruzioni(doc) {

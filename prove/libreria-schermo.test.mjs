@@ -2,7 +2,7 @@
 // con categorie, ricerca e miniature, inserimento con anteprima e appoggio al muro, aperture che seguono il muro, blocco dalla selezione.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pagina, riga, stato, oggetti, schermoDi, clicDisegno, tinta, esegui, tela, finche, composta, salvato, categoria } from './banco.mjs';
+import { pagina, riga, stato, oggetti, schermoDi, clicDisegno, tinta, esegui, tela, finche, composta, salvato, categoria, filaVoce } from './banco.mjs';
 
 const tondo = v => JSON.parse(JSON.stringify(v), (k, x) => typeof x === 'number' ? Math.round(x * 100) / 100 : x);
 const IMMAGINI = process.env.IMMAGINI;
@@ -89,6 +89,9 @@ for (const tema of ['dark', 'light']) test('pannello Libreria in tema ' + tema +
   assert.equal((await fila())[1], 'Interni Impianti Esterni Costruzione Altro');
   await p.click('#lib-cat-verde');
   assert.deepEqual([...await fila(), await p.isVisible('#lib-cat-verde')], [1, '', true]);
+  // i nodi si sfogliano a parti, in una seconda fila
+  await categoria(p, 'nodi'); await filaVoce(p, 'lib-parti', '#lib-parti [data-parte="Terra"]');
+  assert.ok(await p.isVisible('#lib-voce-NODO-PLATEA') && !(await p.$('#lib-voce-NODO-COLMO'))); await composta(p, 'nodi a parti, ' + tema);
   await categoria(p, 'sanitari');
   await composta(p, 'pannello Libreria, sanitari, ' + tema);
   // la ricerca vale su tutte le categorie e lascia il fuoco nella casella

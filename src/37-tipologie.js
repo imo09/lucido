@@ -7,7 +7,7 @@
 //   pronte          TPL_PRONTE (37-libreria-stratigrafie.js): entrano nel disegno la prima volta che servono, e da lì sono del disegno
 // Lo spessore di una tipologia è sempre la somma dei suoi strati: non si scrive da nessuna parte. Contratti: docs/contratti.md, sezione M.
 
-const TPL_DI = { muro: ['Muri', 'M'], tramezzo: ['Tramezzi', 'T'], solaio: ['Solai e pavimenti', 'S'], tetto: ['Coperture', 'C'], terra: ['Contro terra', 'F'], controsoffitto: ['Controsoffitti', 'K'], porta: ['Porte', 'P'], finestra: ['Finestre', 'F'], pilastro: ['Pilastri', 'PL'] };
+const TPL_DI = { muro: ['Muri', 'M'], tramezzo: ['Tramezzi', 'T'], solaio: ['Solai e pavimenti', 'S'], tetto: ['Coperture', 'C'], terra: ['Contro terra', 'CT'], controsoffitto: ['Controsoffitti', 'K'], porta: ['Porte', 'P'], finestra: ['Finestre', 'F'], pilastro: ['Pilastri', 'PL'] };
 const TPL_IN_PIEDI = ['muro', 'tramezzo'];   // queste si danno ai muri; le altre per ora sono sezioni da inserire
 const TPL_CAMPI = { muro: ['spessore'], tramezzo: ['spessore'], porta: ['larghezza', 'altezza', 'anta', 'vetrata'], finestra: ['larghezza', 'altezza', 'davanzale'], pilastro: ['forma', 'larghezza', 'profondita'] };
 const TPL_TOLL = 0.0005;
