@@ -20,7 +20,7 @@ comando({
     codice: { tipo: 'testo', facoltativo: true, descrizione: 'Per nuova e modifica: se manca lo propone {{NOME}}, M01, M02, ...' }
   },
   aiuto: {
-    breve: 'Dice di quali strati sono fatti i muri. La stessa tipologia vale per tutti i muri che la usano: se cambiano i suoi strati cambiano anche loro. Gli strati si vedono da 1:50 in giù.',
+    breve: 'Dice di quali strati sono fatti i muri: la stessa tipologia vale per tutti quelli che la usano, e se cambia cambiano anche loro. Gli strati si vedono da 1:50 in giù.',
     passi: ['Seleziona i muri, poi scrivi TP.', 'Scrivi il codice di una tipologia del disegno, oppure il nome di una stratigrafia della libreria.'],
     opzioni: 'Rovescia: scambia la faccia esterna con quella interna. Libera: il muro resta com\'è, senza strati.',
     esempio: 'TP con un muro selezionato, poi M01 Invio',
