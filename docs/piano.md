@@ -189,7 +189,7 @@ Rispondono alla sezione F di `modello-dati.md`.
 4. **Scelte dell'autore**:
    - "tipologia" è di che cosa è fatto un pezzo (M01, P01); "ambiente tipo" è un bagno o una cucina già composti;
    - i nodi prendono lo schema dalla fonte e gli strati dalle stratigrafie della libreria, con la scritta "Schema adattato";
-   - oggi il nodo è un disegno fisso; poi dovrà **seguire gli strati scelti**. I nodi sono già scritti così: ricevono le stratigrafie e ne ricavano ogni spessore;
+   - il nodo **segue gli strati scelti** (fatto nella 0.9, comando NODO);
    - niente norme per ora: le misure che ne dipendono sono segnate da verificare;
    - la verifica termica si vede più avanti.
 5. **Mancano per la verifica termica**: conducibilità, densità, calore specifico e resistenza al vapore dei materiali, da un testo europeo che darà l'autore. I due testi non le hanno in una forma utilizzabile: Allen e Rand ha valori americani, Neufert solo quelli dei suoi esempi. Nell'app i materiali non hanno nessun valore presunto.
@@ -197,5 +197,5 @@ Rispondono alla sezione F di `modello-dati.md`.
    - parete con cappotto: intonaco 1,00 cm, isolante 12,00 cm (0,040 W/mK), muratura 24,00 cm (0,990 W/mK), intonaco 1,00 cm (0,700 W/mK), resistenze superficiali 0,040 e 0,130: resistenza totale 3,427 m²K/W, trasmittanza 0,29 W/m²K;
    - tetto con travetti: resistenza totale 3,393 m²K/W, trasmittanza 0,295 W/m²K;
    - nella tabella della parete il peso dell'isolante è un errore di stampa: 32,6 invece di 3,6 kg/m².
-7. **Passi che restano** [proposto]: (1) nodi che seguono gli strati scelti; (2) trasmittanza e temperature negli strati; (3) Glaser e punto di rugiada; (4) valore dei ponti termici preso da una fonte o scritto a mano. Il calcolo agli elementi di un ponte termico resta fuori finché non si decide altrimenti.
+7. **Passi che restano** [proposto]: (1) trasmittanza e temperature negli strati; (2) Glaser e punto di rugiada; (3) valore dei ponti termici preso da una fonte o scritto a mano. Il calcolo agli elementi di un ponte termico resta fuori finché non si decide altrimenti.
 8. **Norme** [da verificare sui testi]: UNI EN ISO 6946 per la trasmittanza, UNI EN ISO 13788 per la condensa, UNI EN ISO 14683 e 10211 per i ponti termici.

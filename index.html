@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-TRQqdigrf/g89ilZiKo/41XVEEiNHOIe5ftx7vbWS1s=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-sjWCg1vPU5+F2mcvLJmsIBxRcn8WK/3/E+YJymPqsQo='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-b8qb/JpKhK+cwI2dp9cQCBgtvZWyOGF2zwdckh7yrTA=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-sjWCg1vPU5+F2mcvLJmsIBxRcn8WK/3/E+YJymPqsQo='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -1254,7 +1254,7 @@ function applicaTema(nuovo) {
   <svg viewBox="0 0 64 64" width="128" height="128" aria-hidden="true"><path class="tratto elle" d="M12 8V52H56" pathLength="100"/><path class="tratto quarto" d="M20 26A18 18 0 0 1 38 44" pathLength="100"/></svg>
   <span class="nome-app">lucido</span>
   <button type="button" class="avvio-entra">Tocca per continuare</button>
-  <p class="avvio-piede"><span class="mono">versione 0.8.0</span><b>nautargo</b></p>
+  <p class="avvio-piede"><span class="mono">versione 0.9.0</span><b>nautargo</b></p>
 </div>
 <script>
 // ---- 20-formati.js ----
@@ -3432,7 +3432,7 @@ function datiDaParte() { try { return localStorage.getItem(CHIAVE_DA_PARTE); } c
 //   dati          le preferenze;   disegni   tutti i documenti;   illeggibili   [{ id, testo }] dei disegni che l'archivio non riesce a leggere, così come sono
 //   libreria      i blocchi personali (37-libreria-unione.js), se ce ne sono;   texture   le texture personali (37-texture-personale.js), se ce ne sono
 function pacchetto(dati, disegni = [], illeggibili = [], quando = new Date(), libreria = undefined, texture = undefined) {
-  return JSON.stringify({ app: 'lucido', versione: '0.8.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(texture ? { texture } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
+  return JSON.stringify({ app: 'lucido', versione: '0.9.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(texture ? { texture } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
 }
 
 // apriPacchetto(testo) -> { dati, disegni, libreria?, texture? }: preferenze (null se il file non le porta), documenti, controllati, blocchi e texture personali se ci sono. Se il file non va bene
@@ -6287,7 +6287,7 @@ function dwgChiedi(fai, dati) {
     }
     const n = ++dwgConto;
     dwgAttese.set(n, { ok, no });
-    dwgLavoratore.postMessage({ n, fai, dati, memoria: 'lucido-0.8.0-' });
+    dwgLavoratore.postMessage({ n, fai, dati, memoria: 'lucido-0.9.0-' });
   })).then(esito => {
     // la libreria occupa decine di MB: un minuto dopo l'ultimo uso il lavoratore si chiude, e alla prossima richiesta riparte
     if (dwgLavoratore) { clearTimeout(dwgRiposo); dwgRiposo = setTimeout(() => { if (dwgLavoratore && !dwgAttese.size) { dwgLavoratore.terminate(); dwgLavoratore = null; } }, 60000); }
@@ -33265,7 +33265,7 @@ function vistaImpostazioni() {
 
     // versione e firma in fondo (R2, R7): lo stesso numero della schermata di avvio, perché arriva dalla stessa fonte (R11).
     // Se una versione nuova aspetta, qui resta il pulsante per passarci anche dopo che l'avviso è andato via (R9).
-    el('footer.piede', {}, el('span', { testo: 'lucido' }), el('span.mono', { id: 'versione', testo: 'versione 0.8.0' }), el('b', { testo: 'nautargo' }),
+    el('footer.piede', {}, el('span', { testo: 'lucido' }), el('span.mono', { id: 'versione', testo: 'versione 0.9.0' }), el('b', { testo: 'nautargo' }),
       aggiorna && el('button.btn', { type: 'button', id: 'aggiorna', testo: 'Aggiorna alla versione nuova', onclick: aggiorna }))
   ];
 }
@@ -34283,7 +34283,7 @@ let aggiorna = null;   // quando una versione nuova è pronta: la funzione che c
 function servizio() {
   // dopo un aggiornamento chiesto da qui, la pagina ricaricata lo conferma
   try {
-    if (sessionStorage.getItem('lucido-aggiornata')) { sessionStorage.removeItem('lucido-aggiornata'); avviso('Aggiornata alla versione 0.8.0'); }
+    if (sessionStorage.getItem('lucido-aggiornata')) { sessionStorage.removeItem('lucido-aggiornata'); avviso('Aggiornata alla versione 0.9.0'); }
   } catch (e) {}
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   const sw = navigator.serviceWorker;

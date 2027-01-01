@@ -2,7 +2,7 @@
 // La memoria porta nome, versione e impronta del contenuto, scritti dalla build: a ogni pubblicazione questo file cambia,
 // il browser se ne accorge e prepara la versione nuova accanto a quella in uso. La nuova entra solo quando l'app lo chiede
 // (pulsante "Aggiorna") oppure quando l'app è stata chiusa del tutto: pagina e memoria restano sempre della stessa versione.
-const MEMORIA = 'lucido-0.8.0-ec24bd8c';
+const MEMORIA = 'lucido-0.9.0-6071bd98';
 const FILE = ['./', 'manifest.webmanifest', 'icone/icona.svg', 'icone/icona-piccola.svg', 'icone/icona-192.png', 'icone/icona-512.png', 'icone/icona-maschera-512.png'];
 // Le librerie caricate a richiesta (lettore di PDF, convertitore DWG) non si scaricano all'installazione: entrano nella memoria al primo uso e poi
 // ci restano, anche passando a una versione nuova. Per ogni file l'impronta di quello di questa versione, scritta dalla build.

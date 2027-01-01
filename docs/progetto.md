@@ -77,7 +77,8 @@ Il lavoro è diviso in blocchi, con le scelte e l'ordine in `piano.md`. Le versi
 | 0.6 | revisione da tablet e telefono: misura, nuvole, note. Le versioni da 0.2 a 0.6 escono insieme | I |
 | 0.7 | texture con editor, stili di quota da scegliere e modificare | S, L |
 | 0.8 | libreria arricchita: fonti e filtri, stratigrafie e muri a strati, nodi costruttivi, ambienti tipo, scale e rampe, regole | R |
-| 0.9 | computi e stima | N |
+| 0.9 | seconda fase della libreria, tipologie di porte e finestre, abaco, nodi che seguono gli strati, barra delle finestre di tavola, scelte su una riga | R, Q |
+| 0.10 | computi e stima | N |
 | 1.0 | dopo la prova fisica su computer, tablet e telefono e la revisione indipendente prevista dal Metodo di fabbrica | - |
 
 ## F. Punti aperti
@@ -123,11 +124,12 @@ I blocchi di `piano.md` le riprendono, tranne la 23 (più schede), che per ora r
 27. **Lettura su finestre strette**: sotto 1000 px di larghezza o 560 di altezza, o su un dispositivo solo a tocco, tavolozza e menu spariscono e lo dice solo la parola "Lettura" nella barra di stato. L'autore ha creduto che i pulsanti mancassero. Fatto: la parola è un pulsante che spiega perché e come riavere gli strumenti. Resta da decidere il lavoro completo su tablet con tastiera o penna.
 28. **Computi**: l'autore li vuole; come farli è da definire con lui (piano, blocco N). Superfici dei vani, conteggio dei blocchi, metri di muro, da esportare in foglio di calcolo.
 29. **Attributi dei blocchi e modello informativo**: l'autore vuole amalgamare disegno, computo, stima e modello informativo. Se qui o in più app si decide nel blocco P del piano; fino ad allora gli attributi sono sospesi.
-30. **Peso delle istruzioni per gli assistenti**: elenco degli strumenti 113.930 caratteri su 120.000. Le istruzioni da incollare sono salite a circa 71.000 perché la libreria ha quasi quattro volte le voci di prima; il limite della prova è passato da 60.000 a 75.000. Se una chat non le accetta vanno divise, o va tolto l'elenco dei blocchi.
+30. **Peso delle istruzioni per gli assistenti**: l'elenco degli strumenti sta sotto 128.000 caratteri, le istruzioni da incollare sotto 100.000 (i limiti delle prove erano 120.000 e 75.000). Crescono con i comandi e con le voci della libreria. Se una chat non le accetta vanno divise, o va tolto l'elenco dei blocchi.
 31. **Vani fra muri curvi**: negli angoli molto acuti la superficie può sbagliare fino allo 0,90%.
 32. **Texture**: il fondo tenue non va in DXF; un motivo fatto di righe (`.pat`, DXF) non si ridisegna nell'editor; la sola tinta prende il posto dei tratti troppo fitti (`moduli/texture.md`).
-33. **Nodi che seguono gli strati scelti**: l'autore li vuole. I nodi sono già scritti per riceverli; manca il comando che li rifà con le tipologie del disegno (piano, blocco R).
+33. **Nodi e strati**: il nodo segue le tipologie del disegno (comando NODO). Un nodo accetta solo le stratigrafie che rispettano i suoi criteri; quando una tipologia cambia in un modo che non si può disegnare, il nodo resta com'era e la riga di comando lo dice.
 34. **Verifica termica**: aspetta i dati dei materiali da un testo europeo. Due casi di prova pronti (piano, blocco R).
 35. **Norme**: per ora nessuna. Le misure che ne dipendono sono segnate da verificare, nella libreria e nelle regole.
-36. **Abaco**: la tabella dei pezzi usati in un disegno, a scelta per infissi, arredi, sanitari, muri e pilastri, non c'è ancora. Le tipologie dei muri le danno i codici; mancano quelle di porte e finestre.
-37. **Seconda fase della libreria**: le voci di media importanza del censimento delle fonti, circa 750, non sono state fatte.
+36. **Abaco, limiti**: PORTAFINESTRA non ha un argomento tipologia, si usa PORTA con una tipologia vetrata. Il verso di apertura di una finestra non è un dato del disegno: il prospetto è convenzionale. La mano di una porta segue la convenzione dei simboli della libreria, da verificare. Senza altezza c'è solo la pianta. La superficie dei muri è lorda. Una tabella lunga non si divide in due colonne. Incollato in un altro disegno, l'abaco perde le note legate alle tipologie.
+37. **Seconda fase della libreria, che cosa resta fuori**: piante riconoscibili di architetti, profili e sistemi di un produttore, particolari poco usati in Italia, tabelle con dati termici (punto 34). Misure spesso indicative, dichiarate nella nota di ogni voce; campi sportivi, scuole, sanità, strade, fuoco e strutture sono da verificare.
+38. **Versioni di prima e tipologie**: la 0.7 e quelle prima aprono un disegno con tipologie di porte, finestre e pilastri e lo disegnano, ma se lo salvano quelle tipologie si perdono; i pezzi restano con le loro misure.

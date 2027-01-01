@@ -184,3 +184,26 @@ Blocco R, senza la verifica termica, più la libreria filtrabile a mano. Fonti s
 2. Nodi che seguono gli strati scelti, poi tipologie di porte e finestre e abaco (`progetto.md`, punti 33 e 36).
 3. Verifica termica, quando ci sono i dati dei materiali.
 
+## Versione 0.9 - seconda fase della libreria, abaco, finestre delle tavole
+
+Le versioni 0.8 e 0.9 escono insieme.
+
+### Fatto
+
+1. [fatto] **Finestre delle tavole**: passandoci sopra si vede quale si sceglierebbe; quella scelta ha una barra con scala, Adatta, blocco, Entra e il menu con il resto; Proprietà la descrive; Sposta, Copia, Ruota, Scala e Cancella valgono per lei (`moduli/tavole.md`, A2).
+2. [fatto] **Scelte su una riga**: `filaCorta` (contratti, G9) in libreria, texture, varianti, parti, temi, legenda e abaco. La tavolozza in colonna ha una riga per gruppo: il più in fondo apre gli altri comandi sul posto e resta aperto.
+3. [fatto] **Libreria**: da 695 a 1407 voci, da 106 a 147 texture, da 176 a 448 regole, da 102 a 124 stratigrafie. Categorie nuove: "Scuola, cura, commercio, lavoro" e sport. Nodi e stratigrafie si sfogliano a parti, le regole per tema.
+4. [fatto] **Abaco** e **tipologie di porte, finestre e pilastri** (`moduli/abaco.md`).
+5. [fatto] **Nodi che seguono gli strati** (contratti, M10), con i menu nella scheda della voce.
+
+### Cambiato per tutti
+
+1. Nelle prove a schermo un pulsante della tavolozza che sta dietro il più si tocca con `p.click(await strumento(p, 'taglia'))`, una voce di una fila corta con `filaVoce`.
+2. I comandi meno usati ora sono nella tavolozza come pulsanti nascosti con `data-altri`.
+3. Limiti delle prove: strumenti dell'assistente 128.000 caratteri, istruzioni 100.000 (`progetto.md`, punto 30).
+4. I codici delle tipologie contro terra sono CT01, perché F01 è delle finestre.
+
+### Da dove riprendere
+
+1. Far guardare all'autore le voci nuove, soprattutto nodi e piante tipo: sono schemi adattati.
+2. Verifica termica, quando ci sono i dati dei materiali; computi e stima (blocco N).

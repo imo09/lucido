@@ -102,35 +102,41 @@ In `prove/nucleo.test.mjs`: la prova delle descrizioni elencava per esteso i com
 
 ## G. Libreria arricchita (blocco R)
 
-Il patto è in `contratti.md`, sezione M. Le voci del catalogo sono 695, più 106 texture e 176 regole e misure.
+Il patto è in `contratti.md`, sezione M. Le voci del catalogo sono 1407, più 147 texture e 448 regole e misure.
 
 | File | Contenuto |
 |---|---|
 | `src/37-libreria-fonti.js` | i testi citati, le viste, i generi, i filtri (`libFiltra`) |
 | `src/37-libreria-materiali.js` | 56 materiali, con la loro campitura o la loro linea |
-| `src/37-libreria-stratigrafie.js` | 102 stratigrafie pronte: muri, tramezzi, solai, coperture, contro terra, controsoffitti |
+| `src/37-libreria-stratigrafie.js` | 124 stratigrafie pronte: muri, tramezzi, solai, coperture, contro terra, controsoffitti |
 | `src/37-dettagli.js` | aiuti per disegnare in sezione: pezzi, teli, strati, pignatte, richiami, elenco degli strati |
 | `src/37-libreria-nodi-terra.js`, `src/37-libreria-nodi-alti.js` | 69 nodi costruttivi, per 46 situazioni |
+| `src/37-libreria-nodi-tetti.js` | 89 nodi: scavi e sostegni, umidità, recupero di solai, strutture di tetto, tetti verdi, serramenti, giardino, piscine, fuoco, interpiani |
+| `src/37-libreria-nodi-unioni.js` | 65 nodi: scossaline, giunti e sigillature, tenuta all'aria, calore e suono, giunti di movimento, connessioni, finiture |
+| `src/37-nodi.js`, `src/67-nodi-comandi.js` | nodi che seguono gli strati, comando NODO (NOD) |
 | `src/37-libreria-tipo-ambienti.js` | 76 ambienti tipo, fatti di altri blocchi: con ESPLODI i pezzi restano sciolti |
+| `src/37-libreria-tipo-edifici.js` | 132 voci: alloggi, case, piani con scala, alberghi, aule, ambulatori, spogliatoi, tetti e abbaini, sezioni stradali, incroci |
+| `src/37-libreria-pubblica.js` | 203 blocchi: sport, scuola, cura, commercio, lavoro, mezzi, e voci che mancavano in serramenti, scale, arredi, cucina |
+| `src/37-libreria-segni-impianti.js` | 201 segni: elettrico, scarichi, acqua, gas, aria, verde, riferimenti di disegno |
 | `src/37-libreria-persone.js` | persone, accessibilità, serramenti, antincendio a misura vera, armadi, ristorante, biciclette, manovre, file di stalli, portoni |
 | `src/37-libreria-simboli.js` | quote altimetriche, richiami, fori e nicchie, acqua e umidità, aperture di finestre e porte, luci, antincendio, travi di legno |
 | `src/37-libreria-scale.js` | ascensori, montacarichi, scale mobili, fori e parapetti |
 | `src/37-libreria-regole.js` | la tabella delle regole e misure |
-| `src/37-texture-sezioni.js`, `src/37-texture-tessiture.js` | campiture dei materiali in sezione; tessiture di mattoni e tratteggi per le pratiche |
+| `src/37-texture-sezioni.js`, `src/37-texture-tessiture.js`, `src/37-texture-tessiture-oltre.js` | campiture dei materiali in sezione; tessiture di mattoni, pietra, pavimenti, manti e recinzioni, tratteggi per le pratiche |
 | `src/37-tipologie.js`, `src/67-tipologie-comandi.js` | tipologie del disegno, strati dei muri, comando TIPOLOGIA (TP) |
 | `src/37-scale.js`, `src/67-scale-comandi.js` | tipi `scala` e `rampa`, comandi SCALAGRADINI (GRA) e RAMPA (RAM) |
 | `src/67-libreria-consulta.js` | comandi LIBRERIA (LIB), con i filtri, e REGOLE (REG) |
 
 1. **Aggiungere una voce**: una riga nel file del suo genere, con `fonte`. Una stratigrafia nuova diventa da sola anche una sezione da inserire.
-2. **Aggiungere un nodo**: `libNodo(nome, titolo, misure, ruoli, disegno, altro)`. Il disegno riceve gli strati già risolti: nessuno spessore di strato scritto a mano.
+2. **Aggiungere un nodo**: `libNodo(nome, titolo, misure, ruoli, disegno, altro)`. Il disegno riceve gli strati già risolti: nessuno spessore di strato scritto a mano. In `altro`, `serve` dice che cosa deve avere la stratigrafia di ogni ruolo. Se il nome comincia con una parola nuova va messa in `LIB_PARTI_NODI`.
 3. **Guardare ciò che si disegna**: le prove controllano misure, livelli e texture, non la bellezza. Ogni voce nuova va guardata a 1:5, 1:10, 1:20 e 1:50.
 4. **`libDati` e `libBlocco`**: l'elenco, la ricerca e i filtri usano `libDati`, che non disegna. `libBlocco` disegna, la prima volta che serve.
 
 ### Limiti
 
-1. **Nodi fissi**: non seguono ancora gli strati scelti nel disegno. I testi dei richiami sono fissi: con altre stratigrafie potrebbero nominare uno strato che non c'è.
+1. **Nodi**: seguono le tipologie del disegno con il comando NODO o dalla scheda della voce; inseriti con INSERISCI restano com'erano. Accettano solo le stratigrafie che rispettano i loro criteri.
 2. **Strati dei muri**: non nei muri curvi. Agli incontri a T gli strati si fermano alla faccia del muro che li riceve; negli angoli ogni strato gira con il suo, e fra due tipologie diverse le linee non si raccordano.
-3. **Tipologie** solo per i muri. Solai, tetti, porte e finestre non ne hanno ancora una nel disegno: le loro stratigrafie si inseriscono come sezioni.
+3. **Tipologie nel disegno**: muri, porte, finestre, pilastri (`abaco.md`). Solai e tetti ne hanno una quando un nodo le usa; come pezzi del disegno non ci sono.
 4. **Spessori e misure**: molti sono indicativi e la nota lo dice. Accessibilità, scale, ascensori, antincendio, parcheggi, servizi nei luoghi di lavoro sono segnati da verificare: le fonti sono tedesche, inglesi e americane.
 5. **Segni**: quelli antincendio e delle aperture sono propri, non di una norma.
 6. **A 1:5** una parte dei nodi, con i richiami, non sta in un foglio A4; a 1:10 ci stanno tutti.
