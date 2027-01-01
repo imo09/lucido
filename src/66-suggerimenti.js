@@ -75,6 +75,9 @@ function suggBersaglio(nodo) {
   return b && b.closest(SUGG_DOVE) && !b.closest('dialog, .riquadro, .avviso') ? b : null;
 }
 
+// suggLibero(pulsante): con un menu aperto hanno la scheda solo le sue voci, di lato. Quella di un pulsante fuori si aprirebbe sopra il menu.
+const suggLibero = b => !menuAperto || menuAperto.nodo.contains(b);
+
 // ---------- la scheda ----------
 function suggMostra(e) {
   const d = suggDati(e);
@@ -132,7 +135,7 @@ function suggDentro(x, y) {
 function suggAttendi(e, attesa, ancora) {
   clearTimeout(SUGG.orologio);
   SUGG.atteso = e;
-  SUGG.orologio = setTimeout(() => { SUGG.atteso = null; if (e.isConnected && ancora()) suggMostra(e); }, attesa);
+  SUGG.orologio = setTimeout(() => { SUGG.atteso = null; if (e.isConnected && ancora() && suggLibero(e)) suggMostra(e); }, attesa);
 }
 
 // ---------- puntatore ----------
@@ -146,7 +149,7 @@ function suggPassa(evento) {
   if (SUGG.nodo) {
     if (!SUGG.bersaglio.isConnected) { suggNascondi(); return; }
     if (b === SUGG.bersaglio) { clearTimeout(SUGG.orologio); SUGG.atteso = null; return; }
-    if (b) { if (SUGG.atteso !== b) suggAttendi(b, SUGG_PASSAGGIO, () => SUGG.sotto === b); return; }   // sopra un vicino: si passa a lui, se ci si ferma
+    if (b && suggLibero(b)) { if (SUGG.atteso !== b) suggAttendi(b, SUGG_PASSAGGIO, () => SUGG.sotto === b); return; }   // sopra un vicino: si passa a lui, se ci si ferma
     if (!suggDentro(evento.clientX, evento.clientY)) suggNascondi();
     return;
   }

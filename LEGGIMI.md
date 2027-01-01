@@ -129,6 +129,7 @@ La mappa degli intervalli è in `docs/contratti.md`, sezione B, con i moduli ven
 | `libreria.test.mjs` `libreria-schermo.test.mjs` | modulo 6: muri, aperture, vani, blocchi, pannello Libreria |
 | `riferimenti.test.mjs` `riferimenti-schermo.test.mjs` | modulo 7: immagini, PDF veri letti con il lettore, disegni collegati, pacco con allegati (`riferimenti-pdf.mjs` scrive il PDF di prova) |
 | `libreria-indice.test.mjs` `tipologie.test.mjs` `scale.test.mjs` | fonti, filtri e regole; strati dei muri; scale e rampe |
+| `icone-schermo.test.mjs` | un'icona per ogni comando e voce di menu; nessuna scheda sopra un menu aperto |
 | `motore-terminale.test.mjs` | il motore da terminale e il pacchetto della skill |
 | `insieme.test.mjs` | i moduli insieme, senza browser: andata e ritorno in DXF di muri, porta, quota, tratteggio e blocco di libreria; il DXF collegato come riferimento; nessuna parola di due comandi; strumenti per l'assistente da tutti i moduli |
 | `insieme-schermo.test.mjs` | una seduta intera a schermo: muri, porta, blocco, quota, riquadri e filtro, sposta e annulla, Guida da un suggerimento, immagine sotto il disegno in scala, proposta dell'assistente accettata in un passo, DXF esportato, reimportato e collegato, ricarica |

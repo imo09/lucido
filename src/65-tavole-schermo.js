@@ -344,4 +344,4 @@ async function tavRiduci(file) {
 
 // ---------- menu ----------
 voceMenu({ menu: 'Inserisci', comando: 'finestratavola', titolo: 'Finestra della tavola', ordine: 80 });
-voceMenu({ menu: 'Formato', id: 'dati-cartiglio', titolo: 'Dati del cartiglio', tasti: 'DT', ordine: 30, attiva: () => !!W.tavola, fai: () => tavDatiFinestra(W.tavola) });
+voceMenu({ menu: 'Formato', id: 'dati-cartiglio', titolo: 'Dati del cartiglio', icona: 'datitavola', tasti: 'DT', ordine: 30, attiva: () => !!W.tavola, fai: () => tavDatiFinestra(W.tavola) });

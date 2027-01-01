@@ -49,4 +49,4 @@ function copRicorda() {
   return true;
 }
 setTimeout(copRicorda, 6000);
-voceMenu({ menu: 'File', id: 'copia-sicurezza', titolo: 'Copia di sicurezza', ordine: 63, fai: () => esporta() });
+voceMenu({ menu: 'File', id: 'copia-sicurezza', titolo: 'Copia di sicurezza', icona: 'copiasicurezza', ordine: 63, fai: () => esporta() });

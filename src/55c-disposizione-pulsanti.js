@@ -6,8 +6,8 @@
 // Nella disposizione a schede resta il menu File; le voci degli altri menu che non sono comandi già fra i pulsanti entrano nei gruppi:
 // quello detto dalla voce (gruppo), quello di questa tabella, oppure quello del suo menu. null: la voce c'è già altrove.
 const DISP_MENU_GRUPPO = { Modifica: 'modifica', Vista: 'vista', Inserisci: 'blocchi', Formato: 'lucidi', Strumenti: 'interroga', Aiuto: 'aiuto' };
-const DISP_VOCI = { 'Modifica/tutto': ['selezione', 'selezionatutto'], 'Vista/estensioni': ['vista', 'tutto'], 'Vista/modello': ['vista', 'indietro'], 'Inserisci/libreria': [null], 'Strumenti/assistente': [null],
-  'Inserisci/sottofondo-file': ['sottofondi', 'sottofondo-immagine'], 'Inserisci/sottofondo-disegno': ['sottofondi', 'sottofondo'], 'Formato/dati-cartiglio': [null], 'Aiuto/guida': [null] };
+const DISP_VOCI = { 'Modifica/tutto': 'selezione', 'Vista/estensioni': 'vista', 'Vista/modello': 'vista', 'Inserisci/libreria': null, 'Strumenti/assistente': null,
+  'Inserisci/sottofondo-file': 'sottofondi', 'Inserisci/sottofondo-disegno': 'sottofondi', 'Formato/dati-cartiglio': null, 'Aiuto/guida': null };
 
 // dispVociNastro(gruppi) -> { gruppo: [voci] }: le voci di menu da mostrare come pulsanti nella disposizione a schede
 function dispVociNastro(gruppi) {
@@ -15,8 +15,8 @@ function dispVociNastro(gruppi) {
   for (const v of perOrdine(VOCI_MENU)) {
     const def = v.comando && comandoTrova(v.comando);
     if (v.menu === 'File' || v.separatore || v.gruppo === null || v.raccoglie || (v.comando && (!def || giaPulsanti.has(def.nome) || tolti.includes(def.nome)))) continue;
-    const [suo, segno] = DISP_VOCI[v.menu + '/' + v.id] || [], gruppo = GRUPPI[v.gruppo] ? v.gruppo : suo === undefined ? DISP_MENU_GRUPPO[v.menu] : suo;
-    if (gruppo) (esito[gruppo] ||= []).push({ ...v, titolo: v.titolo || def.titolo, icona: v.icona || segno || (def && dispIcona(def)) || 'punti', fai: def ? () => avviaComando(def.nome, 'menu') : v.fai });
+    const suo = DISP_VOCI[v.menu + '/' + v.id], gruppo = GRUPPI[v.gruppo] ? v.gruppo : suo === undefined ? DISP_MENU_GRUPPO[v.menu] : suo;
+    if (gruppo) (esito[gruppo] ||= []).push({ ...v, titolo: v.titolo || def.titolo, icona: voceIcona(v) || 'punti', fai: def ? () => avviaComando(def.nome, 'menu') : v.fai });
   }
   return esito;
 }

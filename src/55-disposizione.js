@@ -48,6 +48,8 @@ function dispGruppo(id, aspetto = dispAttuale().aspetto) {
 }
 // dispIcona(comando) -> il nome della sua icona, o null: quella dichiarata, poi quella di ICONE che porta il suo nome
 function dispIcona(def) { return [def.icona, DISP_ICONE[def.nome], def.nome].find(nome => nome && ICONE[nome]) || null; }
+// voceIcona(voce) -> il nome dell'icona di una voce di menu o del clic destro: quella dichiarata, oppure quella del suo comando
+function voceIcona(v) { const def = v.comando && comandoTrova(v.comando); return v.icona || (def && dispIcona(def)) || null; }
 const dispGruppoDi = def => def.gruppoPulsanti && GRUPPI[def.gruppoPulsanti] ? def.gruppoPulsanti : DISP_COMANDI[def.nome] || def.gruppo;
 
 // ---------- la disposizione in uso ----------

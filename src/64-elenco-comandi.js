@@ -38,7 +38,7 @@ comando({
 });
 
 comando({
-  nome: 'proposta-togli', sigla: 'PTG', titolo: 'Togli dalla proposta', gruppo: 'modifica', tavolozza: false, ordine: 200, solaLettura: true, assistente: false,
+  nome: 'proposta-togli', sigla: 'PTG', titolo: 'Togli dalla proposta', gruppo: 'modifica', icona: 'cestino', tavolozza: false, ordine: 200, solaLettura: true, assistente: false,
   parametri: { oggetti: { tipo: 'testo', descrizione: 'Gli id degli oggetti da togliere, separati da virgole, oppure il nome di un lucido per toglierli tutti', invito: 'Id da togliere, separati da virgole, o nome di un lucido' } },
   aiuto: {
     breve: 'Toglie uno o più oggetti da una proposta in attesa, prima di accettarla.',
@@ -54,7 +54,7 @@ comando({
 });
 
 comando({
-  nome: 'proposta-sposta', sigla: 'PSP', titolo: 'Sposta proposta', gruppo: 'modifica', tavolozza: false, ordine: 201, solaLettura: true, assistente: false,
+  nome: 'proposta-sposta', sigla: 'PSP', titolo: 'Sposta proposta', gruppo: 'modifica', icona: 'sposta', tavolozza: false, ordine: 201, solaLettura: true, assistente: false,
   parametri: { da: { tipo: 'punto', descrizione: 'Punto di partenza' }, a: { tipo: 'punto', descrizione: 'Punto di arrivo' } },
   aiuto: {
     breve: 'Sposta insieme tutti gli oggetti che una proposta in attesa aggiunge.',

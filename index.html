@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-lcniiyxMDpGgjhQ7Vrhlx+2lNGsOAIzPWlZqIUyqYn4=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-fQiYuknchjZ4/LQNqBCJVz7m6Lv5L7FdES4urKArATY='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-EPjhMfxYDjP+PuKlsJIawRTXwTVeu/Q0Q3rRd5Fp6hE=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-fQiYuknchjZ4/LQNqBCJVz7m6Lv5L7FdES4urKArATY='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -1254,7 +1254,7 @@ function applicaTema(nuovo) {
   <svg viewBox="0 0 64 64" width="128" height="128" aria-hidden="true"><path class="tratto elle" d="M12 8V52H56" pathLength="100"/><path class="tratto quarto" d="M20 26A18 18 0 0 1 38 44" pathLength="100"/></svg>
   <span class="nome-app">lucido</span>
   <button type="button" class="avvio-entra">Tocca per continuare</button>
-  <p class="avvio-piede"><span class="mono">versione 0.10.0</span><b>nautargo</b></p>
+  <p class="avvio-piede"><span class="mono">versione 0.11.0</span><b>nautargo</b></p>
 </div>
 <script>
 // ---- 20-formati.js ----
@@ -3432,7 +3432,7 @@ function datiDaParte() { try { return localStorage.getItem(CHIAVE_DA_PARTE); } c
 //   dati          le preferenze;   disegni   tutti i documenti;   illeggibili   [{ id, testo }] dei disegni che l'archivio non riesce a leggere, così come sono
 //   libreria      i blocchi personali (37-libreria-unione.js), se ce ne sono;   texture   le texture personali (37-texture-personale.js), se ce ne sono
 function pacchetto(dati, disegni = [], illeggibili = [], quando = new Date(), libreria = undefined, texture = undefined) {
-  return JSON.stringify({ app: 'lucido', versione: '0.10.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(texture ? { texture } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
+  return JSON.stringify({ app: 'lucido', versione: '0.11.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(texture ? { texture } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
 }
 
 // apriPacchetto(testo) -> { dati, disegni, libreria?, texture? }: preferenze (null se il file non le porta), documenti, controllati, blocchi e texture personali se ci sono. Se il file non va bene
@@ -6254,7 +6254,7 @@ function dwgChiedi(fai, dati) {
     }
     const n = ++dwgConto;
     dwgAttese.set(n, { ok, no });
-    dwgLavoratore.postMessage({ n, fai, dati, memoria: 'lucido-0.10.0-' });
+    dwgLavoratore.postMessage({ n, fai, dati, memoria: 'lucido-0.11.0-' });
   })).then(esito => {
     // la libreria occupa decine di MB: un minuto dopo l'ultimo uso il lavoratore si chiude, e alla prossima richiesta riparte
     if (dwgLavoratore) { clearTimeout(dwgRiposo); dwgRiposo = setTimeout(() => { if (dwgLavoratore && !dwgAttese.size) { dwgLavoratore.terminate(); dwgLavoratore = null; } }, 60000); }
@@ -20963,7 +20963,8 @@ function scarica(nomeFile, testo, tipo = 'application/json') {
 // ---- 52-icone.js ----
 // ICONE: l'unico corredo dell'app (B18). A tratto, su una griglia di 24, un solo tracciato per icona, nel colore del testo che hanno accanto.
 // Un modulo aggiunge le sue con Object.assign(ICONE, { nome: 'tracciato' }) dal proprio file, solo se qui manca davvero.
-// Un comando indica la sua icona con il campo icona della registrazione: senza icona non compare nella tavolozza.
+// Un comando o una voce di menu indica la sua icona con il campo icona della registrazione; un comando può anche averne una con il suo nome.
+// Ognuno ne ha una: una prova (prove/icone-schermo.test.mjs) non lascia aggiungerne senza.
 const ICONE = {
   // ---- cornice. L'ingranaggio è un ingranaggio vero, a otto denti (R3) ----
   ingranaggio: 'M10.3 4.9L10.6 2.4L13.4 2.4L13.7 4.9A7.3 7.3 0 0 1 15.8 5.8L17.8 4.2L19.8 6.2L18.2 8.2A7.3 7.3 0 0 1 19.1 10.3L21.6 10.6L21.6 13.4L19.1 13.7A7.3 7.3 0 0 1 18.2 15.8L19.8 17.8L17.8 19.8L15.8 18.2A7.3 7.3 0 0 1 13.7 19.1L13.4 21.6L10.6 21.6L10.3 19.1A7.3 7.3 0 0 1 8.2 18.2L6.2 19.8L4.2 17.8L5.8 15.8A7.3 7.3 0 0 1 4.9 13.7L2.4 13.4L2.4 10.6L4.9 10.3A7.3 7.3 0 0 1 5.8 8.2L4.2 6.2L6.2 4.2L8.2 5.8A7.3 7.3 0 0 1 10.3 4.9ZM12 9.1a2.9 2.9 0 1 0 0 5.8a2.9 2.9 0 0 0 0-5.8Z',
@@ -21064,6 +21065,21 @@ const ICONE = {
   'sottofondo-unisci': 'M4 5l8 4 8-4M12 9v7M9 13.5l3 3 3-3M4 19h16',
   'sottofondo-vettori': 'M4 4h7M4 4v16h7M14 18l3-11 3 4M13 17h2v2h-2zM16 6h2v2h-2zM19 10h2v2h-2z',
   'sottofondo-immagine': 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 8.5h.1',
+
+  // ---- voci di menu: il foglio con l'angolo piegato è il file, la cornice con la freccia è ciò che esce ----
+  nuovo: 'M6 3.5h8l4 4v13H6zM14 3.5v4h4M12 11v6M9 14h6',
+  disegni: 'M8 3.5h12v12H8zM16 15.5v5H4v-12h4M11 12.5l6-6',
+  allegati: 'M18.5 11.5l-7 7a4.2 4.2 0 0 1-6-6l8-8a2.8 2.8 0 0 1 4 4l-7.7 7.7a1.4 1.4 0 0 1-2-2l6.7-6.7',
+  copiasicurezza: 'M12 3l7.5 3v5.5c0 4.5-3 7.6-7.5 9.5c-4.5-1.9-7.5-5-7.5-9.5V6zM8.5 12l2.5 2.5l4.5-5',
+  sincronizza: 'M19.5 11A7.8 7.8 0 0 0 5.5 7.5M5 3.5v4.5h4.5M4.5 13a7.8 7.8 0 0 0 14 3.5M19 20.5V16h-4.5',
+  esportadxf: 'M12 5H4v15h15v-8M14 10l6.5-6.5M15.5 3.5h5v5M7 16.5l3.5-4l5 4',
+  esportadwg: 'M12 5H4v15h15v-8M14 10l6.5-6.5M15.5 3.5h5v5M7 9v8h8z',
+  esportasvg: 'M12 5H4v15h15v-8M14 10l6.5-6.5M15.5 3.5h5v5M7 16c0-7 4-6 4.5-2.5s4 3 4.5 0',
+  esportapng: 'M12 5H4v15h15v-8M14 10l6.5-6.5M15.5 3.5h5v5M4 17l4.5-4.5L12 16l2.5-2L19 18M7.5 8.5h.1',
+  altremodifiche: 'M4 16l.8-3.6l8-8l2.8 2.8l-8 8zM12 18.5h.1M16 18.5h.1M20 18.5h.1',
+  modello: 'M5 3.5V19h15.5M3.5 5L5 3.5L6.5 5M19 17.5l1.5 1.5l-1.5 1.5M9 7.5h8V15H9z',
+  esterni: 'M12 20v-6.5M12 3.5a5 5 0 1 0 0 10a5 5 0 1 0 0-10M4 20h16',
+  regole: 'M3.5 4.5h10v15h-10zM6.5 8.5h4M6.5 12h4M6.5 15.5h4M17 4.5h3.5v15H17zM17 8h1.5M17 12h1.5M17 16h1.5',
 
   // ---- barra di stato: gli aiuti al disegno ----
   griglia: 'M5 5h.1M12 5h.1M19 5h.1M5 12h.1M12 12h.1M19 12h.1M5 19h.1M12 19h.1M19 19h.1',
@@ -21295,6 +21311,8 @@ function dispGruppo(id, aspetto = dispAttuale().aspetto) {
 }
 // dispIcona(comando) -> il nome della sua icona, o null: quella dichiarata, poi quella di ICONE che porta il suo nome
 function dispIcona(def) { return [def.icona, DISP_ICONE[def.nome], def.nome].find(nome => nome && ICONE[nome]) || null; }
+// voceIcona(voce) -> il nome dell'icona di una voce di menu o del clic destro: quella dichiarata, oppure quella del suo comando
+function voceIcona(v) { const def = v.comando && comandoTrova(v.comando); return v.icona || (def && dispIcona(def)) || null; }
 const dispGruppoDi = def => def.gruppoPulsanti && GRUPPI[def.gruppoPulsanti] ? def.gruppoPulsanti : DISP_COMANDI[def.nome] || def.gruppo;
 
 // ---------- la disposizione in uso ----------
@@ -21921,8 +21939,8 @@ for (const nome of ['disposizione', 'modo', 'aperto']) alla(nome, () => { if (do
 // Nella disposizione a schede resta il menu File; le voci degli altri menu che non sono comandi già fra i pulsanti entrano nei gruppi:
 // quello detto dalla voce (gruppo), quello di questa tabella, oppure quello del suo menu. null: la voce c'è già altrove.
 const DISP_MENU_GRUPPO = { Modifica: 'modifica', Vista: 'vista', Inserisci: 'blocchi', Formato: 'lucidi', Strumenti: 'interroga', Aiuto: 'aiuto' };
-const DISP_VOCI = { 'Modifica/tutto': ['selezione', 'selezionatutto'], 'Vista/estensioni': ['vista', 'tutto'], 'Vista/modello': ['vista', 'indietro'], 'Inserisci/libreria': [null], 'Strumenti/assistente': [null],
-  'Inserisci/sottofondo-file': ['sottofondi', 'sottofondo-immagine'], 'Inserisci/sottofondo-disegno': ['sottofondi', 'sottofondo'], 'Formato/dati-cartiglio': [null], 'Aiuto/guida': [null] };
+const DISP_VOCI = { 'Modifica/tutto': 'selezione', 'Vista/estensioni': 'vista', 'Vista/modello': 'vista', 'Inserisci/libreria': null, 'Strumenti/assistente': null,
+  'Inserisci/sottofondo-file': 'sottofondi', 'Inserisci/sottofondo-disegno': 'sottofondi', 'Formato/dati-cartiglio': null, 'Aiuto/guida': null };
 
 // dispVociNastro(gruppi) -> { gruppo: [voci] }: le voci di menu da mostrare come pulsanti nella disposizione a schede
 function dispVociNastro(gruppi) {
@@ -21930,8 +21948,8 @@ function dispVociNastro(gruppi) {
   for (const v of perOrdine(VOCI_MENU)) {
     const def = v.comando && comandoTrova(v.comando);
     if (v.menu === 'File' || v.separatore || v.gruppo === null || v.raccoglie || (v.comando && (!def || giaPulsanti.has(def.nome) || tolti.includes(def.nome)))) continue;
-    const [suo, segno] = DISP_VOCI[v.menu + '/' + v.id] || [], gruppo = GRUPPI[v.gruppo] ? v.gruppo : suo === undefined ? DISP_MENU_GRUPPO[v.menu] : suo;
-    if (gruppo) (esito[gruppo] ||= []).push({ ...v, titolo: v.titolo || def.titolo, icona: v.icona || segno || (def && dispIcona(def)) || 'punti', fai: def ? () => avviaComando(def.nome, 'menu') : v.fai });
+    const suo = DISP_VOCI[v.menu + '/' + v.id], gruppo = GRUPPI[v.gruppo] ? v.gruppo : suo === undefined ? DISP_MENU_GRUPPO[v.menu] : suo;
+    if (gruppo) (esito[gruppo] ||= []).push({ ...v, titolo: v.titolo || def.titolo, icona: voceIcona(v) || 'punti', fai: def ? () => avviaComando(def.nome, 'menu') : v.fai });
   }
   return esito;
 }
@@ -22817,7 +22835,7 @@ function contestoVoci(dove, dati) {
     if ((v.comando && !def) || (v.quando && !v.quando(dati))) continue;
     if (W.lettura && !v.tocco && !(def && def.tocco && !comandoAmmesso(W, def, { fonte: 'menu' }))) continue;   // con il dito: solo ciò che lì si può fare davvero
     const titolo = typeof v.titolo === 'function' ? v.titolo(dati) : v.titolo || (def && def.titolo), spenta = (v.attiva ? !v.attiva(dati) : false) || (!!def && !!comandoAmmesso(W, def, { fonte: 'menu' }));
-    const voci = v.voci ? v.voci(dati).filter(Boolean) : [{ id: v.id, titolo, spenta, icona: v.icona || (def ? dispIcona(def) : null), tasti: v.tasti || (def && !v.argomenti ? scorciatoieDi(def.nome)[0] || def.sigla : ''), comando: def ? def.nome : null,
+    const voci = v.voci ? v.voci(dati).filter(Boolean) : [{ id: v.id, titolo, spenta, icona: typeof v.icona === 'function' ? v.icona(dati) : voceIcona(v), tasti: v.tasti || (def && !v.argomenti ? scorciatoieDi(def.nome)[0] || def.sigla : ''), comando: def ? def.nome : null,
       sotto: v.sotto ? () => v.sotto(dati) : undefined, fai: def ? () => (v.argomenti ? faiComando(def.nome, v.argomenti(dati), 'menu') : avviaComando(def.nome, 'menu')) : () => v.fai(dati) }];
     if (!voci.length) continue;
     const suo = Math.floor(v.ordine / 100);
@@ -22927,7 +22945,7 @@ function chiediValore({ titolo, etichetta, valore = '', controlla = t => (t ? ''
 
 // ---------- voci: nel modello ----------
 const ctxPannello = (nome, argomenti) => () => faiComando(nome, argomenti, 'menu');
-voceContesto({ dove: ['selezione', 'vuoto'], id: 'ultimo', titolo: () => 'Ripeti ' + (comandoTrova(W.sessione.ultimo) || {}).titolo, tasti: 'Invio', ordine: 10, quando: () => !!comandoTrova(W.sessione.ultimo || ''), fai: () => W.sessione.invio() });
+voceContesto({ dove: ['selezione', 'vuoto'], id: 'ultimo', icona: () => voceIcona({ comando: W.sessione.ultimo }), titolo: () => 'Ripeti ' + (comandoTrova(W.sessione.ultimo) || {}).titolo, tasti: 'Invio', ordine: 10, quando: () => !!comandoTrova(W.sessione.ultimo || ''), fai: () => W.sessione.invio() });
 [['sposta', 110], ['copia', 120], ['ruota', 130], ['specchia', 140], ['scala', 150], ['cancella', 160]].forEach(([comando, ordine]) => voceContesto({ dove: 'selezione', comando, ordine }));
 [['taglia-appunti', 210, 'Ctrl+X'], ['copia-appunti', 220, 'Ctrl+C']].forEach(([comando, ordine, tasti]) => voceContesto({ dove: 'selezione', comando, ordine, tasti, argomenti: ({ ids }) => ({ oggetti: ids }) }));
 voceContesto({ dove: ['selezione', 'vuoto'], comando: 'incolla', ordine: 230, attiva: () => !!MOD_APPUNTI.dati });
@@ -23021,10 +23039,10 @@ voceContesto({ dove: 'finestra', id: 'duplica', comando: 'finestratavola', titol
 voceContesto({ dove: 'finestra', id: 'elimina', comando: 'finestratavola', titolo: 'Elimina', icona: 'cestino', tasti: 'Canc', ordine: 530, argomenti: ctxFinArg('elimina') });
 
 // ---------- voci: pulsanti, gruppi, pannelli ----------
-voceContesto({ dove: 'pulsante', id: 'avvia', titolo: ({ comando: c }) => comandoTrova(c).titolo, ordine: 10, fai: ({ comando: c }) => dispAvvia(c) });
+voceContesto({ dove: 'pulsante', id: 'avvia', icona: ({ comando }) => voceIcona({ comando }), titolo: ({ comando: c }) => comandoTrova(c).titolo, ordine: 10, fai: ({ comando: c }) => dispAvvia(c) });
 voceContesto({ dove: 'pulsante', id: 'sposta', ordine: 110, voci: ({ comando: c }) => dispVociPulsante(c).filter(v => !v.separatore) });
 voceContesto({ dove: 'gruppo', id: 'sposta', ordine: 110, voci: ({ gruppo }) => dispVociGruppo(gruppo) });
-voceContesto({ dove: ['pulsante', 'gruppo'], id: 'aggiungi', titolo: 'Aggiungi un pulsante', ordine: 210, quando: ({ gruppo }) => !dispGruppo(gruppo).raccolto && ctxSenzaPulsante().length > 0,
+voceContesto({ dove: ['pulsante', 'gruppo'], id: 'aggiungi', titolo: 'Aggiungi un pulsante', icona: 'aggiungi', ordine: 210, quando: ({ gruppo }) => !dispGruppo(gruppo).raccolto && ctxSenzaPulsante().length > 0,
   sotto: ({ gruppo }) => ctxSenzaPulsante().map(c => ({ titolo: c.titolo, icona: dispIcona(c), tasti: c.sigla, fai: () => dispCambia(dispPulsante(dispAttuale(), c.nome, { gruppo })) })) });
 voceContesto({ dove: 'pannello', id: 'sposta', ordine: 110, voci: ({ pannello: id }) => (id === 'tavolozza' && dispASchede() ? [] : dispVociPannello(id)) });
 voceContesto({ dove: ['pulsante', 'gruppo', 'pannello'], id: 'personalizza', titolo: 'Personalizza', icona: 'personalizza', ordine: 310, quando: () => !DISP.personalizza, fai: () => dispPersonalizza(true) });
@@ -23224,8 +23242,8 @@ function vociMenu(menu, dentro) {
   return perOrdine(VOCI_MENU).filter(v => v.menu === menu && v.dentro === dentro).map(v => {
     if (v.separatore) return v;
     const def = v.comando && comandoTrova(v.comando);
-    return def ? { titolo: v.titolo || def.titolo, comando: def.nome, tasti: scorciatoieDi(def.nome)[0] || def.sigla, spenta: !!comandoAmmesso(W, def, { fonte: 'menu' }), fai: () => avviaComando(def.nome, 'menu') }
-      : { titolo: v.titolo, tasti: v.tasti, spenta: v.attiva ? !v.attiva() : false, fai: v.fai, sotto: v.raccoglie ? () => vociMenu(menu, v.id) : v.sotto };
+    return def ? { titolo: v.titolo || def.titolo, icona: voceIcona(v), comando: def.nome, tasti: scorciatoieDi(def.nome)[0] || def.sigla, spenta: !!comandoAmmesso(W, def, { fonte: 'menu' }), fai: () => avviaComando(def.nome, 'menu') }
+      : { titolo: v.titolo, icona: voceIcona(v), tasti: v.tasti, spenta: v.attiva ? !v.attiva() : false, fai: v.fai, sotto: v.raccoglie ? () => vociMenu(menu, v.id) : v.sotto };
   });
 }
 
@@ -23311,29 +23329,29 @@ function propostaRifiuta() {
 }
 
 // ---------- voci dei menu del nucleo ----------
-voceMenu({ menu: 'File', id: 'nuovo', titolo: 'Nuovo disegno', ordine: 10, fai: () => nuovoDisegno().then(() => avviso('Nuovo disegno: ' + W.doc.nome)) });
-voceMenu({ menu: 'File', id: 'disegni', titolo: 'Disegni', ordine: 20, fai: () => { location.hash = '#disegni'; } });
-voceMenu({ menu: 'File', id: 'apri-file', titolo: 'Apri un file', ordine: 30, fai: () => apriFile() });
+voceMenu({ menu: 'File', id: 'nuovo', titolo: 'Nuovo disegno', icona: 'nuovo', ordine: 10, fai: () => nuovoDisegno().then(() => avviso('Nuovo disegno: ' + W.doc.nome)) });
+voceMenu({ menu: 'File', id: 'disegni', titolo: 'Disegni', icona: 'disegni', ordine: 20, fai: () => { location.hash = '#disegni'; } });
+voceMenu({ menu: 'File', id: 'apri-file', titolo: 'Apri un file', icona: 'cartella', ordine: 30, fai: () => apriFile() });
 voceMenu({ menu: 'File', id: 'sep-1', separatore: true, ordine: 40 });
-voceMenu({ menu: 'File', id: 'rinomina', titolo: 'Rinomina', ordine: 50, fai: () => rinominaDisegno(W.doc.id, W.doc.nome) });
-voceMenu({ menu: 'File', id: 'scarica', titolo: 'Scarica il disegno', ordine: 60, fai: () => scaricaDisegno(FORMATO_DOC) });
+voceMenu({ menu: 'File', id: 'rinomina', titolo: 'Rinomina', icona: 'matita', ordine: 50, fai: () => rinominaDisegno(W.doc.id, W.doc.nome) });
+voceMenu({ menu: 'File', id: 'scarica', titolo: 'Scarica il disegno', icona: 'scarica', ordine: 60, fai: () => scaricaDisegno(FORMATO_DOC) });
 voceMenu({ menu: 'Modifica', comando: 'annulla', ordine: 10 });
 voceMenu({ menu: 'Modifica', comando: 'ripeti', ordine: 20 });
 voceMenu({ menu: 'Modifica', id: 'sep-1', separatore: true, ordine: 30 });
 voceMenu({ menu: 'Modifica', comando: 'cancella', ordine: 40 });
 voceMenu({ menu: 'Modifica', id: 'sep-scelta', separatore: true, ordine: 60 });
-voceMenu({ menu: 'Modifica', id: 'selezione', titolo: 'Selezione', raccoglie: true, ordine: 62 });
-voceMenu({ menu: 'Modifica', id: 'altre', titolo: 'Altre modifiche', raccoglie: true, ordine: 290 });
-voceMenu({ menu: 'Inserisci', id: 'figure', titolo: 'Altre figure', raccoglie: true, ordine: 55 });
-voceMenu({ menu: 'Inserisci', id: 'edilizia', titolo: 'Edilizia', raccoglie: true, ordine: 110 });
-voceMenu({ menu: 'Inserisci', id: 'esterni', titolo: 'Esterni', raccoglie: true, ordine: 112 });
-voceMenu({ menu: 'Inserisci', id: 'gestione-blocchi', titolo: 'Gestione dei blocchi', raccoglie: true, ordine: 221 });
-voceMenu({ menu: 'Modifica', id: 'tutto', titolo: 'Seleziona tutto', tasti: 'Ctrl+A', dentro: 'selezione', ordine: 50, fai: () => SCORCIATOIE['Ctrl+A'].fai() });
-voceMenu({ menu: 'Vista', id: 'estensioni', titolo: 'Tutto il disegno', tasti: 'Z E', ordine: 10, fai: () => faiComando('zoom', { modo: 'estensioni' }, 'menu') });
+voceMenu({ menu: 'Modifica', id: 'selezione', titolo: 'Selezione', icona: 'seleziona', raccoglie: true, ordine: 62 });
+voceMenu({ menu: 'Modifica', id: 'altre', titolo: 'Altre modifiche', icona: 'altremodifiche', raccoglie: true, ordine: 290 });
+voceMenu({ menu: 'Inserisci', id: 'figure', titolo: 'Altre figure', icona: 'poligono', raccoglie: true, ordine: 55 });
+voceMenu({ menu: 'Inserisci', id: 'edilizia', titolo: 'Edilizia', icona: 'muro', raccoglie: true, ordine: 110 });
+voceMenu({ menu: 'Inserisci', id: 'esterni', titolo: 'Esterni', icona: 'esterni', raccoglie: true, ordine: 112 });
+voceMenu({ menu: 'Inserisci', id: 'gestione-blocchi', titolo: 'Gestione dei blocchi', icona: 'sostituisciblocco', raccoglie: true, ordine: 221 });
+voceMenu({ menu: 'Modifica', id: 'tutto', titolo: 'Seleziona tutto', icona: 'selezionatutto', tasti: 'Ctrl+A', dentro: 'selezione', ordine: 50, fai: () => SCORCIATOIE['Ctrl+A'].fai() });
+voceMenu({ menu: 'Vista', id: 'estensioni', titolo: 'Tutto il disegno', icona: 'tutto', tasti: 'Z E', ordine: 10, fai: () => faiComando('zoom', { modo: 'estensioni' }, 'menu') });
 voceMenu({ menu: 'Vista', comando: 'zoom', titolo: 'Zoom a finestra', ordine: 20 });
 voceMenu({ menu: 'Formato', comando: 'lucido', ordine: 10 });
 voceMenu({ menu: 'Formato', comando: 'tavola', titolo: 'Nuova tavola', ordine: 20 });
-voceMenu({ menu: 'Aiuto', id: 'guida', titolo: 'Guida', ordine: 10, fai: () => { location.hash = '#guida'; } });
+voceMenu({ menu: 'Aiuto', id: 'guida', titolo: 'Guida', icona: 'guida', ordine: 10, fai: () => { location.hash = '#guida'; } });
 
 // ---- 60-comandi-base.js ----
 // COMANDI DI BASE: linea, cerchio, cancella, annulla, ripeti, zoom, lucido. Non toccano la pagina: si provano con node.
@@ -24450,7 +24468,7 @@ Object.assign(ICONE, {
   stilequota: 'M4 3v8M20 3v8M4 7h16M8.5 21l3.5-8 3.5 8M9.8 18.2h4.4'
 });
 
-voceMenu({ menu: 'Inserisci', id: 'quote', titolo: 'Quote', raccoglie: true, ordine: 80 });
+voceMenu({ menu: 'Inserisci', id: 'quote', titolo: 'Quote', icona: 'quota', raccoglie: true, ordine: 80 });
 ['quota', 'quotaangolo', 'quotaraggio', 'quotadiametro', 'quoteserie', 'quotebase', 'legaquote', 'testoquota', 'stilequota'].forEach((nome, i) => voceMenu({ menu: 'Inserisci', comando: nome, dentro: 'quote', ordine: 10 + i * 10 }));
 
 // ---------- clic destro su una quota ----------
@@ -26182,7 +26200,7 @@ comando({
 });
 
 comando({
-  nome: 'proposta-togli', sigla: 'PTG', titolo: 'Togli dalla proposta', gruppo: 'modifica', tavolozza: false, ordine: 200, solaLettura: true, assistente: false,
+  nome: 'proposta-togli', sigla: 'PTG', titolo: 'Togli dalla proposta', gruppo: 'modifica', icona: 'cestino', tavolozza: false, ordine: 200, solaLettura: true, assistente: false,
   parametri: { oggetti: { tipo: 'testo', descrizione: 'Gli id degli oggetti da togliere, separati da virgole, oppure il nome di un lucido per toglierli tutti', invito: 'Id da togliere, separati da virgole, o nome di un lucido' } },
   aiuto: {
     breve: 'Toglie uno o più oggetti da una proposta in attesa, prima di accettarla.',
@@ -26198,7 +26216,7 @@ comando({
 });
 
 comando({
-  nome: 'proposta-sposta', sigla: 'PSP', titolo: 'Sposta proposta', gruppo: 'modifica', tavolozza: false, ordine: 201, solaLettura: true, assistente: false,
+  nome: 'proposta-sposta', sigla: 'PSP', titolo: 'Sposta proposta', gruppo: 'modifica', icona: 'sposta', tavolozza: false, ordine: 201, solaLettura: true, assistente: false,
   parametri: { da: { tipo: 'punto', descrizione: 'Punto di partenza' }, a: { tipo: 'punto', descrizione: 'Punto di arrivo' } },
   aiuto: {
     breve: 'Sposta insieme tutti gli oggetti che una proposta in attesa aggiunge.',
@@ -26884,11 +26902,11 @@ comando({
 
 // ---------- menu File e tasti ----------
 voceMenu({ menu: 'File', id: 'sep-formati', separatore: true, ordine: 65 });
-voceMenu({ menu: 'File', id: 'importa', titolo: 'Importa DXF o DWG', tasti: 'IMP', ordine: 70, fai: () => faiComando('importa', {}, 'menu') });
-voceMenu({ menu: 'File', id: 'esporta-dxf', titolo: 'Esporta in DXF', ordine: 80, fai: () => faiComando('esporta', { formato: 'dxf' }, 'menu') });
-voceMenu({ menu: 'File', id: 'esporta-dwg', titolo: 'Esporta in DWG', ordine: 82, fai: () => faiComando('esporta', { formato: 'dwg' }, 'menu') });
-voceMenu({ menu: 'File', id: 'esporta-svg', titolo: 'Esporta in SVG', ordine: 84, fai: () => faiComando('esporta', { formato: 'svg' }, 'menu') });
-voceMenu({ menu: 'File', id: 'esporta-png', titolo: 'Esporta in PNG', ordine: 86, fai: () => faiComando('esporta', { formato: 'png' }, 'menu') });
+voceMenu({ menu: 'File', id: 'importa', titolo: 'Importa DXF o DWG', icona: 'importa', tasti: 'IMP', ordine: 70, fai: () => faiComando('importa', {}, 'menu') });
+voceMenu({ menu: 'File', id: 'esporta-dxf', titolo: 'Esporta in DXF', icona: 'esportadxf', ordine: 80, fai: () => faiComando('esporta', { formato: 'dxf' }, 'menu') });
+voceMenu({ menu: 'File', id: 'esporta-dwg', titolo: 'Esporta in DWG', icona: 'esportadwg', ordine: 82, fai: () => faiComando('esporta', { formato: 'dwg' }, 'menu') });
+voceMenu({ menu: 'File', id: 'esporta-svg', titolo: 'Esporta in SVG', icona: 'esportasvg', ordine: 84, fai: () => faiComando('esporta', { formato: 'svg' }, 'menu') });
+voceMenu({ menu: 'File', id: 'esporta-png', titolo: 'Esporta in PNG', icona: 'esportapng', ordine: 86, fai: () => faiComando('esporta', { formato: 'png' }, 'menu') });
 
 // ---- 65-tavole-comandi.js ----
 // COMANDI DELLE TAVOLE: tavola, finestre, che cosa mostrano, cartiglio e dati. Non toccano la pagina: si provano con node.
@@ -27744,7 +27762,7 @@ async function tavRiduci(file) {
 
 // ---------- menu ----------
 voceMenu({ menu: 'Inserisci', comando: 'finestratavola', titolo: 'Finestra della tavola', ordine: 80 });
-voceMenu({ menu: 'Formato', id: 'dati-cartiglio', titolo: 'Dati del cartiglio', tasti: 'DT', ordine: 30, attiva: () => !!W.tavola, fai: () => tavDatiFinestra(W.tavola) });
+voceMenu({ menu: 'Formato', id: 'dati-cartiglio', titolo: 'Dati del cartiglio', icona: 'datitavola', tasti: 'DT', ordine: 30, attiva: () => !!W.tavola, fai: () => tavDatiFinestra(W.tavola) });
 
 // ---- 65-tavole-stampa.js ----
 // STAMPA: il disegno in scala su un foglio, oppure una o più tavole in un documento solo. Il comando STAMPA e la sua finestra.
@@ -28046,7 +28064,7 @@ comando({
   esegui() { if (TAVOLO.aperto) tavoloChiudi(); else tavoloApri(); return {}; }
 });
 voceMenu({ menu: 'Vista', comando: 'tavolo', ordine: 40 });
-voceMenu({ menu: 'Vista', id: 'modello', titolo: 'Modello', tasti: 'VAI', ordine: 45, attiva: () => !!W.tavola, fai: () => tavApri(null) });
+voceMenu({ menu: 'Vista', id: 'modello', titolo: 'Modello', icona: 'modello', tasti: 'VAI', ordine: 45, attiva: () => !!W.tavola, fai: () => tavApri(null) });
 
 // ---- 66-guida.js ----
 // GUIDA COMPLETA E CATALOGO DEI COMANDI (modulo 4): le due schermate, i comandi che le aprono, le voci di menu.
@@ -28239,7 +28257,7 @@ comando({
 });
 
 // ---------- menu Aiuto e pulsante in barra ----------
-voceMenu({ menu: 'Aiuto', id: 'guida', titolo: 'Guida', tasti: 'F1', ordine: 10, aiuto: 'gd-primi-passi', descrizione: 'Apre la Guida completa, con indice e ricerca.', fai: () => gdApri() });
+voceMenu({ menu: 'Aiuto', id: 'guida', titolo: 'Guida', icona: 'guida', tasti: 'F1', ordine: 10, aiuto: 'gd-primi-passi', descrizione: 'Apre la Guida completa, con indice e ricerca.', fai: () => gdApri() });
 voceMenu({ menu: 'Aiuto', comando: 'comandi', ordine: 20 });
 azioneBarra({ id: 'guida', titolo: 'Guida', icona: 'guida', ordine: 90, tasti: 'F1', aiuto: 'gd-primi-passi', descrizione: 'Apre la Guida completa. Con il cursore fermo su un pulsante, F1 apre la voce di quel pulsante.', fai: () => gdApri() });
 
@@ -28367,6 +28385,9 @@ function suggBersaglio(nodo) {
   return b && b.closest(SUGG_DOVE) && !b.closest('dialog, .riquadro, .avviso') ? b : null;
 }
 
+// suggLibero(pulsante): con un menu aperto hanno la scheda solo le sue voci, di lato. Quella di un pulsante fuori si aprirebbe sopra il menu.
+const suggLibero = b => !menuAperto || menuAperto.nodo.contains(b);
+
 // ---------- la scheda ----------
 function suggMostra(e) {
   const d = suggDati(e);
@@ -28424,7 +28445,7 @@ function suggDentro(x, y) {
 function suggAttendi(e, attesa, ancora) {
   clearTimeout(SUGG.orologio);
   SUGG.atteso = e;
-  SUGG.orologio = setTimeout(() => { SUGG.atteso = null; if (e.isConnected && ancora()) suggMostra(e); }, attesa);
+  SUGG.orologio = setTimeout(() => { SUGG.atteso = null; if (e.isConnected && ancora() && suggLibero(e)) suggMostra(e); }, attesa);
 }
 
 // ---------- puntatore ----------
@@ -28438,7 +28459,7 @@ function suggPassa(evento) {
   if (SUGG.nodo) {
     if (!SUGG.bersaglio.isConnected) { suggNascondi(); return; }
     if (b === SUGG.bersaglio) { clearTimeout(SUGG.orologio); SUGG.atteso = null; return; }
-    if (b) { if (SUGG.atteso !== b) suggAttendi(b, SUGG_PASSAGGIO, () => SUGG.sotto === b); return; }   // sopra un vicino: si passa a lui, se ci si ferma
+    if (b && suggLibero(b)) { if (SUGG.atteso !== b) suggAttendi(b, SUGG_PASSAGGIO, () => SUGG.sotto === b); return; }   // sopra un vicino: si passa a lui, se ci si ferma
     if (!suggDentro(evento.clientX, evento.clientY)) suggNascondi();
     return;
   }
@@ -29221,7 +29242,7 @@ Object.assign(ICONE, {
   legsu: 'M6 14l6-6 6 6',
   leggiu: 'M6 10l6 6 6-6'
 });
-voceMenu({ menu: 'Inserisci', id: 'tabelle', titolo: 'Legenda e abaco', raccoglie: true, ordine: 85 });
+voceMenu({ menu: 'Inserisci', id: 'tabelle', titolo: 'Legenda e abaco', icona: 'legenda', raccoglie: true, ordine: 85 });
 voceMenu({ menu: 'Inserisci', comando: 'legenda', dentro: 'tabelle', ordine: 10 });
 
 // legScelta() -> la legenda selezionata, se nella selezione c'è solo lei
@@ -29674,7 +29695,7 @@ voceMenu({ menu: 'Inserisci', id: 'sep-edilizia', separatore: true, ordine: 100 
 voceMenu({ menu: 'Inserisci', id: 'sep-libreria', separatore: true, ordine: 190 });
 voceMenu({ menu: 'Inserisci', comando: 'inserisci', ordine: 200 });
 voceMenu({ menu: 'Inserisci', comando: 'blocco', ordine: 210 });
-voceMenu({ menu: 'Inserisci', id: 'libreria', titolo: 'Libreria', ordine: 220, fai: () => libApriChiudi(true) });
+voceMenu({ menu: 'Inserisci', id: 'libreria', titolo: 'Libreria', icona: 'libreria', ordine: 220, fai: () => libApriChiudi(true) });
 voceMenu({ menu: 'Inserisci', comando: 'sostituisciblocco', dentro: 'gestione-blocchi', ordine: 221 });
 voceMenu({ menu: 'Inserisci', comando: 'aggiornablocchi', dentro: 'gestione-blocchi', ordine: 222 });
 voceMenu({ menu: 'Inserisci', comando: 'libreriapersonale', dentro: 'gestione-blocchi', ordine: 223 });
@@ -31279,8 +31300,8 @@ alla('stato', id => {
 // fra i pulsanti stanno con Disegna, accanto al tratteggio: TX in vista, gli altri in "Altri"
 for (const nome of ['texture', 'cambiatexture', 'texturecrea', 'editortexture', 'aggiornatexture', 'texturepersonali']) DISP_COMANDI[nome] = 'disegna';
 azioneBarra({ id: 'texture', titolo: 'Texture', icona: 'texture', ordine: 41, fai: () => texApriChiudi(), premuto: () => statoAcceso('texture') });
-voceMenu({ menu: 'Inserisci', id: 'texture-menu', titolo: 'Menu delle texture', icona: 'texture', dentro: 'texture-gruppo', ordine: 5, gruppo: null, fai: () => texApriChiudi(true) });
-voceMenu({ menu: 'Inserisci', id: 'texture-gruppo', titolo: 'Texture', raccoglie: true, ordine: 50 });
+voceMenu({ menu: 'Inserisci', id: 'texture-menu', titolo: 'Menu delle texture', icona: 'libreria', dentro: 'texture-gruppo', ordine: 5, gruppo: null, fai: () => texApriChiudi(true) });
+voceMenu({ menu: 'Inserisci', id: 'texture-gruppo', titolo: 'Texture', icona: 'texture', raccoglie: true, ordine: 50 });
 [['tratteggio', 3], ['texture', 10], ['cambiatexture', 20], ['texturecrea', 30], ['editortexture', 40], ['aggiornatexture', 50], ['texturepersonali', 60]].forEach(([comando, ordine]) => voceMenu({ menu: 'Inserisci', comando, dentro: 'texture-gruppo', ordine }));
 TEX_PAGINA.menu = () => { if (dispDesktop()) texApriChiudi(true); };
 TEX_PAGINA.scarica = (nome, contenuto) => scarica(nome, contenuto, /\.pat$/.test(nome) ? 'text/plain' : 'application/json');
@@ -32005,7 +32026,7 @@ pannello({ id: 'assistente', titolo: 'Assistente', zona: 'laterale', larghezza: 
 scorciatoia({ tasti: 'F4', titolo: 'Apre e chiude l\'assistente', aiuto: 'assistente', fai: assApriChiudi });   // da dentro il campo ci pensa il campo
 azioneBarra({ id: 'assistente', titolo: 'Assistente', icona: 'assistente', ordine: 30, tasti: 'F4', fai: assApriChiudi, premuto: () => assAperto });
 voceMenu({ menu: 'Strumenti', id: 'sep-assistente', separatore: true, ordine: 90 });
-voceMenu({ menu: 'Strumenti', id: 'assistente', titolo: 'Assistente', tasti: 'F4', ordine: 100, fai: assApriChiudi });
+voceMenu({ menu: 'Strumenti', id: 'assistente', titolo: 'Assistente', icona: 'assistente', tasti: 'F4', ordine: 100, fai: assApriChiudi });
 
 // ---------- il comando ----------
 // ASSISTENTE apre il pannello e, se c'è una richiesta, la manda. Non cambia il disegno: ciò che l'assistente prepara è una proposta.
@@ -33115,13 +33136,13 @@ pannello({
 
 // ---------- menu ----------
 voceMenu({ menu: 'Inserisci', id: 'sep-sottofondi', separatore: true, ordine: 290 });
-voceMenu({ menu: 'Inserisci', id: 'sottofondo-file', titolo: 'Immagine o PDF sotto il disegno', ordine: 300, fai: () => rifScegli('file') });
-voceMenu({ menu: 'Inserisci', id: 'sottofondo-disegno', titolo: 'Disegno collegato', tasti: 'SF', ordine: 310, fai: () => rifScegli('disegno') });
+voceMenu({ menu: 'Inserisci', id: 'sottofondo-file', titolo: 'Immagine o PDF sotto il disegno', icona: 'sottofondo-immagine', ordine: 300, fai: () => rifScegli('file') });
+voceMenu({ menu: 'Inserisci', id: 'sottofondo-disegno', titolo: 'Disegno collegato', icona: 'sottofondo', tasti: 'SF', ordine: 310, fai: () => rifScegli('disegno') });
 voceMenu({ menu: 'Strumenti', id: 'sep-sottofondi', separatore: true, ordine: 59 });
 voceMenu({ menu: 'Strumenti', comando: 'sottofondo-scala', ordine: 60 });
 voceMenu({ menu: 'Strumenti', comando: 'sottofondo-allinea', ordine: 61 });
 voceMenu({ menu: 'Strumenti', comando: 'sottofondo-vettori', ordine: 62 });
-voceMenu({ menu: 'File', id: 'scarica-con-allegati', titolo: 'Scarica con allegati', ordine: 61, attiva: () => W.doc.sottofondi.length > 0, fai: () => scaricaDisegno('lucidopacco') });
+voceMenu({ menu: 'File', id: 'scarica-con-allegati', titolo: 'Scarica con allegati', icona: 'allegati', ordine: 61, attiva: () => W.doc.sottofondi.length > 0, fai: () => scaricaDisegno('lucidopacco') });
 
 // ---- 69-sottofondi-clic.js ----
 // SOTTOFONDI SUL DISEGNO: si scelgono con un clic, e quelli di una proposta in attesa si vedono prima di accettarla.
@@ -33247,7 +33268,7 @@ function copRicorda() {
   return true;
 }
 setTimeout(copRicorda, 6000);
-voceMenu({ menu: 'File', id: 'copia-sicurezza', titolo: 'Copia di sicurezza', ordine: 63, fai: () => esporta() });
+voceMenu({ menu: 'File', id: 'copia-sicurezza', titolo: 'Copia di sicurezza', icona: 'copiasicurezza', ordine: 63, fai: () => esporta() });
 
 // ---- 70-impostazioni.js ----
 // IMPOSTAZIONI. Si aprono solo dall'ingranaggio in barra (Regola R3). La Guida (R5) è la schermata di 66-guida.js.
@@ -33283,7 +33304,7 @@ function vistaImpostazioni() {
 
     // versione e firma in fondo (R2, R7): lo stesso numero della schermata di avvio, perché arriva dalla stessa fonte (R11).
     // Se una versione nuova aspetta, qui resta il pulsante per passarci anche dopo che l'avviso è andato via (R9).
-    el('footer.piede', {}, el('span', { testo: 'lucido' }), el('span.mono', { id: 'versione', testo: 'versione 0.10.0' }), el('b', { testo: 'nautargo' }),
+    el('footer.piede', {}, el('span', { testo: 'lucido' }), el('span.mono', { id: 'versione', testo: 'versione 0.11.0' }), el('b', { testo: 'nautargo' }),
       aggiorna && el('button.btn', { type: 'button', id: 'aggiorna', testo: 'Aggiorna alla versione nuova', onclick: aggiorna }))
   ];
 }
@@ -33600,7 +33621,7 @@ alla('sincronizza', () => {
 // Il ritorno da Dropbox si legge subito, prima che l'app guardi l'indirizzo (90-avvio.js): poi si continua a disegno aperto.
 const SINC_RITORNO = sincPossibile() ? sincRitorno() : null;
 if (sincPossibile()) {
-  voceMenu({ menu: 'File', id: 'sincronizza', titolo: 'Sincronizza ora', ordine: 64, attiva: () => !!sincConto(), fai: () => sincParti(true) });
+  voceMenu({ menu: 'File', id: 'sincronizza', titolo: 'Sincronizza ora', icona: 'sincronizza', ordine: 64, attiva: () => !!sincConto(), fai: () => sincParti(true) });
   if (SINC_RITORNO) sezioniAperte.add('sincronizza');
   let partita = false;
   alla('aperto', async () => {
@@ -33808,7 +33829,7 @@ comando({
 
 const REV_QUALE = { tipo: 'testo', descrizione: 'Il numero della revisione, oppure il suo id' };
 comando({
-  nome: 'vairevisione', sigla: 'VR', titolo: 'Vai a una revisione', gruppo: 'annota', tavolozza: 'altri', ordine: 67, solaLettura: true, tocco: true, foglio: true,
+  nome: 'vairevisione', sigla: 'VR', titolo: 'Vai a una revisione', gruppo: 'annota', icona: 'vai', tavolozza: 'altri', ordine: 67, solaLettura: true, tocco: true, foglio: true,
   parametri: { revisione: { ...REV_QUALE, invito: 'Numero della revisione' } },
   aiuto: {
     breve: 'Porta la vista su una revisione e la seleziona.',
@@ -33829,7 +33850,7 @@ comando({
 
 const REV_AZIONI = { Chiudi: 'chiudi', Riapri: 'riapri', Nota: 'nota', Elimina: 'elimina' };
 comando({
-  nome: 'cambiarevisione', sigla: 'CR', titolo: 'Cambia una revisione', gruppo: 'annota', tavolozza: 'altri', ordine: 68, tocco: true, foglio: 'finestra',
+  nome: 'cambiarevisione', sigla: 'CR', titolo: 'Cambia una revisione', gruppo: 'annota', icona: 'matita', tavolozza: 'altri', ordine: 68, tocco: true, foglio: 'finestra',
   parametri: {
     revisione: REV_QUALE,
     azione: { tipo: 'scelta', valori: Object.values(REV_AZIONI), descrizione: 'chiudi: è stata risolta, resta sul disegno più leggera; riapri; nota: cambia il testo; elimina: la toglie dal disegno' },
@@ -34291,7 +34312,7 @@ pannello({
 alla('revisioni', () => pannelliAggiorna('revisioni'));
 
 // ---------- menu del computer ----------
-voceMenu({ menu: 'Strumenti', id: 'revisione', titolo: 'Revisione', raccoglie: true, ordine: 45 });
+voceMenu({ menu: 'Strumenti', id: 'revisione', titolo: 'Revisione', icona: 'revisione', raccoglie: true, ordine: 45 });
 voceMenu({ menu: 'Strumenti', comando: 'nuvola', titolo: 'Nuvola di revisione', dentro: 'revisione', ordine: 46 });
 voceMenu({ menu: 'Strumenti', comando: 'nota', titolo: 'Nota di revisione', dentro: 'revisione', ordine: 47 });
 voceMenu({ menu: 'Strumenti', comando: 'revisioni', titolo: 'Elenco delle revisioni', dentro: 'revisione', ordine: 48 });
@@ -34312,7 +34333,7 @@ let aggiorna = null;   // quando una versione nuova è pronta: la funzione che c
 function servizio() {
   // dopo un aggiornamento chiesto da qui, la pagina ricaricata lo conferma
   try {
-    if (sessionStorage.getItem('lucido-aggiornata')) { sessionStorage.removeItem('lucido-aggiornata'); avviso('Aggiornata alla versione 0.10.0'); }
+    if (sessionStorage.getItem('lucido-aggiornata')) { sessionStorage.removeItem('lucido-aggiornata'); avviso('Aggiornata alla versione 0.11.0'); }
   } catch (e) {}
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   const sw = navigator.serviceWorker;

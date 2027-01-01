@@ -99,4 +99,4 @@ comando({
   esegui() { if (TAVOLO.aperto) tavoloChiudi(); else tavoloApri(); return {}; }
 });
 voceMenu({ menu: 'Vista', comando: 'tavolo', ordine: 40 });
-voceMenu({ menu: 'Vista', id: 'modello', titolo: 'Modello', tasti: 'VAI', ordine: 45, attiva: () => !!W.tavola, fai: () => tavApri(null) });
+voceMenu({ menu: 'Vista', id: 'modello', titolo: 'Modello', icona: 'modello', tasti: 'VAI', ordine: 45, attiva: () => !!W.tavola, fai: () => tavApri(null) });

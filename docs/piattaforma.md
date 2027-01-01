@@ -2,7 +2,7 @@
 
 Le idee e le decisioni per portare lucido da programma di disegno in due dimensioni a piattaforma di progetto: modello dell'edificio, viste che ne derivano, oggetti in tre dimensioni, quantità, costi, tempi. Chi apre una sessione su questi temi parte da qui.
 
-Le voci **[deciso]** sono scelte dell'autore. Le voci [proposto] sono raccomandazioni: si possono cambiare, scrivendolo nell'handoff. Le voci [provato] sono state eseguite. Ciò che è già nell'app è segnato [fatto]: per ora il blocco T.
+Le voci **[deciso]** sono scelte dell'autore. Le voci [proposto] sono raccomandazioni: si possono cambiare, scrivendolo nell'handoff. Le voci [provato] sono state eseguite. Ciò che è già nell'app è segnato [fatto]: per ora i blocchi T e U.
 
 ## A. L'idea
 
@@ -137,8 +137,8 @@ Si comincia da sanitari, cucina e arredi (116 voci): servono anche al design di 
 
 ## L. Interfaccia
 
-1. **[deciso] Più icone**, anche nei menu. Oggi 55 voci di menu su 134 sono senza (File 15 su 15, Inserisci 22 su 60, Strumenti 6 su 12, Modifica 4 su 31, Vista 3 su 8, Aiuto 3 su 3, Formato 2 su 5), e 56 comandi su 135. Ogni voce ne avrà una, disegnata come le altre (`src/52-icone.js`), e una prova impedisce di aggiungerne senza [proposto].
-2. **Difetto trovato**: con un menu aperto, la scheda del suggerimento di una voce della barra dei menu si apre sotto il pulsante e copre le prime voci. Riprodotto a 1440 x 900: clic su Strumenti, piccolo movimento del mouse sulla barra, attesa. Dipende da `suggMetti` e `suggPassa` in `src/66-suggerimenti.js`. Rimedio [proposto]: con un menu aperto nessuna scheda per le voci della barra; quelle delle voci del menu restano, di lato.
+1. **[deciso] Più icone**, anche nei menu. [fatto]: ogni comando, ogni voce di menu e ogni voce del clic destro ne ha una, disegnata come le altre (`src/52-icone.js`), e `prove/icone-schermo.test.mjs` impedisce di aggiungerne senza, o di metterne due uguali nello stesso menu.
+2. **Difetto trovato** [fatto]: con un menu aperto, la scheda del suggerimento di una voce della barra dei menu si apre sotto il pulsante e copre le prime voci. Riprodotto a 1440 x 900: clic su Strumenti, piccolo movimento del mouse sulla barra, attesa. Con un menu aperto ora hanno la scheda solo le sue voci, di lato (`suggLibero`, `src/66-suggerimenti.js`).
 
 ## M. Blocchi di lavoro
 
@@ -149,7 +149,7 @@ Un blocco è una sessione, come in `piano.md`. L'ordine è **[deciso]**, tranne 
 | Ordine | Blocco | Contenuto | Dipende da |
 |---|---|---|---|
 | 1 | T [fatto] | skill che scarica il motore, pacchetto dalle Impostazioni, via IS, prove automatiche su GitHub | prova nella chat vera |
-| 2 | U | icone per tutte le voci, difetto della scheda sui menu | - |
+| 2 | U [fatto] | icone per tutte le voci, difetto della scheda sui menu | - |
 | 3 | V | modello dell'edificio: piani, solai, tetti, vani; descrizione nei contratti | - |
 | 4 | W | sezioni, prospetti, IFC; vista 3D con three.js e cubo di navigazione | V |
 | 5 | X | regole come controlli, provate sugli ambienti tipo | V |

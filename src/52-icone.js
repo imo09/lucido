@@ -1,6 +1,7 @@
 // ICONE: l'unico corredo dell'app (B18). A tratto, su una griglia di 24, un solo tracciato per icona, nel colore del testo che hanno accanto.
 // Un modulo aggiunge le sue con Object.assign(ICONE, { nome: 'tracciato' }) dal proprio file, solo se qui manca davvero.
-// Un comando indica la sua icona con il campo icona della registrazione: senza icona non compare nella tavolozza.
+// Un comando o una voce di menu indica la sua icona con il campo icona della registrazione; un comando può anche averne una con il suo nome.
+// Ognuno ne ha una: una prova (prove/icone-schermo.test.mjs) non lascia aggiungerne senza.
 const ICONE = {
   // ---- cornice. L'ingranaggio è un ingranaggio vero, a otto denti (R3) ----
   ingranaggio: 'M10.3 4.9L10.6 2.4L13.4 2.4L13.7 4.9A7.3 7.3 0 0 1 15.8 5.8L17.8 4.2L19.8 6.2L18.2 8.2A7.3 7.3 0 0 1 19.1 10.3L21.6 10.6L21.6 13.4L19.1 13.7A7.3 7.3 0 0 1 18.2 15.8L19.8 17.8L17.8 19.8L15.8 18.2A7.3 7.3 0 0 1 13.7 19.1L13.4 21.6L10.6 21.6L10.3 19.1A7.3 7.3 0 0 1 8.2 18.2L6.2 19.8L4.2 17.8L5.8 15.8A7.3 7.3 0 0 1 4.9 13.7L2.4 13.4L2.4 10.6L4.9 10.3A7.3 7.3 0 0 1 5.8 8.2L4.2 6.2L6.2 4.2L8.2 5.8A7.3 7.3 0 0 1 10.3 4.9ZM12 9.1a2.9 2.9 0 1 0 0 5.8a2.9 2.9 0 0 0 0-5.8Z',
@@ -101,6 +102,21 @@ const ICONE = {
   'sottofondo-unisci': 'M4 5l8 4 8-4M12 9v7M9 13.5l3 3 3-3M4 19h16',
   'sottofondo-vettori': 'M4 4h7M4 4v16h7M14 18l3-11 3 4M13 17h2v2h-2zM16 6h2v2h-2zM19 10h2v2h-2z',
   'sottofondo-immagine': 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 8.5h.1',
+
+  // ---- voci di menu: il foglio con l'angolo piegato è il file, la cornice con la freccia è ciò che esce ----
+  nuovo: 'M6 3.5h8l4 4v13H6zM14 3.5v4h4M12 11v6M9 14h6',
+  disegni: 'M8 3.5h12v12H8zM16 15.5v5H4v-12h4M11 12.5l6-6',
+  allegati: 'M18.5 11.5l-7 7a4.2 4.2 0 0 1-6-6l8-8a2.8 2.8 0 0 1 4 4l-7.7 7.7a1.4 1.4 0 0 1-2-2l6.7-6.7',
+  copiasicurezza: 'M12 3l7.5 3v5.5c0 4.5-3 7.6-7.5 9.5c-4.5-1.9-7.5-5-7.5-9.5V6zM8.5 12l2.5 2.5l4.5-5',
+  sincronizza: 'M19.5 11A7.8 7.8 0 0 0 5.5 7.5M5 3.5v4.5h4.5M4.5 13a7.8 7.8 0 0 0 14 3.5M19 20.5V16h-4.5',
+  esportadxf: 'M12 5H4v15h15v-8M14 10l6.5-6.5M15.5 3.5h5v5M7 16.5l3.5-4l5 4',
+  esportadwg: 'M12 5H4v15h15v-8M14 10l6.5-6.5M15.5 3.5h5v5M7 9v8h8z',
+  esportasvg: 'M12 5H4v15h15v-8M14 10l6.5-6.5M15.5 3.5h5v5M7 16c0-7 4-6 4.5-2.5s4 3 4.5 0',
+  esportapng: 'M12 5H4v15h15v-8M14 10l6.5-6.5M15.5 3.5h5v5M4 17l4.5-4.5L12 16l2.5-2L19 18M7.5 8.5h.1',
+  altremodifiche: 'M4 16l.8-3.6l8-8l2.8 2.8l-8 8zM12 18.5h.1M16 18.5h.1M20 18.5h.1',
+  modello: 'M5 3.5V19h15.5M3.5 5L5 3.5L6.5 5M19 17.5l1.5 1.5l-1.5 1.5M9 7.5h8V15H9z',
+  esterni: 'M12 20v-6.5M12 3.5a5 5 0 1 0 0 10a5 5 0 1 0 0-10M4 20h16',
+  regole: 'M3.5 4.5h10v15h-10zM6.5 8.5h4M6.5 12h4M6.5 15.5h4M17 4.5h3.5v15H17zM17 8h1.5M17 12h1.5M17 16h1.5',
 
   // ---- barra di stato: gli aiuti al disegno ----
   griglia: 'M5 5h.1M12 5h.1M19 5h.1M5 12h.1M12 12h.1M19 12h.1M5 19h.1M12 19h.1M19 19h.1',

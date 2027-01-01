@@ -426,7 +426,7 @@ pannello({
 alla('revisioni', () => pannelliAggiorna('revisioni'));
 
 // ---------- menu del computer ----------
-voceMenu({ menu: 'Strumenti', id: 'revisione', titolo: 'Revisione', raccoglie: true, ordine: 45 });
+voceMenu({ menu: 'Strumenti', id: 'revisione', titolo: 'Revisione', icona: 'revisione', raccoglie: true, ordine: 45 });
 voceMenu({ menu: 'Strumenti', comando: 'nuvola', titolo: 'Nuvola di revisione', dentro: 'revisione', ordine: 46 });
 voceMenu({ menu: 'Strumenti', comando: 'nota', titolo: 'Nota di revisione', dentro: 'revisione', ordine: 47 });
 voceMenu({ menu: 'Strumenti', comando: 'revisioni', titolo: 'Elenco delle revisioni', dentro: 'revisione', ordine: 48 });

@@ -181,8 +181,8 @@ comando({
 
 // ---------- menu File e tasti ----------
 voceMenu({ menu: 'File', id: 'sep-formati', separatore: true, ordine: 65 });
-voceMenu({ menu: 'File', id: 'importa', titolo: 'Importa DXF o DWG', tasti: 'IMP', ordine: 70, fai: () => faiComando('importa', {}, 'menu') });
-voceMenu({ menu: 'File', id: 'esporta-dxf', titolo: 'Esporta in DXF', ordine: 80, fai: () => faiComando('esporta', { formato: 'dxf' }, 'menu') });
-voceMenu({ menu: 'File', id: 'esporta-dwg', titolo: 'Esporta in DWG', ordine: 82, fai: () => faiComando('esporta', { formato: 'dwg' }, 'menu') });
-voceMenu({ menu: 'File', id: 'esporta-svg', titolo: 'Esporta in SVG', ordine: 84, fai: () => faiComando('esporta', { formato: 'svg' }, 'menu') });
-voceMenu({ menu: 'File', id: 'esporta-png', titolo: 'Esporta in PNG', ordine: 86, fai: () => faiComando('esporta', { formato: 'png' }, 'menu') });
+voceMenu({ menu: 'File', id: 'importa', titolo: 'Importa DXF o DWG', icona: 'importa', tasti: 'IMP', ordine: 70, fai: () => faiComando('importa', {}, 'menu') });
+voceMenu({ menu: 'File', id: 'esporta-dxf', titolo: 'Esporta in DXF', icona: 'esportadxf', ordine: 80, fai: () => faiComando('esporta', { formato: 'dxf' }, 'menu') });
+voceMenu({ menu: 'File', id: 'esporta-dwg', titolo: 'Esporta in DWG', icona: 'esportadwg', ordine: 82, fai: () => faiComando('esporta', { formato: 'dwg' }, 'menu') });
+voceMenu({ menu: 'File', id: 'esporta-svg', titolo: 'Esporta in SVG', icona: 'esportasvg', ordine: 84, fai: () => faiComando('esporta', { formato: 'svg' }, 'menu') });
+voceMenu({ menu: 'File', id: 'esporta-png', titolo: 'Esporta in PNG', icona: 'esportapng', ordine: 86, fai: () => faiComando('esporta', { formato: 'png' }, 'menu') });

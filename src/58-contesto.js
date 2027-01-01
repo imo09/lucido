@@ -13,7 +13,7 @@ function contestoVoci(dove, dati) {
     if ((v.comando && !def) || (v.quando && !v.quando(dati))) continue;
     if (W.lettura && !v.tocco && !(def && def.tocco && !comandoAmmesso(W, def, { fonte: 'menu' }))) continue;   // con il dito: solo ciò che lì si può fare davvero
     const titolo = typeof v.titolo === 'function' ? v.titolo(dati) : v.titolo || (def && def.titolo), spenta = (v.attiva ? !v.attiva(dati) : false) || (!!def && !!comandoAmmesso(W, def, { fonte: 'menu' }));
-    const voci = v.voci ? v.voci(dati).filter(Boolean) : [{ id: v.id, titolo, spenta, icona: v.icona || (def ? dispIcona(def) : null), tasti: v.tasti || (def && !v.argomenti ? scorciatoieDi(def.nome)[0] || def.sigla : ''), comando: def ? def.nome : null,
+    const voci = v.voci ? v.voci(dati).filter(Boolean) : [{ id: v.id, titolo, spenta, icona: typeof v.icona === 'function' ? v.icona(dati) : voceIcona(v), tasti: v.tasti || (def && !v.argomenti ? scorciatoieDi(def.nome)[0] || def.sigla : ''), comando: def ? def.nome : null,
       sotto: v.sotto ? () => v.sotto(dati) : undefined, fai: def ? () => (v.argomenti ? faiComando(def.nome, v.argomenti(dati), 'menu') : avviaComando(def.nome, 'menu')) : () => v.fai(dati) }];
     if (!voci.length) continue;
     const suo = Math.floor(v.ordine / 100);
@@ -123,7 +123,7 @@ function chiediValore({ titolo, etichetta, valore = '', controlla = t => (t ? ''
 
 // ---------- voci: nel modello ----------
 const ctxPannello = (nome, argomenti) => () => faiComando(nome, argomenti, 'menu');
-voceContesto({ dove: ['selezione', 'vuoto'], id: 'ultimo', titolo: () => 'Ripeti ' + (comandoTrova(W.sessione.ultimo) || {}).titolo, tasti: 'Invio', ordine: 10, quando: () => !!comandoTrova(W.sessione.ultimo || ''), fai: () => W.sessione.invio() });
+voceContesto({ dove: ['selezione', 'vuoto'], id: 'ultimo', icona: () => voceIcona({ comando: W.sessione.ultimo }), titolo: () => 'Ripeti ' + (comandoTrova(W.sessione.ultimo) || {}).titolo, tasti: 'Invio', ordine: 10, quando: () => !!comandoTrova(W.sessione.ultimo || ''), fai: () => W.sessione.invio() });
 [['sposta', 110], ['copia', 120], ['ruota', 130], ['specchia', 140], ['scala', 150], ['cancella', 160]].forEach(([comando, ordine]) => voceContesto({ dove: 'selezione', comando, ordine }));
 [['taglia-appunti', 210, 'Ctrl+X'], ['copia-appunti', 220, 'Ctrl+C']].forEach(([comando, ordine, tasti]) => voceContesto({ dove: 'selezione', comando, ordine, tasti, argomenti: ({ ids }) => ({ oggetti: ids }) }));
 voceContesto({ dove: ['selezione', 'vuoto'], comando: 'incolla', ordine: 230, attiva: () => !!MOD_APPUNTI.dati });
@@ -217,10 +217,10 @@ voceContesto({ dove: 'finestra', id: 'duplica', comando: 'finestratavola', titol
 voceContesto({ dove: 'finestra', id: 'elimina', comando: 'finestratavola', titolo: 'Elimina', icona: 'cestino', tasti: 'Canc', ordine: 530, argomenti: ctxFinArg('elimina') });
 
 // ---------- voci: pulsanti, gruppi, pannelli ----------
-voceContesto({ dove: 'pulsante', id: 'avvia', titolo: ({ comando: c }) => comandoTrova(c).titolo, ordine: 10, fai: ({ comando: c }) => dispAvvia(c) });
+voceContesto({ dove: 'pulsante', id: 'avvia', icona: ({ comando }) => voceIcona({ comando }), titolo: ({ comando: c }) => comandoTrova(c).titolo, ordine: 10, fai: ({ comando: c }) => dispAvvia(c) });
 voceContesto({ dove: 'pulsante', id: 'sposta', ordine: 110, voci: ({ comando: c }) => dispVociPulsante(c).filter(v => !v.separatore) });
 voceContesto({ dove: 'gruppo', id: 'sposta', ordine: 110, voci: ({ gruppo }) => dispVociGruppo(gruppo) });
-voceContesto({ dove: ['pulsante', 'gruppo'], id: 'aggiungi', titolo: 'Aggiungi un pulsante', ordine: 210, quando: ({ gruppo }) => !dispGruppo(gruppo).raccolto && ctxSenzaPulsante().length > 0,
+voceContesto({ dove: ['pulsante', 'gruppo'], id: 'aggiungi', titolo: 'Aggiungi un pulsante', icona: 'aggiungi', ordine: 210, quando: ({ gruppo }) => !dispGruppo(gruppo).raccolto && ctxSenzaPulsante().length > 0,
   sotto: ({ gruppo }) => ctxSenzaPulsante().map(c => ({ titolo: c.titolo, icona: dispIcona(c), tasti: c.sigla, fai: () => dispCambia(dispPulsante(dispAttuale(), c.nome, { gruppo })) })) });
 voceContesto({ dove: 'pannello', id: 'sposta', ordine: 110, voci: ({ pannello: id }) => (id === 'tavolozza' && dispASchede() ? [] : dispVociPannello(id)) });
 voceContesto({ dove: ['pulsante', 'gruppo', 'pannello'], id: 'personalizza', titolo: 'Personalizza', icona: 'personalizza', ordine: 310, quando: () => !DISP.personalizza, fai: () => dispPersonalizza(true) });

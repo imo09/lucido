@@ -6,7 +6,7 @@ Object.assign(ICONE, {
   legsu: 'M6 14l6-6 6 6',
   leggiu: 'M6 10l6 6 6-6'
 });
-voceMenu({ menu: 'Inserisci', id: 'tabelle', titolo: 'Legenda e abaco', raccoglie: true, ordine: 85 });
+voceMenu({ menu: 'Inserisci', id: 'tabelle', titolo: 'Legenda e abaco', icona: 'legenda', raccoglie: true, ordine: 85 });
 voceMenu({ menu: 'Inserisci', comando: 'legenda', dentro: 'tabelle', ordine: 10 });
 
 // legScelta() -> la legenda selezionata, se nella selezione c'è solo lei

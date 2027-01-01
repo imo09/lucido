@@ -32,8 +32,8 @@ function vociMenu(menu, dentro) {
   return perOrdine(VOCI_MENU).filter(v => v.menu === menu && v.dentro === dentro).map(v => {
     if (v.separatore) return v;
     const def = v.comando && comandoTrova(v.comando);
-    return def ? { titolo: v.titolo || def.titolo, comando: def.nome, tasti: scorciatoieDi(def.nome)[0] || def.sigla, spenta: !!comandoAmmesso(W, def, { fonte: 'menu' }), fai: () => avviaComando(def.nome, 'menu') }
-      : { titolo: v.titolo, tasti: v.tasti, spenta: v.attiva ? !v.attiva() : false, fai: v.fai, sotto: v.raccoglie ? () => vociMenu(menu, v.id) : v.sotto };
+    return def ? { titolo: v.titolo || def.titolo, icona: voceIcona(v), comando: def.nome, tasti: scorciatoieDi(def.nome)[0] || def.sigla, spenta: !!comandoAmmesso(W, def, { fonte: 'menu' }), fai: () => avviaComando(def.nome, 'menu') }
+      : { titolo: v.titolo, icona: voceIcona(v), tasti: v.tasti, spenta: v.attiva ? !v.attiva() : false, fai: v.fai, sotto: v.raccoglie ? () => vociMenu(menu, v.id) : v.sotto };
   });
 }
 
@@ -119,26 +119,26 @@ function propostaRifiuta() {
 }
 
 // ---------- voci dei menu del nucleo ----------
-voceMenu({ menu: 'File', id: 'nuovo', titolo: 'Nuovo disegno', ordine: 10, fai: () => nuovoDisegno().then(() => avviso('Nuovo disegno: ' + W.doc.nome)) });
-voceMenu({ menu: 'File', id: 'disegni', titolo: 'Disegni', ordine: 20, fai: () => { location.hash = '#disegni'; } });
-voceMenu({ menu: 'File', id: 'apri-file', titolo: 'Apri un file', ordine: 30, fai: () => apriFile() });
+voceMenu({ menu: 'File', id: 'nuovo', titolo: 'Nuovo disegno', icona: 'nuovo', ordine: 10, fai: () => nuovoDisegno().then(() => avviso('Nuovo disegno: ' + W.doc.nome)) });
+voceMenu({ menu: 'File', id: 'disegni', titolo: 'Disegni', icona: 'disegni', ordine: 20, fai: () => { location.hash = '#disegni'; } });
+voceMenu({ menu: 'File', id: 'apri-file', titolo: 'Apri un file', icona: 'cartella', ordine: 30, fai: () => apriFile() });
 voceMenu({ menu: 'File', id: 'sep-1', separatore: true, ordine: 40 });
-voceMenu({ menu: 'File', id: 'rinomina', titolo: 'Rinomina', ordine: 50, fai: () => rinominaDisegno(W.doc.id, W.doc.nome) });
-voceMenu({ menu: 'File', id: 'scarica', titolo: 'Scarica il disegno', ordine: 60, fai: () => scaricaDisegno(FORMATO_DOC) });
+voceMenu({ menu: 'File', id: 'rinomina', titolo: 'Rinomina', icona: 'matita', ordine: 50, fai: () => rinominaDisegno(W.doc.id, W.doc.nome) });
+voceMenu({ menu: 'File', id: 'scarica', titolo: 'Scarica il disegno', icona: 'scarica', ordine: 60, fai: () => scaricaDisegno(FORMATO_DOC) });
 voceMenu({ menu: 'Modifica', comando: 'annulla', ordine: 10 });
 voceMenu({ menu: 'Modifica', comando: 'ripeti', ordine: 20 });
 voceMenu({ menu: 'Modifica', id: 'sep-1', separatore: true, ordine: 30 });
 voceMenu({ menu: 'Modifica', comando: 'cancella', ordine: 40 });
 voceMenu({ menu: 'Modifica', id: 'sep-scelta', separatore: true, ordine: 60 });
-voceMenu({ menu: 'Modifica', id: 'selezione', titolo: 'Selezione', raccoglie: true, ordine: 62 });
-voceMenu({ menu: 'Modifica', id: 'altre', titolo: 'Altre modifiche', raccoglie: true, ordine: 290 });
-voceMenu({ menu: 'Inserisci', id: 'figure', titolo: 'Altre figure', raccoglie: true, ordine: 55 });
-voceMenu({ menu: 'Inserisci', id: 'edilizia', titolo: 'Edilizia', raccoglie: true, ordine: 110 });
-voceMenu({ menu: 'Inserisci', id: 'esterni', titolo: 'Esterni', raccoglie: true, ordine: 112 });
-voceMenu({ menu: 'Inserisci', id: 'gestione-blocchi', titolo: 'Gestione dei blocchi', raccoglie: true, ordine: 221 });
-voceMenu({ menu: 'Modifica', id: 'tutto', titolo: 'Seleziona tutto', tasti: 'Ctrl+A', dentro: 'selezione', ordine: 50, fai: () => SCORCIATOIE['Ctrl+A'].fai() });
-voceMenu({ menu: 'Vista', id: 'estensioni', titolo: 'Tutto il disegno', tasti: 'Z E', ordine: 10, fai: () => faiComando('zoom', { modo: 'estensioni' }, 'menu') });
+voceMenu({ menu: 'Modifica', id: 'selezione', titolo: 'Selezione', icona: 'seleziona', raccoglie: true, ordine: 62 });
+voceMenu({ menu: 'Modifica', id: 'altre', titolo: 'Altre modifiche', icona: 'altremodifiche', raccoglie: true, ordine: 290 });
+voceMenu({ menu: 'Inserisci', id: 'figure', titolo: 'Altre figure', icona: 'poligono', raccoglie: true, ordine: 55 });
+voceMenu({ menu: 'Inserisci', id: 'edilizia', titolo: 'Edilizia', icona: 'muro', raccoglie: true, ordine: 110 });
+voceMenu({ menu: 'Inserisci', id: 'esterni', titolo: 'Esterni', icona: 'esterni', raccoglie: true, ordine: 112 });
+voceMenu({ menu: 'Inserisci', id: 'gestione-blocchi', titolo: 'Gestione dei blocchi', icona: 'sostituisciblocco', raccoglie: true, ordine: 221 });
+voceMenu({ menu: 'Modifica', id: 'tutto', titolo: 'Seleziona tutto', icona: 'selezionatutto', tasti: 'Ctrl+A', dentro: 'selezione', ordine: 50, fai: () => SCORCIATOIE['Ctrl+A'].fai() });
+voceMenu({ menu: 'Vista', id: 'estensioni', titolo: 'Tutto il disegno', icona: 'tutto', tasti: 'Z E', ordine: 10, fai: () => faiComando('zoom', { modo: 'estensioni' }, 'menu') });
 voceMenu({ menu: 'Vista', comando: 'zoom', titolo: 'Zoom a finestra', ordine: 20 });
 voceMenu({ menu: 'Formato', comando: 'lucido', ordine: 10 });
 voceMenu({ menu: 'Formato', comando: 'tavola', titolo: 'Nuova tavola', ordine: 20 });
-voceMenu({ menu: 'Aiuto', id: 'guida', titolo: 'Guida', ordine: 10, fai: () => { location.hash = '#guida'; } });
+voceMenu({ menu: 'Aiuto', id: 'guida', titolo: 'Guida', icona: 'guida', ordine: 10, fai: () => { location.hash = '#guida'; } });

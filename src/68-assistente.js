@@ -419,7 +419,7 @@ pannello({ id: 'assistente', titolo: 'Assistente', zona: 'laterale', larghezza: 
 scorciatoia({ tasti: 'F4', titolo: 'Apre e chiude l\'assistente', aiuto: 'assistente', fai: assApriChiudi });   // da dentro il campo ci pensa il campo
 azioneBarra({ id: 'assistente', titolo: 'Assistente', icona: 'assistente', ordine: 30, tasti: 'F4', fai: assApriChiudi, premuto: () => assAperto });
 voceMenu({ menu: 'Strumenti', id: 'sep-assistente', separatore: true, ordine: 90 });
-voceMenu({ menu: 'Strumenti', id: 'assistente', titolo: 'Assistente', tasti: 'F4', ordine: 100, fai: assApriChiudi });
+voceMenu({ menu: 'Strumenti', id: 'assistente', titolo: 'Assistente', icona: 'assistente', tasti: 'F4', ordine: 100, fai: assApriChiudi });
 
 // ---------- il comando ----------
 // ASSISTENTE apre il pannello e, se c'è una richiesta, la manda. Non cambia il disegno: ciò che l'assistente prepara è una proposta.

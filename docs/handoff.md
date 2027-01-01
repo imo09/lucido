@@ -245,7 +245,6 @@ Solo documenti: nessun codice è cambiato, la versione resta 0.9.0.
 4. **Vano N** è il posto fra tutti i vani: dare un nome a uno non rinumera gli altri, come faceva prima. `etichettavani` accetta anche un punto dentro il vano.
 5. `inserisci` con `aggancia` e nessun muro entro 0,50 m ora dà errore: prima metteva il blocco in mezzo alla stanza senza dirlo. Con il mouse non cambia nulla.
 6. Provata da chi aveva solo la skill, con un bilocale: le istruzioni hanno guadagnato l'ordine di lavoro per un alloggio, la scala da scegliere, che cosa perde il DWG e i valori ammessi dei filtri.
-
 7. Il primo giro delle prove su GitHub ha trovato ciò che qui non si vede: un avviso del DXF lungo quasi quanto la sua riga, ora accorciato, e tre attese mancanti nelle prove a schermo.
 
 ### Visto e non fatto
@@ -258,3 +257,21 @@ Solo documenti: nessun codice è cambiato, la versione resta 0.9.0.
 
 1. L'autore prova la skill in una chat nuova, e accende nelle impostazioni della repo il blocco dell'unione con le prove rosse.
 2. Blocco U. I blocchi V, W e X aggiungono i loro verbi a `VERBI` in `motore/lucido.mjs`: la skill non va ricaricata.
+
+## Blocco U - icone e scheda sui menu
+
+### Fatto
+
+1. [fatto] **Icone**: i menu ora le mostrano, e ne ha una ogni comando, ogni voce di menu e ogni voce del clic destro. Le nuove sono in `src/52-icone.js`, sezione "voci di menu".
+2. [fatto] **Prova che lo mantiene** (`prove/icone-schermo.test.mjs`): una voce senza icona, o con la stessa di un'altra nello stesso menu, la fa fallire.
+3. [fatto] **Scheda sui menu**: con un menu aperto hanno la scheda solo le sue voci, di lato.
+
+### Scelte
+
+1. L'icona di una voce la dà `voceIcona(voce)` (`55-disposizione.js`): quella dichiarata, oppure quella del suo comando. Chi registra una voce senza comando scrive `icona`.
+2. La scheda manca a tutto ciò che sta fuori dal menu aperto, non solo alla barra dei menu: coprirebbe il menu allo stesso modo. F1 sul pulsante sotto il puntatore apre la sua voce della Guida come prima.
+3. Le voci con la spunta (pannelli, disposizioni, opzioni) hanno la spunta al posto dell'icona.
+
+### Da dove riprendere
+
+1. Blocco V: prima i contratti (B, H6, M), poi il codice. `VERBI` in `motore/lucido.mjs` è il posto dei verbi nuovi.

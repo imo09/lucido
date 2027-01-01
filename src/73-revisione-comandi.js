@@ -177,7 +177,7 @@ comando({
 
 const REV_QUALE = { tipo: 'testo', descrizione: 'Il numero della revisione, oppure il suo id' };
 comando({
-  nome: 'vairevisione', sigla: 'VR', titolo: 'Vai a una revisione', gruppo: 'annota', tavolozza: 'altri', ordine: 67, solaLettura: true, tocco: true, foglio: true,
+  nome: 'vairevisione', sigla: 'VR', titolo: 'Vai a una revisione', gruppo: 'annota', icona: 'vai', tavolozza: 'altri', ordine: 67, solaLettura: true, tocco: true, foglio: true,
   parametri: { revisione: { ...REV_QUALE, invito: 'Numero della revisione' } },
   aiuto: {
     breve: 'Porta la vista su una revisione e la seleziona.',
@@ -198,7 +198,7 @@ comando({
 
 const REV_AZIONI = { Chiudi: 'chiudi', Riapri: 'riapri', Nota: 'nota', Elimina: 'elimina' };
 comando({
-  nome: 'cambiarevisione', sigla: 'CR', titolo: 'Cambia una revisione', gruppo: 'annota', tavolozza: 'altri', ordine: 68, tocco: true, foglio: 'finestra',
+  nome: 'cambiarevisione', sigla: 'CR', titolo: 'Cambia una revisione', gruppo: 'annota', icona: 'matita', tavolozza: 'altri', ordine: 68, tocco: true, foglio: 'finestra',
   parametri: {
     revisione: REV_QUALE,
     azione: { tipo: 'scelta', valori: Object.values(REV_AZIONI), descrizione: 'chiudi: è stata risolta, resta sul disegno più leggera; riapri; nota: cambia il testo; elimina: la toglie dal disegno' },
