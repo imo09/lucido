@@ -2,7 +2,7 @@
 //   filaCorta({ id: 'lib-categorie', etichetta: 'Categorie', pulsanti: [nodi] })
 //   filaCorta({ id, etichetta, gruppi: [['Interni', [nodi]], ...], gruppo: 0 })    chiusa mostra solo quel gruppo; aperta tutti, ognuno col titolo
 //   classe   altre classi per la fila       molte: true   si sceglie più di una voce: scegliere non richiude
-// A fila chiusa le voci scelte (aria-pressed) hanno la precedenza: quella scelta si vede sempre. Contratti: docs/contratti.md, G10.
+// A fila chiusa le voci scelte (aria-pressed) hanno la precedenza: quella scelta si vede sempre. Contratti: docs/contratti.md, G9.
 
 const FILA_APERTE = new Set();   // le file aperte, per id: un pannello che si rifà le ritrova com'erano
 ICONE.meno = ICONE.meno || 'M5 12h14';

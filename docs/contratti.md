@@ -583,7 +583,7 @@ voceContesto({ dove: 'selezione', id: 'conta', titolo: 'Conta', ordine: 200, qua
 | `tavola` | `{ tavola, punto }`, punto in millimetri di carta | il foglio nello spazio carta, fuori dalle finestre |
 | `finestra` | `{ tavola, finestra, punto }` | una finestra di una tavola, che viene scelta. I dati sono quelli all'apertura: chi li mostra li rilegge dal disegno. Dentro una finestra valgono `selezione` e `vuoto` |
 
-### G10. File corte
+### G9. File corte
 
 Dove le scelte sono molte (categorie, varianti, temi, fonti di una legenda) un pannello le mette su una riga sola, con un più in fondo che apre le altre (`src/53-file-corte.js`). Un pannello nuovo con più scelte di quante ne stiano in una riga la usa.
 
