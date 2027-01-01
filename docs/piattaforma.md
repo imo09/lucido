@@ -19,10 +19,10 @@ Le voci **[deciso]** sono scelte dell'autore. Le voci [proposto] sono raccomanda
 
 1. **[deciso] Condizione**: un servizio in rete solo se è gratuito. Altrimenti una skill, o istruzioni da mettere nel contesto.
 2. **[deciso] Si toglie dall'app la copia delle istruzioni** per un assistente esterno: comando `istruzioni` (IS), voce del menu File, pulsante nella finestra di `elenco`. Resta l'importazione di un elenco di comandi (EC) [proposto], che serve a inserire una parte in un disegno aperto.
-3. **Strada scelta [proposto]: una skill leggera che scarica il motore**. Contiene solo le istruzioni per prendere la versione pubblicata di lucido da GitHub e usarla. Motore, libreria, regole e istruzioni d'uso restano nella repo.
+3. **Strada scelta [provato]: una skill leggera che scarica il motore**. Contiene solo le istruzioni per prendere la versione pubblicata di lucido da GitHub e usarla. Motore, libreria, regole e istruzioni d'uso restano nella repo.
 4. **[deciso] Allineamento obbligatorio**: ogni modifica di lucido deve valere anche nella skill. Con il punto 3 è automatico: la skill usa sempre il ramo main. Non si ricarica, se non cambia il suo unico file.
 5. **[deciso] Scaricabile da lucido**: la build prepara il pacchetto della skill e l'app lo offre dalle Impostazioni.
-6. **Che cosa restituisce**: DWG, file `.lucido` da aprire nell'app, anteprima; poi IFC e 3D quando il motore li avrà.
+6. **Che cosa restituisce**: DWG, file `.lucido` da aprire nell'app, anteprima; poi IFC e 3D quando il motore li avrà (blocco W).
 7. **Istruzioni a pezzi [proposto]**: l'elenco intero dei comandi è di 88.552 caratteri. La skill legge un indice breve e poi solo i comandi e le voci di libreria che servono.
 8. **Nomi**: una prova vieta di nominare il servizio della chat fuori dal modulo dell'assistente. I testi della skill lo evitano, o la prova ammette il loro file, dicendolo.
 9. **Controllo automatico [proposto]**: le prove girano su GitHub a ogni richiesta di unione, e con gli errori non si unisce. Oggi non c'è: chi pubblica deve ricordarsi di eseguirle. Il blocco dell'unione lo attiva l'autore nelle impostazioni della repo.
@@ -34,7 +34,7 @@ Le voci **[deciso]** sono scelte dell'autore. Le voci [proposto] sono raccomanda
 | il motore gira senza browser e scrive un DWG | [provato] con node, caricando i file come fa `prove/carica.mjs` e il convertitore come in `prove/formati.test.mjs` |
 | scaricare la repo e generare un DWG | [provato]: 1,42 secondi per scaricare (30 MB), 1,06 per generare; il file è identico a quello fatto dalla cartella di lavoro |
 | la rete dell'ambiente della chat ammette GitHub | scritto nella documentazione del servizio: `github.com` è fra i domini approvati, la rete è accesa in partenza nei piani personali, su web, computer e telefono |
-| node e git presenti nell'ambiente della chat, con quella rete | **da provare**, è il primo passo del blocco T |
+| node e git presenti nell'ambiente della chat, con quella rete | [provato] dall'autore il 01/01/2027: node 22.24.0, repo scaricata, `prove/formati.test.mjs` con 16 prove passate, 0 fallite, 1 saltata (i DWG veri di altri programmi), DWG compreso |
 
 ### Strade scartate o di riserva
 
@@ -142,6 +142,8 @@ Si comincia da sanitari, cucina e arredi (116 voci): servono anche al design di 
 
 ## M. Blocchi di lavoro
 
+**[deciso] La prossima sessione fa i blocchi da T a Y**, oggetti in 3D compresi. Dal settimo in poi (Z, N, N2, Z2) è tutto da studiare: nessun codice finché l'autore non lo chiede.
+
 Un blocco è una sessione, come in `piano.md`. L'ordine è **[deciso]**, tranne il blocco U, aggiunto dopo [proposto].
 
 | Ordine | Blocco | Contenuto | Dipende da |
@@ -161,7 +163,7 @@ Prima del codice di T, V e W si aggiornano i contratti (B, H6, H7, M) e le scelt
 
 ## N. Punti aperti
 
-1. **Node, git e rete nella chat**: prova di un minuto, a mano, prima del blocco T. Se non va, skill con il motore dentro (B, riserve).
-2. **Verifica fuori da lucido**: aprire in AutoCAD un DWG e in un programma BIM un IFC. Quali programmi usa l'autore è da sapere.
+1. **Node, git e rete nella chat**: chiuso, la prova è riuscita (B). Resta da provare la skill vera, quando c'è, in una chat nuova.
+2. **Verifica fuori da lucido**: aprire in AutoCAD un DWG e in un programma BIM un IFC. I DWG veri di altri programmi si provano con `DWG_ESEMPI`. Quali programmi usa l'autore è da sapere.
 3. **3D su tablet e telefono**: solo guardare, o anche altro (D5).
 4. **Prezzi e rese**: da quale elenco dell'autore si parte (G5).

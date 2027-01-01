@@ -224,5 +224,6 @@ Solo documenti: nessun codice è cambiato, la versione resta 0.9.0.
 
 ### Da dove riprendere
 
-1. Blocco T, dopo la prova di node, git e rete in una chat vera (`piattaforma.md`, N1).
-2. Blocco U, indipendente dagli altri.
+1. Blocchi T, U, V, W, X, Y, in quest'ordine (`piattaforma.md`, M). La prova di node, git e rete in una chat vera è riuscita.
+2. Un blocco alla volta: contratti, codice, prove, documenti, commit. Ogni blocco deve lasciare l'app funzionante e i disegni di prima leggibili.
+3. I blocchi Z, N, N2 e Z2 restano da studiare.
