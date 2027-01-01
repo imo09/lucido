@@ -1,4 +1,4 @@
-// Prove dell'elenco di comandi senza browser: istruzioni, lettura, errori raccolti, nomi provvisori, inserimento in un punto, e i gesti
+// Prove dell'elenco di comandi senza browser: lettura, errori raccolti, nomi provvisori, inserimento in un punto, e i gesti
 // su una proposta in attesa (togliere un oggetto, spostarla tutta).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ const banco = () => { const b = banchetto(); return { ...b, esempio: () => sempl
 const tipi = oggetti => oggetti.map(o => o.tipo).join(' ');
 const tondo = v => JSON.parse(JSON.stringify(v), (k, x) => typeof x === 'number' ? Math.round(x * 1e6) / 1e6 : x);
 
-test('l\'esempio delle istruzioni si importa senza errori, è una proposta, e si accetta in un passo solo', () => {
+test('l\'esempio si importa senza errori, è una proposta, e si accetta in un passo solo', () => {
   const b = banco();
   b.esegui('linea', { punti: [[-5, -5], [-4, -5]] });
   const prima = JSON.stringify(b.doc.oggetti), corrente = b.doc.corrente, e = b.importa(b.esempio());
@@ -22,18 +22,6 @@ test('l\'esempio delle istruzioni si importa senza errori, è una proposta, e si
   assert.deepEqual([b.lavoro.registro.fatti.length, b.doc.corrente], [passi + 1, corrente]);
   b.esegui('annulla', {});
   assert.equal(JSON.stringify(b.doc.oggetti), prima);
-});
-
-test('istruzioni: nascono dal registro, dicono ogni comando ammesso e i suoi argomenti, i lucidi e i blocchi', () => {
-  const b = banco();
-  b.esegui('lucido', { azione: 'nuovo', nome: 'GIARDINO' });
-  const e = b.esegui('istruzioni', {}), t = e.esito.testo, ammessi = b.m('comandiElenco')().filter(b.m('elcAmmesso'));
-  assert.equal(e.ok, true);
-  for (const def of ammessi) { assert.ok(t.includes('\n### ' + def.nome + '\n'), def.nome); for (const k of Object.keys(def.parametri)) assert.ok(t.includes('\n- ' + k + ' ('), def.nome + '.' + k); }
-  for (const fuori of ['annulla', 'zoom', 'esporta', 'elenco', 'sottofondo', 'tavola']) assert.equal(t.includes('\n### ' + fuori + '\n'), false, fuori);
-  assert.ok(t.includes('GIARDINO') && t.includes('LETTO-MATRIMONIALE') && t.includes('"$perimetro.0"'));
-  assert.equal(/undefined|\u2014|\u00b7/.test(t), false);
-  assert.ok(t.length < 100000, 'si incolla in una chat: ' + t.length);
 });
 
 test('lettura tollerante: recinzione, parole intorno, virgola di troppo, { comandi }', () => {

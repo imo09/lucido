@@ -2,7 +2,8 @@
 // Proposta con l'evidenza sul disegno, le voci tolte una per una e tutto accettato in un passo.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pagina, riga, stato, oggetti, clicDisegno, esegui, tela, finche, composta, finestraAperta, finestraChiusa } from './banco.mjs';
+import fs from 'node:fs';
+import { pagina, riga, stato, oggetti, clicDisegno, esegui, tela, finche, composta, finestraAperta, finestraChiusa, vai } from './banco.mjs';
 
 const righe = p => p.evaluate(() => [...document.querySelectorAll('#pannello-proposta .elc-riga')].map(r => r.classList.contains('elc-gruppo') ? '# ' + r.querySelector('h3').textContent : r.querySelector('.elc-nome').textContent));
 const esempio = p => p.evaluate(() => 'Ecco:\n```json\n' + JSON.stringify(ELC_ESEMPIO) + '\n```');
@@ -58,19 +59,20 @@ test('elenco al cursore: si sceglie il punto con un clic, vedendo che cosa arriv
   await chiudi();
 });
 
-test('istruzioni: dal menu vanno negli appunti, o in un file se gli appunti non si possono usare', async () => {
+test('le istruzioni non si copiano più dall\'app; la skill si scarica dalle Impostazioni', async () => {
   const { p, chiudi } = await pagina();
-  await p.evaluate(() => { window.__copiato = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async t => { window.__copiato = t; } } }); });
-  await riga(p, 'IS');
-  await finche(p, () => window.__copiato.startsWith('# Istruzioni'));
-  await p.evaluate(() => { navigator.clipboard.writeText = async () => { throw new Error('no'); }; });
-  const [file] = await Promise.all([p.waitForEvent('download'), riga(p, 'IS')]);
-  assert.equal(file.suggestedFilename(), 'istruzioni.txt');
-  // con la finestra aperta l'esito si legge dentro la finestra
-  await p.evaluate(() => { navigator.clipboard.writeText = async () => {}; });
+  assert.equal(await p.evaluate(() => !!comandoTrova('IS') || !!comandoTrova('istruzioni')), false);
   await riga(p, 'EC');
   await finestraAperta(p);
-  await p.click('#elc-istruzioni');
-  await finche(p, () => document.getElementById('elc-detto').textContent === 'Istruzioni copiate: incollale in una chat');
+  assert.equal(await p.locator('#elc-istruzioni').count(), 0);
+  await p.keyboard.press('Escape');
+  await finestraChiusa(p);
+  await vai(p, 'impostazioni');
+  await composta(p, 'skill');
+  const [file] = await Promise.all([p.waitForEvent('download'), p.click('#skill-scarica')]);
+  assert.equal(file.suggestedFilename(), 'lucido-skill.zip');
+  const dati = fs.readFileSync(await file.path());
+  assert.equal(dati.subarray(0, 4).toString('latin1'), 'PK\x03\x04');
+  assert.ok(dati.includes(fs.readFileSync(new URL('../skill/SKILL.md', import.meta.url))));
   await chiudi();
 });

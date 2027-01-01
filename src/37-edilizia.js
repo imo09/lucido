@@ -291,13 +291,19 @@ function edilVani(doc) {
   // i nomi: il testo scritto dentro, altrimenti un numero, dall'alto in basso e da sinistra a destra
   const testi = doc.oggetti.filter(o => o.tipo === 'testo' && lucidoUsabile(doc, o, true) && !/m²\s*$/.test(o.testo) && o.testo.trim());
   vani.sort((a, b) => Math.round((b.centro[1] - a.centro[1]) * 2) || a.centro[0] - b.centro[0]);
-  let numero = 0;
-  const usati = new Set();
+  // il numero è il posto fra tutti i vani: dare un nome a uno non rinumera gli altri. Un numero già scritto in un altro vano si salta
+  const usati = new Set(), scritti = new Set();
   for (const v of vani) {
     const dentro = testi.find(o => !usati.has(o.id) && poligonoContiene(v.contorno, o.pos));
-    if (dentro) { usati.add(dentro.id); v.nome = dentro.testo.trim(); v.etichetta = dentro.id; } else v.nome = 'Vano ' + (++numero);
+    if (dentro) { usati.add(dentro.id); v.nome = dentro.testo.trim(); v.etichetta = dentro.id; scritti.add(v.nome.toLowerCase()); }
     v.superficieScritta = doc.oggetti.some(o => o.tipo === 'testo' && /m²\s*$/.test(o.testo) && poligonoContiene(v.contorno, o.pos));
   }
+  vani.forEach((v, i) => {
+    if (v.nome) return;
+    let n = i + 1;
+    if (scritti.has('vano ' + n)) for (n = vani.length + 1; scritti.has('vano ' + n);) n++;
+    v.nome = 'Vano ' + n; scritti.add('vano ' + n);
+  });
   return vani;
 }
 function edilVanoDaMaglia(doc, giro, nodi) {

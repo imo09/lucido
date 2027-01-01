@@ -15,7 +15,7 @@ function elenco(cartella) {
     v.isDirectory() ? elenco(path.join(cartella, v.name)) : TESTUALI.includes(path.extname(v.name)) ? [path.join(cartella, v.name)] : []);
 }
 const RISULTATO = ['index.html', 'sw.js', 'manifest.webmanifest'];
-const SORGENTE = [...elenco('src'), ...elenco('icone'), ...elenco('docs'), 'build.mjs', 'LEGGIMI.md', 'README.md', 'CLAUDE.md'].filter(f => fs.existsSync(path.join(RADICE, f)));
+const SORGENTE = [...elenco('src'), ...elenco('icone'), ...elenco('docs'), ...elenco('motore'), ...elenco('skill'), 'build.mjs', 'LEGGIMI.md', 'README.md', 'CLAUDE.md'].filter(f => fs.existsSync(path.join(RADICE, f)));
 const PROVE = elenco('prove');
 const RICETTE = [];   // le schede delle ricette stanno in fabbrica, non in questa repo
 const righe = f => leggi(f).split('\n').map((riga, i) => ({ riga, dove: `${f}:${i + 1}` }));

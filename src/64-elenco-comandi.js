@@ -1,8 +1,8 @@
-// COMANDI DELL'ELENCO: elenco, istruzioni, proposta-togli, proposta-sposta. Non toccano la pagina: si provano con node (prove/elenco.test.mjs).
+// COMANDI DELL'ELENCO: elenco, proposta-togli, proposta-sposta. Non toccano la pagina: si provano con node (prove/elenco.test.mjs).
 // Non cambiano il disegno: preparano o correggono una proposta. Perciò sono di sola lettura e funzionano anche con una proposta in attesa.
 // Il lavoro sta in 34-elenco.js; la finestra e il pannello in 64-elenco-schermo.js, che riempie i ganci qui sotto.
 
-const ELC = { testo: '', conErrori: false, apri: null, consegna: null };   // testo: l'elenco già letto dalla finestra, in attesa del punto
+const ELC = { testo: '', conErrori: false, apri: null };   // testo: l'elenco già letto dalla finestra, in attesa del punto
 const elcProposta = ctx => { const p = ctx.proposta || ctx.registro.proposta; if (!p) throw erroreUtente('Non c\'è una proposta in attesa'); return p; };
 
 comando({
@@ -34,21 +34,6 @@ comando({
     const oggetti = elcControlla(ctx.doc, testo).oggetti;
     const r = yield chiedi.punto('Dove va lo 0;0 dell\'elenco', { opzioni: ['Origine'], anteprima: p => { const m = matTrasla(p[0], p[1]); return oggetti.map(o => oggettoTrasformato(ctx.doc, o, m)); } });
     ctx.esegui({ testo, conErrori, punto: r.opzione ? [0, 0] : r });
-  }
-});
-
-comando({
-  nome: 'istruzioni', sigla: 'IS', titolo: 'Istruzioni per un assistente esterno', gruppo: 'file', ordine: 13, tavolozza: 'altri', solaLettura: true, subito: true, assistente: false,
-  aiuto: {
-    breve: 'Copia il testo che spiega a un assistente esterno come preparare un disegno per questa app.',
-    passi: ['Scrivi IS e Invio: il testo va negli appunti.', 'Incollalo in una chat con un assistente e aggiungi le specifiche del disegno.', 'Importa la risposta con EC.'],
-    esempio: 'IS Invio',
-    attenzione: 'L\'assistente esterno non vede il disegno: va bene per parti nuove. Le misure vanno controllate prima di accettare.'
-  },
-  esegui(ctx) {
-    const testo = elcIstruzioni(ctx.doc);
-    if (ELC.consegna) ELC.consegna(testo);
-    return { testo, messaggio: 'Istruzioni pronte, con ' + conta(comandiElenco().filter(elcAmmesso).length, 'comando', 'comandi') };
   }
 });
 

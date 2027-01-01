@@ -8,8 +8,8 @@ const LIB_FILTRI = {
   vista: { tipo: 'scelta', valori: Object.keys(LIB_VISTE), facoltativo: true, descrizione: 'Solo le voci disegnate da quella parte' },
   scala: { tipo: 'numero', facoltativo: true, descrizione: 'Solo le voci che a quella scala si disegnano: 20 vuol dire 1:20' },
   stato: { tipo: 'scelta', valori: ['confermato', 'verificare'], facoltativo: true, descrizione: 'verificare: solo le voci con misure da verificare con la norma in uso' },
-  larga: { tipo: 'distanza', facoltativo: true, descrizione: 'Solo le voci larghe al massimo così' },
-  profonda: { tipo: 'distanza', facoltativo: true, descrizione: 'Solo le voci profonde, o alte, al massimo così' }
+  larga: { tipo: 'distanza', facoltativo: true, descrizione: 'Solo le voci larghe al massimo così, in metri' },
+  profonda: { tipo: 'distanza', facoltativo: true, descrizione: 'Solo le voci profonde, o alte, al massimo così, in metri' }
 };
 // libAccorcia(voci, testo, limite) -> quante ne stanno nel limite, una per riga, e che cosa fare per le altre: un elenco intero non entra in una risposta
 function libAccorcia(voci, testo, limite) {

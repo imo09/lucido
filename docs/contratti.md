@@ -37,6 +37,8 @@ La build ordina i file per nome. Il numero dice di chi è il file; un modulo pu�
 | 72, 73 | sincronizzazione, tablet e telefono | |
 | 80, 90 | fondazione | aggiornamento, avvio |
 
+Fuori da `src/`, cioè fuori dalla pagina, c'è il modulo **skill e motore da terminale** (blocco T, prefisso `mot`, prove `motore-terminale*`, documento `docs/moduli/skill.md`): `motore/` (il motore usato con node) e `skill/` (il file della skill e il pacchetto che la build ne fa). Il patto è in H8.
+
 Gli intervalli dei moduli:
 
 | Modulo | Stile | Motore | Aiuto | Schermo e comandi | Prefissi dei nomi | Prove |
@@ -354,8 +356,8 @@ comando({
 1. **Tipi di parametro**: `punto punti distanza numero numeri angolo testo scelta booleano oggetti oggetto lucido`. Ognuno: `{ tipo, descrizione, facoltativo, predefinito, valori (scelta), min, invito }`. `argomentiControlla` li mette in ordine: un punto può arrivare come `[x, y]`, `{ x, y }` o `"4,40;2"`; un numero anche come testo all'italiana; un lucido per nome o per id (diventa id).
 2. **`esegui` è l'unico punto in cui il comando scrive**, con `ctx.t` (sezione E). Riceve argomenti già controllati. Per un errore che dipende da chi usa l'app lancia `erroreUtente('frase da mostrare', 'codice')`: il disegno torna com'era. Restituisce un oggetto di soli dati: `messaggio` (una riga per la storia dei comandi), `creati`, `cambiati`, `tolti` (elenchi di id), più ciò che serve a chi chiama.
 3. **`ctx`**: `{ doc, t, registro, lavoro, selezione, vista, comando, fonte, proposta, di(testo) }`. `ctx.doc` è il documento su cui si lavora: quello vero, oppure la copia di una proposta. Un comando non usa mai `W`: così funziona anche in proposta e nelle prove.
-4. Altri campi: `subito: true` (dalla riga parte senza chiedere nulla, con i predefiniti), `senzaPasso: true` (agisce sul registro stesso: `annulla`, `ripeti`; `ctx.t` non c'è, c'è `ctx.registro`), `assistente: false` (il comando non entra fra gli strumenti dati all'assistente; quelli del gruppo `file` ne restano fuori comunque), `elenco: false` (resta fuori dalle istruzioni di un elenco di comandi, H6: serve solo su un disegno che c'è già).
-5. L'elenco per l'assistente e le istruzioni di H6 non ripetono ciò che è uguale: una descrizione già data rimanda al primo comando che la dà ("Come in"), e ciò che vale per tutti (unità, proposta) sta una volta sola nelle istruzioni. Perciò due parametri uguali si descrivono con le stesse parole.
+4. Altri campi: `subito: true` (dalla riga parte senza chiedere nulla, con i predefiniti), `senzaPasso: true` (agisce sul registro stesso: `annulla`, `ripeti`; `ctx.t` non c'è, c'è `ctx.registro`), `assistente: false` (il comando non entra fra gli strumenti dati all'assistente; quelli del gruppo `file` ne restano fuori comunque), `elenco: false` (resta fuori da un elenco di comandi e dalle sue istruzioni, H6 e H8: serve solo su un disegno che c'è già).
+5. L'elenco per l'assistente e le istruzioni di H8 non ripetono ciò che è uguale: una descrizione già data rimanda al primo comando che la dà ("Come in"), e ciò che vale per tutti (unità, proposta) sta una volta sola nelle istruzioni. Perciò due parametri uguali si descrivono con le stesse parole.
 6. Un esito che porta un'immagine la mette nel campo `immagine` come indirizzo `data:image/...;base64,`: all'assistente torna come immagine, non come testo.
 
 ### D2. Il comando guidato
@@ -660,7 +662,7 @@ Tutte promesse, nessuna lancia: `magazzinoElenco()`, `magazzinoLeggi(id)` (esito
 
 ### H6. Elenco di comandi
 
-Un disegno, o una sua parte, scritto come elenco di comandi in JSON: lo prepara un assistente esterno con le istruzioni date da lucido. Dettagli in `docs/moduli/elenco.md`.
+Un disegno, o una sua parte, scritto come elenco di comandi in JSON: lo prepara un assistente esterno con la skill (H8), oppure a mano. Dettagli in `docs/moduli/elenco.md`.
 
 ```json
 [
@@ -674,6 +676,25 @@ Un disegno, o una sua parte, scritto come elenco di comandi in JSON: lo prepara 
 3. Il punto di inserimento si somma ai parametri di tipo `punto` e `punti`. Un parametro che è una direzione o uno spostamento non deve avere quel tipo.
 4. Un lucido che c'è già resta com'è e riceve gli oggetti: `lucido` con `nuovo` o `imposta` su di lui non cambia nulla.
 5. `elcProva(doc, voci, punto)` prova tutto su una copia e dà `{ ops, oggetti, errori, note }`; `elcProponi(lavoro, prova, titolo)` ne fa una proposta con un passo solo. Le proposte, di chiunque siano, si sfoltiscono con `elcTogli(proposta, ids)` ed `elcSposta(proposta, da, a)`.
+6. Le istruzioni per scrivere un elenco non stanno più nell'app: le dà a pezzi il motore da terminale (H8).
+
+### H8. Motore da terminale e skill
+
+Lo stesso motore dell'app, usato con node e senza browser. Serve alla skill, cioè a un assistente in una chat che ha un ambiente in cui eseguire comandi.
+
+| Pezzo | Che cosa fa |
+|---|---|
+| `motore/carica.mjs` | carica i file di `src/` che non toccano la pagina. È lo stesso caricamento delle prove (`prove/carica.mjs` lo usa) |
+| `motore/istruzioni.js` | i testi per chi scrive un elenco, generati dal registro: `motIndice(doc)`, breve, e `motComandi(nomi)`, i comandi chiesti per intero. È uno script comune come quelli di `src/`, letto dopo di loro |
+| `motore/lucido.mjs` | il programma: `node motore/lucido.mjs` e un verbo |
+| `skill/SKILL.md` | l'unico file della skill: come scaricare la repo e quale comando dare per primo |
+| `skill/lucido-skill.zip` | il pacchetto, fatto dalla build da `skill/SKILL.md`; l'app lo offre nelle Impostazioni |
+
+1. **Verbi**: `istruzioni` (anche senza verbo), `comandi <nomi>`, `libreria <parole>`, `regole <parole>`, `disegna <elenco.json>`, `leggi <file>`. Un blocco nuovo aggiunge i suoi verbi a `VERBI`, e si presenta da solo nelle istruzioni: la skill non cambia.
+2. **`disegna`** prova ogni comando dell'elenco (`elcControlla`) e scrive nella cartella indicata `.lucido`, `.dwg` e un'anteprima. Con anche un solo errore non scrive nulla, dice tutti gli errori ed esce con codice 1. Con `--su` parte da un file che c'è già.
+3. **Allineamento**: la skill contiene solo il modo di scaricare la repo dal ramo main. Ciò che cambia con le versioni (comandi, libreria, regole, verbi) sta nella repo. `SKILL.md` si tocca solo se cambia il modo di scaricare o di partire: allora va reinstallata, e si scrive nell'handoff.
+4. Il pacchetto è uguale a parità di contenuto (nessuna data vera dentro), così la build non lo cambia da sola. Entra fra i file che l'app tiene in memoria: si scarica anche senza rete.
+5. Nessuna dipendenza oltre a node 20.11. L'anteprima PNG la scrive `motore/immagine.mjs` dalle stesse primitive dell'app, con caratteri a tratti larghi come quelli veri: serve a controllare, non a consegnare.
 
 ## I. Notizie e stato
 

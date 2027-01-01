@@ -3,7 +3,6 @@
 
 Object.assign(ICONE, { elenco: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01' });
 voceMenu({ menu: 'File', comando: 'elenco', titolo: 'Importa un elenco di comandi', ordine: 72 });
-voceMenu({ menu: 'File', comando: 'istruzioni', titolo: 'Istruzioni per un assistente esterno', ordine: 74 });
 
 // elcCopia(testo, detto): negli appunti; se il browser non lo permette lo fa scaricare
 async function elcCopia(testo, detto, nomeFile) {
@@ -11,7 +10,6 @@ async function elcCopia(testo, detto, nomeFile) {
   try { await navigator.clipboard.writeText(testo); di(detto); }
   catch (e) { scarica(nomeFile, testo, 'text/plain'); di('Scaricato: ' + nomeFile); }
 }
-ELC.consegna = testo => elcCopia(testo, 'Istruzioni copiate: incollale in una chat', 'istruzioni.txt');
 ELC.apri = () => elcFinestra();
 
 function elcFinestra() {
@@ -42,8 +40,8 @@ function elcFinestra() {
     if (faiComando('elenco', { testo: dati, conErrori }, 'finestra').ok) elcInquadra(W.registro.proposta.differenze().aggiunti);
   }
   const f = finestra('Importa un elenco di comandi', el('div.finestra-testa', {}, el('h2', { testo: 'Importa un elenco di comandi' }), info('assistente-esterno')),
-    el('p', { testo: 'Dai le istruzioni e le tue specifiche a un assistente esterno, poi incolla qui la sua risposta.' }),
-    el('div.azioni.elc-inizio', {}, el('button.btn', { type: 'button', id: 'elc-istruzioni', testo: 'Copia le istruzioni', onclick: () => faiComando('istruzioni', {}, 'finestra') }), el('button.btn', { type: 'button', id: 'elc-scegli', testo: 'Scegli un file', onclick: () => scelta.click() }), scelta),
+    el('p', { testo: 'Incolla un elenco di comandi, o scegli il suo file: lo prepara un assistente esterno con la skill che si scarica dalle Impostazioni.' }),
+    el('div.azioni.elc-inizio', {}, el('button.btn', { type: 'button', id: 'elc-scegli', testo: 'Scegli un file', onclick: () => scelta.click() }), scelta),
     el('p.elc-nota', { id: 'elc-detto', role: 'status' }),
     el('label', { for: 'elc-testo', testo: 'Elenco' }), testo, esito,
     el('div.azioni', {}, el('button.btn', { type: 'button', testo: 'Annulla', onclick: () => f.close() }), origine, punto));

@@ -109,7 +109,7 @@ function edilPosto(doc, { muro, punto, distanza }, larghezza, modo) {
 }
 const EDIL_POSTO = {
   muro: { tipo: 'oggetto', facoltativo: true, descrizione: 'Il muro del vano; se manca, il più vicino al punto' },
-  distanza: { tipo: 'numero', min: 0, facoltativo: true, descrizione: 'Al posto del punto: quanto dista il vano dall\'inizio del muro ("da")' }
+  distanza: { tipo: 'numero', min: 0, facoltativo: true, descrizione: 'Al posto del punto: quanto dista il bordo più vicino dell\'apertura dal primo punto del muro ("da")' }
 };
 // edilMettiPorta(ctx, argomenti) -> l'esito: una porta o una portafinestra nel suo muro
 function edilMettiPorta(ctx, { muro, punto, distanza, larghezza, anta, vetrata, altezza, tipologia, mano, verso, lato, lucido }) {
@@ -259,8 +259,9 @@ comando({
 comando({
   nome: 'etichettavani', sigla: 'EV', titolo: 'Etichetta i vani', gruppo: 'edilizia', ordine: 60,
   parametri: {
-    vano: { tipo: 'testo', facoltativo: true, descrizione: 'Il nome di un vano solo, come lo dà il comando vani; se manca, tutti' },
-    nome: { tipo: 'testo', facoltativo: true, descrizione: 'Con vano: il nuovo nome da dargli, per esempio Camera 2' },
+    vano: { tipo: 'testo', facoltativo: true, descrizione: 'Il nome di un vano solo. Senza una scritta dentro si chiama Vano 1, Vano 2, dall\'alto in basso e da sinistra a destra; se mancano vano e punto, tutti' },
+    punto: { tipo: 'punto', facoltativo: true, descrizione: 'In alternativa a vano: un punto qualsiasi dentro il vano' },
+    nome: { tipo: 'testo', facoltativo: true, descrizione: 'Con vano o con punto: il nome da dargli, per esempio Camera 2' },
     lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido dei testi; se manca, TESTI' }
   },
   aiuto: {
@@ -269,10 +270,10 @@ comando({
     esempio: 'EV Invio Invio',
     attenzione: 'La superficie scritta è un testo: se poi sposti i muri non cambia da sola. Cancellala e ripeti il comando. Le scritte sono in millimetri di carta: 2 il nome, 1,60 la superficie, a ogni scala.'
   },
-  esegui(ctx, { vano, nome, lucido }) {
-    if (nome && !vano) throw erroreUtente('Per dare un nome serve dire a quale vano', 'argomento');
-    const vani = vano ? [edilVanoDi(ctx.doc, vano)] : edilVani(ctx.doc), dove = edilSuLucido(ctx.doc, lucido, 'TESTI'), creati = [], cambiati = [];
-    if (!vani.length) throw erroreUtente('Nessun vano chiuso dai muri');
+  esegui(ctx, { vano, punto, nome, lucido }) {
+    if (nome && !vano && !punto) throw erroreUtente('Per dare un nome serve dire a quale vano: il suo nome di adesso, oppure un punto al suo interno', 'argomento');
+    const vani = vano ? [edilVanoDi(ctx.doc, vano)] : edilVani(ctx.doc).filter(v => !punto || poligonoContiene(v.contorno, punto)), dove = edilSuLucido(ctx.doc, lucido, 'TESTI'), creati = [], cambiati = [];
+    if (!vani.length) throw erroreUtente(punto ? 'Il punto ' + coppia(punto) + ' non sta in un vano chiuso dai muri' : 'Nessun vano chiuso dai muri');
     // altezze in millimetri di carta: 2 per il nome, 1,6 per la superficie. I due testi hanno lo stesso punto e si scostano con "riga"
     const scrivi = (v, testo, mm, riga) => creati.push(ctx.t.aggiungi({ tipo: 'testo', pos: v.centro, testo, altezza: edilTondo(mm * ctx.doc.scala / 1000), altezzaCarta: mm, riga, all: 'centro', ...dove }));
     for (const v of vani) {
@@ -281,7 +282,7 @@ comando({
       if (!v.superficieScritta) scrivi(v, misura(v.area) + ' m²', 1.6, 1.375);
     }
     if (!creati.length && !cambiati.length) throw erroreUtente('I vani hanno già nome e superficie', 'vuoto');
-    return { creati, cambiati, messaggio: nome ? 'Il vano ' + vano + ' ora si chiama ' + nome.trim() : conta(vani.length, 'vano etichettato', 'vani etichettati') };
+    return { creati, cambiati, messaggio: nome ? 'Il vano ' + (vano || vani[0].nome) + ' ora si chiama ' + nome.trim() : conta(vani.length, 'vano etichettato', 'vani etichettati') };
   },
   *guida(ctx) {
     const vano = yield chiedi.testo('Nome del vano (Invio per tutti)', { facoltativo: true });
@@ -293,8 +294,9 @@ comando({
 
 // ---------- INSERISCI: un blocco della libreria o del disegno ----------
 // libPosa(doc, punto, { angolo, muro, zoom }) -> { pos, angolo }: dove va il blocco. Un blocco da parete vicino a un muro ci si appoggia.
+const libRaggio = zoom => Math.min(1, Math.max(0.3, 30 / zoom));   // entro quanti metri un blocco da parete sente il muro
 function libPosa(doc, punto, { angolo = 0, muro = false, zoom = 60 } = {}) {
-  const preso = muro ? edilAggancioMuro(doc, punto, Math.min(1, Math.max(0.3, 30 / zoom))) : null;
+  const preso = muro ? edilAggancioMuro(doc, punto, libRaggio(zoom)) : null;
   return preso ? { pos: preso.pos, angolo: aNorma(preso.angolo + angolo), muro: preso.muro } : { pos: punto, angolo: aNorma(angolo), muro: null };
 }
 // libInVano(doc, blocco, nomeVano, parete) -> { pos, angolo }: al centro del vano, oppure a metà di una sua parete per i blocchi da parete
@@ -311,10 +313,10 @@ comando({
   parametri: {
     blocco: { tipo: 'testo', descrizione: 'Il nome del blocco, della libreria o del disegno, per esempio LETTO-MATRIMONIALE. L\'elenco lo dà il comando libreria' },
     punto: { tipo: 'punto', facoltativo: true, descrizione: 'Il punto d\'inserimento. Per i blocchi da parete è il punto di contatto con il muro' },
-    angolo: { tipo: 'angolo', predefinito: 0, descrizione: 'La rotazione. Un blocco da parete a 0 gradi ha il muro sotto di sé, lungo l\'asse X' },
+    angolo: { tipo: 'angolo', predefinito: 0, descrizione: 'La rotazione. Un blocco da parete a 0 gradi ha il muro a sud, a 90 a est, a 180 a nord, a 270 a ovest. Con aggancia o vano si aggiunge a quella del muro' },
     scala: { tipo: 'distanza', predefinito: 1, descrizione: 'Il fattore di scala: 1 lascia le misure reali' },
     specchio: { tipo: 'booleano', predefinito: false, descrizione: 'true ribalta il blocco da destra a sinistra' },
-    aggancia: { tipo: 'booleano', predefinito: false, descrizione: 'true porta un blocco da parete sulla faccia del muro più vicino al punto e lo ruota di conseguenza' },
+    aggancia: { tipo: 'booleano', predefinito: false, descrizione: 'true porta un blocco da parete sulla faccia del muro più vicino, entro 0,50 m dal punto, e lo ruota di conseguenza' },
     vano: { tipo: 'testo', facoltativo: true, descrizione: 'In alternativa al punto: il nome di un vano. Il blocco va al centro, oppure contro una parete se è un blocco da parete' },
     parete: { tipo: 'scelta', valori: ['nord', 'est', 'sud', 'ovest'], facoltativo: true, descrizione: 'Con vano: contro quale parete appoggiarlo' },
     lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, quello consigliato dal blocco (ARREDI, IMPIANTI, VERDE, ...), creato se non c\'è' }
@@ -331,6 +333,7 @@ comando({
     if (!b) throw erroreUtente('Il blocco ' + blocco + ' non c\'è, oppure il nome ne indica più di uno. L\'elenco lo dà il comando LIBRERIA', 'argomento');
     if (!punto && !vano) throw erroreUtente('Serve il punto d\'inserimento, oppure il nome di un vano', 'argomento');
     const posto = punto ? libPosa(ctx.doc, punto, { angolo, muro: aggancia && !!b.muro, zoom: 60 }) : libInVano(ctx.doc, b, vano, parete);
+    if (punto && aggancia && b.muro && !posto.muro) throw erroreUtente('Nessun muro entro ' + misura(libRaggio(60)) + ' m da ' + coppia(punto) + ': avvicina il punto alla faccia del muro, oppure togli aggancia', 'argomento');
     if (!punto) posto.angolo = aNorma(posto.angolo + angolo);
     libMetti(ctx, b);
     const id = ctx.t.aggiungi({ tipo: 'inserimento', blocco: b.nome, pos: posto.pos, angolo: posto.angolo, scala, ...(specchio ? { specchio: true } : {}), ...libSulLucido(ctx, lucido, b.lucido) });
