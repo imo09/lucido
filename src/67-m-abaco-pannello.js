@@ -7,7 +7,6 @@ Object.assign(ICONE, {
   'abaco-riga': 'M20 11V4H4v16h7M4 8.5h16M4 14h6M9.5 8.5V14M12 20l.6-2.7L18.3 11.6l2.1 2.1L14.7 19.4z',
   'abaco-esporta': 'M20 10V4H4v16h7M4 8.5h16M4 14h7M9.5 8.5V20M16.5 13v7M13.5 17l3 3 3-3',
   abanota: 'M5 4h14v11l-5 5H5zM14 20v-5h5M8 8.5h8M8 12h5',
-  abameno: 'M5 12h14'
 });
 voceMenu({ menu: 'Inserisci', comando: 'abaco', ordine: 86 });
 ABA_PAGINA.scarica = (nome, contenuto) => { scarica(nome, contenuto, 'text/csv;charset=utf-8'); avviso('Scaricato: ' + nome); };
@@ -16,8 +15,7 @@ ABA_PAGINA.scarica = (nome, contenuto) => { scarica(nome, contenuto, 'text/csv;c
 function abaScelto() { const scelti = W ? W.selezione.elenco() : [], o = scelti.length === 1 && docOggetto(W.doc, scelti[0]); return o && o.tipo === 'abaco' ? o : null; }
 [['abaco-riga', 'Correggi una riga'], ['abaco-imposta', 'Imposta l\'abaco'], ['abaco-esporta', 'Esporta per Excel']].forEach(([comando, titolo], i) => voceContesto({ dove: 'selezione', comando, titolo, ordine: 34 + i, quando: () => !!abaScelto() }));
 
-const ABA_STATO = { generi: false, righe: false };   // che cosa è aperto nel pannello
-const ABA_IN_VISTA = 4;   // quanti generi stanno nella riga: gli altri si aprono con il più
+const ABA_STATO = { righe: false };   // che cosa è aperto nel pannello
 // abaScrivi(pulsante, riga, campo): al posto del pulsante un campo. Invio scrive, Esc lascia, uscire scrive se è cambiato
 function abaScrivi(pulsante, dove, o, r, cosa) {
   const prima = r[cosa];
@@ -48,8 +46,6 @@ pannello({
       if (nuovi.length) imposta({ elenca: nuovi.join(', ') }); else avviso('Un abaco elenca almeno una cosa');
     };
     const genere = ([id]) => el('button.leg-scelta', { type: 'button', id: 'aba-genere-' + id, 'aria-pressed': String(scelti.includes(id)), testo: breve(id), onclick: () => accendi(id) });
-    const fuori = ci.slice(ABA_IN_VISTA), accesi = fuori.filter(g => scelti.includes(g[0])).length, apre = si => () => { ABA_STATO.generi = si; pannelliAggiorna('selezione'); const b = document.getElementById('aba-altri'); if (b) b.focus(); };
-    const altri = fuori.length > 0 && el('button.leg-scelta.aba-altri', { type: 'button', id: 'aba-altri', 'aria-expanded': String(ABA_STATO.generi), title: ABA_STATO.generi ? 'Meno' : 'Altri generi', 'aria-label': ABA_STATO.generi ? 'Mostra meno generi' : 'Mostra altri ' + fuori.length + ' generi, ' + accesi + ' accesi', onclick: apre(!ABA_STATO.generi) }, icona(ABA_STATO.generi ? 'abameno' : 'aggiungi'));
     // tre righe nome e valore, ognuna apre il suo menu
     const riga = (id, titolo, valore, voci) => { const b = el('button.prop-valore', { type: 'button', id: 'aba-' + id, testo: valore, title: valore, 'aria-label': titolo + ': ' + valore + ', cambia', 'aria-haspopup': 'menu', onclick: () => menuApri(b, voci()) }); return el('div.prop', {}, el('dt', { testo: titolo }), el('dd', {}, b)); };
     const viste = new Set(tabelle.flatMap(t => abaColonne(o, t))), da = o.da || {}, possibili = Object.keys(ABA_COLONNE).filter(c => tabelle.some(t => abaVuole(ABA_COLONNE[c][1], t.genere)));
@@ -62,7 +58,7 @@ pannello({
         el('button.bl', { type: 'button', id: 'aba-occhio-' + k, 'aria-pressed': String(!r.nascosta), 'aria-label': (r.nascosta ? 'Mostra ' : 'Nascondi ') + testo, title: r.nascosta ? 'Mostra' : 'Nascondi', onclick: () => correggi({ nascosta: !r.nascosta }) }, icona('occhio')));
     };
     return [
-      el('div.leg-scelte.aba-generi', { role: 'group', 'aria-label': 'Che cosa elencare' }, ...ci.slice(0, ABA_STATO.generi ? undefined : ABA_IN_VISTA).map(genere), altri),
+      filaCorta({ id: 'aba-generi', classe: 'aba-generi', etichetta: 'Che cosa elencare', molte: true, pulsanti: ci.map(genere) }),
       el('dl', {},
         riga('colonne', 'Colonne', String(viste.size), () => [...possibili.map(c => ({ titolo: ABA_COLONNE[c][0], segno: viste.has(c), fai: () => imposta({ colonne: (viste.has(c) ? '-' : '+') + c }) })), { separatore: true }, { titolo: 'Quelle di partenza', segno: !o.colonne, fai: () => imposta({ colonne: '' }) }]),
         riga('ordina', 'Ordine', 'per ' + (o.ordina === 'misura' ? 'misura' : 'codice'), () => ABA_ORDINI.map(v => ({ titolo: 'Per ' + v, segno: (o.ordina === 'misura' ? 'misura' : 'codice') === v, fai: () => imposta({ ordina: v }) }))),

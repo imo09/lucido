@@ -2,7 +2,7 @@
 // e la sua composizione in chiaro e in scuro.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pagina, riga, stato, oggetti, clicDisegno, esegui, tela, composta, scarico, tinta } from './banco.mjs';
+import { pagina, riga, stato, oggetti, clicDisegno, esegui, tela, composta, scarico, tinta, strumento } from './banco.mjs';
 
 const abaco = async p => (await oggetti(p)).find(o => o.tipo === 'abaco');
 const righe = p => p.evaluate(() => [...document.querySelectorAll('#pannello-abaco .leg-riga')].map(r => r.querySelector('.leg-nome').textContent + ' ' + r.querySelector('.aba-quanti').textContent + (r.dataset.nascosta === 'si' ? ' (nascosta)' : '')));
@@ -17,17 +17,18 @@ async function prepara(p) {
 for (const tema of ['light', 'dark']) test('abaco a schermo, ' + tema + ': un clic lo mette, il pannello è compatto, codici, note e colonne sono comandi che si annullano', async () => {
   const { p, chiudi } = await pagina({ tema });
   await prepara(p);
-  await p.click('#strumento-abaco');
+  await p.click(await strumento(p, 'abaco'));
   assert.match((await stato(p)).invito, /^ABACO {2}Angolo in alto a sinistra \[Elenca\/Titolo\]:$/);
   await clicDisegno(p, [10, 5]);
   assert.deepEqual((await abaco(p)).pos.map(v => Math.round(v)), [10, 5]);
   await tela(p);
   await composta(p, 'pannello Abaco ' + tema);
-  // quattro generi in vista e il più per gli altri; le righe stanno chiuse
-  assert.deepEqual(await p.$$eval('.aba-generi button', b => b.map(x => x.textContent)), ['Porte', 'Finestre', 'Muri', 'Sanitari', '']);
+  // i generi su una riga, il più per gli altri; le righe stanno chiuse
+  const generi = () => p.$$eval('.aba-generi .leg-scelta', b => b.filter(x => !x.hidden).map(x => x.textContent));
+  const chiusi = await generi(); assert.ok(chiusi.length < 6 && chiusi[0] === 'Porte', chiusi.join());
   assert.deepEqual(await righe(p), []);
-  await p.click('#aba-altri');
-  assert.deepEqual(await p.$$eval('.aba-generi button', b => b.map(x => x.textContent)), ['Porte', 'Finestre', 'Muri', 'Sanitari', 'Arredi', 'Elettrico', '']);
+  await p.click('#aba-generi-piu');
+  assert.deepEqual(await generi(), ['Porte', 'Finestre', 'Muri', 'Sanitari', 'Arredi', 'Elettrico']);
   await p.click('#aba-genere-elettrico'); await p.click('#aba-genere-muri');
   assert.deepEqual((await abaco(p)).generi, ['porte', 'finestre', 'pilastri', 'scale', 'sanitari', 'cucina', 'arredi', 'elettrico']);
   // codici a tutti con un pulsante, che poi non serve più

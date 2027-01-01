@@ -249,7 +249,7 @@ test('libreria: ogni blocco ha nome, categoria, misure, lucido e un disegno vali
   // misure reali di qualche blocco
   uguale(['LETTO-MATRIMONIALE', 'LETTO-SINGOLO', 'VASCA-170X70', 'DOCCIA-70X120'].map(n => m('libBlocco')(n).misure), [[1.6, 2], [0.9, 2], [1.7, 0.7], [1.2, 0.7]]);
   // si trova per nome, per titolo, per un pezzo che ne indica uno solo
-  uguale(['LAVABO', 'letto matrimoniale', 'vasca 170', 'quadro', 'letto', 'niente'].map(t => (m('libTrova')(doc, t) || {}).nome), ['LAVABO', 'LETTO-MATRIMONIALE', 'VASCA-170X70', 'QUADRO-ELETTRICO', undefined, undefined]);
+  uguale(['LAVABO', 'letto matrimoniale', 'vasca 170', 'quadro elettrico', 'letto', 'niente'].map(t => (m('libTrova')(doc, t) || {}).nome), ['LAVABO', 'LETTO-MATRIMONIALE', 'VASCA-170X70', 'QUADRO-ELETTRICO', undefined, undefined]);
 });
 
 test('inserisci: il blocco entra nel disegno con i suoi livelli; il dettaglio e la misura dei simboli seguono la scala', () => {

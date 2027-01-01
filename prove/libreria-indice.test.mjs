@@ -43,7 +43,7 @@ test('tabelle: nessuna lineetta lunga o punto mediano; ogni materiale ha la sua 
 
 test('ambienti tipo: ogni pezzo è un blocco della libreria ed entra nel disegno con l\'ambiente', () => {
   const m = nucleo();
-  for (const [nome] of m('LIB_AMBIENTI')) for (const altro of m('libDentro')(m('libBlocco')(nome))) assert.ok(m('libBlocco')(altro), nome + ': ' + altro);
+  for (const [nome] of [...m('LIB_AMBIENTI'), ...m('LIB_EDIFICI')]) for (const altro of m('libDentro')(m('libBlocco')(nome))) assert.ok(m('libBlocco')(altro), nome + ': ' + altro);
   const b = banchetto(), e = b.esegui('inserisci', { blocco: 'BAGNO-TIPO-VASCA', punto: [0, 0] });
   assert.ok(e.ok && b.doc.blocchi.LAVABO && b.doc.blocchi['VASCA-170X70']);
 });
