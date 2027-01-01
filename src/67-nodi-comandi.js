@@ -18,7 +18,7 @@ comando({
   nome: 'nodo', sigla: 'NOD', titolo: 'Nodo costruttivo', gruppo: 'blocchi', ordine: 15, tavolozza: 'altri',
   parametri: {
     azione: { tipo: 'scelta', valori: ['inserisci', 'cambia', 'rifai'], predefinito: 'inserisci', descrizione: 'cambia: altri strati ai nodi indicati; rifai: li ridisegna' },
-    nodo: { tipo: 'testo', facoltativo: true, descrizione: 'Con inserisci: il nome, per esempio NODO-SOLAIO-CAPPOTTO' },
+    nodo: { tipo: 'testo', facoltativo: true, descrizione: 'Il nome, per esempio NODO-SOLAIO-CAPPOTTO. Con cambia: il nodo da mettere al posto dei blocchi indicati, se è un altro' },
     ruoli: { tipo: 'testo', facoltativo: true, descrizione: 'Le stratigrafie, divise da punto e virgola: "parete M01; solaio S-XLAM". M01, del disegno, si segue; un nome della libreria resta fisso. Chi manca resta com\'è' },
     punto: { tipo: 'punto', facoltativo: true, descrizione: 'Con inserisci: dove' },
     angolo: { tipo: 'angolo', predefinito: 0, descrizione: 'La rotazione' },
@@ -40,6 +40,12 @@ comando({
       const id = ctx.t.aggiungi({ tipo: 'inserimento', blocco: nome, pos: punto, angolo, scala: 1, ...(specchio ? { specchio: true } : {}), ...libSulLucido(ctx, null, 'DETTAGLI') });
       NOS_ULTIMI.nodo = q.nodo;
       return { creati: [id], blocco: nome, ruoli: scelti, messaggio: nome + ' in ' + coppia(punto) + ': ' + nosTestoRuoli(doc, scelti, q.b) + (libScelta(libDi(doc, nome), doc.scala).livello ? '' : '. In scala 1:' + doc.scala + ' non si disegna') };
+    }
+    const q = azione === 'cambia' && nodo && nosQuale(doc, nodo), blocchi = q ? (oggetti || []).map(id => docOggetto(doc, id)).filter(o => o.tipo === 'inserimento') : [];
+    if (blocchi.some(o => nosNodo(libDi(doc, o.blocco)) !== q.nodo)) {   // un altro nodo al posto di blocchi qualsiasi: restano dove sono, girati come sono
+      const scelti = nosLeggi(doc, q.voce, ruoli, q.b.ruoli), nome = nosMetti(ctx, q.nodo, scelti, { da: q.b }), cambiati = blocchi.filter(o => o.blocco !== nome).map(o => o.id);
+      for (const id of cambiati) ctx.t.cambia(id, { blocco: nome });
+      return { cambiati, blocco: nome, messaggio: conta(cambiati.length, 'blocco sostituito', 'blocchi sostituiti') + ' con ' + nome + ': ' + nosTestoRuoli(doc, scelti, q.b) };
     }
     const suoi = nosScelti(doc, oggetti || []);
     if (!suoi.length) throw erroreUtente('Servono i nodi: nella selezione non ce n\'è nessuno con delle stratigrafie', 'argomento');

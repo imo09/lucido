@@ -64,7 +64,7 @@ function nuniScossalina(l, n, applicata) {
   }
   t.nota('sx', ['Scossalina staccata dalla guaina:', 'l\'acqua non risale fra le due'], [0.0165, 0.14]);
   t.nota('sx', 'Guaina risvoltata su uno spigolo smussato', [0.02, yg + k - 0.018]);
-  t.nota('sx', 'Parapetto in calcestruzzo armato', [xe * 0.5, basso + 0.05], true);
+  t.nota('sx', nosE(m.porta, 'calcestruzzi') ? 'Parapetto in calcestruzzo armato' : 'Parapetto in muratura', [xe * 0.5, basso + 0.05], true);
   return t.fine({ asse: 'o', strati, da: 0, verso: -1, lungo: 0.2, cima: 0.05 });
 }
 
@@ -175,7 +175,7 @@ function nuniCamere(l, n) {
   nuniLamiera(t, [xp, 0.13], [xp, su(xp)], [xa, 0.01], [-0.012, 0.004], [-0.02, -0.006]);
   t.telo('FRENO-VAPORE', [xp - 0.003, -h], [xp - 0.003, su(xp) - 0.004]); t.telo('FRENO-VAPORE', [xp - 0.004, su(xp) + 0.03], [xp - 0.004, h]);
   nuniFreccia(t, [xa + 0.006, 0.2], [xa + 0.006, 0.018], [-0.03, 0.01]);
-  t.nota('sx', 'Lastre di rivestimento', [xa / 2, 0.26]);
+  t.nota('sx', nosDi('Lastre di rivestimento', lastra, 'lastre LASTRE-PIETRA'), [xa / 2, 0.26]);
   t.nota('sx', ['Giunto aperto: dà aria alla camera,', 'che prende la pressione del vento'], [0.008, 0.016]);
   t.nota('sx', ['Scossalina che chiude la camera', 'e porta fuori l\'acqua'], [0.012, 0.007]);
   t.nota('sx', 'Camera di sotto, separata', [(xa + xi) / 2, -0.12], true);
@@ -264,7 +264,7 @@ function nuniForo(t, p, r) {
 // il telo antivento passa davanti al bordo del solaio: quello di sopra copre quello di sotto, e il giunto è nastrato
 function nuniAriaLegno(l, n) {
   const t = naltTavola(l), p = nodParti(n.parete), f = nodParti(n.solaio), xe = p.porta.da, w = p.porta.spessore, b = 0.045, yu = -f.primi[f.primi.length - 1].da, su = -f.porta.da, giu = -f.porta.a, alto = 0.3, basso = giu - 0.42, dx = p.s + 0.36;
-  const it = p.primi.findIndex(s => mtrDi(s.materiale).linea), telo = p.primi[it], e = detMm(0.5, l), y1 = giu - 0.06, y2 = giu + 0.05;
+  const telo = nosStrato(p.primi, 'TELO-TRASPIRANTE'), e = detMm(0.5, l), y1 = giu - 0.06, y2 = giu + 0.05;
   t.taglio([0, alto], [p.s, alto]); t.taglio([0, basso], [p.s, basso]); t.taglio([dx, 0], [dx, -f.s]);
   t.inpiedi(p.primi.filter(s => s !== telo), basso, alto);
   t.telo(telo.materiale, [telo.a + e * 0.2, basso], [telo.a + e * 0.2, y2]); t.telo(telo.materiale, [telo.a - e * 1.4, y1], [telo.a - e * 1.4, alto]); t.pieno([telo.a - e * 2.4, y1 - 0.02], [telo.a, y1 - 0.02], [telo.a, y1 + 0.02], [telo.a - e * 2.4, y1 + 0.02]);
@@ -272,7 +272,7 @@ function nuniAriaLegno(l, n) {
   for (const k of [1, 2]) t.rett('LEGNO-TESTA', xe, giu - k * b, xe + w, giu - (k - 1) * b);
   t.inpiedi([p.porta], basso, giu - 2 * b); t.inpiedi(p.poi, basso, giu);
   t.rett('LEGNO-LUNGO', xe, giu, xe + 0.05, su, 90); t.stesi([f.porta], [xe + 0.05, dx]); t.stesi(f.primi.slice(-1), [xe, dx]); t.stesi(f.primi.slice(0, -1), [p.s + NOD_FASCIA, dx]); t.stesi(f.poi, [p.s, dx]);
-  t.nota('sx', 'Rivestimento ventilato', [telo.da * 0.2, alto - 0.08], true);
+  t.nota('sx', nosStrato(p.primi, 'aria') ? 'Rivestimento ventilato' : nosDi('', p.primi[0]), [telo.da * 0.2, alto - 0.08], true);
   t.nota('sx', ['Telo di sopra: passa davanti', 'al bordo del solaio'], [telo.a - e, su + 0.05]);
   t.nota('sx', ['Sormonto sul telo di sotto,', 'con il giunto nastrato'], [telo.a - e, y1]);
   t.nota('dx', 'Banchina e pannello, con sigillante fra i due', [xe + w * 0.7, yu + b * 0.5]);
@@ -431,15 +431,15 @@ function nuniGiunto(l, n, tipo) {
     profilo(t, p.primi[0].spessore);
     t.nota('sx', ['Profilo a soffietto: si posa', 'con il nastro, poi si libera'], [-0.0055, 0.0035]); t.nota('dx', 'La rete si ferma ai due lati', [0.035, p.primi[0].a - 0.001]);
   } else {
-    const e = p.primi[0], iso = p.isola;
-    for (const v of [-1, 1]) { const q = t.con(([x, y]) => [v * x, y]); q.pezzo(e.materiale, [[w / 2 - 0.002, 0], [L, 0], [L, e.a], [w / 2 + 0.004, e.a], [w / 2 + 0.004, 0.06], [w / 2 - 0.002, 0.06]]); q.pezzo(iso.materiale, [[w / 2 + 0.004, e.a], [L, e.a], [L, iso.a], [w / 2 + 0.004, iso.a]], 0); for (const x of p.primi.filter(x => x !== e && x !== iso)) fila(v, [x], w / 2); }
+    const e = p.primi[0], iso = p.isola, r = Math.min(0.06, iso.a - 0.01);   // fin dove intonaco e rete girano nel giunto
+    for (const v of [-1, 1]) { const q = t.con(([x, y]) => [v * x, y]); q.pezzo(e.materiale, [[w / 2 - 0.002, 0], [L, 0], [L, e.a], [w / 2 + 0.004, e.a], [w / 2 + 0.004, r], [w / 2 - 0.002, r]]); q.pezzo(iso.materiale, [[w / 2 + 0.004, e.a], [L, e.a], [L, iso.a], [w / 2 + 0.004, iso.a]], 0); for (const x of p.primi.filter(x => x !== e && x !== iso)) fila(v, [x], w / 2); }
     nuniSigillo(t.con(([x, y]) => [x, -y]), w - 0.004);
-    t.rett('LANA', -w / 2, 0.062, w / 2, k.da - 0.002, 90);
+    t.rett('LANA', -w / 2, r + 0.002, w / 2, k.da - 0.002, 90);
     t.telo('GUAINA', [-0.08, k.da], [-w / 2, k.da], [-0.004, k.da + 0.017], [0.004, k.da + 0.017], [w / 2, k.da], [0.08, k.da]);
-    t.nota('sx', 'Sigillante su cordone di fondo', [-0.004, 0.005]); t.nota('sx', ['Intonaco e rete risvoltati', 'nei bordi dell\'isolante'], [-w / 2 - 0.001, 0.045]); t.nota('dx', 'Isolante comprimibile', [0.004, (0.062 + k.da) / 2]); t.nota('dx', ['Striscia di guaina a soffietto', 'sul giunto del muro'], [0.05, k.da]);
+    t.nota('sx', 'Sigillante su cordone di fondo', [-0.004, 0.005]); t.nota('sx', ['Intonaco e rete risvoltati', 'nei bordi dell\'isolante'], [-w / 2 - 0.001, r * 0.75]); t.nota('dx', 'Isolante comprimibile', [0.004, (r + 0.002 + k.da) / 2]); t.nota('dx', ['Striscia di guaina a soffietto', 'sul giunto del muro'], [0.05, k.da]);
   }
   t.nota('sx', 'Il giunto attraversa tutto il muro', [-0.004, k.da + k.spessore * 0.6]);
-  t.nota('dx', 'Profilo a soffietto anche all\'interno', [0.03, s - 0.003], true);
+  t.nota('dx', interno.length && 'Profilo a soffietto anche all\'interno', [0.03, s - 0.003], true);
   return t.fine({ asse: 'o', strati: n.parete.strati, da: 0, verso: -1, lungo: L - 0.08, cima: 0.03 });
 }
 // scuretto orizzontale nel cappotto: poco profondo e smussato, con la rete continua, o tagliato a V fin quasi al muro
@@ -454,16 +454,16 @@ function nuniScurettoCappotto(l, n, giusto) {
 }
 // giunto di controllo nel muro di getto, in pianta: due scanalature decidono dove si fa la crepa
 function nuniControlloGetto(l, n) {
-  const t = naltTavola(l, ([x, y]) => [x, -y]), p = nodParti(n.parete), k = p.porta, L = 0.32, s = p.s, y1 = k.da, y2 = k.a, d = k.spessore / 8;
+  const t = naltTavola(l, ([x, y]) => [x, -y]), p = nodParti(n.parete), k = p.porta, L = 0.32, s = p.s, y1 = k.da, y2 = k.a, d = k.spessore / 8, u = k.spessore / 0.2;
   t.taglio([-L, 0], [-L, s]); t.taglio([L, 0], [L, s]);
   for (const v of [-1, 1]) t.con(([x, y]) => [v * x, y]).pezzo(k.materiale, [[0, y1 + d], [0.009, y1 + d], [0.014, y1], [L, y1], [L, y2], [0.014, y2], [0.009, y2 - d], [0, y2 - d]], 0, { senza: [7] });
   for (const x of [...p.primi, ...p.poi]) { const i = p.posti.indexOf(x); if (mtrDi(x.materiale).linea) t.telo(x.materiale, [-L, naltTelo(p.posti, i, l)], [L, naltTelo(p.posti, i, l)]); else t.rett(x.materiale, -L, x.da, L, x.a, 0); }
   nuniSigillo(t.con(([x, y]) => [x, y1 - y]), 0.021, { prof: 0.008 });
-  t.segni.push({ tipo: 'polilinea', chiusa: false, penna: 0.25, punti: [[0, y1 + d], [0.004, y1 + 0.05], [-0.004, y1 + 0.075], [0.003, y1 + 0.11], [-0.003, y2 - 0.045], [0, y2 - d]].map(t.punto) });
-  for (const y of [y1 + 0.045, y2 - 0.045]) for (const c of [-0.005, 0.005]) { if (y < k.da + k.spessore / 2) t.vista([-L, y + c], [L, y + c]); else for (const v of [-1, 1]) t.vista([v * L, y + c], [v * 0.05, y + c]); }
-  for (const x of [-0.22, -0.11, 0.11, 0.22]) for (const y of [y1 + 0.057, y2 - 0.057]) t.tondo([x, y], 0.006, { pieno: true });
+  t.segni.push({ tipo: 'polilinea', chiusa: false, penna: 0.25, punti: [[0, y1 + d], [0.004, y1 + 0.05 * u], [-0.004, y1 + 0.075 * u], [0.003, y1 + 0.11 * u], [-0.003, y2 - 0.045 * u], [0, y2 - d]].map(t.punto) });
+  for (const y of [y1 + 0.045 * u, y2 - 0.045 * u]) for (const c of [-0.005, 0.005]) { if (y < k.da + k.spessore / 2) t.vista([-L, y + c], [L, y + c]); else for (const v of [-1, 1]) t.vista([v * L, y + c], [v * 0.05, y + c]); }
+  for (const x of [-0.22, -0.11, 0.11, 0.22]) for (const y of [y1 + 0.045 * u + 0.012, y2 - 0.045 * u - 0.012]) t.tondo([x, y], 0.006, { pieno: true });
   t.nota('sx', ['Scanalatura lasciata dal cassero,', 'sigillata all\'esterno'], [-0.005, y1 + 0.005]); t.nota('sx', ['Le due scanalature tolgono almeno', 'un quarto dello spessore'], [-0.005, y2 - d * 0.5]);
-  t.nota('dx', 'La crepa si forma qui, diritta', [0.002, y1 + 0.095]); t.nota('dx', 'Un ferro ogni due si interrompe', [0.05, y2 - 0.045]);
+  t.nota('dx', 'La crepa si forma qui, diritta', [0.002, y1 + 0.095 * u]); t.nota('dx', 'Un ferro ogni due si interrompe', [0.05, y2 - 0.045 * u]);
   return t.fine({ asse: 'o', strati: n.parete.strati, da: 0, verso: -1, lungo: L - 0.07, cima: 0.03 });
 }
 // giunto di controllo fra blocchi: un profilo di gomma nelle scanalature tiene i due tratti nello stesso piano
@@ -751,7 +751,7 @@ function nuniBattiscopaFilo(l, n, giusto) {
   const t = naltTavola(l), p = detPosti(n.parete.strati), s = detSpesso(p), f = nodParti(n.solaio), su = -f.porta.da, dx = s + 0.3, alto = 0.26, lastra = p[p.length - 1], resto = p.slice(0, -1), hb = 0.08, yl = hb + (giusto ? 0.012 : 0.003), xi = lastra.da, yb = giusto ? 0.006 : 0.001;
   t.taglio([0, alto], [s, alto]); t.taglio([dx, 0], [dx, -f.s]); t.taglio([-0.03, su], [-0.03, -f.s]);
   t.stesi([f.porta, ...f.poi], [-0.03, dx]); t.metti(nodPiano(l, { primi: f.primi, porta: { ...f.porta, spessore: 0, a: f.porta.da, materiale: 'SEPARATORE' }, poi: [] }, s, dx));
-  const k = resto.findIndex(nodTelaio), v = resto[k] || resto[resto.length - 1];
+  const v = resto.find(x => x.da === nodParti({ strati: resto }).porta.da);
   t.inpiedi(resto.filter(x => x !== v), su, alto); t.pezzo(v.materiale, [[v.da, su], [v.a - 0.03, su], [v.a - 0.03, yl + 0.045], [v.a, yl + 0.045], [v.a, alto], [v.da, alto]], 90); t.rett('LEGNO-TESTA', v.a - 0.03, su, v.a, yl + 0.045, 90); t.rett(lastra.materiale, xi, su, s, -0.012, 90);
   t.rett(lastra.materiale, xi, yl, s, alto, 90); nuniLamiera(t, [xi + 0.0005, yl + 0.03], [xi + 0.0005, yl], [s + 0.0005, yl], [s + 0.0005, yl + 0.012]);
   t.rett('LEGNO-LUNGO', xi, yb, s, hb, 90);
@@ -819,16 +819,16 @@ function nuniParapettoVetro(l, n) {
 
 const LIB_NODI_UNIONI = [
   // acqua
-  nuniNodo('NODO-SCOSSALINA-FESSURA', 'Scossalina in una fessura del getto', [0.72, 0.62], { parete: 'M-CLS-CAPPOTTO', tetto: 'C-PIANO-CALDO' }, (l, n) => nuniScossalina(l, n, false), [13, 27], 'risvolto guaina parapetto tetto piano faldale'),
-  nuniNodo('NODO-SCOSSALINA-PROFILO', 'Scossalina con profilo applicato al muro', [0.72, 0.62], { parete: 'M-CLS-CAPPOTTO', tetto: 'C-PIANO-CALDO' }, (l, n) => nuniScossalina(l, n, true), 13, 'risvolto guaina parapetto tetto piano faldale'),
-  nuniNodo('NODO-COLMO-LAMIERA', 'Colmo ventilato di lamiera aggraffata', [1.16, 0.6], { tetto: 'C-LAMIERA-VENTILATO' }, nuniColmoLamiera, 14, 'tetto inclinato zinco rame doppia aggraffatura ventilazione'),
+  nuniNodo('NODO-SCOSSALINA-FESSURA', 'Scossalina in una fessura del getto', [0.72, 0.62], { parete: 'M-CLS-CAPPOTTO', tetto: 'C-PIANO-CALDO' }, (l, n) => nuniScossalina(l, n, false), [13, 27], 'risvolto guaina parapetto tetto piano faldale', { serve: { parete: 'getto fuori', tetto: 'piano caldo' } }),
+  nuniNodo('NODO-SCOSSALINA-PROFILO', 'Scossalina con profilo applicato al muro', [0.72, 0.62], { parete: 'M-CLS-CAPPOTTO', tetto: 'C-PIANO-CALDO' }, (l, n) => nuniScossalina(l, n, true), 13, 'risvolto guaina parapetto tetto piano faldale', { serve: { parete: 'muratura fuori', tetto: 'piano caldo' } }),
+  nuniNodo('NODO-COLMO-LAMIERA', 'Colmo ventilato di lamiera aggraffata', [1.16, 0.6], { tetto: 'C-LAMIERA-VENTILATO' }, nuniColmoLamiera, 14, 'tetto inclinato zinco rame doppia aggraffatura ventilazione', { serve: { tetto: 'lamiera isolante aria' } }),
   nuniNodo('NODO-FACCIATA-SCARICO', 'Fori di scarico nella facciata continua', [0.2, 0.4], {}, nuniTraverso, [20, 55], 'traverso drenaggio vetro alluminio taglio termico pressore'),
   nuniNodo('NODO-PANNELLI-DIRITTO', 'Giunto fra pannelli dritto, da evitare', [0.12, 0.48], {}, l => nuniPannelli(l, 'diritto'), 28, 'prefabbricato facciata pioggia giunto orizzontale'),
   nuniNodo('NODO-PANNELLI-LABIRINTO', 'Giunto fra pannelli a labirinto, corretto', [0.12, 0.48], {}, l => nuniPannelli(l, 'labirinto'), ['26', '28', '30'], 'prefabbricato facciata pioggia pressione capillarita giunto orizzontale'),
   nuniNodo('NODO-PANNELLI-SIGILLO-FUORI', 'Sigillante solo all\'esterno, da evitare', [0.12, 0.48], {}, l => nuniPannelli(l, 'fuori'), 30, 'prefabbricato facciata pioggia pressione giunto orizzontale pannelli'),
   nuniNodo('NODO-PANNELLI-GOLA', 'Giunto verticale che ferma la risalita', [0.4, 0.1], {}, l => nuniPannelliPianta(l, false), 26, 'capillarita prefabbricato facciata pannelli pianta', { nota: 'Sezione orizzontale, con l\'esterno in alto; gola di almeno 6 mm dalla fonte, il resto misure indicative' }),
   nuniNodo('NODO-PANNELLI-LINGUETTA', 'Giunto verticale con linguetta', [0.4, 0.1], {}, l => nuniPannelliPianta(l, true), 28, 'labirinto prefabbricato facciata pannelli pianta', NUNI_PIANTA),
-  nuniNodo('NODO-VENTILATA-CAMERE', 'Parete ventilata a pressione compensata', [0.4, 0.68], { parete: 'M-VENTILATA-LASTRE' }, nuniCamere, ['29', '31'], 'facciata ventilata schermo pioggia divisorio camera'),
+  nuniNodo('NODO-VENTILATA-CAMERE', 'Parete ventilata a pressione compensata', [0.4, 0.68], { parete: 'M-VENTILATA-LASTRE' }, nuniCamere, ['29', '31'], 'facciata ventilata schermo pioggia divisorio camera', { serve: { parete: 'muro ventilata' } }),
   nuniNodo('NODO-GUARNIZIONE-DENTRO', 'Guarnizione dal lato interno, corretto', [0.33, 0.4], {}, l => nuniBattuta(l, true), [26, 31], 'finestra legno davanzale battuta pressione capillarita'),
   nuniNodo('NODO-GUARNIZIONE-FUORI', 'Guarnizione dal lato esterno, da evitare', [0.33, 0.4], {}, l => nuniBattuta(l, false), 31, 'finestra legno davanzale battuta pressione'),
   // giunti sigillati
@@ -838,55 +838,55 @@ const LIB_NODI_UNIONI = [
   nuniNodo('NODO-SIGILLO-TRE-LATI-NASTRO', 'Giunto a tre lati con nastro, corretto', [0.44, 0.08], {}, l => nuniSigilli(l, { prof: 0.016, fondo: 'nastro', note: [['sx', ['Nastro antiaderente sul fondo:', 'il sigillante non vi si attacca'], 0, -0.5, -0.017], ['dx', 'Si allunga su tutta la larghezza', 1, 0.4, -0.006]] }), 37, 'sigillatura silicone fondo dilatazione'),
   nuniNodo('NODO-SIGILLO-TRE-LATI', 'Giunto a tre lati senza nastro, da evitare', [0.44, 0.08], {}, l => nuniSigilli(l, { prof: 0.016, rotto: 'cuneo', fondo: 'nudo', note: [['sx', 'Sigillante attaccato anche al fondo', 0, -0.5, -0.015], ['dx', 'Si apre uno strappo sul fondo', 1, 0.05, -0.011]] }), 37, 'sigillatura silicone fondo dilatazione'),
   nuniNodo('NODO-SIGILLO-DOPPIO', 'Doppio giunto sigillato con camera', [0.32, 0.16], {}, nuniSigilloDoppio, 38, 'sigillatura silicone pannelli drenaggio pianta', { nota: 'Sezione orizzontale, con l\'esterno in alto; larghezza minima del giunto dalla fonte, il resto misure indicative' }),
-  nuniNodo('NODO-NASTRO-GETTO', 'Nastro di tenuta nel giunto del getto', [0.6, 0.37], { muro: 'M-CANTINA' }, nuniNastroGetto, 40, 'waterstop calcestruzzo interrato dilatazione pianta', { nota: 'Sezione orizzontale, con il terreno in alto; armature solo accennate, ' + NALT_INDICATIVE }),
+  nuniNodo('NODO-NASTRO-GETTO', 'Nastro di tenuta nel giunto del getto', [0.6, 0.37], { muro: 'M-CANTINA' }, nuniNastroGetto, 40, 'waterstop calcestruzzo interrato dilatazione pianta', { serve: { muro: 'controterra getto grosso' }, nota: 'Sezione orizzontale, con il terreno in alto; armature solo accennate, ' + NALT_INDICATIVE }),
   // aria, calore, suono
-  nuniNodo('NODO-TENUTA-ARIA-LEGNO', 'Tenuta all\'aria su telaio di legno', [0.6, 1.1], { parete: 'M-LEGNO-TELAIO', solaio: 'S-LEGNO-TRAVETTI' }, nuniAriaLegno, 46, 'telo antivento nastro solaio interpiano'),
-  nuniNodo('NODO-TENUTA-ARIA-MURATURA', 'Tenuta all\'aria su muratura, al solaio', [0.85, 1], { parete: 'M-DOPPIO-ARIA', solaio: 'S-SOLETTA-GALLEGGIANTE' }, nuniAriaMuratura, 46, 'guaina cassavuota giunto sotto solaio tamponamento'),
-  nuniNodo('NODO-ISOLANTE-CONTINUO', 'Isolante continuo sui montanti di legno', [0.84, 0.23], { parete: 'M-TELAIO-PANNELLO-FUORI' }, (l, n) => nuniMontanti(l, n, { note: (t, p, xs) => { t.nota('sx', ['Pannello continuo: passa', 'davanti ai montanti'], [-0.12, nodMezzo(p.posti[1])]); t.nota('sx', 'Montante di legno', [xs[0], nodMezzo(p.porta)]); } }), 55, 'ponte termico telaio legno pianta', NUNI_PIANTA),
-  nuniNodo('NODO-MONTANTI-ISOLATI', 'Montanti con taglio termico, corretto', [0.84, 0.31], { parete: 'M-ACCIAIO-TAGLIO-TERMICO' }, (l, n) => nuniMontanti(l, n, { acciaio: true, note: (t, p, xs) => { t.nota('sx', ['Isolante continuo fuori dai', 'montanti: il calore si ferma qui'], [-0.1, nodMezzo(p.isola.materiale === 'XPS' ? p.isola : p.posti[2])]); t.nota('sx', 'Montante di acciaio', [xs[0] + 0.001, nodMezzo(p.porta)]); } }), [54, 55], 'ponte termico acciaio leggero pianta', NUNI_PIANTA),
-  nuniNodo('NODO-MONTANTI-NUDI', 'Montanti senza taglio termico, da evitare', [0.84, 0.26], { parete: 'M-ACCIAIO-LEGGERO' }, (l, n) => nuniMontanti(l, n, { acciaio: true, note: (t, p, xs) => { const x = xs[0] + 0.012; nuniFreccia(t, [x, p.s + 0.05], [x, p.porta.a], [x, p.porta.da - 0.035]); t.nota('sx', ['L\'acciaio attraversa l\'isolante', 'e porta fuori il calore'], [xs[0] + 0.001, nodMezzo(p.porta)]); t.nota('sx', 'Lastra interna fredda davanti al montante', [xs[0] + 0.03, p.s - 0.004]); } }), 54, 'ponte termico acciaio leggero pianta condensa', NUNI_PIANTA),
-  nuniNodo('NODO-TUBI-LATO-CALDO', 'Tubi nella parete esterna, dal lato caldo', [0.84, 0.23], { parete: 'M-TELAIO-PANNELLO-FUORI' }, (l, n) => nuniMontanti(l, n, { tubi: true, note: (t, p) => { t.nota('sx', ['Tubi dell\'acqua contro la lastra interna,', 'con la loro guaina'], [-0.07, p.porta.a - 0.03]); t.nota('sx', 'L\'isolante sta tutto verso l\'esterno', [-0.14, p.porta.da + 0.045]); } }), 122, 'impianti idrico gelo montanti pianta', NUNI_PIANTA),
+  nuniNodo('NODO-TENUTA-ARIA-LEGNO', 'Tenuta all\'aria su telaio di legno', [0.6, 1.1], { parete: 'M-LEGNO-TELAIO', solaio: 'S-LEGNO-TRAVETTI' }, nuniAriaLegno, 46, 'telo antivento nastro solaio interpiano', { serve: { parete: 'telaio telo leggero', solaio: 'telaio finito alto' } }),
+  nuniNodo('NODO-TENUTA-ARIA-MURATURA', 'Tenuta all\'aria su muratura, al solaio', [0.85, 1], { parete: 'M-DOPPIO-ARIA', solaio: 'S-SOLETTA-GALLEGGIANTE' }, nuniAriaMuratura, 46, 'guaina cassavuota giunto sotto solaio tamponamento', { serve: { parete: 'paramento', solaio: 'soletta finito alto' } }),
+  nuniNodo('NODO-ISOLANTE-CONTINUO', 'Isolante continuo sui montanti di legno', [0.84, 0.23], { parete: 'M-TELAIO-PANNELLO-FUORI' }, (l, n) => nuniMontanti(l, n, { note: (t, p, xs) => { t.nota('sx', ['Pannello continuo: passa', 'davanti ai montanti'], [-0.12, nodMezzo(p.primi.find(nosIsola))]); t.nota('sx', 'Montante di legno', [xs[0], nodMezzo(p.porta)]); } }), 55, 'ponte termico telaio legno pianta', { serve: { parete: 'telaio continuo' }, ...NUNI_PIANTA }),
+  nuniNodo('NODO-MONTANTI-ISOLATI', 'Montanti con taglio termico, corretto', [0.84, 0.31], { parete: 'M-ACCIAIO-TAGLIO-TERMICO' }, (l, n) => nuniMontanti(l, n, { acciaio: true, note: (t, p, xs) => { t.nota('sx', ['Isolante continuo fuori dai', 'montanti: il calore si ferma qui'], [-0.1, nodMezzo(p.primi.find(nosIsola))]); t.nota('sx', 'Montante di acciaio', [xs[0] + 0.001, nodMezzo(p.porta)]); } }), [54, 55], 'ponte termico acciaio leggero pianta', { serve: { parete: 'telaio continuo' }, ...NUNI_PIANTA }),
+  nuniNodo('NODO-MONTANTI-NUDI', 'Montanti senza taglio termico, da evitare', [0.84, 0.26], { parete: 'M-ACCIAIO-LEGGERO' }, (l, n) => nuniMontanti(l, n, { acciaio: true, note: (t, p, xs) => { const x = xs[0] + 0.012; nuniFreccia(t, [x, p.s + 0.05], [x, p.porta.a], [x, p.porta.da - 0.035]); t.nota('sx', ['L\'acciaio attraversa l\'isolante', 'e porta fuori il calore'], [xs[0] + 0.001, nodMezzo(p.porta)]); t.nota('sx', 'Lastra interna fredda davanti al montante', [xs[0] + 0.03, p.s - 0.004]); } }), 54, 'ponte termico acciaio leggero pianta condensa', { serve: { parete: 'telaio isolante nudo' }, ...NUNI_PIANTA }),
+  nuniNodo('NODO-TUBI-LATO-CALDO', 'Tubi nella parete esterna, dal lato caldo', [0.84, 0.23], { parete: 'M-TELAIO-PANNELLO-FUORI' }, (l, n) => nuniMontanti(l, n, { tubi: true, note: (t, p) => { t.nota('sx', ['Tubi dell\'acqua contro la lastra interna,', 'con la loro guaina'], [-0.07, p.porta.a - 0.03]); t.nota('sx', nosDi('L\'isolante sta tutto verso l\'esterno', p.porta, 'isolanti'), [-0.14, p.porta.da + 0.045]); } }), 122, 'impianti idrico gelo montanti pianta', { serve: { parete: 'telaio isolante alto' }, ...NUNI_PIANTA }),
   nuniNodo('NODO-TAGLIO-TERMICO', 'Taglio termico in un profilo di alluminio', [0.34, 0.17], {}, nuniTaglioAlluminio, 55, 'serramento infisso telaio condensa poliammide'),
-  nuniNodo('NODO-PORTA-ACUSTICA', 'Porta acustica, testa e soglia', [0.45, 0.87], { parete: 'T-BLOCCHI-15' }, nuniPortaAcustica, 82, 'guarnizione ghigliottina isolamento rumore'),
-  nuniNodo('NODO-CALPESTIO-RIGIDO', 'Finitura rigida su strisce elastiche', [0.76, 0.55], { parete: 'T-FORATI-12', solaio: 'S-LISTELLI-PARQUET' }, (l, n) => nuniCalpestio(l, n, false), 84, 'rumore acustica parquet listelli pavimento'),
-  nuniNodo('NODO-CALPESTIO-MORBIDO', 'Finitura morbida sulla soletta', [0.76, 0.55], { parete: 'T-FORATI-12', solaio: 'S-MASSETTO-SEPARATO' }, (l, n) => nuniCalpestio(l, n, true), 84, 'rumore acustica moquette tappeto pavimento calpestio'),
-  nuniNodo('NODO-SOFFITTO-ACUSTICO', 'Soffitto acustico a doghe di legno', [0.84, 0.46], { solaio: 'S-SOLETTA-GALLEGGIANTE' }, nuniSoffittoAcustico, 87, 'fonoassorbente controsoffitto listelli riverbero'),
-  nuniNodo('NODO-SOPRAELEVATO', 'Pavimento sopraelevato', [1.44, 0.55], { solaio: 'S-MASSETTO-ADERENTE' }, nuniSopraelevato, 126, 'galleggiante uffici impianti colonnine plenum cavi', { nota: 'Il rivestimento della soletta non si posa. Altezza del vano nell\'intervallo della fonte, da 75 a 460 mm' }),
+  nuniNodo('NODO-PORTA-ACUSTICA', 'Porta acustica, testa e soglia', [0.45, 0.87], { parete: 'T-BLOCCHI-15' }, nuniPortaAcustica, 82, 'guarnizione ghigliottina isolamento rumore', { serve: { parete: 'largo' } }),
+  nuniNodo('NODO-CALPESTIO-RIGIDO', 'Finitura rigida su strisce elastiche', [0.76, 0.55], { parete: 'T-FORATI-12', solaio: 'S-LISTELLI-PARQUET' }, (l, n) => nuniCalpestio(l, n, false), 84, 'rumore acustica parquet listelli pavimento', { serve: { parete: '', solaio: 'soletta listelli' } }),
+  nuniNodo('NODO-CALPESTIO-MORBIDO', 'Finitura morbida sulla soletta', [0.76, 0.55], { parete: 'T-FORATI-12', solaio: 'S-MASSETTO-SEPARATO' }, (l, n) => nuniCalpestio(l, n, true), 84, 'rumore acustica moquette tappeto pavimento calpestio', { serve: { parete: '', solaio: 'soletta resiliente' } }),
+  nuniNodo('NODO-SOFFITTO-ACUSTICO', 'Soffitto acustico a doghe di legno', [0.84, 0.46], { solaio: 'S-SOLETTA-GALLEGGIANTE' }, nuniSoffittoAcustico, 87, 'fonoassorbente controsoffitto listelli riverbero', { serve: { solaio: '' } }),
+  nuniNodo('NODO-SOPRAELEVATO', 'Pavimento sopraelevato', [1.44, 0.55], { solaio: 'S-MASSETTO-ADERENTE' }, nuniSopraelevato, 126, 'galleggiante uffici impianti colonnine plenum cavi', { serve: { solaio: 'soletta grezzo' }, nota: 'Il rivestimento della soletta non si posa. Altezza del vano nell\'intervallo della fonte, da 75 a 460 mm' }),
   // giunti che si muovono
-  nuniNodo('NODO-GIUNTO-INTONACO', 'Giunto di dilatazione nell\'intonaco', [0.56, 0.39], { parete: 'M-MONOSTRATO-LEGGERO' }, (l, n) => nuniGiunto(l, n, 'intonaco'), ['103', '108'], 'profilo soffietto pianta muratura', NUNI_PIANTA),
-  nuniNodo('NODO-GIUNTO-PARAMENTO', 'Giunto di dilatazione nel paramento', [0.72, 0.52], { parete: 'M-DOPPIO-ARIA' }, (l, n) => nuniGiunto(l, n, 'paramento'), 103, 'mattoni faccia a vista gomma sigillante pianta', NUNI_PIANTA),
-  nuniNodo('NODO-GIUNTO-CAPPOTTO', 'Giunto di dilatazione nel cappotto', [0.56, 0.41], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => nuniGiunto(l, n, 'cappotto'), 105, 'isolamento esterno sigillante pianta', NUNI_PIANTA),
-  nuniNodo('NODO-SCURETTO-CAPPOTTO', 'Scuretto nel cappotto, corretto', [0.42, 0.4], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => nuniScurettoCappotto(l, n, true), 108, 'bugnato fuga rete isolamento esterno', { nota: 'Isolante di almeno 19 mm dietro lo scuretto dalla fonte; il resto misure indicative' }),
-  nuniNodo('NODO-SCURETTO-CAPPOTTO-FONDO', 'Scuretto troppo profondo, da evitare', [0.42, 0.4], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => nuniScurettoCappotto(l, n, false), 108, 'bugnato fuga rete isolamento esterno cappotto crepa'),
-  nuniNodo('NODO-CONTROLLO-GETTO', 'Giunto di controllo nel muro di getto', [0.64, 0.3], { parete: 'M-CLS-ISOLATO-DENTRO' }, nuniControlloGetto, 107, 'calcestruzzo ritiro crepa scanalatura pianta', { stato: 'verificare', nota: 'Sezione orizzontale, con l\'esterno in alto; armature solo accennate, ' + NALT_INDICATIVE }),
-  nuniNodo('NODO-CONTROLLO-BLOCCHI', 'Giunto di controllo fra blocchi', [1, 0.15], { parete: 'T-BLOCCHI-15' }, nuniControlloBlocchi, 107, 'muratura calcestruzzo ritiro gomma pianta', { nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
-  nuniNodo('NODO-LAMIERA-LISTELLO', 'Lamiera a listelli, libera di dilatarsi', [0.6, 0.36], { tetto: 'C-LAMIERA-VENTILATO' }, nuniListelloLamiera, 105, 'tetto zinco rame aggraffatura dilatazione'),
-  nuniNodo('NODO-DOGHE', 'Doghe di legno che scorrono', [0.23, 0.6], { parete: 'M-LEGNO-TELAIO' }, nuniDoghe, 109, 'rivestimento tavole sovrapposte ritiro chiodo'),
+  nuniNodo('NODO-GIUNTO-INTONACO', 'Giunto di dilatazione nell\'intonaco', [0.56, 0.39], { parete: 'M-MONOSTRATO-LEGGERO' }, (l, n) => nuniGiunto(l, n, 'intonaco'), ['103', '108'], 'profilo soffietto pianta muratura', { serve: { parete: 'muro intonacato nudo solo' }, ...NUNI_PIANTA }),
+  nuniNodo('NODO-GIUNTO-PARAMENTO', 'Giunto di dilatazione nel paramento', [0.72, 0.52], { parete: 'M-DOPPIO-ARIA' }, (l, n) => nuniGiunto(l, n, 'paramento'), 103, 'mattoni faccia a vista gomma sigillante pianta', { serve: { parete: 'paramento faccia' }, ...NUNI_PIANTA }),
+  nuniNodo('NODO-GIUNTO-CAPPOTTO', 'Giunto di dilatazione nel cappotto', [0.56, 0.41], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => nuniGiunto(l, n, 'cappotto'), 105, 'isolamento esterno sigillante pianta', { serve: { parete: 'cappotto' }, ...NUNI_PIANTA }),
+  nuniNodo('NODO-SCURETTO-CAPPOTTO', 'Scuretto nel cappotto, corretto', [0.42, 0.4], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => nuniScurettoCappotto(l, n, true), 108, 'bugnato fuga rete isolamento esterno', { serve: { parete: 'cappotto' }, nota: 'Isolante di almeno 19 mm dietro lo scuretto dalla fonte; il resto misure indicative' }),
+  nuniNodo('NODO-SCURETTO-CAPPOTTO-FONDO', 'Scuretto troppo profondo, da evitare', [0.42, 0.4], { parete: 'M-CAPPOTTO-LATERIZIO' }, (l, n) => nuniScurettoCappotto(l, n, false), 108, 'bugnato fuga rete isolamento esterno cappotto crepa', { serve: { parete: 'cappotto' } }),
+  nuniNodo('NODO-CONTROLLO-GETTO', 'Giunto di controllo nel muro di getto', [0.64, 0.3], { parete: 'M-CLS-ISOLATO-DENTRO' }, nuniControlloGetto, 107, 'calcestruzzo ritiro crepa scanalatura pianta', { serve: { parete: 'dentro alto' }, stato: 'verificare', nota: 'Sezione orizzontale, con l\'esterno in alto; armature solo accennate, ' + NALT_INDICATIVE }),
+  nuniNodo('NODO-CONTROLLO-BLOCCHI', 'Giunto di controllo fra blocchi', [1, 0.15], { parete: 'T-BLOCCHI-15' }, nuniControlloBlocchi, 107, 'muratura calcestruzzo ritiro gomma pianta', { serve: { parete: 'monostrato alto' }, nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
+  nuniNodo('NODO-LAMIERA-LISTELLO', 'Lamiera a listelli, libera di dilatarsi', [0.6, 0.36], { tetto: 'C-LAMIERA-VENTILATO' }, nuniListelloLamiera, 105, 'tetto zinco rame aggraffatura dilatazione', { serve: { tetto: 'lamiera' } }),
+  nuniNodo('NODO-DOGHE', 'Doghe di legno che scorrono', [0.23, 0.6], { parete: 'M-LEGNO-TELAIO' }, nuniDoghe, 109, 'rivestimento tavole sovrapposte ritiro chiodo', { serve: { parete: 'telaio tavole' } }),
   nuniNodo('NODO-TESTA-VETRINA', 'Testa di una vetrina con gioco', [0.33, 0.52], {}, nuniTestaVetrina, 110, 'facciata negozio solaio freccia guida telaio', { stato: 'verificare', nota: 'Gioco di 16 mm dalla fonte, da calcolare; il resto misure indicative' }),
   // strutture e fissaggi
-  nuniNodo('NODO-FRANGISOLE-SBALZO', 'Frangisole a sbalzo dal solaio', [1.6, 1.1], { parete: 'M-CAPPOTTO-LATERIZIO', solaio: 'S-SOLETTA-GALLEGGIANTE' }, nuniFrangisole, 114, 'lamelle schermo sole brise soleil mensola', NUNI_STRUTTURA),
-  nuniNodo('NODO-LAMIERA-PIOLI', 'Solaio in lamiera con pioli sulla trave', [0.84, 0.43], { solaio: 'S-ACCIAIO-LAMIERA' }, nuniPioli, 116, 'acciaio calcestruzzo collaborante connettori grecata', NUNI_STRUTTURA),
+  nuniNodo('NODO-FRANGISOLE-SBALZO', 'Frangisole a sbalzo dal solaio', [1.6, 1.1], { parete: 'M-CAPPOTTO-LATERIZIO', solaio: 'S-SOLETTA-GALLEGGIANTE' }, nuniFrangisole, 114, 'lamelle schermo sole brise soleil mensola', { serve: { parete: 'cappotto muratura', solaio: 'soletta finito grosso' }, ...NUNI_STRUTTURA }),
+  nuniNodo('NODO-LAMIERA-PIOLI', 'Solaio in lamiera con pioli sulla trave', [0.84, 0.43], { solaio: 'S-ACCIAIO-LAMIERA' }, nuniPioli, 116, 'acciaio calcestruzzo collaborante connettori grecata', { serve: { solaio: 'greca alto' }, ...NUNI_STRUTTURA }),
   nuniNodo('NODO-ANCORAGGI-GETTO', 'Ancoraggi nel calcestruzzo', [1, 0.46], {}, nuniAncoraggi, 116, 'tassello tirafondo chiodo sparato barra bullone', NUNI_STRUTTURA),
   nuniNodo('NODO-LEGNO-PIASTRE', 'Trave e pilastro di legno con piastre', [0.84, 0.64], {}, l => nuniPiastre(l, false), 119, 'lamellare bulloni acciaio connessione', NUNI_STRUTTURA),
   nuniNodo('NODO-LEGNO-SPINOTTI', 'Trave e pilastro con piastre nascoste', [0.84, 0.64], {}, l => nuniPiastre(l, true), 119, 'legno lamellare spinotti acciaio connessione', { stato: 'verificare', nota: 'Schema senza dimensionamento; al massimo tre piastre da 5 mm secondo la fonte, il resto misure indicative' }),
   nuniNodo('NODO-LEGNO-SCARPE', 'Travetti su scarpe, contro una trave', [0.92, 0.31], {}, nuniScarpe, 117, 'legno acciaio solaio lamiera connessione staffa', NUNI_STRUTTURA),
   nuniNodo('NODO-LEGNO-BASE-PILASTRO', 'Base regolabile di un pilastro di legno', [0.4, 0.56], {}, nuniBasePilastro, 201, 'staffa ancoraggio plinto portico pergola', NUNI_STRUTTURA),
-  nuniNodo('NODO-FUOCO-TRAVE-LASTRE', 'Trave di acciaio protetta con lastre', [0.68, 0.54], { solaio: 'S-ACCIAIO-LAMIERA' }, (l, n) => nuniFuoco(l, n, 'lastre'), 138, 'resistenza incendio cartongesso cassonetto', NUNI_STRUTTURA),
-  nuniNodo('NODO-FUOCO-TRAVE-INTONACO', 'Trave di acciaio con intonaco spruzzato', [0.68, 0.53], { solaio: 'S-ACCIAIO-LAMIERA' }, (l, n) => nuniFuoco(l, n, 'intonaco'), 138, 'resistenza incendio protezione fuoco', NUNI_STRUTTURA),
+  nuniNodo('NODO-FUOCO-TRAVE-LASTRE', 'Trave di acciaio protetta con lastre', [0.68, 0.54], { solaio: 'S-ACCIAIO-LAMIERA' }, (l, n) => nuniFuoco(l, n, 'lastre'), 138, 'resistenza incendio cartongesso cassonetto', { serve: { solaio: 'greca alto' }, ...NUNI_STRUTTURA }),
+  nuniNodo('NODO-FUOCO-TRAVE-INTONACO', 'Trave di acciaio con intonaco spruzzato', [0.68, 0.53], { solaio: 'S-ACCIAIO-LAMIERA' }, (l, n) => nuniFuoco(l, n, 'intonaco'), 138, 'resistenza incendio protezione fuoco', { serve: { solaio: 'greca alto' }, ...NUNI_STRUTTURA }),
   nuniNodo('NODO-FUOCO-PILASTRO-GETTO', 'Pilastro di acciaio protetto dal getto', [0.32, 0.32], {}, l => nuniFuoco(l, null, 'getto'), 138, 'resistenza incendio calcestruzzo fuoco pianta', { stato: 'verificare', nota: 'Sezione orizzontale. Schema senza dimensionamento; ' + NALT_INDICATIVE }),
-  nuniNodo('NODO-PARETE-SCARICHI', 'Parete doppia per gli scarichi', [0.88, 0.2], { parete: 'T-IMPIANTI' }, nuniCavedio, [122, 123], 'cavedio impianti tubi montanti bagno pianta', { nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
-  nuniNodo('NODO-PIETRA-ANCORAGGIO', 'Ancoraggio di lastre di pietra', [0.4, 0.52], { parete: 'M-VENTILATA-PIETRA' }, nuniPietra, 160, 'facciata ventilata marmo spina angolare corrosione', NUNI_STRUTTURA),
+  nuniNodo('NODO-PARETE-SCARICHI', 'Parete doppia per gli scarichi', [0.88, 0.2], { parete: 'T-IMPIANTI' }, nuniCavedio, [122, 123], 'cavedio impianti tubi montanti bagno pianta', { serve: { parete: 'scarichi' }, nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
+  nuniNodo('NODO-PIETRA-ANCORAGGIO', 'Ancoraggio di lastre di pietra', [0.4, 0.52], { parete: 'M-VENTILATA-PIETRA' }, nuniPietra, 160, 'facciata ventilata marmo spina angolare corrosione', { serve: { parete: 'muratura ventilata pietra' }, ...NUNI_STRUTTURA }),
   nuniNodo('NODO-PANNELLI-ATTACCO', 'Attacco dei pannelli a portata, corretto', [0.92, 1.12], {}, l => nuniPannelliTrave(l, true), 184, 'facciata prefabbricata solaio acciaio montaggio', NUNI_STRUTTURA),
   nuniNodo('NODO-PANNELLI-ATTACCO-NASCOSTO', 'Attacco dietro la trave, da evitare', [0.92, 1.12], {}, l => nuniPannelliTrave(l, false), 184, 'facciata prefabbricata solaio acciaio montaggio pannelli', NUNI_STRUTTURA),
-  nuniNodo('NODO-PARAMENTO-FINESTRA-LARGA', 'Paramento sopra una finestra larga', [0.95, 1.3], { parete: 'M-ACCIAIO-TAGLIO-TERMICO', solaio: 'S-ACCIAIO-LAMIERA' }, nuniFinestraLarga, 203, 'mattoni angolare architrave telaio acciaio staffe', NUNI_STRUTTURA),
+  nuniNodo('NODO-PARAMENTO-FINESTRA-LARGA', 'Paramento sopra una finestra larga', [0.95, 1.3], { parete: 'M-ACCIAIO-TAGLIO-TERMICO', solaio: 'S-ACCIAIO-LAMIERA' }, nuniFinestraLarga, 203, 'mattoni angolare architrave telaio acciaio staffe', { serve: { parete: 'telaio faccia', solaio: 'greca alto finito' }, ...NUNI_STRUTTURA }),
   // finiture
-  nuniNodo('NODO-MOSTRINA-OMBRA', 'Mostrina arretrata, con riga d\'ombra', [0.34, 0.13], { parete: 'T-FORATI-8' }, nuniMostrina, 204, 'scuretto telaio porta finestra coprifilo pianta', { nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
-  nuniNodo('NODO-BATTISCOPA-FILO', 'Battiscopa a filo, corretto', [0.4, 0.62], { parete: 'T-LASTRE-LANA', solaio: 'S-SOLETTA-GALLEGGIANTE' }, (l, n) => nuniBattiscopaFilo(l, n, true), 222, 'zoccolino scuretto cartongesso incassato'),
-  nuniNodo('NODO-BATTISCOPA-FILO-INCASTRATO', 'Battiscopa a filo incastrato, da evitare', [0.4, 0.62], { parete: 'T-LASTRE-LANA', solaio: 'S-SOLETTA-GALLEGGIANTE' }, (l, n) => nuniBattiscopaFilo(l, n, false), 222, 'cartongesso incassato zoccolino'),
+  nuniNodo('NODO-MOSTRINA-OMBRA', 'Mostrina arretrata, con riga d\'ombra', [0.34, 0.13], { parete: 'T-FORATI-8' }, nuniMostrina, 204, 'scuretto telaio porta finestra coprifilo pianta', { serve: { parete: '' }, nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
+  nuniNodo('NODO-BATTISCOPA-FILO', 'Battiscopa a filo, corretto', [0.4, 0.62], { parete: 'T-LASTRE-LANA', solaio: 'S-SOLETTA-GALLEGGIANTE' }, (l, n) => nuniBattiscopaFilo(l, n, true), 222, 'zoccolino scuretto cartongesso incassato', { serve: { parete: 'telaio interna', solaio: 'finito' } }),
+  nuniNodo('NODO-BATTISCOPA-FILO-INCASTRATO', 'Battiscopa a filo incastrato, da evitare', [0.4, 0.62], { parete: 'T-LASTRE-LANA', solaio: 'S-SOLETTA-GALLEGGIANTE' }, (l, n) => nuniBattiscopaFilo(l, n, false), 222, 'cartongesso incassato zoccolino', { serve: { parete: 'telaio interna', solaio: 'finito' } }),
   nuniNodo('NODO-SPIGOLO-SMUSSATO', 'Spigolo di calcestruzzo smussato, corretto', [0.26, 0.26], {}, l => nuniSpigolo(l, null, 'smusso'), 209, 'angolo cassero listello pianta pilastro', { nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
   nuniNodo('NODO-SPIGOLO-VIVO', 'Spigolo vivo di calcestruzzo, da evitare', [0.26, 0.26], {}, l => nuniSpigolo(l, null, 'vivo'), 209, 'angolo cassero pianta pilastro', { nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
-  nuniNodo('NODO-SPIGOLO-INTONACO', 'Spigolo di intonaco con paraspigolo', [0.26, 0.26], { parete: 'M-MONOSTRATO-INTONACATO' }, (l, n) => nuniSpigolo(l, n, 'intonaco'), 210, 'angolo profilo pianta', { nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
+  nuniNodo('NODO-SPIGOLO-INTONACO', 'Spigolo di intonaco con paraspigolo', [0.26, 0.26], { parete: 'M-MONOSTRATO-INTONACATO' }, (l, n) => nuniSpigolo(l, n, 'intonaco'), 210, 'angolo profilo pianta', { serve: { parete: 'muro intonacato nudo solo' }, nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
   nuniNodo('NODO-SPIGOLO-MATTONI', 'Angolo acuto di mattoni, corretto', [0.5, 0.45], {}, l => nuniSpigolo(l, null, 'mattoni'), 210, 'spigolo faccia a vista pezzo speciale pianta', { nota: 'Sezione orizzontale; ' + NALT_INDICATIVE }),
   nuniNodo('NODO-VETRO-INCASSATO', 'Vetro fisso incassato nel muro', [0.5, 0.2], {}, nuniVetroIncassato, 237, 'finestra calcestruzzo senza telaio pianta', NUNI_PIANTA),
-  nuniNodo('NODO-PARAPETTO-VETRO', 'Parapetto di vetro al bordo del solaio', [0.57, 1], { solaio: 'S-SOLETTA-GALLEGGIANTE' }, nuniParapettoVetro, 248, 'balaustra ballatoio atrio stratificato corrimano', NUNI_STRUTTURA)
+  nuniNodo('NODO-PARAPETTO-VETRO', 'Parapetto di vetro al bordo del solaio', [0.57, 1], { solaio: 'S-SOLETTA-GALLEGGIANTE' }, nuniParapettoVetro, 248, 'balaustra ballatoio atrio stratificato corrimano', { serve: { solaio: 'soletta finito grosso' }, ...NUNI_STRUTTURA })
 ];

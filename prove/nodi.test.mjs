@@ -114,6 +114,33 @@ test('cambiare un nodo già inserito: da solo tiene il nome, con altri inserimen
   uguale([doc.oggetti.map(o => o.blocco), doc.blocchi[NODO].libreria], [[DUE, DUE], true]);
 });
 
+test('una stratigrafia della libreria di qualsiasi genere entra nel disegno, si modifica, e il nodo la segue', () => {
+  const b = conNodo('parete M01'), { doc } = b;
+  uguale(['S-XLAM', 'C-PIANO-CALDO', 'F-CANTINA'].map(t => b.fai('tipologia', { azione: 'nuova', tipologia: t }).codice), ['S01', 'C01', 'CT01']);
+  assert.match(b.fai('tipologia', { azione: 'nuova', tipologia: 's-xlam' }).messaggio, /c'è già S01/);
+  assert.equal(doc.tipologie.length, 4);
+  assert.match(b.esegui('tipologia', { azione: 'nuova', tipologia: 'SOLAIO-CHE-NON-C-E' }).errore, /non c'è/);
+  b.fai('nodo', { azione: 'cambia', oggetti: [doc.oggetti[0].id], ruoli: 'solaio S01' });
+  b.fai('tipologia', { azione: 'modifica', tipologia: 'S01', strati: 'parquet 2; massetto 6; anticalpestio 1; XLAM 20' });
+  assert.ok(testi(b.nodo()).includes('Massetto, 6,00 cm'));
+});
+
+test('un nodo con i suoi strati al posto di altri blocchi, che restano dove sono', () => {
+  const b = conNodo(), { doc } = b, id = b.fai('inserisci', { blocco: 'LAVABO', punto: [5, 5], angolo: 90 }).creati[0];
+  b.fai('nodo', { azione: 'cambia', oggetti: [id], nodo: 'NODO-BATTISCOPA', ruoli: 'solaio S-XLAM' });
+  uguale([doc.oggetti[1].blocco, doc.oggetti[1].pos, doc.oggetti[1].angolo], ['NODO-BATTISCOPA-2', [5, 5], 90]);
+  b.fai('nodo', { azione: 'cambia', oggetti: [id], nodo: NODO });
+  uguale([doc.oggetti[1].blocco, doc.blocchi[NODO].libreria], [NODO, true]);
+});
+
+test('aggiorna i blocchi: un nodo di un\'edizione prima si rifà con i suoi strati, non con quelli di partenza', () => {
+  const b = conNodo(), { doc, lavoro } = b, ora = semplice(b.nodo());
+  lavoro.registro.esegui('vecchio', t => t.blocco.cambia(DUE, { origine: { ...ora.origine, edizione: 1 }, oggetti: ora.oggetti.slice(0, 1) }));
+  uguale(b.fai('aggiornablocchi', {}).blocchi, [DUE]);
+  uguale(b.nodo(), ora);
+  uguale(b.fai('aggiornablocchi', {}).blocchi, []);
+});
+
 test('guida a passi: nome, un ruolo alla volta, punto; una risposta che non va si chiede di nuovo; Cambia sulla selezione', () => {
   const b = conNodo(), { doc, lavoro } = b;
   b.riga('NOD', NODO, 'M-MONOSTRATO-LEGGERO');

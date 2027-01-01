@@ -210,7 +210,7 @@ function libScheda() {
   if (!v) return [];
   if (v.regola) return libSchedaRegola(v);
   const preferita = libMiei().preferiti.includes(v.chiave), fratelli = libFratelli(v), blocco = v.chiave.includes(':') ? null : libDi(W.doc, v.nome), adesso = (libFine(v) ? libLivelloFine : libLivello)(W.doc.scala);
-  const scelti = blocco ? W.selezione.elenco().map(id => docOggetto(W.doc, id)).filter(o => o && o.tipo === 'inserimento' && o.blocco !== v.nome).length : 0;
+  const scelti = blocco ? W.selezione.elenco().map(id => docOggetto(W.doc, id)).filter(o => o && o.tipo === 'inserimento' && o.blocco !== v.nome && !(nosNodo(blocco) && nosNodo(libDi(W.doc, o.blocco)) === nosNodo(blocco))).length : 0;   // per gli altri nodi uguali c'è "Strati ai nodi selezionati"
   return [
     el('div.lib-testa', {}, el('div', {}, el('strong', { testo: v.titolo }), v.sotto ? el('small', { testo: v.sotto }) : null),
       el('button.bq', { type: 'button', id: 'lib-preferito', 'aria-pressed': String(preferita), 'aria-label': preferita ? 'Togli dai preferiti' : 'Metti fra i preferiti', title: preferita ? 'Togli dai preferiti' : 'Metti fra i preferiti',
@@ -222,7 +222,8 @@ function libScheda() {
     ...libSchedaStrati(v), ...libRigheFonte(v),
     el('div.lib-azioni', {},
       v.tipologia && TPL_IN_PIEDI.includes(TPL_PRONTE[v.tipologia][1]) ? el('button.btn', { type: 'button', id: 'lib-muro', testo: 'Disegna muri così', onclick: () => { tplScegli(W.doc, v.tipologia); avviaComando('muro', 'pannello'); } }) : null,
-      scelti ? el('button.btn', { type: 'button', id: 'lib-sostituisci', testo: 'Al posto dei selezionati', onclick: () => { faiComando('sostituisciblocco', { oggetti: W.selezione.elenco(), blocco: v.nome }, 'pannello'); } }) : null,
+      v.tipologia && !(tplCerca(W.doc, v.tipologia) || {}).del ? el('button.btn', { type: 'button', id: 'lib-nel-disegno', testo: 'Porta nel disegno', title: 'La copia fra le tipologie del disegno: lì si modifica, e i nodi che la usano la seguono', onclick: () => { const e = faiComando('tipologia', { azione: 'nuova', tipologia: v.tipologia }, 'pannello'); if (e.ok) avviso(e.messaggio, { durata: 5 }); libAggiornaScheda(); } }) : null,
+      scelti ? el('button.btn', { type: 'button', id: 'lib-sostituisci', testo: 'Al posto dei selezionati', onclick: () => { if (nosNodo(blocco) && !nosStessi(blocco.ruoli, NOS_SCHEDA.ruoli)) faiComando('nodo', { azione: 'cambia', oggetti: W.selezione.elenco(), nodo: v.nome, ruoli: nosRuoliTesto(NOS_SCHEDA.ruoli) }, 'pannello'); else faiComando('sostituisciblocco', { oggetti: W.selezione.elenco(), blocco: v.nome }, 'pannello'); libAggiornaScheda(); } }) : null,
       blocco && v.categoria === 'disegno' ? el('button.btn', { type: 'button', id: 'lib-salva', testo: 'Tieni fra i personali', onclick: () => libPersonale({ azione: 'salva', blocco: v.nome }) }) : null,
       blocco && v.categoria === 'personali' ? el('button.btn', { type: 'button', id: 'lib-togli', testo: 'Togli dai personali', onclick: () => { LIB_STATO.scelta = ''; libPersonale({ azione: 'togli', blocco: v.nome }); } }) : null)
   ].filter(Boolean);

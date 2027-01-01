@@ -22,17 +22,18 @@ const nosDentro = (s, y) => (s ? Math.min(-s.da, Math.max(-s.a, y)) : y);
 // ---------- quali stratigrafie vanno bene ----------
 // I criteri: che cosa serve, a parole, e la prova su nodParti(strati). Un nodo li dichiara nel nono posto della sua voce, serve: { parete: 'muro fuori' };
 // per un ruolo senza criteri valgono quelli di NOS_DI_SUO che la stratigrafia di partenza rispetta già.
+const nosIsola = s => nosE(s, 'isolanti') && s.materiale !== 'ANTICALPESTIO' && s.spessore > 0;
 const nosPrima = p => p.posti.filter(s => s.a <= p.isola.da + 1e-9), nosIsolato = p => p.isola.spessore > 0, nosFuori = p => nosIsolato(p) && p.isola.a <= p.porta.da + 1e-9;
-const nosMuro = p => nodMuraria(p.porta), nosGetto = p => nosE(p.porta, 'calcestruzzi PIGNATTE');
+const nosMuro = p => nodMuraria(p.porta) && p.porta.spessore >= 0.08 - 1e-9, nosGetto = p => nosE(p.porta, 'calcestruzzi PIGNATTE');
 const NOS_CRITERI = {
   isolante: ['uno strato isolante', nosIsolato],
   fuori: ['l\'isolante più spesso fuori dallo strato portante', nosFuori],
-  cappotto: ['un isolante a cappotto: fuori dal muro portante e coperto solo da intonaco', p => nosMuro(p) && nosFuori(p) && nosPrima(p).every(s => nosE(s, 'malte'))],
+  cappotto: ['un isolante a cappotto: fuori da un muro portante di almeno 10,00 cm e coperto solo da intonaco', p => nosMuro(p) && p.porta.spessore >= 0.1 - 1e-9 && nosFuori(p) && nosPrima(p).length > 0 && nosPrima(p).every(s => nosE(s, 'malte'))],
   leggero: ['solo intonaco, lastre o tavole fuori dall\'isolante, senza un paramento da reggere', p => !nosPrima(p).some(s => nosE(s, 'murature calcestruzzi'))],
   paramento: ['un paramento di mattoni o blocchi fuori dall\'isolante', p => nosMuro(p) && nosFuori(p) && nosPrima(p).some(s => nosE(s, 'murature'))],
   ventilata: ['una lastra di rivestimento con l\'aria dietro, fuori dall\'isolante', p => nosFuori(p) && nosPrima(p).findIndex(s => nosE(s, 'aria')) > 0 && !nosPrima(p).some(s => nosE(s, 'murature'))],
   dentro: ['un muro di calcestruzzo all\'esterno, con l\'isolante verso l\'interno', p => nosE(p.porta, 'CLS-ARMATO') && !p.primi.length && nosIsolato(p)],
-  muro: ['uno strato portante di muratura, calcestruzzo o legno massiccio', nosMuro],
+  muro: ['uno strato portante di muratura, calcestruzzo o legno massiccio, di almeno 8,00 cm', nosMuro],
   muratura: ['un muro portante di muratura o di calcestruzzo, che regga un cordolo', p => nosMuro(p) && nosE(p.porta, 'murature calcestruzzi')],
   grosso: ['uno strato portante di almeno 20,00 cm', p => p.porta.spessore >= 0.2 - 1e-9],
   telaio: ['uno strato fra montanti o travetti', p => nodTelaio(p.porta)],
@@ -59,7 +60,38 @@ const NOS_CRITERI = {
   travi: ['l\'isolante sopra le travi, non fra i travetti', p => !nodTelaio(p.isola)],
   lastra: ['una lastra o un pannello sotto lo spazio d\'aria', p => !nosE(p.posti[p.posti.length - 1], 'aria')],
   tegole: ['un manto di tegole', p => p.posti[0].materiale === 'TEGOLE'],
-  aria: ['uno strato d\'aria ventilata', p => !!nosStrato(p.posti, 'ARIA-VENTILATA')]
+  aria: ['uno strato d\'aria ventilata sopra l\'isolante', p => !!nosStrato(nosPrima(p), 'ARIA-VENTILATA')],
+  lamiera: ['una copertura di lamiera', p => p.posti[0].materiale === 'LAMIERA'],
+  greca: ['un getto armato su lamiera grecata', p => p.porta.materiale === 'CLS-ARMATO' && p.poi.length === 1 && p.poi[0].materiale === 'LAMIERA'],
+  grezzo: ['un massetto o una soletta come ultimo strato, oltre al rivestimento', p => nosE(p.posti.find(s => !mtrDi(s.materiale).linea) || p.posti[0], 'calcestruzzi')],
+  resiliente: ['un rivestimento morbido', p => p.posti[0].materiale === 'RESILIENTE' && p.primi.length > 0],
+  listelli: ['un pavimento su listelli, con le strisce elastiche sotto', p => p.primi.length === 3 && p.primi[1].materiale === 'ARIA-LISTELLI' && p.primi[2].materiale === 'ANTICALPESTIO'],
+  collaborante: ['una soletta armata su un tavolato e travi di legno', p => p.porta.materiale === 'CLS-ARMATO' && !!nosStrato(p.poi, 'LEGNO-LUNGO') && p.poi.some(nodTelaio)],
+  sospeso: ['un controsoffitto di lastre con la lana sopra, almeno 20,00 cm sotto la faccia alta delle travi', p => { const n = p.posti.length, tr = p.posti.find(nodTelaio); return n > 2 && !!tr && nosE(p.posti[n - 1], 'lastre') && nosE(p.posti[n - 2], 'isolanti') && p.posti[n - 1].da - tr.da >= 0.2 - 1e-9; }],
+  bagno: ['piastrelle, guaina e un pannello multistrato sopra le travi', p => p.posti[0].materiale === 'PIASTRELLE' && ['GUAINA', 'MULTISTRATO'].every(x => nosStrato(p.posti, x)) && p.posti.some(nodTelaio)],
+  volta: ['mattoni come ultimo strato, con un riempimento sopra', p => { const [v, r] = p.posti.slice().reverse(); return !!r && nosE(v, 'MATTONI-PIENI MATTONI-PARAMENTO PIETRA') && nosE(r, 'calcestruzzi terre'); }],
+  aerato: ['un vespaio aerato alto almeno 20,00 cm', p => p.posti.some(s => s.materiale === 'ARIA-VENTILATA' && s.spessore >= 0.2 - 1e-9)],
+  plenum: ['almeno 15,00 cm d\'aria, poi la lana e le lastre', p => p.posti.length === 3 && nosE(p.posti[0], 'aria') && p.posti[0].spessore >= 0.15 - 1e-9 && nosE(p.posti[1], 'isolanti') && nosE(p.posti[2], 'lastre')],
+  verde: ['la terra e lo strato drenante sopra la guaina', p => { const [a, c, g] = ['TERRA-COLTIVO', 'DRENANTE', 'GUAINA'].map(x => p.posti.findIndex(s => s.materiale === x)); return a >= 0 && c > a && g > c; }],
+  tavolato: ['un tavolato di legno come ultimo strato', p => nosE(p.posti[p.posti.length - 1], 'LEGNO-LUNGO')],
+  fonda: ['almeno 21,00 cm di terra sopra il drenaggio', p => (nosStrato(p.posti, 'DRENANTE') || { da: 0 }).da >= 0.21 - 1e-9],
+  elementi: ['cubetti, lastre o elementi posati in superficie', p => nosE(p.posti[0], 'LASTRE-PIETRA BLOCCHI-CLS')],
+  ghiaietto: ['la ghiaia in superficie', p => p.posti[0].materiale === 'GHIAIA'],
+  profondo: ['almeno 20,00 cm di strati in tutto', p => p.s >= 0.2 - 1e-9],
+  // muri e pareti dei giunti e delle unioni
+  blocchi: ['un muro di mattoni o blocchi di almeno 30,00 cm', p => nosE(p.porta, 'murature') && p.porta.spessore >= 0.3 - 1e-9],
+  getto: ['uno strato portante di calcestruzzo armato', p => p.porta.materiale === 'CLS-ARMATO'],
+  nudo: ['nessun isolante fuori dallo strato portante', p => !p.primi.some(nosIsola)],
+  continuo: ['un isolante continuo fuori dai montanti', p => p.primi.some(nosIsola)],
+  telo: ['un telo antivento fuori dal telaio', p => !!nosStrato(p.primi, 'TELO-TRASPIRANTE')],
+  faccia: ['mattoni o blocchi a vista sulla faccia esterna', p => nosE(p.posti[0], 'murature')],
+  pietra: ['lastre di pietra sulla faccia esterna', p => p.posti[0].materiale === 'LASTRE-PIETRA'],
+  intonacato: ['l\'intonaco sulla faccia esterna', p => p.primi.length > 0 && nosE(p.posti[0], 'malte')],
+  interna: ['una lastra sulla faccia interna', p => p.posti.length > 1 && nosE(p.posti[p.posti.length - 1], 'lastre')],
+  solo: ['un muro solo, non doppio', p => p.posti.filter(s => nosE(s, 'murature calcestruzzi')).length === 1],
+  monostrato: ['un solo strato di mattoni o blocchi', p => p.posti.length === 1 && nosE(p.posti[0], 'murature')],
+  largo: ['uno spessore di almeno 14,00 cm in tutto', p => p.s >= 0.14 - 1e-9],
+  scarichi: ['uno spazio fra due orditure di almeno 14,00 cm', p => p.porta.materiale === 'ARIA-TELAIO' && p.porta.spessore >= 0.14 - 1e-9]
 };
 const NOS_DI_SUO = ['isolante', 'muro', 'telaio', 'fuori', 'soletta'];
 const nosVoce = nome => LIB_CATALOGO.find(v => v[0] === nome && v[8] && v[8].ruoli && Object.keys(v[8].ruoli).length);

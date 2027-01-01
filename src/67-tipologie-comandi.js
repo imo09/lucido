@@ -17,7 +17,7 @@ function tplPerVano(doc, nome, tipo) {
 comando({
   nome: 'tipologia', sigla: 'TP', titolo: 'Tipologia', gruppo: 'edilizia', ordine: 18, tavolozza: 'altri',
   parametri: {
-    azione: { tipo: 'scelta', valori: ['assegna', 'nuova', 'modifica', 'ricava', 'rovescia', 'libera', 'elimina'], predefinito: 'assegna', descrizione: 'assegna: la dà agli oggetti; nuova: da strati, campi, o dal primo oggetto; modifica: la cambia, e con lei i suoi pezzi; ricava: crea e dà quelle che mancano, pezzi uguali stessa tipologia; rovescia: scambia le facce dei muri; libera: la toglie agli oggetti; elimina: dal disegno' },
+    azione: { tipo: 'scelta', valori: ['assegna', 'nuova', 'modifica', 'ricava', 'rovescia', 'libera', 'elimina'], predefinito: 'assegna', descrizione: 'assegna: la dà agli oggetti; nuova: da strati, campi, una stratigrafia della libreria, o dal primo oggetto; modifica: la cambia, e con lei i suoi pezzi; ricava: crea e dà quelle che mancano, pezzi uguali stessa tipologia; rovescia: scambia le facce dei muri; libera: la toglie agli oggetti; elimina: dal disegno' },
     tipologia: { tipo: 'testo', facoltativo: true, descrizione: 'Il codice di una del disegno (M01, P01) o una stratigrafia della libreria: entra da sola' },
     oggetti: { tipo: 'oggetti', facoltativo: true, descrizione: 'Muri, porte, finestre o pilastri. Con ricava, se manca, tutti', invito: 'Seleziona muri, porte, finestre o pilastri' },
     strati: { tipo: 'testo', facoltativo: true, descrizione: 'Per i muri: materiale e spessore in cm, divisi da punto e virgola, dall\'esterno all\'interno: "intonaco 1,5; forati 8; intonaco 1,5"' },
@@ -29,7 +29,7 @@ comando({
   aiuto: {
     breve: 'Dice come sono fatti i pezzi che si ripetono: strati dei muri, misure di porte, finestre e pilastri. Se cambia, cambiano tutti i pezzi che la usano, tranne quelli modificati a mano.',
     passi: ['Seleziona muri, porte, finestre o pilastri, poi scrivi TP.', 'Scrivi il codice di una tipologia del disegno, oppure il nome di una stratigrafia della libreria.'],
-    opzioni: 'Nuova: la crea dal primo oggetto selezionato e la dà a tutti quelli uguali fra i selezionati. Ricava: la dà a tutto ciò che nel disegno non ce l\'ha. Modifica: cambia strati, misure e dati. Rovescia: scambia le facce dei muri. Libera: il pezzo resta com\'è, senza tipologia.',
+    opzioni: 'Nuova: la crea dal primo oggetto selezionato e la dà a tutti quelli uguali fra i selezionati. Le stratigrafie di solai, tetti e contro terra si portano nel disegno dalla loro scheda, nel pannello Libreria. Ricava: la dà a tutto ciò che nel disegno non ce l\'ha. Modifica: cambia strati, misure e dati. Rovescia: scambia le facce dei muri. Libera: il pezzo resta com\'è, senza tipologia.',
     esempio: 'TP con un muro selezionato, poi M01 Invio',
     attenzione: 'Un pezzo ne prende le misure; se poi se ne cambia una a mano resta com\'è finché non gli si assegna di nuovo. Gli strati si vedono da 1:50 in giù, non nei muri curvi.'
   },
@@ -43,6 +43,13 @@ comando({
     if (azione === 'ricava') {
       const { nuove, dati, bloccati } = tplRicava(ctx, oggetti ? servono() : doc.oggetti);
       return { nuove: nuove.map(t => ({ tipologia: t.id, codice: t.codice, titolo: t.titolo, misure: tplMisure(t.campi) })), messaggio: (dati ? conta(nuove.length, 'tipologia nuova', 'tipologie nuove') + (nuove.length ? ' (' + nuove.map(t => t.codice).join(', ') + ')' : '') + ', date a ' + conta(dati, 'pezzo', 'pezzi') : 'Nessun pezzo senza tipologia') + (bloccati ? '. ' + conta(bloccati, 'pezzo è su un lucido bloccato', 'pezzi sono su lucidi bloccati') : '') };
+    }
+    if (azione === 'nuova' && tipologia && !strati && !campi && !pezzi.length) {   // una stratigrafia della libreria, di qualsiasi genere, diventa del disegno: da lì si modifica
+      const c = tplCerca(doc, tipologia);
+      if (!c) throw erroreUtente('La stratigrafia ' + tipologia + ' non c\'è, oppure il nome ne indica più di una. L\'elenco lo dà il comando LIBRERIA, categoria stratigrafie', 'argomento');
+      const pronta = c.pronta && tplPronta(c.pronta), t = c.del || { id: docIdNuovo(doc, 'k'), codice: codice ? libero(codice) : tplCodice(doc, pronta.di), ...pronta, ...(titolo && titolo.trim() ? { titolo: titolo.trim() } : {}) };
+      if (!c.del) tplScrivi(ctx, [...tplTutte(doc), t]);
+      return { tipologia: t.id, codice: t.codice, ...(t.strati ? { spessore: tplSpessore(t) } : {}), messaggio: (c.del ? 'Nel disegno c\'è già ' : 'Ora è del disegno: ') + detta(t) };
     }
     if (azione === 'nuova') {
       const da = !strati && pezzi[0], letti = tplLeggiCampi(da ? tplDalPezzo(da).di : di, campi || ''), base = da ? tplDalPezzo(da) : { di };
