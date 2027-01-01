@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dropboxFinto, CHIAVE_PROVA } from './sincronizza-banco.mjs';
 process.env.LUCIDO_DROPBOX = CHIAVE_PROVA;          // prima del banco, che costruisce subito l'app
-const { browser, INDIRIZZO, apri, vai, finche, composta, avvisoIntero, svuotaAvvisi, finestraAperta, finestraChiusa, esegui, scarico, importa, senzaAvvio, quieta } = await import('./banco.mjs');
+const { browser, INDIRIZZO, apri, vai, finche, composta, avvisoIntero, svuotaAvvisi, finestraAperta, finestraChiusa, esegui, scarico, importa, senzaAvvio, quieta, categoria } = await import('./banco.mjs');
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-expose-headers': 'Dropbox-API-Result, Retry-After' };
 async function dispositivo(finto, colorScheme = 'light') {
@@ -41,7 +41,7 @@ test('un blocco personale arriva sull\'altro dispositivo da solo e il pannello l
   await salva(a.p, 'STUFA', 1);
   assert.equal(await a.p.evaluate(() => SINC.fase), 'attesa', 'il giro parte da solo, poco dopo');
   await b.p.evaluate(() => libApriChiudi(true));
-  await b.p.click('#lib-cat-personali');
+  await categoria(b.p, 'personali');
   await sincronizza(a.p); await sincronizza(b.p);
   await finche(b.p, () => document.querySelector('#lib-voce-STUFA'));
   await composta(b.p, 'pannello con un blocco arrivato');

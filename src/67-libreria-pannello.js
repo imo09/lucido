@@ -44,6 +44,7 @@ const LIB_PAGINE = 90;   // quante miniature per volta: una ricerca larga ne tro
 const LIB_STATO = { categoria: 'sanitari', cerca: '', scelta: '', filtri: {}, aperti: false, quante: LIB_PAGINE };
 // Cercando o filtrando si guarda in tutta la libreria; altrimenti si sfoglia una categoria. Scegliere una categoria azzera ricerca e filtri.
 const libFiltriAttivi = () => Object.values(LIB_STATO.filtri).filter(v => v !== '' && v !== undefined).length;
+function libVaiA(categoria) { Object.assign(LIB_STATO, { categoria, cerca: '', filtri: {}, quante: LIB_PAGINE }); notizia('libreria'); }
 const libSfoglia = () => !LIB_STATO.cerca.trim() && !libFiltriAttivi();
 function libSegnaCategorie() { for (const b of document.querySelectorAll('.lib-categorie .lib-cat')) b.setAttribute('aria-pressed', String(libSfoglia() && b.dataset.categoria === LIB_STATO.categoria)); }
 // i campi dei filtri: [chiave, titolo, [[valore, testo], ...]]; un valore vuoto vuol dire tutti
@@ -93,11 +94,13 @@ pannello({
   disegna: () => [
     el('div.lib-cerca', {}, el('input', { type: 'search', id: 'lib-cerca', 'aria-label': 'Cerca nella libreria', placeholder: 'Cerca in tutta la libreria', autocomplete: 'off', value: LIB_STATO.cerca,
       oninput: e => { LIB_STATO.cerca = e.target.value; libAggiornaVoci(); libSegnaCategorie(); }, onkeydown: e => e.stopPropagation() }),
-      el('button.lib-cat', { type: 'button', id: 'lib-filtri-apri', 'aria-expanded': String(LIB_STATO.aperti), 'aria-controls': 'lib-filtri', testo: 'Filtri' + (libFiltriAttivi() ? ' ' + libFiltriAttivi() : ''), onclick: () => { LIB_STATO.aperti = !LIB_STATO.aperti; notizia('libreria'); document.getElementById('lib-filtri-apri').focus(); } })),
-    LIB_STATO.aperti ? libFiltriVista() : null,
-    el('div.lib-categorie', { role: 'group', 'aria-label': 'Categorie della libreria' }, libCategorie().map(([id, titolo, breve]) =>
-      el('button.lib-cat', { type: 'button', id: 'lib-cat-' + id, 'data-categoria': id, 'aria-pressed': String(libSfoglia() && id === LIB_STATO.categoria), title: titolo, testo: breve,
-        onclick: () => { LIB_STATO.categoria = id; LIB_STATO.cerca = ''; LIB_STATO.filtri = {}; LIB_STATO.quante = LIB_PAGINE; notizia('libreria'); } }))),
+      el('button.lib-cat', { type: 'button', id: 'lib-filtri-apri', 'aria-expanded': String(LIB_STATO.aperti), 'aria-controls': 'lib-filtri', testo: 'Filtri' + (libFiltriAttivi() ? ' ' + libFiltriAttivi() : ''), onclick: () => { LIB_STATO.aperti = !LIB_STATO.aperti; if (!LIB_STATO.aperti) LIB_STATO.filtri = {}; notizia('libreria'); document.getElementById('lib-filtri-apri').focus(); } })),
+    // con i filtri aperti si guarda in tutta la libreria: le categorie lasciano il posto
+    ...(LIB_STATO.aperti ? [libFiltriVista()] : [
+      el('div.lib-reparti', { role: 'group', 'aria-label': 'Reparti della libreria' }, LIB_REPARTI.map(([id, titolo, sue]) => el('button.lib-cat', { type: 'button', id: 'lib-reparto-' + id, 'data-reparto': id, 'aria-pressed': String(libReparto(LIB_STATO.categoria) === id), testo: titolo,
+        onclick: () => { libVaiA(sue[0]); document.getElementById('lib-reparto-' + id).focus(); } }))),
+      el('div.lib-categorie', { role: 'group', 'aria-label': 'Categorie' }, libCategorie().filter(c => libReparto(c[0]) === libReparto(LIB_STATO.categoria)).map(([id, titolo, breve]) =>
+        el('button.lib-cat', { type: 'button', id: 'lib-cat-' + id, 'data-categoria': id, 'aria-pressed': String(libSfoglia() && id === LIB_STATO.categoria), title: titolo, testo: breve, onclick: () => libVaiA(id) })))]),
     el('div', { id: 'lib-voci' }, libVoci()),
     el('div', { id: 'lib-scheda' }, libScheda())
   ].filter(Boolean)

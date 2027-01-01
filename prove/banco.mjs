@@ -240,3 +240,9 @@ export const salvato = p => finche(p, () => !disegnoDaSalvare && !salvataggioInC
 export const esegui = (p, nome, argomenti = {}, fonte = 'codice') => p.evaluate(([n, a, f]) => comandoEsegui(W, n, a, { fonte: f }), [nome, argomenti, fonte]);
 // tela(p): aspetta che il disegno a schermo sia aggiornato (un fotogramma)
 export const tela = p => p.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))));
+
+// categoria(p, 'verde'): nel pannello Libreria apre quella categoria, passando dal suo reparto
+export async function categoria(p, id) {
+  if (!(await p.$('#lib-cat-' + id))) await p.click('#lib-reparto-' + await p.evaluate(c => libReparto(c), id));
+  await p.click('#lib-cat-' + id);
+}

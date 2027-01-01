@@ -11,7 +11,7 @@
 
 const LIB_CATEGORIE = [['sanitari', 'Sanitari e bagno'], ['cucina', 'Cucina e arredi fissi'], ['arredi', 'Arredi mobili'], ['elettrico', 'Impianto elettrico'],
   ['idrico', 'Impianto idrico e termico'], ['verde', 'Verde'], ['mezzi', 'Sosta e mezzi'], ['strade', 'Strade'], ['urbano', 'Arredo urbano'], ['esterni', 'Spazi privati esterni'],
-  ['territorio', 'Scala urbana e territorio'], ['simboli', 'Simboli di disegno'], ['persone', 'Persone e ingombri'], ['accessibilita', 'Accessibilità'], ['antincendio', 'Antincendio'], ['scale', 'Scale, rampe, ascensori'],
+  ['territorio', 'Scala urbana e territorio'], ['simboli', 'Simboli di disegno'], ['serramenti', 'Serramenti'], ['persone', 'Persone e ingombri'], ['accessibilita', 'Accessibilità'], ['antincendio', 'Antincendio'], ['scale', 'Scale, rampe, ascensori'],
   ['ambienti', 'Ambienti tipo'], ['stratigrafie', 'Stratigrafie'], ['nodi', 'Nodi costruttivi'], ['disegno', 'Del disegno'], ['personali', 'Libreria personale']];
 const LIB_LIVELLI = [20, 50, 100, 200, 500, 1000, 2000, 5000];
 const LIB_SOGLIE_LIVELLI = [35, 70, 150, 350, 700, 1500, 3500, Infinity];   // fin dove vale ogni livello
@@ -60,7 +60,7 @@ function libScalaGrafica(liv) {
 //   segno     l'id del segno (LIB_SEGNI) che prende il posto del disegno oltre finoA.misura
 // Le voci stanno in 37-libreria-interni.js (interni e impianti) e 37-libreria-urbana.js (urbanistica e spazi esterni).
 const LIB_CATALOGO = [...LIB_INTERNI, ...LIB_URBANA, ...LIB_PERSONE, ...LIB_SIMBOLI, ...LIB_SCALE_BLOCCHI, ...LIB_AMBIENTI, ...Object.keys(TPL_PRONTE).map(id => tplVoceBlocco(id)), ...LIB_NODI_TERRA, ...LIB_NODI_ALTI];
-const LIB_SOGLIE = { sanitari: 500, cucina: 500, arredi: 500, idrico: 500, elettrico: 200, simboli: 20000, verde: 500, mezzi: 500, strade: 1000, urbano: 500, esterni: 1000, territorio: 1000, persone: 200, accessibilita: 500, antincendio: 5000, scale: 1000, ambienti: 500, nodi: 150, stratigrafie: 150 };
+const LIB_SOGLIE = { sanitari: 500, cucina: 500, arredi: 500, idrico: 500, elettrico: 200, simboli: 20000, verde: 500, mezzi: 500, strade: 1000, urbano: 500, esterni: 1000, territorio: 1000, serramenti: 200, persone: 200, accessibilita: 500, antincendio: 5000, scale: 1000, ambienti: 500, nodi: 150, stratigrafie: 150 };
 
 // libArrotonda(oggetti): numeri a quattro decimali, per non riempire il disegno di cifre
 function libArrotonda(oggetti) {

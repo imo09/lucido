@@ -25,7 +25,11 @@ function libPersonale(argomenti) {
 }
 
 // ---------- categorie ----------
-const LIB_BREVI = { sanitari: 'Sanitari', cucina: 'Cucina', arredi: 'Arredi', elettrico: 'Elettrico', idrico: 'Idrico', verde: 'Verde', mezzi: 'Sosta', strade: 'Strade', urbano: 'Urbano', esterni: 'Esterni', territorio: 'Territorio', simboli: 'Simboli', personali: 'Personali', disegno: 'Disegno', persone: 'Persone', accessibilita: 'Accessibile', antincendio: 'Antincendio', scale: 'Scale', ambienti: 'Ambienti', stratigrafie: 'Strati', nodi: 'Nodi' };
+const LIB_BREVI = { sanitari: 'Sanitari', cucina: 'Cucina', arredi: 'Arredi', elettrico: 'Elettrico', idrico: 'Idrico', verde: 'Verde', mezzi: 'Sosta', strade: 'Strade', urbano: 'Urbano', esterni: 'Esterni', territorio: 'Territorio', simboli: 'Simboli', personali: 'Personali', disegno: 'Disegno', serramenti: 'Serramenti', persone: 'Persone', accessibilita: 'Accessibile', antincendio: 'Antincendio', scale: 'Scale', ambienti: 'Ambienti', stratigrafie: 'Strati', nodi: 'Nodi' };
+// I reparti: le categorie sono troppe per stare tutte insieme. Si sceglie il reparto, e sotto compaiono le sue categorie.
+const LIB_REPARTI = [['interni', 'Interni', ['sanitari', 'cucina', 'arredi', 'serramenti', 'persone', 'accessibilita', 'ambienti']], ['impianti', 'Impianti', ['elettrico', 'idrico', 'antincendio']],
+  ['esterni', 'Esterni', ['verde', 'mezzi', 'strade', 'urbano', 'esterni', 'territorio']], ['costruzione', 'Costruzione', ['stratigrafie', 'nodi', 'scale', 'regole']], ['tuoi', 'Simboli e tuoi', ['simboli', 'disegno', 'personali', 'preferiti', 'recenti']]];
+const libReparto = categoria => (LIB_REPARTI.find(r => r[2].includes(categoria)) || LIB_REPARTI[0])[0];
 // libCategorie() -> [[id, titolo, titolo breve]]: quelle della libreria, poi le scorciatoie di chi disegna
 const libCategorie = () => [...LIB_CATEGORIE.map(([id, titolo]) => [id, titolo, LIB_BREVI[id] || titolo]), ['regole', 'Regole e misure', 'Regole'], ['preferiti', 'I tuoi preferiti', 'Preferiti'], ['recenti', 'Usati di recente', 'Recenti']];
 const libMiei = () => { const m = D.imp.libreria && typeof D.imp.libreria === 'object' ? D.imp.libreria : {}; return { preferiti: Array.isArray(m.preferiti) ? m.preferiti : [], recenti: Array.isArray(m.recenti) ? m.recenti : [] }; };
@@ -95,7 +99,8 @@ function libMiniatura(prim) {
 }
 // di nodi e stratigrafie si vedono i contorni, senza le campiture; il resto è a 1:100; ciò che a 1:100 non si vede bene (strade, ferrovie) si mostra a una scala più lontana
 const LIB_MINI_SCALA = { linea: 500 };
-const libMini = v => { const fine = v.scale && v.scale[0] === 1, scala = fine ? 50 : LIB_MINI_SCALA[v.chiave.split(':')[0]] || 100, prim = v.prim(scala); return libMiniatura(fine ? prim.filter(x => x.penna !== 0.05) : prim) || el('span.lib-niente'); };
+const libFine = v => !!v.scale && v.scale[0] === 1, libSegniMini = (v, scala) => (libFine(v) ? v.prim(scala).filter(x => x.penna !== 0.05) : v.prim(scala));
+const libMini = v => libMiniatura(libSegniMini(v, libFine(v) ? 50 : LIB_MINI_SCALA[v.chiave.split(':')[0]] || 100)) || el('span.lib-niente');
 
 // ---------- riquadri ----------
 function libRiquadro(v, insieme) {
@@ -142,7 +147,7 @@ function libScheda() {
   const v = LIB_STATO.scelta && libVoceDi(LIB_STATO.scelta);
   if (!v) return [];
   if (v.regola) return libSchedaRegola(v);
-  const preferita = libMiei().preferiti.includes(v.chiave), fratelli = libFratelli(v), blocco = v.chiave.includes(':') ? null : libDi(W.doc, v.nome), adesso = libLivello(W.doc.scala);
+  const preferita = libMiei().preferiti.includes(v.chiave), fratelli = libFratelli(v), blocco = v.chiave.includes(':') ? null : libDi(W.doc, v.nome), adesso = (libFine(v) ? libLivelloFine : libLivello)(W.doc.scala);
   const scelti = blocco ? W.selezione.elenco().map(id => docOggetto(W.doc, id)).filter(o => o && o.tipo === 'inserimento' && o.blocco !== v.nome).length : 0;
   return [
     el('div.lib-testa', {}, el('div', {}, el('strong', { testo: v.titolo }), v.sotto ? el('small', { testo: v.sotto }) : null),
@@ -151,7 +156,7 @@ function libScheda() {
       libChiudiScheda()),
     fratelli.length > 1 ? el('div.lib-varianti', { role: 'group', 'aria-label': 'Varianti' }, fratelli.map(x => el('button.lib-cat', { type: 'button', id: 'lib-variante-' + x.nome, 'aria-pressed': String(x.chiave === v.chiave), title: x.titolo + (x.sotto ? ', ' + x.sotto : ''), testo: libVarianteTesto(x), onclick: () => libScegli(x) }))) : null,
     v.simbolo && (!v.finoA || v.finoA.misura === 0) ? el('p.lib-nota', { testo: 'Ha la stessa misura sulla carta a ogni scala' + (v.finoA && v.finoA.segno < 5000 ? ', fino a 1:' + v.finoA.segno : '') })
-      : el('div.lib-scale', { role: 'group', 'aria-label': 'Come si disegna a ogni scala' }, (v.scale && v.scale[0] === 1 ? DET_LIVELLI.filter(l => l > 2) : LIB_LIVELLI).map(l => { const disegno = libMiniatura(v.prim(l)); return el('div.lib-scala', { 'data-scala': l, 'aria-current': l === adesso ? 'true' : false, title: disegno ? 'In scala 1:' + l : 'In scala 1:' + l + ' non si disegna' }, disegno || el('span.lib-niente', { testo: 'no' }), el('small', { testo: '1:' + l })); })),
+      : el('div.lib-scale', { role: 'group', 'aria-label': 'Come si disegna a ogni scala' }, (libFine(v) ? DET_LIVELLI.filter(l => l > 2) : LIB_LIVELLI).map(l => { const disegno = libMiniatura(libSegniMini(v, l)); return el('div.lib-scala', { 'data-scala': l, 'aria-current': l === adesso ? 'true' : false, title: disegno ? 'In scala 1:' + l : 'In scala 1:' + l + ' non si disegna' }, disegno || el('span.lib-niente', { testo: 'no' }), el('small', { testo: '1:' + l })); })),
     ...libSchedaStrati(v), ...libRigheFonte(v),
     el('div.lib-azioni', {},
       v.tipologia && TPL_IN_PIEDI.includes(TPL_PRONTE[v.tipologia][1]) ? el('button.btn', { type: 'button', id: 'lib-muro', testo: 'Disegna muri così', onclick: () => { tplScegli(W.doc, v.tipologia); avviaComando('muro', 'pannello'); } }) : null,
