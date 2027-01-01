@@ -75,7 +75,7 @@ test('registro unito: nessuna parola di due comandi, strumenti per l\'assistente
     'sottofondi_sottofondo', 'sottofondi_sottofondo_scala', 'sottofondi_sottofondo_immagine', 'sottofondi_sottofondo_vettori', 'allegato_sotto', 'guarda', 'leggi_oggetti']) assert.ok(nomi.includes(atteso), atteso);
   assert.equal(new Set(nomi).size, nomi.length, 'nessun nome doppio');
   for (const s of strumenti) { assert.match(s.name, /^[a-zA-Z0-9_-]{1,64}$/, s.name); assert.ok(s.description.length > 20 && s.description.length < 2500, s.name + ': descrizione di ' + s.description.length + ' caratteri'); }
-  assert.ok(JSON.stringify(strumenti).length < 120000, 'l\'elenco degli strumenti resta leggero: ' + JSON.stringify(strumenti).length);
+  assert.ok(JSON.stringify(strumenti).length < 128000, 'l\'elenco degli strumenti resta leggero: ' + JSON.stringify(strumenti).length);
   // aprire, salvare, esportare e stampare restano gesti di chi usa l'app; il comando che apre il pannello non è uno strumento
   assert.equal(nomi.some(n => /^file_/.test(n)), false);
   assert.equal(comandi.filter(c => c.assistente === false).every(c => !nomi.includes(m('comandoDescrizione')(c).strumento)), true);

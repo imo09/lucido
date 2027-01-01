@@ -2,7 +2,7 @@
 // sull'interfaccia, aggancio per un punto solo, la stessa strada da tastiera.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pagina, riga, finche, composta, senzaAvvio, schermoDi, clicDisegno, esegui, stato, pausa, tela } from './banco.mjs';
+import { pagina, riga, finche, composta, senzaAvvio, schermoDi, clicDisegno, esegui, stato, pausa, tela, strumento } from './banco.mjs';
 
 const voci = p => p.evaluate(() => [...document.querySelectorAll('.menu > button')].map(b => b.querySelector('.cresce').textContent));
 const voce = (p, testo) => p.locator('.menu > button', { hasText: testo }).first();
@@ -147,13 +147,13 @@ test('clic destro sull\'interfaccia: lucidi, pulsanti, pannelli, linguette, Libr
   await lucido('MOBILI').click({ button: 'right' }); await voce(p, 'Elimina').click();
   assert.ok(await p.evaluate(() => !W.doc.lucidi.some(l => l.nome === 'MOBILI')));
   // un pulsante si toglie e si rimette dal menu del suo gruppo
-  await p.click('#strumento-arco', { button: 'right' });
+  await p.click(await strumento(p, 'arco'), { button: 'right' });
   await composta(p, 'menu di un pulsante');
   assert.ok((await voci(p)).includes('Personalizza'));
   await voce(p, 'Togli').click();
-  assert.equal(await p.locator('#strumento-arco').count(), 0);
+  assert.equal(await p.locator('#strumento-arco:not([data-altri])').count(), 0);
   await p.click('#strumento-linea', { button: 'right' }); await voce(p, 'Aggiungi un pulsante').click(); await voce(p, 'Arco').click();
-  assert.equal(await p.locator('[data-gruppo="disegna"] #strumento-arco').count(), 1);
+  assert.equal(await p.locator('[data-gruppo="disegna"] #strumento-arco:not([data-altri])').count(), 1);
   // un pannello cambia bordo
   await p.click('#pannello-proprieta h2', { button: 'right' });
   await voce(p, 'sinistra').click();

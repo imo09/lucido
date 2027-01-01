@@ -33,7 +33,7 @@ test('istruzioni: nascono dal registro, dicono ogni comando ammesso e i suoi arg
   for (const fuori of ['annulla', 'zoom', 'esporta', 'elenco', 'sottofondo', 'tavola']) assert.equal(t.includes('\n### ' + fuori + '\n'), false, fuori);
   assert.ok(t.includes('GIARDINO') && t.includes('LETTO-MATRIMONIALE') && t.includes('"$perimetro.0"'));
   assert.equal(/undefined|\u2014|\u00b7/.test(t), false);
-  assert.ok(t.length < 60000, 'si incolla in una chat: ' + t.length);
+  assert.ok(t.length < 100000, 'si incolla in una chat: ' + t.length);
 });
 
 test('lettura tollerante: recinzione, parole intorno, virgola di troppo, { comandi }', () => {

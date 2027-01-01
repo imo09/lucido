@@ -59,6 +59,11 @@ Dopo i primi sette moduli un numero può essere di più moduli: conta il nome ch
 | tavole, finestre, cartigli (blocco D) | `14-tavole*` | `35-tavole*` | `44-aiuto-tavole*` | `65-tavole*` | `tav` | `tavole*` |
 | elenco di comandi e oggetti della proposta (blocco E) | `16-elenco*` | `34-elenco*` | `46-aiuto-elenco*` | `64-elenco*` | `elc` | `elenco*` |
 | legende (blocco Q) | `17-legende*` | `37-legende*` | `47-aiuto-legende*` | `67-legende*` | `leg` | `legende*` |
+| tipologie, materiali, nodi, regole (blocco R) | `17-libreria` | `37-tipologie*`, `37-dettagli`, `37-libreria-*` (fonti, materiali, stratigrafie, nodi, ambienti, persone, simboli, scale, regole), `37-texture-sezioni` | `47-aiuto-libreria*` | `67-tipologie*`, `67-libreria-consulta` | `tpl`, `mtr`, `det`, `lib` | `tipologie*`, `libreria*` |
+| scala e rampa come oggetti (blocco R) | - | `37-scale*` | - | `67-scale*` | `sca` | `scale*` |
+| abaco (blocco Q) | `17-m-abaco` | `37-m-abaco` | `47-aiuto-abaco` | `67-m-abaco*` | `aba` | `abaco*` |
+| nodi che seguono gli strati (blocco R) | - | `37-nodi` | `47-aiuto-nodi` | `67-nodi-comandi` | `nos` | `nodi` |
+| file corte di scelte (G9) | `13-file-corte` | - | - | `53-file-corte` | `fila` | `libreria-schermo`, `texture-schermo` |
 | texture: menu, scala, editor (richiesta del 31/12/2026) | `17-texture*` | `37-texture*` | `47-aiuto-texture*` | `67-texture*` | `tex` | `texture*` |
 | maniglie (blocco G) | `13-maniglie*` | `33-maniglie*` | `42-aiuto-maniglie*` | `63-maniglie*` | `man` | `maniglie*` |
 | geometria e quote (blocco L, punti 1 e 2; stili di quota) | `17-quote` | `21-geometria-archi`, `32-disegno-*`, `33-modifica-archi`, `35-dxf-quote` | `42-aiuto-quote` | `63-disegno-quote*`, `63-disegno-stili*` | `dis`, `mod` | `disegno-*` |
@@ -144,6 +149,7 @@ Tutti hanno `id`, `tipo`, `lucido`. I primi sei sono registrati dal nucleo; gli 
 | `retta` | retta di costruzione: `pos`, `angolo` (0). È senza fine: si disegna lunga quanto tutto il resto del disegno, più un margine | maniglie |
 | `nuvola` | revisione, sul lucido REVISIONE: `punti` (il contorno, dal terzo in su; un punto solo è una nota su un punto), `nota` (testo, vuota), `numero` (testo, vuoto; i comandi danno il primo libero dopo il più alto), `stato` (`aperta`, `chiusa`), `data` (testo: il giorno, letto dall'orologio quando nasce), `autore` (testo, vuoto: solo se chi usa l'app lo scrive). Archi, bollo e testo sono in millimetri di carta | tablet e telefono |
 | `legenda` | `pos` (angolo in alto a sinistra), `titolo`, `colonne` (1), `larghezza` (di una colonna), `testo` (altezza delle maiuscole), `campione` (larghezza della casella), tutte e tre in millimetri di carta; `conteggio`, `superficie`, `lunghezza`, `cornice` (booleani). Fuori dai campi dichiarati: `fonti` (nomi, nell'ordine dei gruppi), `simboli` (`blocco` o `categoria`), `da` (`{ lucidi, zona, tavola, finestra }`), `titoli`, `correzioni`, `ordine`, `aggiunte`. Le voci non si salvano: si leggono dal disegno (C7) | legende |
+| `abaco` | `pos`, `titolo`, `ordina` (`codice`, `misura`), `totali`, `testo`, `figura`, `larghezza` (0: quanto serve), in millimetri di carta. Fuori dai campi dichiarati: `generi`, `colonne`, `da` (come la legenda), `correzioni`. Le righe non si salvano |
 
 In DXF, DWG, SVG e stampa i tipi del modulo maniglie escono scomposti nelle loro primitive: ellisse in una polilinea chiusa, retta in una linea, punto in due linee, paragrafo in un testo per riga, direttrice in linee, punta piena e testi.
 
@@ -312,6 +318,8 @@ legRaccogli(doc, oggetti, legenda)   // -> [{ fonte, titolo, voci }]: il motore,
 legGuarda(doc, legenda)   // -> { doc, oggetti, manca }: che cosa legge. Con da.tavola e da.finestra, ciò che quella finestra mostra, alla sua scala
 legGruppi(doc, legenda, { nascoste })   // -> gli stessi gruppi per un oggetto legenda, con le correzioni già applicate
 ```
+
+**Abaco** (`37-m-abaco.js`): la tabella dei soli pezzi usati in un disegno, per genere. Come la legenda tiene solo impostazioni e correzioni, e le righe nascono dal disegno. `abaTabelle(doc, abaco, { nascoste })` dà `{ doc, manca, tabelle: [{ genere, titolo, righe, senza }] }`; `senza` conta i pezzi senza codice. Un abaco non conta legende, abachi e blocchi che ne contengono; una legenda non conta gli abachi. Dettagli in `docs/moduli/abaco.md`.
 
 ## D. Comandi
 
@@ -581,6 +589,18 @@ voceContesto({ dove: 'selezione', id: 'conta', titolo: 'Conta', ordine: 200, qua
 | `tavola` | `{ tavola, punto }`, punto in millimetri di carta | il foglio nello spazio carta, fuori dalle finestre |
 | `finestra` | `{ tavola, finestra, punto }` | una finestra di una tavola, che viene scelta. I dati sono quelli all'apertura: chi li mostra li rilegge dal disegno. Dentro una finestra valgono `selezione` e `vuoto` |
 
+### G9. File corte
+
+Dove le scelte sono molte (categorie, varianti, temi, fonti di una legenda) un pannello le mette su una riga sola, con un più in fondo che apre le altre (`src/53-file-corte.js`). Un pannello nuovo con più scelte di quante ne stiano in una riga la usa.
+
+```js
+filaCorta({ id: 'tex-categorie', etichetta: 'Categorie delle texture', pulsanti: [nodi] })
+filaCorta({ id, etichetta, gruppi: [['Interni', [nodi]], ...], gruppo: 0 })   // chiusa si vede solo quel gruppo; aperta tutti, con i titoli
+// classe: altre classi; molte: true se si sceglie più di una voce (scegliere non richiude)
+```
+
+Chiusa, le voci con `aria-pressed="true"` hanno la precedenza: quella scelta si vede sempre. Se ci stanno tutte il più non c'è. Il pulsante è `#<id>-piu`. Nelle prove: `filaVoce(p, 'tex-categorie', '#tex-cat-esterni')`; per la tavolozza `p.click(await strumento(p, 'taglia'))`.
+
 ## H. Formati di file e archivio
 
 ### H1. Convertitori
@@ -728,3 +748,18 @@ sincVoce({
 3. **Con il browser** (`prove/banco.mjs`): `pagina({ largo, alto, tema, tocco })` dà `{ p, contesto, chiudi }` con l'app pronta; `riga(p, 'L 0;0 4;0', '')`, `stato(p)`, `oggetti(p)`, `esegui(p, nome, argomenti, fonte)`, `clicDisegno(p, [x, y], { modifiers })`, `trascinaDisegno(p, da, a)`, `schermoDi(p, punto)`, `tinta(p, punto, ruoli)`, `salvato(p)`, `tela(p)`, `composta(p, dove)`, `vai(p, 'disegni')`, `scarico`, `avvisoIntero`, `finestraAperta`, `quieta`. Il banco copia anche la cartella `lib/`. Il servizio finto dell'assistente è `servizioFinto()` in `prove/assistente-banco.mjs`: nessuna prova fa richieste vere.
 4. `composta(p, dove)` va chiamata in ogni schermata e pannello nuovo: nessuno scorrimento laterale, bersagli di almeno 44 px (24 nell'area di lavoro su computer), testi con contrasto di almeno 4,50 misurato a schermo, nessuna didascalia fissa.
 5. Modelli da cui partire: `prove/nucleo.test.mjs` per un comando o un tipo, `prove/lavoro-schermo.test.mjs` per un gesto a schermo; l'ultima prova di quel file registra un pannello, una voce di menu, un interruttore e un gesto come farebbe un modulo.
+
+## M. Fonti, tipologie, nodi, regole
+
+1. **Fonti** (`37-libreria-fonti.js`). Una voce della libreria dice da quale testo viene con `fonte: ['neufert', 130]`, o con più coppie `[['neufert', 130], ['allen', 41]]`: id di `LIB_FONTI` e pagina del libro stampato, non del file. Senza `fonte` la voce è della libreria stessa. I disegni sono sempre propri: dalla fonte vengono misure e schemi, mai figure. `stato: 'verificare'` dice che una misura va confrontata con la norma in uso.
+2. **Filtri**. `libFiltra(voci, filtri)` è l'unico punto in cui si sceglie: genere, categoria, fonte, vista, scala, stato, larghezza, profondità, parole. Lo usano il pannello Libreria, a mano, e il comando LIBRERIA, cioè anche l'assistente. Una categoria nuova di blocchi si aggiunge a `LIB_CATEGORIE` e a `LIB_SOGLIE`. Le categorie lunghe si sfogliano a parti (`libParte`): i nodi per nome, `LIB_PARTI_NODI`, le stratigrafie per genere, le regole per tema.
+3. **Voce del catalogo**, oltre a C1 punto 6: nel nono posto si aggiungono, tutti facoltativi, `fonte`, `vista` (`pianta` se manca, `prospetto`, `fianco`, `sezione`), `stato`, `parole` (per la ricerca), `ruoli`, `tipologia`.
+4. **Dettagli** (`tipo: 'dettaglio'`): nodi e stratigrafie hanno i livelli 5, 10 e 20 e, come `oggetti`, quello di 1:50, che vale fino a 1:150; oltre non si disegnano. `libLivelloFine(scala)` sceglie anche 2, 5 e 10; `libLivello` resta com'era, da 20 in su. Scritte e richiami solo fino a 1:20. I segni si fanno con `37-dettagli.js`.
+5. **Penne nei blocchi**: un oggetto dentro un blocco tiene la sua `penna`, come già il suo `tipoLinea`.
+6. **Texture nei blocchi pronti**: un blocco della libreria porta nel campo `texture` le definizioni che usa, come quelli personali; entrando nel disegno gliele lascia.
+7. **Materiali** (`LIB_MATERIALI`): sono dell'app, non del documento, e si indicano con il loro id. Un id non cambia e non si toglie: starebbe nei disegni. Ognuno dice la sua texture in sezione, oppure la linea se è un foglio. Le proprietà termiche non ci sono ancora.
+8. **Tipologie nel documento**: `doc.tipologie = [{ id: 'k7', di, codice, titolo, strati: [{ materiale, spessore, titolo? }], origine?, fonte?, stato?, cambiata? }]`, campo presente solo se ce n'è almeno una. `di`: muro, tramezzo, solaio, tetto, terra, controsoffitto. Si scrive solo con `tplScrivi`. TIPOLOGIA, azione nuova, con il nome di una stratigrafia della libreria la copia nel disegno, di qualsiasi genere, con il primo codice libero; se c'è già dice quale. Una tipologia scritta male si salta all'apertura. Non alza la versione del formato: chi non la conosce vede muri senza strati. `di` può essere anche porta, finestra o pilastro: al posto degli strati ci sono `campi` (le misure che il pezzo prende) e, se servono, `dati` liberi (materiale, vetro, note). Porta, finestra e pilastro hanno `tipologia`, facoltativo. `tplDelPezzo(doc, o)` dà la tipologia che il pezzo segue, `tplDiversi(t, o)` i campi cambiati a mano: un pezzo cambiato a mano resta com'è e si conta come diverso. `tplRicava(ctx, oggetti)` crea quelle che mancano. Un cambio di larghezza tiene fermo il cardine della porta, il centro di finestre e due ante; chi non ci sta nel muro resta com'era.
+9. **Muro**: `tipologia` (facoltativo) è l'id di una tipologia del disegno; `rovescio: true` mette il primo strato a destra di chi va da `da` ad `a` invece che a sinistra. Il primo strato è l'esterno. Lo spessore del muro resta il dato che conta: se non è la somma degli strati, perché cambiato a mano, il muro si disegna senza strati e non segue più la tipologia. La tipologia di un muro può avere anche solo `campi: { spessore }`, finché non riceve gli strati. Gli strati si vedono da 1:70 in giù, con le campiture da 1:35.
+10. **Nodi**: un nodo dichiara in `ruoli` le stratigrafie che mette insieme, le riceve già risolte, e in `serve: { ruolo: 'criteri' }` (nono posto della voce) che cosa devono avere (`NOS_CRITERI`, `37-nodi.js`): nessuno spessore di strato è scritto nel disegno del nodo, che è `disegno(livello, scelte)`. Il comando NODO ne fa un blocco del disegno con `origine.nodo`, `ruoli` e `tipologie` (una copia di quelle usate). Quando cambia una tipologia del disegno i suoi nodi si rifanno nello stesso passo (`nosDopoPasso`); se non possono, o se la tipologia è eliminata, restano com'erano. Un richiamo che parla di uno strato passa da `nosDi`. AGGIORNABLOCCHI rifà un nodo di un'edizione prima con i suoi ruoli. NODO, azione cambia, con `nodo` mette quel nodo al posto dei blocchi indicati.
+11. **Regole** (`LIB_REGOLE`): misure e regole scritte, ognuna con la fonte. Le leggono il pannello e il comando REGOLE. Non sono norme e non si applicano da sole.
+12. **Esiti lunghi**: un comando di sola lettura può dichiarare `accorcia(esito, limite)`: quando l'esito intero non entra in una risposta, l'assistente riceve quello corto. Lo usano LIBRERIA e REGOLE.

@@ -95,6 +95,10 @@ comando({
     if (blocco && !b) throw erroreUtente('Il blocco ' + blocco + ' non è nel disegno', 'argomento');
     const fatti = [];
     for (const suo of b ? [b] : Object.values(doc.blocchi)) {
+      if (nosNodo(suo) && suo.origine.nodo) {   // un nodo con gli strati scelti si rifà con i suoi; se non si può più, resta com'è
+        if ((suo.origine.edizione || 1) < LIB_EDIZIONE) try { fatti.push(nosMetti(ctx, suo.origine.nodo, suo.ruoli, { da: suo, rifai: suo.nome })); } catch (e) { if (!e.utente) throw e; ctx.di(suo.nome + ' resta com\'è. ' + e.message); }
+        continue;
+      }
       const nuovo = libAggiornabile(suo);
       if (!nuovo) continue;
       const pronto = disDaBlocco(ctx, texDaBlocco(ctx, libPerDisegno(doc, nuovo))), campi = Object.fromEntries(Object.keys(suo).filter(k => !(k in pronto)).map(k => [k, undefined]));

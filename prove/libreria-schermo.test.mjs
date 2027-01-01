@@ -2,7 +2,7 @@
 // con categorie, ricerca e miniature, inserimento con anteprima e appoggio al muro, aperture che seguono il muro, blocco dalla selezione.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pagina, riga, stato, oggetti, schermoDi, clicDisegno, tinta, esegui, tela, finche, composta, salvato } from './banco.mjs';
+import { pagina, riga, stato, oggetti, schermoDi, clicDisegno, tinta, esegui, tela, finche, composta, salvato, categoria, filaVoce } from './banco.mjs';
 
 const tondo = v => JSON.parse(JSON.stringify(v), (k, x) => typeof x === 'number' ? Math.round(x * 100) / 100 : x);
 const IMMAGINI = process.env.IMMAGINI;
@@ -21,7 +21,7 @@ test('muri, porta e vani a schermo: tavolozza, riga di comando, due clic, campit
     ['Muro (MU)', 'Porta (PO)', 'Finestra (FIN)', 'Portafinestra (PF)', 'Apri muro (AM)', 'Pilastro (PIL)']);
   await p.click('#menu-inserisci');
   const leggi = () => p.evaluate(() => [...document.querySelectorAll('.menu button')].map(b => b.textContent.trim())), voci = await leggi();
-  assert.deepEqual(voci.slice(voci.indexOf('Edilizia'), voci.indexOf('Edilizia') + 6), ['Edilizia', 'Esterni', 'Inserisci bloccoI', 'Crea bloccoB', 'Libreria dei blocchi', 'Gestione dei blocchi'], 'nel menu, dopo le voci del disegno e prima dei sottofondi');
+  assert.deepEqual(voci.slice(voci.indexOf('Edilizia'), voci.indexOf('Edilizia') + 6), ['Edilizia', 'Esterni', 'Inserisci bloccoI', 'Crea bloccoB', 'Libreria', 'Gestione dei blocchi'], 'nel menu, dopo le voci del disegno e prima dei sottofondi');
   await p.locator('.menu > button', { hasText: 'Edilizia' }).click();
   assert.deepEqual((await leggi()).filter(v => /^(Muro|Porta|Finestra|Apri|Pilastro)/.test(v)), ['MuroMU', 'PortaPO', 'FinestraFIN', 'PortafinestraPF', 'Apri muroAM', 'PilastroPIL']);
   await p.keyboard.press('Escape');
@@ -79,24 +79,38 @@ for (const tema of ['dark', 'light']) test('pannello Libreria in tema ' + tema +
   await finche(p, v => W.vista.largo === v - 248, largo);
   assert.deepEqual(await p.evaluate(() => [document.body.dataset.libreria, document.getElementById('azione-libreria').getAttribute('aria-pressed'), D.imp.stati.libreria, Math.round(document.getElementById('pannello-libreria').getBoundingClientRect().height) > 600]), ['aperta', 'true', true, true]);
   // il pannello: testata con la "i", ricerca, categorie, un riquadro per famiglia, miniature della prima
-  assert.deepEqual(await p.evaluate(() => [document.querySelector('#pannello-libreria h2').textContent, !!document.querySelector('#pannello-libreria [data-i="libreria"]'), [...document.querySelectorAll('.lib-cat')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')),
+  assert.deepEqual(await p.evaluate(() => [document.querySelector('#pannello-libreria h2').textContent, !!document.querySelector('#pannello-libreria [data-i="libreria"]'), [...document.querySelectorAll('.lib-cat')].filter(b => !b.hidden).map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')),
     document.querySelectorAll('.lib-voce').length, document.querySelector('#lib-voce-WC').getAttribute('aria-label'), document.querySelector('#lib-voce-WC svg path').getAttribute('d').length > 50]),
-    ['Libreria', true, ['Sanitari*', 'Cucina', 'Arredi', 'Elettrico', 'Idrico', 'Verde', 'Sosta', 'Strade', 'Urbano', 'Esterni', 'Territorio', 'Simboli', 'Disegno', 'Personali', 'Preferiti', 'Recenti'], 6, 'Inserisci Vaso con cassetta, 0,38 x 0,57 m. Altre varianti: 2', true]);
+    ['Libreria', true, ['Filtri', 'Sanitari*', 'Cucina', 'Arredi'], 6, 'Inserisci Vaso con cassetta, 0,38 x 0,57 m. Altre varianti: 2', true]);
+  // le categorie stanno su una riga sola: il più apre quelle di tutti i reparti, scelta una la fila si richiude e la mostra
+  const fila = () => p.evaluate(() => { const n = [...document.querySelectorAll('#lib-categorie > *')].filter(b => !b.hidden); return [new Set(n.filter(b => b.matches('button')).map(b => Math.round(b.offsetTop / 4))).size, n.filter(b => b.matches('h3')).map(b => b.textContent).join(' ')]; });
+  assert.deepEqual(await fila(), [1, '']);
+  await p.click('#lib-categorie-piu'); await composta(p, 'categorie aperte, ' + tema);
+  assert.equal((await fila())[1], 'Interni Impianti Esterni Costruzione Altro');
+  await p.click('#lib-cat-verde');
+  assert.deepEqual([...await fila(), await p.isVisible('#lib-cat-verde')], [1, '', true]);
+  // i nodi si sfogliano a parti, in una seconda fila
+  await categoria(p, 'nodi'); await filaVoce(p, 'lib-parti', '#lib-parti [data-parte="Terra"]');
+  assert.ok(await p.isVisible('#lib-voce-NODO-PLATEA') && !(await p.$('#lib-voce-NODO-COLMO'))); await composta(p, 'nodi a parti, ' + tema);
+  await categoria(p, 'sanitari');
   await composta(p, 'pannello Libreria, sanitari, ' + tema);
   // la ricerca vale su tutte le categorie e lascia il fuoco nella casella
   await p.fill('#lib-cerca', 'letto');
-  assert.deepEqual(await p.evaluate(() => [[...document.querySelectorAll('.lib-voce')].map(b => b.dataset.blocco), document.activeElement.id, document.querySelectorAll('.lib-cat[aria-pressed="true"]').length]), [['LETTO-80', 'LETTO-SINGOLO', 'LETTO-PIAZZA-E-MEZZA', 'LETTO-140', 'LETTO-MATRIMONIALE', 'LETTO-180'], 'lib-cerca', 0]);
+  assert.deepEqual(await p.evaluate(() => [[...document.querySelectorAll('.lib-voce')].map(b => b.dataset.blocco), document.activeElement.id, document.querySelectorAll('.lib-categorie .lib-cat[aria-pressed="true"]').length]), [['LETTO-80', 'LETTO-SINGOLO', 'LETTO-PIAZZA-E-MEZZA', 'LETTO-140', 'LETTO-MATRIMONIALE', 'LETTO-180', 'LETTO-DEGENZA', 'LETTO-A-CASTELLO', 'LETTO-ESTRAIBILE', 'LETTO-A-SCOMPARSA-90', 'LETTO-A-SCOMPARSA-160', 'LETTO-A-SCOMPARSA-ORIZZONTALE', 'DIVANO-LETTO'], 'lib-cerca', 0]);
   await p.fill('#lib-cerca', 'zzz');
-  assert.equal(await p.textContent('#lib-vuoto'), 'Nessun blocco con questo nome');
+  assert.equal(await p.textContent('#lib-vuoto'), 'Nessuna voce con questo nome o con questi filtri');
   await composta(p, 'pannello Libreria, ricerca senza esito, ' + tema);
   // ogni categoria ha le sue miniature, tutte disegnate
-  for (const [categoria, quanti] of [['cucina', 8], ['arredi', 11], ['elettrico', 11], ['idrico', 10], ['verde', 7], ['mezzi', 5], ['strade', 9], ['urbano', 9], ['esterni', 11], ['territorio', 8], ['simboli', 6]]) {
-    await p.click('#lib-cat-' + categoria);
-    assert.deepEqual(await p.evaluate(() => [document.querySelectorAll('.lib-voce').length, [...document.querySelectorAll('.lib-voce svg')].every(s => s.getBoundingClientRect().width > 30 && s.querySelector('path').getAttribute('d').length > 20), document.getElementById('lib-cerca').value]), [quanti, true, ''], categoria);
+  // (una famiglia di varianti vale un riquadro)
+  for (const quale of await p.evaluate(() => LIB_CATEGORIE.map(c => c[0]).filter(c => !['disegno', 'personali'].includes(c)))) {
+    const quanti = await p.evaluate(c => Math.min(LIB_PAGINE, new Set(libTutte().filter(v => v.categoria === c).map(v => v.famiglia || v.chiave)).size), quale);
+    assert.ok(quanti >= 3, quale);
+    await categoria(p, quale);
+    assert.deepEqual(await p.evaluate(() => [document.querySelectorAll('.lib-voce').length, [...document.querySelectorAll('.lib-voce svg')].every(s => s.getBoundingClientRect().width > 30 && [...s.querySelectorAll('path')].map(x => x.getAttribute('d')).join('').length > 20), document.getElementById('lib-cerca').value]), [quanti, true, ''], quale);
   }
   await composta(p, 'pannello Libreria, simboli, ' + tema);
   // inserimento: un tocco sulla miniatura avvia il comando; vicino al muro l'anteprima si appoggia; un clic posa il blocco
-  await p.click('#lib-cat-sanitari');
+  await categoria(p, 'sanitari');
   await p.click('#lib-voce-LAVABO');
   assert.deepEqual((({ comando, richiesta, invito }) => [comando, richiesta, invito])(await stato(p)), ['inserisci', 'punto', 'INSERISCI BLOCCO  Punto d\'inserimento di LAVABO [Ruota/Specchia/Angolo/Fattore/Libero]:']);
   const [x, y] = await schermoDi(p, [5.7, 3]);
@@ -110,7 +124,7 @@ for (const tema of ['dark', 'light']) test('pannello Libreria in tema ' + tema +
   await tela(p);
   assert.equal(await tinta(p, [5.37, 3], ['ink-piombo', 'tavolo']), 'ink-piombo', 'il bordo del lavabo si vede, verso la stanza');
   // con Ruota dai pulsanti delle opzioni, lontano dai muri
-  await p.click('#lib-cat-arredi');
+  await categoria(p, 'arredi');
   await p.click('#lib-voce-TAVOLO-4-POSTI');
   await p.click('#opzioni button:has-text("Ruota")');
   await clicDisegno(p, [3, 3]);
@@ -130,7 +144,7 @@ for (const tema of ['dark', 'light']) test('pannello Libreria in tema ' + tema +
   assert.equal((await stato(p)).invito, 'CREA BLOCCO  Nome del nuovo blocco:');
   await riga(p, 'POZZETTO', '9;3');
   assert.deepEqual(await p.evaluate(() => [Object.keys(W.doc.blocchi).includes('POZZETTO'), W.doc.oggetti.at(-1).blocco, W.doc.oggetti.length]), [true, 'POZZETTO', 7]);
-  await p.click('#lib-cat-disegno');
+  await categoria(p, 'disegno');
   assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.lib-voce')].map(b => [b.dataset.blocco, b.querySelector('svg path').getAttribute('d').length > 20])), [['POZZETTO', true]]);
   await p.click('#lib-voce-POZZETTO');
   await clicDisegno(p, [9, 5]);
@@ -145,7 +159,7 @@ for (const tema of ['dark', 'light']) test('pannello Libreria in tema ' + tema +
   // si chiude dal suo pulsante, e dal menu Inserisci si riapre
   await p.click('#lib-chiudi');
   assert.deepEqual(await p.evaluate(() => [getComputedStyle(document.getElementById('pannello-libreria')).display, document.getElementById('azione-libreria').getAttribute('aria-pressed')]), ['none', 'false']);
-  await p.click('#menu-inserisci'); await p.click('.menu button:has-text("Libreria dei blocchi")');
+  await p.click('#menu-inserisci'); await p.click('.menu button:has(:text-is("Libreria"))');
   assert.equal(await p.evaluate(() => document.body.dataset.libreria), 'aperta');
   await composta(p, 'pannello Libreria riaperto, ' + tema);
   await chiudi();
@@ -156,7 +170,7 @@ test('scheda della voce scelta: varianti, disegno a ogni scala, preferiti, recen
   await p.click('#azione-libreria');
   assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('lib-scheda')).display), 'none', 'senza una voce scelta la scheda non c\'è');
   await p.click('#lib-voce-LAVABO');
-  const scheda = () => p.evaluate(() => [document.querySelector('.lib-testa strong').textContent, [...document.querySelectorAll('.lib-varianti button')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')),
+  const scheda = () => p.evaluate(() => [document.querySelector('.lib-testa strong').textContent, [...document.querySelectorAll('.lib-varianti .lib-cat')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')),
     [...document.querySelectorAll('.lib-scala')].map(s => s.dataset.scala + (s.querySelector('svg') ? '' : ' no') + (s.getAttribute('aria-current') ? '*' : ''))]);
   assert.deepEqual(await scheda(), ['Lavabo', ['0,40', '0,60*', '0,80', '1,20'], ['20', '50', '100*', '200', '500', '1000 no', '2000 no', '5000 no']]);
   // un'altra variante: il comando riparte con quella
@@ -169,7 +183,7 @@ test('scheda della voce scelta: varianti, disegno a ogni scala, preferiti, recen
   // preferiti e recenti restano nelle preferenze
   await p.click('#lib-preferito');
   assert.equal(await p.getAttribute('#lib-preferito', 'aria-pressed'), 'true');
-  const elenco = async id => { await p.click('#lib-cat-' + id); return p.evaluate(() => [...document.querySelectorAll('.lib-voce')].map(b => b.dataset.blocco)); };
+  const elenco = async id => { await categoria(p, id); return p.evaluate(() => [...document.querySelectorAll('.lib-voce')].map(b => b.dataset.blocco)); };
   assert.deepEqual([await elenco('preferiti'), await elenco('recenti'), await p.evaluate(() => JSON.parse(JSON.stringify(D.imp.libreria)))], [['LAVABO-80'], ['LAVABO-80', 'LAVABO'], { preferiti: ['LAVABO-80'], recenti: ['LAVABO-80', 'LAVABO'] }]);
   // al posto dei selezionati
   await p.click('#lib-voce-LAVABO'); await p.keyboard.press('Escape');
@@ -177,7 +191,7 @@ test('scheda della voce scelta: varianti, disegno a ogni scala, preferiti, recen
   await p.click('#lib-sostituisci');
   assert.equal((await oggetti(p)).at(-1).blocco, 'LAVABO');
   // una linea: il riquadro avvia TRACCIATO con quel segno
-  await p.click('#lib-cat-verde'); await p.click('#lib-voce-linea-siepe');
+  await categoria(p, 'verde'); await p.click('#lib-voce-linea-siepe');
   assert.deepEqual((({ comando, richiesta }) => [comando, richiesta])(await stato(p)), ['tracciato', 'punto']);
   await clicDisegno(p, [1, 1]); await clicDisegno(p, [5, 1]); await riga(p, '');
   const siepe = (await oggetti(p)).at(-1);
@@ -186,11 +200,11 @@ test('scheda della voce scelta: varianti, disegno a ogni scala, preferiti, recen
   // libreria personale: dal disegno al dispositivo, e resta riaprendo l'app
   await riga(p, 'C 9;3 0,40', 'B POZZETTO', (await oggetti(p)).at(-1).id, '');
   if ((await stato(p)).comando) { await riga(p, (await oggetti(p)).at(-1).id, '', '9;3'); }
-  await p.click('#lib-cat-disegno'); await p.click('#lib-voce-POZZETTO'); await p.keyboard.press('Escape');
+  await categoria(p, 'disegno'); await p.click('#lib-voce-POZZETTO'); await p.keyboard.press('Escape');
   await p.click('#lib-salva');
   await finche(p, () => Object.keys(LIB_PERSONALI.blocchi).length === 1);
   await salvato(p); await p.reload();
-  await finche(p, () => typeof W !== 'undefined' && W && document.querySelector('#lib-cat-personali'));
+  await finche(p, () => typeof W !== 'undefined' && W && document.querySelector('#lib-categorie'));
   assert.deepEqual(await p.evaluate(() => Object.keys(LIB_PERSONALI.blocchi)), ['POZZETTO']);
   await chiudi();
 });
@@ -228,5 +242,35 @@ test('coordinate di una carta tecnica: tela, zoom e agganci come vicino all\'ori
   await riga(p, '@1;0', '');
   const linea = (await oggetti(p)).at(-1);
   assert.deepEqual([linea.tipo, linea.da.map((v, i) => Math.round((v - O[i]) * 1e6) / 1e6)], ['linea', [6.15, 5]], 'aggancio al capo della faccia del muro');
+  await chiudi();
+});
+
+for (const tema of ['light', 'dark']) test('filtri, stratigrafie, nodi e regole nel pannello, tema ' + tema, async () => {
+  const { p, chiudi } = await pagina({ tema }), quante = () => p.evaluate(() => Number(document.querySelector('.lib-conto').textContent.split(' ')[0]));
+  await p.click('#azione-libreria');
+  // i filtri prendono il posto delle categorie, si sommano, e il pulsante dice quanti sono
+  await p.click('#lib-filtri-apri');
+  assert.deepEqual(await p.evaluate(() => [document.querySelectorAll('.lib-categorie').length, document.activeElement.id, document.getElementById('lib-filtri-apri').getAttribute('aria-expanded'), document.getElementById('lib-filtri-togli').disabled]), [0, 'lib-filtri-apri', 'true', true]);
+  await p.selectOption('#lib-filtro-genere', 'stratigrafia'); const tutte = await quante();
+  await p.selectOption('#lib-filtro-fonte', 'allen'); const allen = await quante();
+  assert.ok(tutte > allen && allen > 5, tutte + ' > ' + allen);
+  assert.equal(await p.textContent('#lib-filtri-apri'), 'Filtri 2');
+  await p.fill('#lib-cerca', 'cartongesso'); assert.ok(await quante() < allen);
+  await composta(p, 'pannello Libreria, filtri, ' + tema);
+  await p.click('#lib-filtri-togli'); await p.fill('#lib-cerca', '');
+  assert.equal(await p.textContent('#lib-filtri-apri'), 'Filtri');
+  await p.click('#lib-filtri-apri');
+  // una stratigrafia: strati, fonte, e i muri che ne nascono
+  await categoria(p, 'stratigrafie'); await p.click('#lib-voce-M-CAPPOTTO-LATERIZIO'); await p.keyboard.press('Escape');
+  assert.deepEqual(await p.evaluate(() => [document.querySelectorAll('.lib-strati li').length, document.querySelector('.lib-fonte').textContent.startsWith('Fonte: Neufert')]), [4, true]);
+  await composta(p, 'scheda di una stratigrafia, ' + tema);
+  await p.click('#lib-muro'); await clicDisegno(p, [1, 1]); await clicDisegno(p, [4, 1]); await p.keyboard.press('Enter');
+  assert.deepEqual(await p.evaluate(() => [W.doc.tipologie.length, W.doc.oggetti.map(o => [o.tipo, o.spessore])]), [1, [['muro', 0.413]]]);
+  // un nodo dice che è adattato; una regola si legge nella scheda e non avvia nulla
+  await categoria(p, 'nodi'); await p.click('#lib-voce-NODO-SOLAIO-CAPPOTTO'); await p.keyboard.press('Escape');
+  assert.match(await p.textContent('.lib-fonte'), /Schema adattato/);
+  await categoria(p, 'regole'); await p.click('[data-regola="ACCESSIBILITA-01"]');
+  assert.deepEqual(await p.evaluate(() => [document.querySelector('.lib-valore').textContent, !!document.querySelector('.lib-verificare'), W.sessione.attiva()]), ['150,00 cm', true, null]);
+  await composta(p, 'regole, ' + tema);
   await chiudi();
 });

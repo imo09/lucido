@@ -112,8 +112,8 @@ pannello({
   disegna: () => (statoAcceso('texture') ? [
     el('div.lib-cerca', {}, el('input', { type: 'search', id: 'tex-cerca', 'aria-label': 'Cerca una texture', placeholder: 'Cerca texture, superfici, motivi', autocomplete: 'off', value: TEX_STATO.cerca,
       oninput: e => { TEX_STATO.cerca = e.target.value; texMenuAggiorna(); }, onkeydown: e => e.stopPropagation() })),
-    el('div.lib-categorie', { role: 'group', 'aria-label': 'Categorie delle texture' }, texCategorieMenu().map(([id, titolo, breve]) =>
-      el('button.lib-cat.tex-cat', { type: 'button', id: 'tex-cat-' + id, 'data-categoria': id, 'aria-pressed': String(!TEX_STATO.cerca.trim() && id === TEX_STATO.categoria), title: titolo, testo: breve, onclick: () => { TEX_STATO.categoria = id; TEX_STATO.cerca = ''; notizia('texture'); } }))),
+    filaCorta({ id: 'tex-categorie', classe: 'tex-categorie', etichetta: 'Categorie delle texture', pulsanti: texCategorieMenu().map(([id, titolo, breve]) =>
+      el('button.lib-cat.tex-cat', { type: 'button', id: 'tex-cat-' + id, 'data-categoria': id, 'aria-pressed': String(!TEX_STATO.cerca.trim() && id === TEX_STATO.categoria), title: titolo, testo: breve, onclick: () => { TEX_STATO.categoria = id; TEX_STATO.cerca = ''; notizia('texture'); } })) }),
     el('div', { id: 'tex-voci' }, texVoci()),
     el('div', { id: 'tex-scheda' }, texScheda())
   ] : [])

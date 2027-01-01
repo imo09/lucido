@@ -1,0 +1,10 @@
+/* FILE CORTE: una riga di scelte con il più in fondo (53-file-corte.js) */
+.fila { display: flex; align-items: center; gap: 4px; padding: 0 8px 8px 12px; }
+.fila > * { flex: none; }
+.fila > [hidden] { display: none; }
+.fila[data-aperta="si"] { flex-wrap: wrap; }
+.fila-titolo { width: 100%; margin: 4px 0 0; color: var(--testo-2); font-size: 11px; font-weight: 400; line-height: 16px; }
+.fila-piu { display: grid; place-items: center; width: 26px; height: 24px; padding: 0; border: 1px solid var(--contorno); border-radius: 4px; background: none; color: var(--testo); }
+.fila:not([data-aperta="si"]) .fila-piu { margin-left: auto; }
+.fila-piu svg { width: 14px; height: 14px; }
+.fila-piu:hover, .fila-piu[aria-expanded="true"] { background: var(--accento-fondo); border-color: var(--accento-testo); color: var(--accento-testo); }

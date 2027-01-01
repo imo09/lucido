@@ -46,9 +46,12 @@ function dispNodoRaccolto(g, voci, forma) {
   return b;
 }
 
-// L'ultimo pulsante di un gruppo in colonna o in fila: apre il menu dei suoi comandi meno usati e di quelli che non ci stanno
-function dispNodoAltri(g) {
-  const b = el('button.strumento.altri', { type: 'button', id: 'strumenti-altri-' + g.id, 'aria-label': 'Altri: ' + g.titolo, title: 'Altri comandi: ' + g.titolo, 'aria-haspopup': 'menu', 'aria-expanded': 'false', hidden: !g.altri.length, onclick: () => menuApri(b, b.dispAltri) }, icona('punti'));
+// L'ultimo pulsante di un gruppo. In fila apre il menu dei comandi che non si vedono; in colonna ogni gruppo sta su una riga sola e qui c'è
+// un più, che apre gli altri sul posto: aperto resta aperto, anche la volta dopo (D.imp.gruppiAperti).
+const dispAperti = () => (Array.isArray(D.imp.gruppiAperti) ? D.imp.gruppiAperti : []);
+function dispNodoAltri(g, forma) {
+  const colonna = forma === 'colonna', b = el('button.strumento.altri', { type: 'button', id: 'strumenti-altri-' + g.id, 'aria-label': 'Altri: ' + g.titolo, title: 'Altri comandi: ' + g.titolo, 'aria-haspopup': colonna ? false : 'menu', 'aria-expanded': 'false', hidden: !g.altri.length,
+    onclick: () => { if (!colonna) return menuApri(b, b.dispAltri); const a = dispAperti(); D.imp.gruppiAperti = a.includes(g.id) ? a.filter(x => x !== g.id) : [...a, g.id]; salva(); dispTrabocco(); } }, icona(colonna ? 'aggiungi' : 'punti'));
   b.dispFissi = g.altri.length > 0;
   b.dispAltri = () => { const nascosti = new Set([...b.parentElement.querySelectorAll('.strumento[data-comando]')].filter(n => n.hidden).map(n => n.dataset.comando)); return g.comandi.filter(c => nascosti.has(c.nome) || g.altri.includes(c.nome)).map(dispVoceDi); };
   return b;
@@ -68,7 +71,8 @@ function tavolozzaCostruisci() {
   const altro = el('button.strumento', { type: 'button', id: 'strumenti-altro', 'aria-label': 'Altri strumenti', title: 'Altri strumenti: quelli che non ci stanno in larghezza', 'aria-haspopup': 'menu', 'aria-expanded': 'false', hidden: true, onclick: () => menuApri(altro, dispVociAltro) }, icona('punti'));
   radice.replaceChildren(...[!nastro && el('div.tavolozza-presa', { title: 'Trascina per agganciare altrove la tavolozza' }),
     el('div.gruppi', {}, gruppi.map(g => el('div.gruppo-strumenti', { 'data-gruppo': g.id }, el('h2', { testo: g.titolo }), el('div', { role: 'group', 'aria-label': g.titolo },
-      g.raccolto ? dispNodoRaccolto(g, (voci[g.id] || dispVociDi(g.id)), forma) : [...g.comandi.filter(c => !g.altri.includes(c.nome)).map(c => dispNodoComando(c, forma)), ...(voci[g.id] || []).map(v => dispNodoVoce(v, forma)), !nastro && dispNodoAltri(g)].filter(Boolean))))),
+      g.raccolto ? dispNodoRaccolto(g, (voci[g.id] || dispVociDi(g.id)), forma) : [...g.comandi.filter(c => !g.altri.includes(c.nome)).map(c => dispNodoComando(c, forma)), ...(voci[g.id] || []).map(v => dispNodoVoce(v, forma)),
+        ...(forma === 'colonna' ? g.comandi.filter(c => g.altri.includes(c.nome)).map(c => { const n = dispNodoComando(c, forma); n.dataset.altri = 'si'; return n; }) : []), !nastro && dispNodoAltri(g, forma)].filter(Boolean))))),
     altro].filter(Boolean));
   if (W) tavolozzaAggiorna();
   dispTrabocco();
@@ -100,20 +104,18 @@ function dispTrabocco() {
   for (const b of pulsanti.reverse()) if (b.getBoundingClientRect().right > limite) b.hidden = true; else break;
   for (const g of gruppi.children) g.hidden = [...g.querySelectorAll('.strumento')].every(b => b.hidden);
 }
-// dispColonna(gruppi): in colonna la tavolozza non scorre finché si può: a turno il gruppo che finora ha ceduto meno dà una riga al suo pulsante "Altri"
+// dispColonna(gruppi): in colonna ogni gruppo sta su una riga; se non ci sta tutto, l'ultimo posto è del più che apre gli altri
 function dispColonna(gruppi) {
   if (!gruppi.clientHeight) return;
-  const stile = getComputedStyle(gruppi), largo = gruppi.clientWidth - parseFloat(stile.paddingLeft) - parseFloat(stile.paddingRight), per = Math.max(1, Math.floor((largo + 4) / 36));
-  const nodi = [...gruppi.children].map(g => { const altri = g.querySelector('.altri'), b = [...g.querySelectorAll('.strumento')].filter(n => n !== altri); return { altri, b, righe: Math.ceil((b.length + (altri && altri.dispFissi ? 1 : 0)) / per) }; }).filter(n => n.altri);
-  const mostra = n => {
-    const servono = n.b.length + (n.altri.dispFissi ? 1 : 0) > n.righe * per, quanti = servono ? n.righe * per - 1 : n.b.length;
-    n.b.forEach((b, i) => { b.hidden = i >= quanti; }); n.altri.hidden = !(n.altri.dispFissi || servono);
-  };
-  nodi.forEach(n => { n.piene = n.righe; mostra(n); });
-  while (gruppi.scrollHeight > gruppi.clientHeight) {
-    const lungo = nodi.filter(n => n.righe > 1).reduce((m, n) => (!m || n.righe / n.piene >= m.righe / m.piene ? n : m), null);
-    if (!lungo) break;   // una riga per gruppo: di più non si stringe, e la colonna scorre
-    lungo.righe--; mostra(lungo);
+  const stile = getComputedStyle(gruppi), largo = gruppi.clientWidth - parseFloat(stile.paddingLeft) - parseFloat(stile.paddingRight), per = Math.max(2, Math.floor((largo + 4) / 36));
+  for (const g of gruppi.children) {
+    const altri = g.querySelector('.altri');
+    if (!altri) continue;
+    const b = [...g.querySelectorAll('.strumento')].filter(n => n !== altri), aperto = dispAperti().includes(g.dataset.gruppo), nome = g.querySelector('h2').textContent;
+    altri.hidden = b.length <= per;
+    b.forEach((n, i) => { n.hidden = !altri.hidden && !aperto && i >= per - 1; });
+    altri.replaceChildren(icona(aperto ? 'meno' : 'aggiungi')); altri.setAttribute('aria-expanded', String(aperto));
+    altri.title = (aperto ? 'Mostra meno: ' : 'Mostra tutti: ') + nome; altri.setAttribute('aria-label', altri.title);
   }
 }
 function dispVociAltro() {

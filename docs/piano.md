@@ -22,7 +22,7 @@ Le lettere sono nomi, non l'ordine. A ed E non dipendono da nessuno e si possono
 | 12 | I | revisione da tablet e telefono | - | fatto: `moduli/revisione.md`; da provare su dispositivi veri |
 | 13 | N | computi e stima | F, L, P | da definire |
 | - | Q | legende automatiche per aree, simboli, linee e lucidi | - | fatto: `moduli/legende.md` |
-| - | R | stratigrafie, nodi e verifica termica e igrometrica | P, L | aspetta un testo dell'autore |
+| - | R | stratigrafie, nodi e verifica termica e igrometrica | P, L | fatte stratigrafie, nodi, regole e filtri; la verifica termica aspetta i dati dei materiali |
 | - | S | texture: menu, scala libera, editor per crearle | - | fatto: `moduli/texture.md` |
 | - | - | attributi dei blocchi e modello informativo | P | sospeso |
 
@@ -184,7 +184,18 @@ Rispondono alla sezione F di `modello-dati.md`.
 ## R. Blocco R - stratigrafie, nodi, verifica termica e igrometrica
 
 1. **Richiesta dell'autore**: strati dei muri con raccordi ad angolo, casi particolari e ponti termici; poi i dati tecnici e ambientali: andamento della temperatura dall'esterno all'interno, diagramma di Glaser per l'umidità, punto di rugiada.
-2. **Prima di cominciare**: l'autore dà un testo da cui ricavare i dettagli e scegliere che cosa serve. Non si disegnano nodi inventati.
-3. **Che cosa chiede ai dati** [proposto]: per ogni materiale conducibilità, densità, calore specifico e resistenza al vapore, ognuno con la sua fonte; per ogni disegno le condizioni interne ed esterne.
-4. **Passi** [proposto]: (1) tipologie e strati; (2) trasmittanza e temperature negli strati; (3) Glaser e punto di rugiada; (4) catalogo dei nodi, con il loro valore preso da una fonte o scritto a mano. Il calcolo agli elementi di un ponte termico resta fuori finché non si decide altrimenti.
-5. **Norme** [da verificare sui testi]: UNI EN ISO 6946 per la trasmittanza, UNI EN ISO 13788 per la condensa, UNI EN ISO 14683 e 10211 per i ponti termici.
+2. **Fonti** (scelte dall'autore): Neufert, Architects' Data, quarta edizione inglese, 2012; Allen e Rand, Architectural Detailing, terza edizione, 2016. Servono per schemi e misure; le figure non si copiano, ogni voce cita la pagina.
+3. **Fatto**: materiali, tipologie con strati, muri che le usano, stratigrafie pronte, nodi, ambienti tipo, regole, scale e rampe, filtri della libreria. Com'è fatto: `contratti.md`, sezione M; `moduli/libreria.md`, sezione G.
+4. **Scelte dell'autore**:
+   - "tipologia" è di che cosa è fatto un pezzo (M01, P01); "ambiente tipo" è un bagno o una cucina già composti;
+   - i nodi prendono lo schema dalla fonte e gli strati dalle stratigrafie della libreria, con la scritta "Schema adattato";
+   - il nodo **segue gli strati scelti** (fatto nella 0.9, comando NODO);
+   - niente norme per ora: le misure che ne dipendono sono segnate da verificare;
+   - la verifica termica si vede più avanti.
+5. **Mancano per la verifica termica**: conducibilità, densità, calore specifico e resistenza al vapore dei materiali, da un testo europeo che darà l'autore. I due testi non le hanno in una forma utilizzabile: Allen e Rand ha valori americani, Neufert solo quelli dei suoi esempi. Nell'app i materiali non hanno nessun valore presunto.
+6. **Due casi di prova pronti**, da usare quando si farà il calcolo (Neufert, pag. 471, rifatti a mano: tornano):
+   - parete con cappotto: intonaco 1,00 cm, isolante 12,00 cm (0,040 W/mK), muratura 24,00 cm (0,990 W/mK), intonaco 1,00 cm (0,700 W/mK), resistenze superficiali 0,040 e 0,130: resistenza totale 3,427 m²K/W, trasmittanza 0,29 W/m²K;
+   - tetto con travetti: resistenza totale 3,393 m²K/W, trasmittanza 0,295 W/m²K;
+   - nella tabella della parete il peso dell'isolante è un errore di stampa: 32,6 invece di 3,6 kg/m².
+7. **Passi che restano** [proposto]: (1) trasmittanza e temperature negli strati; (2) Glaser e punto di rugiada; (3) valore dei ponti termici preso da una fonte o scritto a mano. Il calcolo agli elementi di un ponte termico resta fuori finché non si decide altrimenti.
+8. **Norme** [da verificare sui testi]: UNI EN ISO 6946 per la trasmittanza, UNI EN ISO 13788 per la condensa, UNI EN ISO 14683 e 10211 per i ponti termici.

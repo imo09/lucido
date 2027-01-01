@@ -59,6 +59,38 @@ test('il foglio: carta bianca sul piano anche nel tema scuro; una finestra si sc
   await chiudi();
 });
 
+for (const tema of ['light', 'dark']) test('la finestra scelta ha la sua barra, ' + tema + ': scala, blocco, entra; gli strumenti di modifica valgono per lei; Proprietà la descrive', async () => {
+  const { p, chiudi } = await preparata({ tema }, { disposizione: 'affiancate' });
+  const due = (await tavola(p)).finestre, mezzo = f => [f.x + f.largo / 2, f.y + 20], scelta = async () => (await tavola(p)).finestre.find(f => f.id === due[0].id);
+  assert.equal(await p.isVisible('#tav-barra'), false);
+  // passandoci sopra si vede quale si sceglierebbe
+  await p.mouse.move(...await suFoglio(p, mezzo(due[1]))); await tela(p);
+  assert.equal(await p.evaluate(() => TAV.sopra), due[1].id);
+  await clicFoglio(p, mezzo(due[0]));
+  await composta(p, 'barra della finestra, ' + tema); await foto(p, 'barra-' + tema);
+  // la scala dal menu, una scala scritta, il blocco
+  await p.click('#tav-barra-scala'); await p.click('.menu button:has-text("1:50"):not(:has-text("500"))');
+  assert.equal((await scelta()).scala, 50); assert.equal(await p.textContent('#tav-barra-scala'), '1:50'); assert.equal(await p.textContent('#prop-finestra-scala'), '1:50');
+  await p.click('#tav-barra-scala'); await p.click('.menu button:has-text("Altra scala")');
+  await p.fill('dialog[open] input', '75'); await p.keyboard.press('Enter'); await finche(p, () => tavFinestra(tavAperta(W), W.scelta).scala === 75);
+  await p.click('#tav-barra-blocca'); assert.ok((await scelta()).bloccata); assert.ok(await p.isDisabled('#tav-barra-scala'));
+  await p.click('#tav-barra-blocca');
+  await p.click('#prop-finestra-scala'); await p.click('.menu button:has-text("1:200")'); assert.equal((await scelta()).scala, 200);
+  // Sposta con due punti, Scala e Cancella dalla riga: valgono per la finestra
+  const prima = await scelta();
+  await riga(p, 'M'); await riga(p, '0;0'); await riga(p, '12;-7');
+  assert.deepEqual([(await scelta()).x, (await scelta()).y], [prima.x + 12, prima.y - 7]);
+  await riga(p, 'SC'); await riga(p, '100'); assert.equal((await scelta()).scala, 100);
+  await p.click('#tav-barra-altro'); await p.click('.menu button:has-text("Duplica")');
+  assert.equal((await tavola(p)).finestre.length, 3);
+  await riga(p, 'E'); assert.equal((await tavola(p)).finestre.length, 2);
+  // entra e torna dalla barra; nel Modello la barra non c'è
+  await clicFoglio(p, mezzo(due[1])); await p.click('#tav-barra-entra'); assert.ok(await p.evaluate(() => !!W.finestra));
+  await p.click('#tav-barra-esci'); assert.equal(await p.evaluate(() => W.finestra), null);
+  await p.click('#linguette [role="tab"]:has-text("Modello")'); assert.equal(await p.isVisible('#tav-barra'), false);
+  await chiudi();
+});
+
 test('dentro una finestra: doppio clic entra, si disegna nel Modello in scala, Esc torna al foglio; la finestra girata disegna girato', async () => {
   const { p, chiudi } = await preparata();
   const f = (await tavola(p)).finestre[0], centro = [f.x + f.largo / 2, f.y + f.alto / 2];

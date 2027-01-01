@@ -55,7 +55,8 @@ const CONTROLLI_CAMPO = {
   booleano: v => typeof v === 'boolean',
   scelta: (v, campo) => campo.valori.includes(v),
   rif: v => v === null || typeof v === 'string',
-  blocco: v => typeof v === 'string' && v !== ''
+  blocco: v => typeof v === 'string' && v !== '',
+  tipologia: v => typeof v === 'string' && v !== ''
 };
 
 // oggettoControlla(oggetto) -> lo stesso oggetto, con i campi mancanti messi al predefinito. Lancia un errore che dice quale campo non va.
@@ -219,13 +220,14 @@ function docControlla(d) {
     doc.blocchi[nome] = bloccoControlla({ ...b, nome, base: ePunto(b.base) ? b.base : [0, 0] });
   }
   if (d.texture !== undefined) texDocControlla(doc);
+  if (d.tipologie !== undefined) tplDocControlla(doc);
   doc.tavole = (Array.isArray(d.tavole) ? d.tavole : []).filter(t => t && typeof t.id === 'string' && typeof t.nome === 'string').map(tavControlla);
   tavControllaDati(doc);
   doc.sottofondi = (Array.isArray(d.sottofondi) ? d.sottofondi : []).map(sottofondoControlla);
   for (const s of doc.sottofondi) if (!lucidi.has(s.lucido)) throw new Error('sottofondo ' + s.id + ' su un lucido che non esiste');
   if (!Number.isFinite(doc.scala) || doc.scala <= 0) doc.scala = 100;
   // il contatore degli id sta sempre oltre il più alto in uso: un id non si ripete mai, nemmeno dopo un annulla
-  const numeri = [...doc.oggetti, ...doc.lucidi, ...doc.tavole, ...doc.sottofondi].map(v => Number((/(\d+)$/.exec(v.id) || [0, 0])[1]));
+  const numeri = [...doc.oggetti, ...doc.lucidi, ...doc.tavole, ...doc.sottofondi, ...(doc.tipologie || [])].map(v => Number((/(\d+)$/.exec(v.id) || [0, 0])[1]));
   doc.prossimo = Math.max(Number.isFinite(d.prossimo) ? d.prossimo : 1, ...numeri.map(n => n + 1), 1);
   return doc;
 }
@@ -258,7 +260,7 @@ function docToccato(doc, op, o) {
   if (!op || s.elenco !== doc.oggetti) return docStatoNuovo(s, doc);
   s.rev++;
   if (op.su === 'lucidi' || op.su === 'blocchi') { s.volte[op.su]++; return; }
-  if (op.su === 'doc') { if ('scala' in op.campi) s.volte.scala++; if ('stiliQuota' in op.campi) s.volte.stili++; if ('texture' in op.campi) s.volte.texture++; return; }
+  if (op.su === 'doc') { if ('scala' in op.campi) s.volte.scala++; if ('stiliQuota' in op.campi) s.volte.stili++; if ('texture' in op.campi) s.volte.texture++; if ('tipologie' in op.campi) s.volte.muri++; return; }
   if (op.su !== 'oggetti') return;
   s.quanti = doc.oggetti.length;
   if (s.voci) { if (op.fa === 'aggiungi') docMetti(s, o, op.indice); else if (op.fa === 'togli') s.voci.delete(o.id); else s.voci.get(o.id).o = o; }
@@ -372,7 +374,7 @@ function senzaLegami(o) {
   const campi = TIPI[o.tipo] ? TIPI[o.tipo].campi : {}, via = Object.keys(campi).filter(k => campi[k].tipo === 'legami' && o[k] !== undefined);
   return via.length ? Object.fromEntries(Object.entries(o).filter(([k]) => !via.includes(k))) : o;
 }
-const CAMPI_A_PARTE = ['archi', 'isole', 'legami'];   // si vedono in Proprietà solo se ci sono, e da lì non si scrivono
+const CAMPI_A_PARTE = ['archi', 'isole', 'legami', 'tipologia'];   // si vedono in Proprietà solo se ci sono, e da lì non si scrivono
 
 // campoTesto('lunghezza', 4.4) -> "4,40 m": un valore come si scrive a schermo
 function campoTesto(tipo, v, doc) {

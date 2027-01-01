@@ -240,3 +240,17 @@ export const salvato = p => finche(p, () => !disegnoDaSalvare && !salvataggioInC
 export const esegui = (p, nome, argomenti = {}, fonte = 'codice') => p.evaluate(([n, a, f]) => comandoEsegui(W, n, a, { fonte: f }), [nome, argomenti, fonte]);
 // tela(p): aspetta che il disegno a schermo sia aggiornato (un fotogramma)
 export const tela = p => p.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok))));
+
+// filaVoce(p, 'tex-categorie', '#tex-cat-esterni'): sceglie una voce di una fila corta; se non è in vista, prima apre la fila con il più
+export async function filaVoce(p, fila, voce) {
+  if (!(await p.isVisible(voce))) await p.click(`#${fila}-piu[aria-expanded="false"]`);
+  await p.click(voce);
+}
+// strumento(p, 'taglia'): il pulsante della tavolozza, aprendo prima il suo gruppo se sta dietro il più
+export async function strumento(p, nome) {
+  const s = '#strumento-' + nome;
+  if (!(await p.isVisible(s))) await p.click(`[data-gruppo]:has(${s}) .altri`);
+  return s;
+}
+// categoria(p, 'verde'): nel pannello Libreria apre quella categoria, aprendo prima la fila se serve
+export const categoria = (p, id) => filaVoce(p, 'lib-categorie', '#lib-cat-' + id);

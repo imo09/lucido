@@ -113,7 +113,7 @@ function edilVisibili(a, b, fuori, altri) {
 const edilSiVede = (doc, o) => { const l = docLucido(doc, o.lucido); return !!l && l.visibile; };
 
 // Le primitive di un muro: la campitura dei tratti pieni, senza contorno, e i bordi dove il muro finisce davvero.
-// Da 1:500 in su il muro è una fascia piena, senza vani; prima ha campitura, bordi e vani. Gli strati arrivano con le stratigrafie.
+// Da 1:500 in su il muro è una fascia piena, senza vani; prima ha campitura, bordi e vani, e con una tipologia anche i suoi strati.
 function edilMuroPrimitive(o, doc, scala = doc ? doc.scala : 100) {
   const quadro = doc ? edilQuadro(doc) : null;
   let m = quadro && quadro.perId.get(o.id), altri = [];
@@ -122,7 +122,7 @@ function edilMuroPrimitive(o, doc, scala = doc ? doc.scala : 100) {
   if (!(m.L > EPS) || !(m.t > 0)) return [];
   if (libLivello(scala) >= 500) return [{ p: 'linea', chiusa: true, riempi: 'pieno', punti: edilContorno(m, [m.capi[0].lo, m.capi[0].hi], [m.capi[1].lo, m.capi[1].hi]) }];
   if (m.curva) return edilMuroCurvoPrimitive(m, altri);
-  const tratti = [], prim = [];
+  const tratti = [], prim = [], pieni = [], strati = !!doc && libLivello(scala) <= 50 && (!!o.tipologia || altri.some(x => x.o.tipologia));
   let s = 0;
   for (const v of m.vani) { if (v.s0 > s + EDIL_TOLL) tratti.push([s, v.s0]); s = Math.max(s, v.s1); }
   if (s < m.L - EDIL_TOLL) tratti.push([s, m.L]);
@@ -130,11 +130,15 @@ function edilMuroPrimitive(o, doc, scala = doc ? doc.scala : 100) {
   const bordo = (a, b, fuori) => { for (const pezzo of edilVisibili(a, b, fuori, altri)) prim.push({ p: 'linea', punti: pezzo }); };
   for (const [s0, s1] of tratti) {
     const q = [angolo(s0, 'lo'), angolo(s1, 'lo'), angolo(s1, 'hi'), angolo(s0, 'hi')];
-    prim.push({ p: 'linea', chiusa: true, riempi: 'campitura', tipoLinea: 'nessuna', punti: q });
+    // dove ci sono strati un muro non entra nel corpo di quello che incontra: la sua campitura li coprirebbe
+    const corpo = strati ? [tplFinoA(q[1], q[0], m.capi[0].unito ? [] : altri), tplFinoA(q[0], q[1], m.capi[1].unito ? [] : altri), tplFinoA(q[3], q[2], m.capi[1].unito ? [] : altri), tplFinoA(q[2], q[3], m.capi[0].unito ? [] : altri)] : q;
+    pieni.push(corpo);
+    prim.push({ p: 'linea', chiusa: true, riempi: 'campitura', tipoLinea: 'nessuna', punti: corpo });
     bordo(q[0], q[1], pPer(m.n, -1)); bordo(q[3], q[2], m.n);
     if (s0 > EDIL_TOLL) prim.push({ p: 'linea', punti: [q[0], q[3]] }); else if (!m.capi[0].unito) bordo(q[0], q[3], pPer(m.dir, -1));
     if (s1 < m.L - EDIL_TOLL) prim.push({ p: 'linea', punti: [q[1], q[2]] }); else if (!m.capi[1].unito) bordo(q[1], q[2], m.dir);
   }
+  if (doc && o.tipologia) prim.push(...tplMuroSegni(doc, o, pieni, scala));   // gli strati, a 1:50 e più vicino: 37-tipologie.js
   return prim;
 }
 
@@ -176,17 +180,18 @@ function edilFinestraPrimitive(o, doc, scala = doc ? doc.scala : 100) {
 tipoOggetto({
   nome: 'muro', titolo: 'Muro',
   campi: { da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' }, spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 },
-    filo: { tipo: 'scelta', titolo: 'Filo', valori: ['asse', 'sinistra', 'destra'], predefinito: 'asse' }, arco: { tipo: 'numero', titolo: 'Curva', facoltativo: true }, altezza: { tipo: 'verticale', titolo: 'Altezza', facoltativo: true } },
+    filo: { tipo: 'scelta', titolo: 'Filo', valori: ['asse', 'sinistra', 'destra'], predefinito: 'asse' }, arco: { tipo: 'numero', titolo: 'Curva', facoltativo: true }, altezza: { tipo: 'verticale', titolo: 'Altezza', facoltativo: true },
+    tipologia: { tipo: 'tipologia', titolo: 'Tipologia', facoltativo: true, mostra: (o, doc) => tplDetta(doc, o) }, rovescio: { tipo: 'booleano', titolo: 'Strati rovesciati', facoltativo: true } },
   dipende: ['scala', 'muri', 'lucidi'], tocca: 'muri', primitive: (o, doc) => edilMuroPrimitive(o, doc),
   misure: o => { const m = edilMuro(o); return [{ titolo: 'Lunghezza', valore: m.L, unita: 'm' }, m.curva ? { titolo: 'Raggio', valore: m.curva.r, unita: 'm' } : { titolo: 'Angolo', valore: pAngolo(o.da, o.a), unita: '°' }]; },
   agganci: o => { const m = edilMuro(o); return [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'medio', p: edilPunto(m, m.L / 2, 0) }, ...(m.curva ? [{ tipo: 'centro', p: m.curva.c }] : [])]; },
-  dopoSpecchio: o => ({ filo: { asse: 'asse', sinistra: 'destra', destra: 'sinistra' }[o.filo], ...(o.arco ? { arco: -o.arco } : {}) })
+  dopoSpecchio: o => ({ filo: { asse: 'asse', sinistra: 'destra', destra: 'sinistra' }[o.filo], ...(o.arco ? { arco: -o.arco } : {}), ...(o.tipologia ? { rovescio: !o.rovescio } : {}) })
 });
 tipoOggetto({
   nome: 'porta', titolo: 'Porta',
   campi: { pos: { tipo: 'punto', titolo: 'Cardine' }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', predefinito: 0.8 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 },
     mano: { tipo: 'scelta', titolo: 'Mano', valori: ['sx', 'dx'], predefinito: 'sx' }, verso: { tipo: 'numero', titolo: 'Verso', predefinito: 1 },
-    anta: { tipo: 'scelta', titolo: 'Anta', valori: EDIL_ANTE, predefinito: 'battente' }, vetrata: { tipo: 'booleano', titolo: 'Vetrata', facoltativo: true }, altezza: { tipo: 'verticale', titolo: 'Altezza', facoltativo: true }, muro: { tipo: 'rif', titolo: 'Muro', predefinito: null } },
+    anta: { tipo: 'scelta', titolo: 'Anta', valori: EDIL_ANTE, predefinito: 'battente' }, vetrata: { tipo: 'booleano', titolo: 'Vetrata', facoltativo: true }, altezza: { tipo: 'verticale', titolo: 'Altezza', facoltativo: true }, tipologia: { tipo: 'tipologia', titolo: 'Tipologia', facoltativo: true, mostra: (o, doc) => tplDetta(doc, o) }, muro: { tipo: 'rif', titolo: 'Muro', predefinito: null } },
   dipende: ['scala', 'muri'], tocca: 'muri', primitive: (o, doc) => edilPortaPrimitive(o, doc),
   agganci: o => { const [a, b] = edilEstremi(o); return [{ tipo: 'inserimento', p: a }, { tipo: 'estremo', p: b }, { tipo: 'medio', p: pMedio(a, b) }]; },
   dopoSpecchio: o => ({ verso: o.verso < 0 ? 1 : -1 })
@@ -194,7 +199,7 @@ tipoOggetto({
 tipoOggetto({
   nome: 'finestra', titolo: 'Finestra',
   campi: { pos: { tipo: 'punto', titolo: 'Inizio' }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', predefinito: 1.2 }, angolo: { tipo: 'angolo', titolo: 'Angolo', predefinito: 0 },
-    spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 }, altezza: { tipo: 'verticale', titolo: 'Altezza', facoltativo: true }, davanzale: { tipo: 'verticale', titolo: 'Davanzale', facoltativo: true, zero: true }, muro: { tipo: 'rif', titolo: 'Muro', predefinito: null } },
+    spessore: { tipo: 'lunghezza', titolo: 'Spessore', predefinito: 0.3 }, altezza: { tipo: 'verticale', titolo: 'Altezza', facoltativo: true }, davanzale: { tipo: 'verticale', titolo: 'Davanzale', facoltativo: true, zero: true }, tipologia: { tipo: 'tipologia', titolo: 'Tipologia', facoltativo: true, mostra: (o, doc) => tplDetta(doc, o) }, muro: { tipo: 'rif', titolo: 'Muro', predefinito: null } },
   dipende: ['scala', 'muri'], tocca: 'muri', primitive: (o, doc) => edilFinestraPrimitive(o, doc),
   agganci: o => { const [a, b] = edilEstremi(o); return [{ tipo: 'inserimento', p: a }, { tipo: 'estremo', p: b }, { tipo: 'medio', p: pMedio(a, b) }]; }
 });

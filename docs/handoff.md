@@ -157,3 +157,53 @@ Più blocchi del piano svolti in parallelo e uniti uno alla volta. I primi tredi
 
 1. R o N, quando l'autore ha dato il testo o deciso i computi.
 2. Prima di aggiungere comandi: accorciare le istruzioni dell'elenco (`progetto.md`, punto 30).
+
+## Versione 0.8 - libreria arricchita
+
+Blocco R, senza la verifica termica, più la libreria filtrabile a mano. Fonti scelte dall'autore: Neufert 2012, Allen e Rand 2016. Le figure non sono state copiate: schemi e misure ridisegnati con segni propri, con la pagina citata.
+
+### Fatto
+
+1. [fatto] **Parte comune**: fonte, vista, stato e parole su ogni voce; livelli di dettaglio 1:10 e 1:5; materiali; tipologie con strati nel disegno; contratti, sezione M.
+2. [fatto] **Pannello Libreria**: cinque reparti al posto dell'elenco unico di categorie; filtri per genere, fonte, vista, scala, ingombro e stato; fonte e strati nella scheda; regole e misure da leggere.
+3. [fatto] **Voci**: da 182 a 695 nel catalogo, da 61 a 106 texture, 176 regole.
+4. [fatto] **Comandi nuovi**: TIPOLOGIA (TP), SCALAGRADINI (GRA), RAMPA (RAM), REGOLE (REG); argomento `tipologia` e opzione Strati in MURO; filtri in LIBRERIA.
+5. [fatto] **Assistente**: parte dalla libreria e cita fonte e pagina; gli esiti lunghi di LIBRERIA e REGOLE arrivano accorciati invece di andare persi.
+
+### Cambiato per tutti
+
+1. Un oggetto dentro un blocco tiene la sua penna: prima prendeva quella dell'inserimento. I blocchi dei disegni con penne proprie si vedono ora come sono stati disegnati.
+2. `libElenco` non disegna più i blocchi: usa `libDati`.
+3. Il formato del disegno resta alla versione 2. Una versione di prima apre i disegni nuovi, ma non mostra strati, scale e rampe.
+4. Limite delle istruzioni dell'elenco da 60.000 a 75.000 caratteri (`progetto.md`, punto 30).
+5. Le prove a schermo aprono una categoria con `categoria(p, id)` di `prove/banco.mjs`.
+
+### Da dove riprendere
+
+1. Far guardare all'autore nodi e stratigrafie: sono schemi adattati, e vanno corretti dove la sua pratica è diversa.
+2. Nodi che seguono gli strati scelti, poi tipologie di porte e finestre e abaco (`progetto.md`, punti 33 e 36).
+3. Verifica termica, quando ci sono i dati dei materiali.
+
+## Versione 0.9 - seconda fase della libreria, abaco, finestre delle tavole
+
+Le versioni 0.8 e 0.9 escono insieme.
+
+### Fatto
+
+1. [fatto] **Finestre delle tavole**: passandoci sopra si vede quale si sceglierebbe; quella scelta ha una barra con scala, Adatta, blocco, Entra e il menu con il resto; Proprietà la descrive; Sposta, Copia, Ruota, Scala e Cancella valgono per lei (`moduli/tavole.md`, A2).
+2. [fatto] **Scelte su una riga**: `filaCorta` (contratti, G9) in libreria, texture, varianti, parti, temi, legenda e abaco. La tavolozza in colonna ha una riga per gruppo: il più in fondo apre gli altri comandi sul posto e resta aperto.
+3. [fatto] **Libreria**: da 695 a 1407 voci, da 106 a 147 texture, da 176 a 448 regole, da 102 a 124 stratigrafie. Categorie nuove: "Scuola, cura, commercio, lavoro" e sport. Nodi e stratigrafie si sfogliano a parti, le regole per tema.
+4. [fatto] **Abaco** e **tipologie di porte, finestre e pilastri** (`moduli/abaco.md`).
+5. [fatto] **Nodi che seguono gli strati** (contratti, M10), con i menu nella scheda della voce.
+
+### Cambiato per tutti
+
+1. Nelle prove a schermo un pulsante della tavolozza che sta dietro il più si tocca con `p.click(await strumento(p, 'taglia'))`, una voce di una fila corta con `filaVoce`.
+2. I comandi meno usati ora sono nella tavolozza come pulsanti nascosti con `data-altri`.
+3. Limiti delle prove: strumenti dell'assistente 128.000 caratteri, istruzioni 100.000 (`progetto.md`, punto 30).
+4. I codici delle tipologie contro terra sono CT01, perché F01 è delle finestre.
+
+### Da dove riprendere
+
+1. Far guardare all'autore le voci nuove, soprattutto nodi e piante tipo: sono schemi adattati.
+2. Verifica termica, quando ci sono i dati dei materiali; computi e stima (blocco N).

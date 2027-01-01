@@ -15,7 +15,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 |---|---|
 | `docs/progetto.md` | perimetro, scelte, deroghe a fabbrica, tappe, punti aperti |
 | `docs/contratti.md` | il patto fra i pezzi: forma del documento, comandi, transazioni e proposte, registri dell'interfaccia, formati, intervalli dei file per ogni modulo |
-| `docs/moduli/*.md` | un file per modulo: che cosa fa, come è fatto, limiti e punti aperti (`disegno`, `selezione`, `formati`, `guida`, `assistente`, `libreria`, `riferimenti`, `maniglie`, `legende`, `elenco`, `tavole`, `sincronizza`, `disposizione`, `revisione`, `affidabilita`, `geometria`, `texture`) |
+| `docs/moduli/*.md` | un file per modulo: che cosa fa, come è fatto, limiti e punti aperti (`disegno`, `selezione`, `formati`, `guida`, `assistente`, `libreria`, `riferimenti`, `maniglie`, `legende`, `abaco`, `elenco`, `tavole`, `sincronizza`, `disposizione`, `revisione`, `affidabilita`, `geometria`, `texture`) |
 | `docs/piano.md` | i blocchi di lavoro, in ordine, con le scelte già prese per ognuno |
 | `docs/importazione-comandi.md` | analisi e scelte per importare un elenco di comandi (blocco E) |
 | `docs/marchio/` | il marchio su scuro, su chiaro e a un colore |
@@ -29,6 +29,9 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 3. **Tastiera**: Invio o Spazio confermano e ripetono l'ultimo comando, Esc interrompe, Canc cancella la selezione, Ctrl+Z e Ctrl+Y, Ctrl+P stampa, F1 Guida, Maiusc+F1 scorciatoie, F3 aggancio, F7 griglia, F8 orto, F9 snap, F10 polare.
 4. **Disegni**: menu File. Stanno nel browser e si salvano da soli; "Scarica il disegno" li porta in un file `.lucido`, "Scarica con allegati" porta anche i file dei sottofondi, le Impostazioni fanno la copia di sicurezza di tutti. DXF e DWG si importano e si esportano dal menu File; un DWG si lavora sempre in copia.
 5. **Assistente**: facoltativo e spento in partenza. La chiave la inserisce chi usa l'app, nelle Impostazioni, sezione Assistente, dove i sei passi sono scritti uno per uno; gli stessi passi sono nella Guida, voce "Chiave dell'assistente".
+6. **Tavole**: un clic su una finestra del foglio la sceglie e accanto compare la sua barra, con scala, Adatta, blocco, Entra; doppio clic per disegnarci dentro.
+7. **Abaco** (`ABA`): la tabella di porte, finestre, muri, pilastri, scale, sanitari e arredi usati nel disegno, con figura quotata, codice, misure e quantità; si aggiorna da sola e si esporta in CSV per Excel (`ABE`). `TP` Ricava dà i codici P01, F01, M01.
+8. **Nodi** (`NOD`): un nodo costruttivo con le stratigrafie scelte; se una tipologia del disegno cambia, il nodo si rifà.
 
 ## Cosa c'è dentro
 
@@ -61,6 +64,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 | `src/40-aiuto.js` | unica fonte di testo per "i" e Guida |
 | `src/42` - `48` | testi di aiuto dei moduli; `45-aiuto-guida.js` e `45b-guida-indice.js` sono capitoli, indice e ricerca della Guida |
 | `src/50-interfaccia.js` `52-icone.js` | avviso, striscia, "i", segmenti, interruttore, sezione, finestra; icone |
+| `src/53-file-corte.js` | le scelte di un pannello su una riga sola, con il più che apre le altre |
 | `src/54-registri.js` | pannelli, menu, pulsanti, interruttori, scorciatoie, schermate, sezioni delle Impostazioni, gesti sul disegno |
 | `src/55-stato.js` | preferenze e disegno aperto in memoria, salvataggio con esito, schede aperte insieme, computer o tablet o telefono |
 | `src/56-area.js` | le tele: resa, griglia, mirino, puntatore, SNAP e ORTO |
@@ -73,6 +77,8 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 | `src/64-filtro-comandi.js` `64-riquadri.js` `64-proprieta.js` | modulo 2: SELEZIONA, FILTRO, SELEZIONA-SIMILI, PROPRIETA; riquadri con il mouse; pannello Proprietà |
 | `src/65-formati.js` | modulo 3: IMPORTA, ESPORTA, STAMPA, voci del menu File, finestra della stampa, immagine del disegno |
 | `src/66-guida.js` `66-scorciatoie.js` `66-suggerimenti.js` | modulo 4: Guida completa, catalogo dei comandi, finestra delle scorciatoie, scheda al passaggio |
+| `src/37-libreria-*.js` `37-tipologie.js` `37-dettagli.js` `37-scale.js` | modulo 6, libreria arricchita: fonti, materiali, stratigrafie, nodi, ambienti tipo, persone, simboli, regole; strati dei muri; scale e rampe (`docs/moduli/libreria.md`, sezione G) |
+| `src/67-tipologie-comandi.js` `67-scale-comandi.js` `67-libreria-consulta.js` | TIPOLOGIA, SCALAGRADINI, RAMPA, LIBRERIA, REGOLE |
 | `src/67-edilizia-comandi.js` `67-libreria-pannello.js` | modulo 6: MURO, PORTA, FINESTRA, APRIMURO, VANI, INSERISCI, BLOCCO; pannello Libreria |
 | `src/68-assistente.js` | modulo 5: pannello, allegati, sezione delle Impostazioni con la chiave |
 | `src/69-riferimenti-comandi.js` `69-riferimenti-schermo.js` | modulo 7: i comandi SF, lettura dei file, lettore di PDF a richiesta, resa, pannello Sottofondi |
@@ -118,6 +124,7 @@ La mappa degli intervalli è in `docs/contratti.md`, sezione B, con i moduli ven
 | `assistente.test.mjs` `assistente-schermo.test.mjs` | modulo 5, con il servizio finto di `assistente-banco.mjs`: richiesta, flusso, strumenti, proposta, chiave, allegati, tablet e telefono |
 | `libreria.test.mjs` `libreria-schermo.test.mjs` | modulo 6: muri, aperture, vani, blocchi, pannello Libreria |
 | `riferimenti.test.mjs` `riferimenti-schermo.test.mjs` | modulo 7: immagini, PDF veri letti con il lettore, disegni collegati, pacco con allegati (`riferimenti-pdf.mjs` scrive il PDF di prova) |
+| `libreria-indice.test.mjs` `tipologie.test.mjs` `scale.test.mjs` | fonti, filtri e regole; strati dei muri; scale e rampe |
 | `insieme.test.mjs` | i moduli insieme, senza browser: andata e ritorno in DXF di muri, porta, quota, tratteggio e blocco di libreria; il DXF collegato come riferimento; nessuna parola di due comandi; strumenti per l'assistente da tutti i moduli |
 | `insieme-schermo.test.mjs` | una seduta intera a schermo: muri, porta, blocco, quota, riquadri e filtro, sposta e annulla, Guida da un suggerimento, immagine sotto il disegno in scala, proposta dell'assistente accettata in un passo, DXF esportato, reimportato e collegato, ricarica |
 | `banco.mjs`, `carica.mjs` | aiuti comuni delle prove, da usare anche nelle prove dei moduli (contratti, sezione L) |

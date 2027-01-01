@@ -56,7 +56,7 @@ const LIB_MOTIVI = {
 };
 
 // Lucidi creati la prima volta che servono, se nel disegno non ci sono: [colore, penna]
-const LIB_LUCIDI = { VERDE: ['verde', 0.18], STRADE: ['grigio', 0.25], 'ARREDO-URBANO': ['piombo', 0.18], ESTERNI: ['acqua', 0.18], ACQUA: ['azzurro', 0.18], CONFINI: ['magenta', 0.35], TERRITORIO: ['marrone', 0.18], EDIFICI: ['nero', 0.35] };
+const LIB_LUCIDI = { VERDE: ['verde', 0.18], STRADE: ['grigio', 0.25], 'ARREDO-URBANO': ['piombo', 0.18], ESTERNI: ['acqua', 0.18], ACQUA: ['azzurro', 0.18], CONFINI: ['magenta', 0.35], TERRITORIO: ['marrone', 0.18], EDIFICI: ['nero', 0.35], DETTAGLI: ['nero', 0.25], PERSONE: ['grigio', 0.18], ANTINCENDIO: ['rosso', 0.25], SCALE: ['nero', 0.25] };
 
 // Linee. fasi: dalla scala più grande alla più piccola; ognuna vale fino a 1:fino, e oltre l'ultima la linea non si disegna.
 // Le misure sono in metri; con carta: true in millimetri sulla carta. larghezza: quella di partenza, in metri (0: la linea non ne ha).

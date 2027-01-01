@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { pagina, riga, stato, oggetti, schermoDi, clicDisegno, tinta, esegui, tela, composta } from './banco.mjs';
+import { pagina, riga, stato, oggetti, schermoDi, clicDisegno, tinta, esegui, tela, composta, strumento } from './banco.mjs';
 
 const tondo = v => JSON.parse(JSON.stringify(v, (k, n) => (typeof n === 'number' ? Math.round(n * 1000) / 1000 + 0 : n)));
 const IMMAGINI = process.env.IMMAGINI;
@@ -46,7 +46,7 @@ test('strumenti del modulo: tavolozza, menu, interruttori attivi; un rettangolo 
   assert.deepEqual((({ comando, invito }) => [comando, invito])(await stato(p)), ['area', 'AREA  Primo punto [Oggetto]:']);
   await p.keyboard.press('Escape');
   // rettangolo dalla tavolozza, con due clic lontani da tutto
-  await p.click('#strumento-rettangolo');
+  await p.click(await strumento(p, 'rettangolo'));
   assert.equal(await p.getAttribute('#strumento-rettangolo', 'aria-pressed'), 'true');
   await clicDisegno(p, [1, 1]); await clicDisegno(p, [5, 4]);
   assert.deepEqual(tondo((({ tipo, punti, chiusa }) => [tipo, punti, chiusa])(await ultimo(p))), ['polilinea', [[1, 1], [5, 1], [5, 4], [1, 4]], true]);
@@ -156,7 +156,7 @@ for (const tema of ['dark', 'light']) test(`quota e tratteggio a schermo, tema $
   assert.equal(await tinta(p, [2, quota.linea[1]], ['ink-nero', 'tavolo']), 'ink-nero', 'la linea di quota');
   // tratteggio pieno sul lucido ARREDI, scelto il contorno con un clic
   await esegui(p, 'lucido', { azione: 'corrente', nome: 'APERTURE' });
-  await p.click('#strumento-tratteggio');
+  await p.click(await strumento(p, 'tratteggio'));
   await clicDisegno(p, [5, 2.5]);
   await riga(p, '', 'Pieno');
   const campo = await ultimo(p);
@@ -172,7 +172,7 @@ for (const tema of ['dark', 'light']) test(`quota e tratteggio a schermo, tema $
   assert.equal(await tinta(p, [3, 2.25], ['ink-azzurro', 'tavolo']), 'tavolo', 'fra due tratti');
   // un clic dentro, a pochi pixel dallo spigolo e con AGGANCIO acceso: il punto resta dov'è e l'area è quella giusta
   await esegui(p, 'annulla');
-  await p.click('#strumento-tratteggio');
+  await p.click(await strumento(p, 'tratteggio'));
   const [vx, vy] = await vicinoA(p, [1, 1], [6, -6]);
   assert.equal(await aggancio(p), null, 'il punto interno non si aggancia');
   await p.mouse.click(vx, vy);
@@ -196,7 +196,7 @@ test('modifiche con il mouse: sposta con anteprima, taglia con un clic sul tratt
   await riga(p, 'L 1;1 6;1', '', 'L 3;0 3;3', '', 'L 5;0 5;3', '');
   const [base, v1] = (await oggetti(p)).map(o => o.id);
   // taglia: Invio prende tutti i limiti, un clic sul tratto in mezzo
-  await p.click('#strumento-taglia');
+  await p.click(await strumento(p, 'taglia'));
   await riga(p, '');
   assert.equal((await stato(p)).invito, 'TAGLIA  Tratto da togliere:');
   await clicDisegno(p, [4, 1]);
@@ -204,7 +204,7 @@ test('modifiche con il mouse: sposta con anteprima, taglia con un clic sul tratt
   let tutti = await oggetti(p);
   assert.deepEqual([tutti.length, tondo(tutti[0].a), tondo(tutti[3].da), tondo(tutti[3].a)], [4, [3, 1], [5, 1], [6, 1]]);
   // raccorda a spigolo: la base e la prima verticale, con il clic dalla parte da tenere
-  await p.click('#strumento-raccorda');
+  await p.click(await strumento(p, 'raccorda'));
   await clicDisegno(p, [2, 1]); await clicDisegno(p, [3, 2.5]);
   tutti = await oggetti(p);
   assert.deepEqual(tondo([tutti[0].da, tutti[0].a, tutti[1].da, tutti[1].a]), [[1, 1], [3, 1], [3, 1], [3, 3]]);

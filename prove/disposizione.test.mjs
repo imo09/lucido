@@ -11,6 +11,7 @@ function banco() {
   for (const [id, zona, ordine] of [['lucidi', 'destra', 10], ['proprieta', 'destra', 20], ['sottofondi', 'destra', 40], ['assistente', 'laterale', 10], ['libreria', 'laterale', 60]]) pannello({ id, titolo: id, zona, ordine, disegna: () => [] });
   return m;
 }
+const tutti = (gruppi, id) => gruppi.find(g => g.id === id).comandi.map(c => c.nome);   // anche quelli nel menu "Altri"
 const nomi = (gruppi, id) => [...gruppi.find(g => g.id === id).comandi.map(c => c.nome)];
 
 test('ogni comando che si usa ha un pulsante, nel gruppo e nella scheda giusti', () => {
@@ -87,7 +88,7 @@ test('i pulsanti si spostano, si tolgono, si rimettono, cambiano gruppo; i grupp
   d = m('dispMuoviGruppo')(d, 'interroga', { scheda: 'inizio' });
   assert.equal(strumenti(d).find(g => g.id === 'interroga').scheda, 'inizio');
   // un gruppo svuotato non resta a schermo
-  for (const n of nomi(strumenti(d), 'edilizia')) d = m('dispTogliPulsante')(d, n);
+  for (const n of tutti(strumenti(d), 'edilizia')) d = m('dispTogliPulsante')(d, n);
   assert.ok(!strumenti(d).some(g => g.id === 'edilizia'));
 });
 

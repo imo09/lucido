@@ -2,6 +2,8 @@
 
 Studio per il blocco P di `piano.md`: come un disegno porta anche i dati per legende, computi, stima e modello informativo. Nessun codice. Ciò che è scritto come stato di oggi viene dai sorgenti e da prove in node; ciò che è proposta è segnato [proposto]; le scelte dell'autore sono nella sezione F.
 
+> Nota alla versione 0.8: le tipologie dei muri sono fatte, con due differenze da questo studio. I materiali sono dell'app e si indicano con il loro id, non sono una raccolta del disegno; `tipologie` è un campo che c'è solo se serve. Vale `contratti.md`, sezione M.
+
 ## A. In breve
 
 1. Il formato di oggi regge: campi e raccolte nuovi si salvano e si rileggono senza cambiare versione.

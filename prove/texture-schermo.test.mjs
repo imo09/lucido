@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { pagina, riga, stato, oggetti, clicDisegno, esegui, tela, finche, composta, salvato, scarico, svuotaAvvisi, finestraAperta, finestraChiusa, nuovaSessione, INDIRIZZO, NOME, DESKTOP } from './banco.mjs';
+import { pagina, riga, stato, oggetti, clicDisegno, esegui, tela, finche, composta, salvato, scarico, svuotaAvvisi, finestraAperta, finestraChiusa, nuovaSessione, INDIRIZZO, NOME, DESKTOP, filaVoce } from './banco.mjs';
 import { RADICE } from './carica.mjs';
 
 const voci = p => p.evaluate(() => [...document.querySelectorAll('.tex-voce')].map(b => b.dataset.texture));
@@ -21,7 +21,7 @@ for (const tema of ['dark', 'light']) test('menu delle texture in tema ' + tema 
   await p.click('#azione-texture');
   assert.equal(await p.isVisible('#pannello-texture'), true);
   for (const [categoria, attese] of [['materiali', ['texture:CALCESTRUZZO', 'texture:LEGNO-DI-TESTA']], ['pavimenti', ['texture:PIASTRELLE-60X60', 'texture:PARQUET-SPINA']], ['rivestimenti', ['texture:MOSAICO']], ['coperture', ['texture:COPPI']], ['esterni', ['superficie:prato', 'texture:CIOTTOLI']], ['tratteggi', ['motivo:linee', 'motivo:pieno', 'texture:ROMBI']]]) {
-    await p.click('#tex-cat-' + categoria);
+    await filaVoce(p, 'tex-categorie', '#tex-cat-' + categoria);
     const qui = await voci(p); for (const a of attese) assert.ok(qui.includes(a), categoria + ': ' + a);
     assert.ok(await p.evaluate(() => [...document.querySelectorAll('.tex-voce')].every(b => b.querySelector('svg, canvas'))), 'ogni voce ha la sua miniatura: ' + categoria);
   }
@@ -40,14 +40,14 @@ for (const tema of ['dark', 'light']) test('menu delle texture in tema ' + tema 
   assert.deepEqual([o.tipo, o.texture, o.fattore, (await stato(p)).comando], ['tratteggio', 'PARQUET-SPINA', 2, '']);
   // con il tratteggio scelto il pulsante lo cambia, e si torna indietro con un passo
   await p.evaluate(id => W.selezione.solo([id]), o.id);
-  await p.fill('#tex-cerca', ''); await p.click('#tex-cat-pavimenti'); await p.click('.tex-voce[data-texture="texture:ESAGONI-10"]');
+  await p.fill('#tex-cerca', ''); await filaVoce(p, 'tex-categorie', '#tex-cat-pavimenti'); await p.click('.tex-voce[data-texture="texture:ESAGONI-10"]');
   assert.equal((await stato(p)).comando, '', 'con un tratteggio scelto un tocco non avvia nulla');
   await p.click('#tex-ai-scelti');
   o = await ultimo(p); assert.equal(o.texture, 'ESAGONI-10');
-  await p.click('#tex-preferito'); await p.click('#tex-cat-preferiti');
+  await p.click('#tex-preferito'); await filaVoce(p, 'tex-categorie', '#tex-cat-preferiti');
   assert.deepEqual(await voci(p), ['texture:ESAGONI-10']);
-  await p.click('#tex-cat-recenti'); assert.deepEqual((await voci(p)).slice(0, 2), ['texture:ESAGONI-10', 'texture:PARQUET-SPINA']);
-  await p.click('#tex-cat-disegno'); assert.ok((await voci(p)).includes('texture:ESAGONI-10'));
+  await filaVoce(p, 'tex-categorie', '#tex-cat-recenti'); assert.deepEqual((await voci(p)).slice(0, 2), ['texture:ESAGONI-10', 'texture:PARQUET-SPINA']);
+  await filaVoce(p, 'tex-categorie', '#tex-cat-disegno'); assert.ok((await voci(p)).includes('texture:ESAGONI-10'));
   // il contorno scelto
   const contorno = (await oggetti(p))[1].id; await p.evaluate(id => W.selezione.solo([id]), contorno);
   await p.click('#tex-nel-contorno');
@@ -138,7 +138,7 @@ test('personali: salvate dall\'editor restano alla riapertura, si esportano, via
   await salvato(p); await nuovaSessione(p);
   assert.equal(await p.evaluate(() => Object.keys(TEX_PERSONALI.voci).join()), 'GRES-BAGNO');
   await p.evaluate(() => texApriChiudi(true)); await tela(p);
-  await p.click('#tex-cat-personali'); assert.deepEqual(await voci(p), ['texture:GRES-BAGNO']);
+  await filaVoce(p, 'tex-categorie', '#tex-cat-personali'); assert.deepEqual(await voci(p), ['texture:GRES-BAGNO']);
   const file = await scarico(p, () => p.click('#tex-esporta')); assert.match(JSON.stringify(file), /GRES-BAGNO/);
   const testo = await p.evaluate(() => pacchetto(D, [W.doc], [], undefined, libCopia(), texCopia()));
   await esegui(p, 'texturepersonali', { azione: 'togli', texture: 'GRES-BAGNO' });

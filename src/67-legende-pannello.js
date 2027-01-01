@@ -6,7 +6,8 @@ Object.assign(ICONE, {
   legsu: 'M6 14l6-6 6 6',
   leggiu: 'M6 10l6 6 6-6'
 });
-voceMenu({ menu: 'Inserisci', comando: 'legenda', ordine: 85 });
+voceMenu({ menu: 'Inserisci', id: 'tabelle', titolo: 'Legenda e abaco', raccoglie: true, ordine: 85 });
+voceMenu({ menu: 'Inserisci', comando: 'legenda', dentro: 'tabelle', ordine: 10 });
 
 // legScelta() -> la legenda selezionata, se nella selezione c'è solo lei
 function legScelta() {
@@ -59,10 +60,10 @@ pannello({
     };
     return [
       el('h3', { testo: 'Elenca' }),
-      el('div.leg-scelte', { role: 'group', 'aria-label': 'Che cosa elencare' }, legFonti().map(f => scelta('fonte-' + f.nome, f.titolo, fonti.includes(f.nome), () => {
+      filaCorta({ id: 'leg-fonti', etichetta: 'Che cosa elencare', molte: true, pulsanti: legFonti().map(f => scelta('fonte-' + f.nome, f.titolo, fonti.includes(f.nome), () => {
         const nuove = fonti.includes(f.nome) ? fonti.filter(x => x !== f.nome) : [...fonti, f.nome];
         if (nuove.length) imposta({ fonti: nuove.join(', ') }); else avviso('Una legenda elenca almeno una cosa');
-      }))),
+      })) }),
       el('h3', { testo: 'Mostra' }),
       el('div.leg-scelte', { role: 'group', 'aria-label': 'Che cosa mostrare' }, [['conteggio', 'Conteggi'], ['superficie', 'Superfici'], ['lunghezza', 'Lunghezze'], ['cornice', 'Cornice']].map(([c, t]) => scelta(c, t, o[c], () => imposta({ [c]: !o[c] })))),
       el('h3', { testo: 'Conta' }), daDove,
