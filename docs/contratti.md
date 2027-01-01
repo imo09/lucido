@@ -583,6 +583,18 @@ voceContesto({ dove: 'selezione', id: 'conta', titolo: 'Conta', ordine: 200, qua
 | `tavola` | `{ tavola, punto }`, punto in millimetri di carta | il foglio nello spazio carta, fuori dalle finestre |
 | `finestra` | `{ tavola, finestra, punto }` | una finestra di una tavola, che viene scelta. I dati sono quelli all'apertura: chi li mostra li rilegge dal disegno. Dentro una finestra valgono `selezione` e `vuoto` |
 
+### G10. File corte
+
+Dove le scelte sono molte (categorie, varianti, temi, fonti di una legenda) un pannello le mette su una riga sola, con un più in fondo che apre le altre (`src/53-file-corte.js`). Un pannello nuovo con più scelte di quante ne stiano in una riga la usa.
+
+```js
+filaCorta({ id: 'tex-categorie', etichetta: 'Categorie delle texture', pulsanti: [nodi] })
+filaCorta({ id, etichetta, gruppi: [['Interni', [nodi]], ...], gruppo: 0 })   // chiusa si vede solo quel gruppo; aperta tutti, con i titoli
+// classe: altre classi; molte: true se si sceglie più di una voce (scegliere non richiude)
+```
+
+Chiusa, le voci con `aria-pressed="true"` hanno la precedenza: quella scelta si vede sempre. Se ci stanno tutte il più non c'è. Il pulsante è `#<id>-piu`. Nelle prove: `filaVoce(p, 'tex-categorie', '#tex-cat-esterni')`; per la tavolozza `p.click(await strumento(p, 'taglia'))`.
+
 ## H. Formati di file e archivio
 
 ### H1. Convertitori

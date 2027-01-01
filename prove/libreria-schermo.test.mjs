@@ -79,9 +79,17 @@ for (const tema of ['dark', 'light']) test('pannello Libreria in tema ' + tema +
   await finche(p, v => W.vista.largo === v - 248, largo);
   assert.deepEqual(await p.evaluate(() => [document.body.dataset.libreria, document.getElementById('azione-libreria').getAttribute('aria-pressed'), D.imp.stati.libreria, Math.round(document.getElementById('pannello-libreria').getBoundingClientRect().height) > 600]), ['aperta', 'true', true, true]);
   // il pannello: testata con la "i", ricerca, categorie, un riquadro per famiglia, miniature della prima
-  assert.deepEqual(await p.evaluate(() => [document.querySelector('#pannello-libreria h2').textContent, !!document.querySelector('#pannello-libreria [data-i="libreria"]'), [...document.querySelectorAll('.lib-cat')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')),
+  assert.deepEqual(await p.evaluate(() => [document.querySelector('#pannello-libreria h2').textContent, !!document.querySelector('#pannello-libreria [data-i="libreria"]'), [...document.querySelectorAll('.lib-cat')].filter(b => !b.hidden).map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')),
     document.querySelectorAll('.lib-voce').length, document.querySelector('#lib-voce-WC').getAttribute('aria-label'), document.querySelector('#lib-voce-WC svg path').getAttribute('d').length > 50]),
-    ['Libreria', true, ['Filtri', 'Interni*', 'Impianti', 'Esterni', 'Costruzione', 'Altro', 'Sanitari*', 'Cucina', 'Arredi', 'Serramenti', 'Persone', 'Accessibile', 'Ambienti'], 6, 'Inserisci Vaso con cassetta, 0,38 x 0,57 m. Altre varianti: 2', true]);
+    ['Libreria', true, ['Filtri', 'Sanitari*', 'Cucina', 'Arredi'], 6, 'Inserisci Vaso con cassetta, 0,38 x 0,57 m. Altre varianti: 2', true]);
+  // le categorie stanno su una riga sola: il più apre quelle di tutti i reparti, scelta una la fila si richiude e la mostra
+  const fila = () => p.evaluate(() => { const n = [...document.querySelectorAll('#lib-categorie > *')].filter(b => !b.hidden); return [new Set(n.filter(b => b.matches('button')).map(b => Math.round(b.offsetTop / 4))).size, n.filter(b => b.matches('h3')).map(b => b.textContent).join(' ')]; });
+  assert.deepEqual(await fila(), [1, '']);
+  await p.click('#lib-categorie-piu'); await composta(p, 'categorie aperte, ' + tema);
+  assert.equal((await fila())[1], 'Interni Impianti Esterni Costruzione Altro');
+  await p.click('#lib-cat-verde');
+  assert.deepEqual([...await fila(), await p.isVisible('#lib-cat-verde')], [1, '', true]);
+  await categoria(p, 'sanitari');
   await composta(p, 'pannello Libreria, sanitari, ' + tema);
   // la ricerca vale su tutte le categorie e lascia il fuoco nella casella
   await p.fill('#lib-cerca', 'letto');
@@ -159,7 +167,7 @@ test('scheda della voce scelta: varianti, disegno a ogni scala, preferiti, recen
   await p.click('#azione-libreria');
   assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById('lib-scheda')).display), 'none', 'senza una voce scelta la scheda non c\'è');
   await p.click('#lib-voce-LAVABO');
-  const scheda = () => p.evaluate(() => [document.querySelector('.lib-testa strong').textContent, [...document.querySelectorAll('.lib-varianti button')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')),
+  const scheda = () => p.evaluate(() => [document.querySelector('.lib-testa strong').textContent, [...document.querySelectorAll('.lib-varianti .lib-cat')].map(b => b.textContent + (b.getAttribute('aria-pressed') === 'true' ? '*' : '')),
     [...document.querySelectorAll('.lib-scala')].map(s => s.dataset.scala + (s.querySelector('svg') ? '' : ' no') + (s.getAttribute('aria-current') ? '*' : ''))]);
   assert.deepEqual(await scheda(), ['Lavabo', ['0,40', '0,60*', '0,80', '1,20'], ['20', '50', '100*', '200', '500', '1000 no', '2000 no', '5000 no']]);
   // un'altra variante: il comando riparte con quella
@@ -193,7 +201,7 @@ test('scheda della voce scelta: varianti, disegno a ogni scala, preferiti, recen
   await p.click('#lib-salva');
   await finche(p, () => Object.keys(LIB_PERSONALI.blocchi).length === 1);
   await salvato(p); await p.reload();
-  await finche(p, () => typeof W !== 'undefined' && W && document.querySelector('#lib-reparto-tuoi'));
+  await finche(p, () => typeof W !== 'undefined' && W && document.querySelector('#lib-categorie'));
   assert.deepEqual(await p.evaluate(() => Object.keys(LIB_PERSONALI.blocchi)), ['POZZETTO']);
   await chiudi();
 });

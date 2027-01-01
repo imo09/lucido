@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-1ESGHD5NzTOKZnf9L8EsdQVrlWmoCLyweW6S95Rajlg=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-Tls3+8N2Cd6x+SfECJtHQfS1hCfAHYg2hwut8LAbaaQ='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-/hoqFFJUGsFT+WPYGnZNLBivk/57Sk3RVQzHU+nywDA=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-qp8ilpSYcOUizgqf6AwXUp5mzv/3I008ntbHA4Sp6WI='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -529,6 +529,17 @@ body[data-personalizza="si"] #tavolozza .gruppo-strumenti h2 { cursor: grab; tou
   body[data-modo="desktop"] #stato { overflow-x: auto; scrollbar-width: none; }
 }
 
+/* FILE CORTE: una riga di scelte con il più in fondo (53-file-corte.js) */
+.fila { display: flex; align-items: center; gap: 4px; padding: 0 8px 8px 12px; }
+.fila > * { flex: none; }
+.fila > [hidden] { display: none; }
+.fila[data-aperta="si"] { flex-wrap: wrap; }
+.fila-titolo { width: 100%; margin: 4px 0 0; color: var(--testo-2); font-size: 11px; font-weight: 400; line-height: 16px; }
+.fila-piu { display: grid; place-items: center; width: 26px; height: 24px; padding: 0; border: 1px solid var(--contorno); border-radius: 4px; background: none; color: var(--testo); }
+.fila:not([data-aperta="si"]) .fila-piu { margin-left: auto; }
+.fila-piu svg { width: 14px; height: 14px; }
+.fila-piu:hover, .fila-piu[aria-expanded="true"] { background: var(--accento-fondo); border-color: var(--accento-testo); color: var(--accento-testo); }
+
 /* SELEZIONE E PROPRIETÀ: il filtro della selezione e i valori modificabili del pannello Proprietà. Solo ruoli dei temi. */
 
 /* ---------- filtro: conteggio, una riga per tipo e per lucido, una riga per proprietà ---------- */
@@ -659,6 +670,14 @@ body[data-vista="cartiglio"] #vista { max-width: 1120px; }
 .tved-campo.corto { flex: 0 1 160px; }
 .tved-campo .segmenti { min-width: 250px; }
 .tved-riga > .btn { align-self: end; }
+
+/* ---------- la barra della finestra scelta ---------- */
+#tav-barra { position: absolute; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 4px; background: var(--fondo); border: 1px solid var(--linea); border-radius: 8px; box-shadow: 0 2px 10px rgb(0 0 0 / .18); }
+#tav-barra[hidden] { display: none; }
+.tav-barra-scala { height: 28px; min-width: 64px; padding: 0 10px; border: 1px solid var(--contorno); border-radius: 4px; background: var(--rialzo); color: var(--testo); font: 700 13px/1 "Space Mono", ui-monospace, monospace; white-space: nowrap; }
+.tav-barra-scala:hover:enabled { border-color: var(--accento-testo); color: var(--accento-testo); }
+#tav-barra button:disabled { color: var(--testo-2); border-color: var(--linea); cursor: default; }
+#tav-barra .bq[aria-pressed="true"] { background: var(--accento-fondo); border-color: var(--accento-testo); color: var(--accento-testo); }
 
 /* GUIDA, CATALOGO DEI COMANDI, SUGGERIMENTI, SCORCIATOIE (modulo 4). Solo ruoli dei temi: nessun colore scritto qui. */
 
@@ -867,10 +886,6 @@ body[data-modo]:not([data-modo="desktop"]) #laterali:not(:has(> :not(#pannello-l
 .lib-cerca .lib-cat { flex: none; height: 28px; padding: 0 8px; }
 .lib-cerca input { flex: 1; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--contorno); border-radius: 6px; background: var(--rialzo); color: var(--testo); font-size: 12px; }
 .lib-cerca input::placeholder { color: var(--testo-2); opacity: 1; }
-.lib-categorie, .lib-reparti { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 8px 12px; }
-.lib-reparti { gap: 0 8px; padding-bottom: 4px; }
-.lib-reparti .lib-cat { padding: 0 1px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--testo-2); }
-.lib-reparti .lib-cat[aria-pressed="true"] { background: none; border-color: var(--accento-testo); color: var(--testo); }
 .lib-cat { height: 24px; min-width: 24px; padding: 0 5px; border: 1px solid var(--contorno); border-radius: 4px; background: none; color: var(--testo); font-size: 11px; }
 .lib-cat[aria-pressed="true"] { background: var(--accento-fondo); border-color: var(--accento-testo); color: var(--accento-testo); font-weight: 600; }
 .lib-griglia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 2px 8px 2px 12px; }
@@ -899,7 +914,6 @@ body[data-modo]:not([data-modo="desktop"]) #laterali:not(:has(> :not(#pannello-l
 .lib-testa small { color: var(--testo-2); font-size: 11px; }
 #lib-preferito[aria-pressed="true"] { color: var(--accento-testo); }
 #lib-preferito[aria-pressed="true"] svg { fill: currentColor; }
-.lib-varianti { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 8px 6px 12px; }
 .lib-scale { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 0 8px 8px 12px; }
 .lib-scala { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 3px 1px 1px; border: 1px solid var(--linea); border-radius: 4px; background: var(--rialzo); color: var(--testo); }
 .lib-scala .lib-mini { width: 44px; height: 34px; }
@@ -2992,6 +3006,8 @@ function sessioneNuova(lavoro) {
     avvia(nome, { fonte = 'codice' } = {}) {
       const def = comandoTrova(nome);
       if (!def) { s.scrivi('errore', 'Comando sconosciuto: ' + nome); return false; }
+      const posto = tavAlPosto(lavoro, def);   // sul foglio, con una finestra scelta, Sposta, Copia, Ruota, Scala e Cancella valgono per lei
+      if (posto) { if (!s.avvia('finestratavola', { fonte })) return false; s.opzione(posto); return true; }
       const vietato = comandoAmmesso(lavoro, def, { fonte });
       if (vietato) { s.scrivi('errore', vietato); return false; }
       if (!def.solaLettura) s.termina();   // un comando che scrive chiude quello in corso; uno di sola lettura (zoom, misure) gli passa sopra e poi lo lascia riprendere
@@ -7443,7 +7459,7 @@ function tavCartiglioSegni(doc, t, { cartiglio = tavCartiglio(doc, t.cartiglio),
 //   forma         tavControlla, tavFoglio, tavUtile, tavFinestra, tavScale
 //   finestre      tavCentro, tavZona, tavMatrice, tavDocFinestra, tavOggettiVisibili, tavAdatta
 //   disposizioni  TAV_DISPOSIZIONI, tavRettangoli, tavComponi
-//   dove si è     tavVai, tavEntra, tavScegli, tavAllinea, tavVieta, tavVistaModello
+//   dove si è     tavVai, tavEntra, tavScegli, tavAllinea, tavVieta, tavAlPosto, tavVistaModello
 //   il foglio     tavSegni, tavSvg            I cartigli e i loro dati stanno in 35-tavole-cartigli.js.
 
 const TAV_MARGINI = { sx: 20, dx: 10, sopra: 10, sotto: 10 };   // a sinistra c'è posto per la rilegatura [proposta secondo ISO 5457, da verificare]
@@ -7703,8 +7719,11 @@ const tavVistaFoglio = lavoro => ({ ...lavoro.vista, ...(lavoro.finestra ? lavor
 const TAV_GRUPPI = ['tavole', 'vista', 'lucidi', 'file', 'aiuto'];
 function tavVieta(lavoro, def) {
   if (!lavoro.tavola || lavoro.finestra || def.senzaPasso || def.foglio || TAV_GRUPPI.includes(def.gruppo)) return '';
-  return 'Sei sul foglio: per usare ' + def.titolo + ' fai doppio clic in una finestra, oppure torna al Modello';
+  return 'Sei sul foglio: per usare ' + def.titolo + (TAV_AL_POSTO[def.nome] ? ' scegli prima una finestra con un clic' : ' fai doppio clic in una finestra') + ', oppure torna al Modello';
 }
+// tavAlPosto(lavoro, comando) -> l'opzione di FT che fa la stessa cosa alla finestra scelta sul foglio, o ''
+const TAV_AL_POSTO = { cancella: 'Elimina', sposta: 'Sposta', copia: 'Copia', ruota: 'Ruota', scala: 'Scala' };
+const tavAlPosto = (lavoro, def) => (lavoro.tavola && !lavoro.finestra && lavoro.scelta && TAV_AL_POSTO[def.nome]) || '';
 
 // ---------- il foglio ----------
 // tavSegni(doc, tavola) -> la squadratura, i bordi delle finestre e il cartiglio, come primitive in millimetri con la loro penna:
@@ -11142,6 +11161,14 @@ const LIB_NODI_SOLAI = [
 const NOD_INDICATIVE = 'Misure indicative, non scritte nella fonte';
 const LIB_NODI_TERRA = [...LIB_NODI_ATTACCHI, ...LIB_NODI_SOLAI, ...LIB_NODI_PARETI].map(v => [...v.slice(0, 8), { ...v[8], nota: (v[8].nota ? v[8].nota + '. ' : '') + NOD_INDICATIVE }]);
 
+// ---- 37-libreria-nodi-tetti.js ----
+// NODI COSTRUTTIVI, terza parte: terreno, legno, tetti, giardino, fuoco. Voci del catalogo (37-libreria.js). Motore, senza pagina.
+const LIB_NODI_TETTI = [];
+
+// ---- 37-libreria-nodi-unioni.js ----
+// NODI COSTRUTTIVI, quarta parte: tenuta, giunti, unioni, finiture. Voci del catalogo (37-libreria.js). Motore, senza pagina.
+const LIB_NODI_UNIONI = [];
+
 // ---- 37-libreria-personale.js ----
 // LIBRERIA PERSONALE, FAMIGLIE E LUCIDI: ciò che sta fra il catalogo e il disegno. Motore, senza pagina: si prova con node.
 // I blocchi personali stanno su questo dispositivo, in una voce di localStorage tutta loro, e valgono per tutti i disegni. Un disegno che ne usa
@@ -11682,6 +11709,10 @@ const LIB_PERSONE = [
     return [prsMezzi('PARCHEGGIO-' + (gradi || 'LINEA') + (lati > 1 ? '' : '-UN-LATO'), 'Stalli ' + (gradi ? 'a ' + gradi + ' gradi' : 'in linea') + (lati > 1 ? ', due lati' : ', un lato') + ', corsia ' + misura(corsia), p.w, p.h, l => prsParcheggio(l, p), { lontano: true, finoA: { misura: 2000, segno: 2000 }, fonte: ['neufert', 390], stato: 'verificare', parole: 'posti auto spina pettine corsia', nota: 'Stalli ' + (gradi ? '2,50 x 5,00' : '2,00 x 6,00') + ', ' + (gradi === 90 ? 'doppio senso' : 'senso unico') + ', ' + n * lati + ' posti' }), { angolo: gradi, lati }]; }))
 ];
 
+// ---- 37-libreria-pubblica.js ----
+// SCUOLE, CURA, COMMERCIO, LAVORO, SPORT, MEZZI. Voci del catalogo (37-libreria.js). Motore, senza pagina.
+const LIB_PUBBLICA = [];
+
 // ---- 37-libreria-regole.js ----
 // REGOLE E MISURE: una tabella, senza conti. Misure, spazi e regole di buona costruzione, scritte con parole proprie; di ognuna la fonte e la pagina.
 //   [id, tema, titolo, testo, { fonte: [testo di LIB_FONTI, pagina], stato, nota }]
@@ -11957,6 +11988,10 @@ const LIB_SCALE_BLOCCHI = [
   ['PARAPETTO-MONTANTI', 'Parapetto a montanti, modulo 1,20', 'scale', 1.2, 1.07, 'SCALE', 'centro', scalbParapetto, { fonte: ['allen', 133], vista: 'prospetto', stato: 'verificare', parole: 'ringhiera balaustra', finoA: { misura: 200, segno: 200 }, nota: 'Alto 1,07, vuoti sotto i 10 cm: valori americani, da confrontare con la norma in uso. Si inserisce sul pavimento' }],
   ...libFamiglia('scala-mobile', [[80, 0.8, 1.42], [100, 1, 1.62]].map(([n, p, w]) => [['SCALA-MOBILE-' + n, 'Scala mobile, gradino da ' + misura(p) + ' m', 'scale', 12.22, w, 'SCALE', 'centro', l => scalbMobile(l, p, w), { fonte: ['neufert', 126], stato: 'verificare', parole: 'tappeto negozio', nota: 'Per un dislivello di 4,50 m a 30 gradi: in pianta 1,732 volte il dislivello più 4,43 m. Si sale verso destra' }], { gradino: p }]))
 ];
+
+// ---- 37-libreria-segni-impianti.js ----
+// SEGNI DEGLI IMPIANTI E DEL DISEGNO, seconda parte. Voci del catalogo (37-libreria.js). Motore, senza pagina.
+const LIB_SEGNI_IMPIANTI = [];
 
 // ---- 37-libreria-segni.js ----
 // SEGNI DELLA LIBRERIA: una tabella di definizioni, senza conti. Motore, senza pagina: si prova con node (prove/libreria-segni.test.mjs).
@@ -12569,6 +12604,10 @@ const AMB_AUTORIMESSE = [...libFamiglia('ambiente-autorimessa', [
 
 const LIB_AMBIENTI = [...AMB_BAGNI, ...AMB_CUCINE, ...AMB_CAMERE, ...AMB_SOGGIORNI, ...AMB_INGRESSI, ...AMB_BALCONI, ...AMB_GARAGE, ...AMB_UFFICI, ...AMB_SERVIZI, ...AMB_AUTORIMESSE];
 
+// ---- 37-libreria-tipo-edifici.js ----
+// AMBIENTI E PIANTE TIPO, seconda parte. Voci del catalogo (37-libreria.js). Motore, senza pagina.
+const LIB_EDIFICI = [];
+
 // ---- 37-libreria-tracciati.js ----
 // LINEE, SUPERFICI E PUNTI DELLA LIBRERIA: siepi, recinzioni, strade, confini, curve di livello, prati, acqua, punti quotati. Motore, senza
 // pagina: si prova con node (prove/libreria-segni.test.mjs). Che aspetto hanno lo dicono le tabelle di 37-libreria-segni.js.
@@ -13067,7 +13106,7 @@ const LIB_FAMIGLIE = { ...LIB_FAMIGLIE_INTERNI, albero: 'Alberi', conifera: 'Con
 
 const LIB_CATEGORIE = [['sanitari', 'Sanitari e bagno'], ['cucina', 'Cucina e arredi fissi'], ['arredi', 'Arredi mobili'], ['elettrico', 'Impianto elettrico'],
   ['idrico', 'Impianto idrico e termico'], ['verde', 'Verde'], ['mezzi', 'Sosta e mezzi'], ['strade', 'Strade'], ['urbano', 'Arredo urbano'], ['esterni', 'Spazi privati esterni'],
-  ['territorio', 'Scala urbana e territorio'], ['simboli', 'Simboli di disegno'], ['serramenti', 'Serramenti'], ['persone', 'Persone e ingombri'], ['accessibilita', 'Accessibilità'], ['antincendio', 'Antincendio'], ['scale', 'Scale, rampe, ascensori'],
+  ['territorio', 'Scala urbana e territorio'], ['simboli', 'Simboli di disegno'], ['serramenti', 'Serramenti'], ['persone', 'Persone e ingombri'], ['pubblici', 'Scuola, cura, commercio, lavoro'], ['sport', 'Sport'], ['accessibilita', 'Accessibilità'], ['antincendio', 'Antincendio'], ['scale', 'Scale, rampe, ascensori'],
   ['ambienti', 'Ambienti tipo'], ['stratigrafie', 'Stratigrafie'], ['nodi', 'Nodi costruttivi'], ['disegno', 'Del disegno'], ['personali', 'Libreria personale']];
 const LIB_LIVELLI = [20, 50, 100, 200, 500, 1000, 2000, 5000];
 const LIB_SOGLIE_LIVELLI = [35, 70, 150, 350, 700, 1500, 3500, Infinity];   // fin dove vale ogni livello
@@ -13115,8 +13154,8 @@ function libScalaGrafica(liv) {
 //   finoA     le soglie, se non sono quelle della categoria (LIB_SOGLIE)
 //   segno     l'id del segno (LIB_SEGNI) che prende il posto del disegno oltre finoA.misura
 // Le voci stanno in 37-libreria-interni.js (interni e impianti) e 37-libreria-urbana.js (urbanistica e spazi esterni).
-const LIB_CATALOGO = [...LIB_INTERNI, ...LIB_URBANA, ...LIB_PERSONE, ...LIB_SIMBOLI, ...LIB_SCALE_BLOCCHI, ...LIB_AMBIENTI, ...Object.keys(TPL_PRONTE).map(id => tplVoceBlocco(id)), ...LIB_NODI_TERRA, ...LIB_NODI_ALTI];
-const LIB_SOGLIE = { sanitari: 500, cucina: 500, arredi: 500, idrico: 500, elettrico: 200, simboli: 20000, verde: 500, mezzi: 500, strade: 1000, urbano: 500, esterni: 1000, territorio: 1000, serramenti: 200, persone: 200, accessibilita: 500, antincendio: 5000, scale: 1000, ambienti: 500, nodi: 150, stratigrafie: 150 };
+const LIB_CATALOGO = [...LIB_INTERNI, ...LIB_URBANA, ...LIB_PERSONE, ...LIB_PUBBLICA, ...LIB_SIMBOLI, ...LIB_SEGNI_IMPIANTI, ...LIB_SCALE_BLOCCHI, ...LIB_AMBIENTI, ...LIB_EDIFICI, ...Object.keys(TPL_PRONTE).map(id => tplVoceBlocco(id)), ...LIB_NODI_TERRA, ...LIB_NODI_ALTI, ...LIB_NODI_TETTI, ...LIB_NODI_UNIONI];
+const LIB_SOGLIE = { sanitari: 500, cucina: 500, arredi: 500, idrico: 500, elettrico: 200, simboli: 20000, verde: 500, mezzi: 500, strade: 1000, urbano: 500, esterni: 1000, territorio: 1000, serramenti: 200, persone: 200, pubblici: 500, sport: 2000, accessibilita: 500, antincendio: 5000, scale: 1000, ambienti: 500, nodi: 150, stratigrafie: 150 };
 
 // libArrotonda(oggetti): numeri a quattro decimali, per non riempire il disegno di cifre
 function libArrotonda(oggetti) {
@@ -13894,6 +13933,9 @@ Object.assign(TEX_PRONTE, {
   'ARIA-VENTILATA': TEX_D('Aria ventilata', 'materiali', 'carta', 12, 4, 6, [texLinea(1, 2, 5, 2), texSpezzata([[4.2, 2.5], [5, 2], [4.2, 1.5]])]),
   'LISTELLI-SEZIONE': TEX_D('Listelli e aria', 'materiali', 'carta', 20, 4, 0, [texSpezzata([[1, 0.2], [5, 0.2], [5, 3.8], [1, 3.8]], true), texLinea(1, 0.2, 5, 3.8), texLinea(1, 3.8, 5, 0.2)])
 });
+
+// ---- 37-texture-tessiture-oltre.js ----
+// TESSITURE, seconda parte: murature di pietra, pavimenti, parquet, manti, recinzioni. Si aggiungono a TEX_PRONTE (37-texture-pronte.js).
 
 // ---- 37-texture-tessiture.js ----
 // TESSITURE DI MATTONI E SEGNI PER LE PRATICHE: si aggiungono a TEX_PRONTE (37-texture-pronte.js, che va letto prima: per questo il file non si chiama
@@ -15676,9 +15718,9 @@ Object.assign(AIUTO, {
   tavola: {
     titolo: 'Tavola',
     breve: 'Il foglio aperto: formato, finestre, cartiglio. Sotto ci sono i dati della finestra scelta: scala, posto, lucidi.',
-    come: 'Un clic su una finestra la sceglie: si sposta trascinandola, si ridimensiona dai quadratini. Doppio clic ci entra: si disegna nel Modello, visto da lì. Esc, o doppio clic fuori, riporta sul foglio.',
+    come: 'Un clic su una finestra la sceglie: si sposta trascinandola, si ridimensiona dai quadratini. Accanto compare una barra con la scala, Adatta, il blocco, Entra e il menu con il resto; Sposta, Copia, Ruota, Scala e Cancella valgono per lei. Doppio clic ci entra: si disegna nel Modello, visto da lì. Esc, o doppio clic fuori, riporta sul foglio.',
     opzioni: 'Bordo: si vede e si stampa il contorno della finestra. Bloccata: scala e inquadratura non cambiano. Sottofondi: in questa finestra si vedono e si stampano.',
-    esempio: 'Per un dettaglio a 1:20: scegli la finestra, scrivi 20 in Scala e Invio, poi entra e trascina il disegno con il tasto centrale.',
+    esempio: 'Per un dettaglio a 1:20: scegli la finestra, tocca la scala sulla barra e scegli 1:20, poi entra e trascina il disegno con il tasto centrale.',
     attenzione: 'Un lucido o un oggetto nascosto in una finestra resta nel Modello e nelle altre finestre.'
   },
   'tavola-dati': {
@@ -16331,9 +16373,9 @@ Object.assign(AIUTO, {
 Object.assign(AIUTO, {
   libreria: {
     titolo: 'Libreria',
-    breve: 'Ciò che serve a disegnare, già pronto: blocchi, simboli, linee, ambienti tipo, stratigrafie, nodi costruttivi, e le misure da consultare. Scegli un reparto e una categoria, cerca, oppure usa i filtri; poi tocca una voce e fai clic sul disegno.',
+    breve: 'Ciò che serve a disegnare, già pronto: blocchi, simboli, linee, ambienti tipo, stratigrafie, nodi costruttivi, e le misure da consultare. Scegli una categoria, cerca, oppure usa i filtri; poi tocca una voce e fai clic sul disegno.',
     serve: 'Mettere nel disegno sanitari, cucina, arredi, simboli degli impianti, alberi, stalli, arredo urbano, piscine, strade e confini senza ridisegnarli ogni volta.',
-    come: 'Il pannello si apre e si chiude con il pulsante Libreria in barra, oppure dal menu Inserisci. I reparti sono Interni, Impianti, Esterni, Costruzione e Altro; sotto ci sono le categorie di quello scelto. Filtri apre le scelte per genere, fonte, vista, scala, ingombro e misure da verificare: si sommano fra loro e con la ricerca, e valgono per tutta la libreria. Disegno raccoglie i blocchi salvati in questo disegno, Personali i tuoi, pronti in ogni disegno, poi ci sono Preferiti e Recenti. Un numero sulla miniatura dice quante varianti ci sono. Un tocco avvia il comando con quella voce e apre in basso la sua scheda, con le altre misure e il disegno a ogni scala: muovendo il mouse se ne vede l\'anteprima, un clic lo posa. Prato, ghiaia, piastrelle e gli altri riempimenti stanno nel menu delle texture. Un blocco da parete, come un lavabo, un letto o una presa, vicino a un muro ci si appoggia e si gira da solo. Il blocco finisce sul lucido consigliato: ARREDI per sanitari e arredi, IMPIANTI per gli impianti, VERDE, STRADE, ESTERNI e altri per il resto, creati quando servono.',
+    come: 'Il pannello si apre e si chiude con il pulsante Libreria in barra, oppure dal menu Inserisci. Le categorie stanno su una riga: il più in fondo le apre tutte, divise in Interni, Impianti, Esterni, Costruzione e Altro; scelta una, la riga si richiude. Filtri apre le scelte per genere, fonte, vista, scala, ingombro e misure da verificare: si sommano fra loro e con la ricerca, e valgono per tutta la libreria. Disegno raccoglie i blocchi salvati in questo disegno, Personali i tuoi, pronti in ogni disegno, poi ci sono Preferiti e Recenti. Un numero sulla miniatura dice quante varianti ci sono. Un tocco avvia il comando con quella voce e apre in basso la sua scheda, con le altre misure e il disegno a ogni scala: muovendo il mouse se ne vede l\'anteprima, un clic lo posa. Prato, ghiaia, piastrelle e gli altri riempimenti stanno nel menu delle texture. Un blocco da parete, come un lavabo, un letto o una presa, vicino a un muro ci si appoggia e si gira da solo. Il blocco finisce sul lucido consigliato: ARREDI per sanitari e arredi, IMPIANTI per gli impianti, VERDE, STRADE, ESTERNI e altri per il resto, creati quando servono.',
     opzioni: 'Durante l\'inserimento, nella riga di comando: Ruota gira di 90 gradi, Specchia ribalta da destra a sinistra, Angolo e Fattore chiedono un valore, Libero spegne l\'appoggio al muro. Il pulsante con il più nella testata del pannello salva gli oggetti selezionati come blocco del disegno. La scheda dice la fonte della voce e, per stratigrafie e nodi, gli strati; Disegna muri così avvia il comando Muro con quella stratigrafia. La stella mette la voce fra i preferiti, e Al posto dei selezionati cambia i blocchi già inseriti.',
     esempio: 'Nella riga di comando: I LAVABO Invio, poi un clic vicino a un muro del bagno.',
     attenzione: 'Il disegno segue la scala (comando SD): più lontana è la scala e più è semplice, poi diventa un segno, poi sparisce; la scheda lo mostra. I segni di alberi, confini e simili sono convenzioni di questa app, non di una legenda ufficiale. Le misure sono indicative; quelle segnate da verificare dipendono da una norma e vanno confrontate con quella in uso. I nodi sono schemi adattati: non sostituiscono il progetto del dettaglio. Nodi e stratigrafie si vedono fino a 1:150, con le scritte da 1:20 in giù. I simboli degli impianti e i segni di disegno hanno una misura fissa sulla carta, quindi sul disegno cambiano grandezza con la scala.'
@@ -16753,6 +16795,49 @@ const ICONE = {
   aggancio: 'M5 5h8v8H5zM9 9l10 10M19 13.5V19h-5.5',
   penne: 'M4 6h16M4 11h16M4 12h16M4 17h16M4 18h16M4 19h16'
 };
+
+// ---- 53-file-corte.js ----
+// FILE CORTE: le scelte di un pannello stanno su una riga sola. L'ultimo pulsante, un più, apre le altre; con la fila aperta diventa un meno.
+//   filaCorta({ id: 'lib-categorie', etichetta: 'Categorie', pulsanti: [nodi] })
+//   filaCorta({ id, etichetta, gruppi: [['Interni', [nodi]], ...], gruppo: 0 })    chiusa mostra solo quel gruppo; aperta tutti, ognuno col titolo
+//   classe   altre classi per la fila       molte: true   si sceglie più di una voce: scegliere non richiude
+// A fila chiusa le voci scelte (aria-pressed) hanno la precedenza: quella scelta si vede sempre. Contratti: docs/contratti.md, G10.
+
+const FILA_APERTE = new Set();   // le file aperte, per id: un pannello che si rifà le ritrova com'erano
+ICONE.meno = ICONE.meno || 'M5 12h14';
+const FILA_GUARDA = new ResizeObserver(voci => { for (const v of voci) filaMisura(v.target); });
+
+function filaCorta({ id, etichetta, pulsanti, gruppi = [['', pulsanti]], gruppo = 0, classe = '', molte = false }) {
+  const piu = el('button.fila-piu', { type: 'button', id: id + '-piu', 'aria-controls': id, onclick: () => { if (FILA_APERTE.has(id)) FILA_APERTE.delete(id); else FILA_APERTE.add(id); filaMisura(fila); } });
+  const fila = el('div.fila' + (classe ? '.' + classe : ''), { id, role: 'group', 'aria-label': etichetta },
+    gruppi.flatMap(([titolo, nodi], g) => [titolo && el('h3.fila-titolo', { testo: titolo, 'data-g': g }), ...nodi.map(n => { n.dataset.g = g; return n; })]), piu);
+  Object.assign(fila, { filaGruppo: String(gruppo), filaPiu: piu, filaUna: gruppi.length === 1 });
+  // scelta una voce la fila si richiude; si fa prima del suo clic, che spesso rifà il pannello
+  if (!molte) fila.addEventListener('click', e => { if (e.target.closest('button') && !piu.contains(e.target) && FILA_APERTE.delete(id)) filaMisura(fila); }, true);
+  FILA_GUARDA.observe(fila);
+  queueMicrotask(() => filaMisura(fila));   // appena è nella pagina; poi a ogni cambio di larghezza
+  return fila;
+}
+// filaMisura(fila): decide che cosa si vede, secondo la larghezza di adesso
+function filaMisura(fila) {
+  if (!fila.isConnected) return;
+  const piu = fila.filaPiu, aperta = FILA_APERTE.has(fila.id), tutti = [...fila.children].filter(n => n !== piu), suoi = tutti.filter(n => n.matches('button') && n.dataset.g === fila.filaGruppo);
+  fila.dataset.aperta = aperta ? 'si' : 'no';
+  for (const n of tutti) n.hidden = !aperta && !suoi.includes(n);
+  piu.hidden = false;
+  if (!aperta) {
+    const stile = getComputedStyle(fila), spazio = parseFloat(stile.columnGap) || 0, largo = fila.clientWidth - parseFloat(stile.paddingLeft) - parseFloat(stile.paddingRight), misure = suoi.map(n => n.offsetWidth + spazio);
+    if (!largo) return;
+    if (fila.filaUna && misure.reduce((a, b) => a + b, 0) - spazio <= largo) piu.hidden = true;   // ci stanno tutti: il più non serve
+    else {
+      const premuta = n => (n.getAttribute('aria-pressed') === 'true' ? 0 : 1), prima = suoi.map((n, i) => [n, misure[i]]).sort((a, b) => premuta(a[0]) - premuta(b[0]));
+      let resta = largo - piu.offsetWidth;
+      for (const [n, m] of prima) if (m > resta) { resta = 0; n.hidden = true; } else resta -= m;
+    }
+  }
+  const nome = aperta ? 'Mostra meno' : 'Mostra tutte';
+  piu.replaceChildren(icona(aperta ? 'meno' : 'aggiungi')); piu.title = nome; piu.setAttribute('aria-label', nome + ': ' + fila.getAttribute('aria-label')); piu.setAttribute('aria-expanded', String(aperta));
+}
 
 // ---- 54-registri.js ----
 // REGISTRI DELL'INTERFACCIA: i punti in cui un modulo aggiunge qualcosa alla schermata dal proprio file, senza toccare i file degli altri.
@@ -17598,9 +17683,12 @@ function dispNodoRaccolto(g, voci, forma) {
   return b;
 }
 
-// L'ultimo pulsante di un gruppo in colonna o in fila: apre il menu dei suoi comandi meno usati e di quelli che non ci stanno
-function dispNodoAltri(g) {
-  const b = el('button.strumento.altri', { type: 'button', id: 'strumenti-altri-' + g.id, 'aria-label': 'Altri: ' + g.titolo, title: 'Altri comandi: ' + g.titolo, 'aria-haspopup': 'menu', 'aria-expanded': 'false', hidden: !g.altri.length, onclick: () => menuApri(b, b.dispAltri) }, icona('punti'));
+// L'ultimo pulsante di un gruppo. In fila apre il menu dei comandi che non si vedono; in colonna ogni gruppo sta su una riga sola e qui c'è
+// un più, che apre gli altri sul posto: aperto resta aperto, anche la volta dopo (D.imp.gruppiAperti).
+const dispAperti = () => (Array.isArray(D.imp.gruppiAperti) ? D.imp.gruppiAperti : []);
+function dispNodoAltri(g, forma) {
+  const colonna = forma === 'colonna', b = el('button.strumento.altri', { type: 'button', id: 'strumenti-altri-' + g.id, 'aria-label': 'Altri: ' + g.titolo, title: 'Altri comandi: ' + g.titolo, 'aria-haspopup': colonna ? false : 'menu', 'aria-expanded': 'false', hidden: !g.altri.length,
+    onclick: () => { if (!colonna) return menuApri(b, b.dispAltri); const a = dispAperti(); D.imp.gruppiAperti = a.includes(g.id) ? a.filter(x => x !== g.id) : [...a, g.id]; salva(); dispTrabocco(); } }, icona(colonna ? 'aggiungi' : 'punti'));
   b.dispFissi = g.altri.length > 0;
   b.dispAltri = () => { const nascosti = new Set([...b.parentElement.querySelectorAll('.strumento[data-comando]')].filter(n => n.hidden).map(n => n.dataset.comando)); return g.comandi.filter(c => nascosti.has(c.nome) || g.altri.includes(c.nome)).map(dispVoceDi); };
   return b;
@@ -17620,7 +17708,8 @@ function tavolozzaCostruisci() {
   const altro = el('button.strumento', { type: 'button', id: 'strumenti-altro', 'aria-label': 'Altri strumenti', title: 'Altri strumenti: quelli che non ci stanno in larghezza', 'aria-haspopup': 'menu', 'aria-expanded': 'false', hidden: true, onclick: () => menuApri(altro, dispVociAltro) }, icona('punti'));
   radice.replaceChildren(...[!nastro && el('div.tavolozza-presa', { title: 'Trascina per agganciare altrove la tavolozza' }),
     el('div.gruppi', {}, gruppi.map(g => el('div.gruppo-strumenti', { 'data-gruppo': g.id }, el('h2', { testo: g.titolo }), el('div', { role: 'group', 'aria-label': g.titolo },
-      g.raccolto ? dispNodoRaccolto(g, (voci[g.id] || dispVociDi(g.id)), forma) : [...g.comandi.filter(c => !g.altri.includes(c.nome)).map(c => dispNodoComando(c, forma)), ...(voci[g.id] || []).map(v => dispNodoVoce(v, forma)), !nastro && dispNodoAltri(g)].filter(Boolean))))),
+      g.raccolto ? dispNodoRaccolto(g, (voci[g.id] || dispVociDi(g.id)), forma) : [...g.comandi.filter(c => !g.altri.includes(c.nome)).map(c => dispNodoComando(c, forma)), ...(voci[g.id] || []).map(v => dispNodoVoce(v, forma)),
+        ...(forma === 'colonna' ? g.comandi.filter(c => g.altri.includes(c.nome)).map(c => { const n = dispNodoComando(c, forma); n.dataset.altri = 'si'; return n; }) : []), !nastro && dispNodoAltri(g, forma)].filter(Boolean))))),
     altro].filter(Boolean));
   if (W) tavolozzaAggiorna();
   dispTrabocco();
@@ -17652,20 +17741,18 @@ function dispTrabocco() {
   for (const b of pulsanti.reverse()) if (b.getBoundingClientRect().right > limite) b.hidden = true; else break;
   for (const g of gruppi.children) g.hidden = [...g.querySelectorAll('.strumento')].every(b => b.hidden);
 }
-// dispColonna(gruppi): in colonna la tavolozza non scorre finché si può: a turno il gruppo che finora ha ceduto meno dà una riga al suo pulsante "Altri"
+// dispColonna(gruppi): in colonna ogni gruppo sta su una riga; se non ci sta tutto, l'ultimo posto è del più che apre gli altri
 function dispColonna(gruppi) {
   if (!gruppi.clientHeight) return;
-  const stile = getComputedStyle(gruppi), largo = gruppi.clientWidth - parseFloat(stile.paddingLeft) - parseFloat(stile.paddingRight), per = Math.max(1, Math.floor((largo + 4) / 36));
-  const nodi = [...gruppi.children].map(g => { const altri = g.querySelector('.altri'), b = [...g.querySelectorAll('.strumento')].filter(n => n !== altri); return { altri, b, righe: Math.ceil((b.length + (altri && altri.dispFissi ? 1 : 0)) / per) }; }).filter(n => n.altri);
-  const mostra = n => {
-    const servono = n.b.length + (n.altri.dispFissi ? 1 : 0) > n.righe * per, quanti = servono ? n.righe * per - 1 : n.b.length;
-    n.b.forEach((b, i) => { b.hidden = i >= quanti; }); n.altri.hidden = !(n.altri.dispFissi || servono);
-  };
-  nodi.forEach(n => { n.piene = n.righe; mostra(n); });
-  while (gruppi.scrollHeight > gruppi.clientHeight) {
-    const lungo = nodi.filter(n => n.righe > 1).reduce((m, n) => (!m || n.righe / n.piene >= m.righe / m.piene ? n : m), null);
-    if (!lungo) break;   // una riga per gruppo: di più non si stringe, e la colonna scorre
-    lungo.righe--; mostra(lungo);
+  const stile = getComputedStyle(gruppi), largo = gruppi.clientWidth - parseFloat(stile.paddingLeft) - parseFloat(stile.paddingRight), per = Math.max(2, Math.floor((largo + 4) / 36));
+  for (const g of gruppi.children) {
+    const altri = g.querySelector('.altri');
+    if (!altri) continue;
+    const b = [...g.querySelectorAll('.strumento')].filter(n => n !== altri), aperto = dispAperti().includes(g.dataset.gruppo), nome = g.querySelector('h2').textContent;
+    altri.hidden = b.length <= per;
+    b.forEach((n, i) => { n.hidden = !altri.hidden && !aperto && i >= per - 1; });
+    altri.replaceChildren(icona(aperto ? 'meno' : 'aggiungi')); altri.setAttribute('aria-expanded', String(aperto));
+    altri.title = (aperto ? 'Mostra meno: ' : 'Mostra tutti: ') + nome; altri.setAttribute('aria-label', altri.title);
   }
 }
 function dispVociAltro() {
@@ -18642,8 +18729,7 @@ const ctxFin = d => tavFinestra(W.doc.tavole.find(t => t.id === d.tavola.id), d.
 const ctxCambiaFin = (d, campi) => faiComando('finestratavola', { azione: 'cambia', tavola: d.tavola.id, finestra: d.finestra.id, ...campi }, 'menu');
 const ctxFinArg = (azione, altro = {}) => d => ({ azione, tavola: d.tavola.id, finestra: d.finestra.id, ...altro }), ctxLibera = d => !ctxFin(d).bloccata && !ctxSpenta('finestratavola');
 voceContesto({ dove: 'finestra', id: 'entra', comando: 'vai', titolo: 'Entra nella finestra', icona: 'matita', ordine: 110, argomenti: d => ({ dove: 'finestra', tavola: d.tavola.id, finestra: d.finestra.id }) });
-voceContesto({ dove: 'finestra', id: 'scala', titolo: d => 'Scala 1:' + tavNumero(ctxFin(d).scala), icona: 'scala', ordine: 210, attiva: ctxLibera, sotto: d => [...TAV_SCALE_COMUNI.map(s => ({ titolo: '1:' + s, segno: ctxFin(d).scala === s, fai: () => ctxCambiaFin(d, { scala: s }) })), { separatore: true },
-  { titolo: 'Altra scala', fai: () => chiediValore({ titolo: 'Scala della finestra', etichetta: 'Denominatore: 75 per 1:75', valore: tavNumero(ctxFin(d).scala), controlla: t => (leggiMisura(t) >= 0.1 ? '' : 'Serve un numero da 0,10 in su.'), fai: t => ctxCambiaFin(d, { scala: leggiMisura(t) }) }) }] });
+voceContesto({ dove: 'finestra', id: 'scala', titolo: d => 'Scala 1:' + tavNumero(ctxFin(d).scala), icona: 'scala', ordine: 210, attiva: ctxLibera, sotto: d => tavVociScala(() => ctxFin(d), scala => ctxCambiaFin(d, { scala })) });
 voceContesto({ dove: 'finestra', id: 'adatta', comando: 'finestratavola', titolo: 'Adatta al disegno', icona: 'tutto', ordine: 220, attiva: d => !ctxFin(d).bloccata, argomenti: ctxFinArg('adatta') });
 voceContesto({ dove: 'finestra', id: 'angolo', titolo: 'Ruota il disegno', icona: 'ruota', ordine: 230, attiva: ctxLibera, sotto: d => [...[0, 90, 180, 270].map(a => ({ titolo: passoGradi(a), segno: ctxFin(d).angolo === a, fai: () => ctxCambiaFin(d, { angolo: a }) })), { separatore: true },
   { titolo: 'Altro angolo', fai: () => chiediValore({ titolo: 'Rotazione nella finestra', etichetta: 'Gradi', valore: tavNumero(ctxFin(d).angolo), controlla: t => (Number.isFinite(leggiAngolo(t)) ? '' : 'Serve un numero, per esempio 12,50.'), fai: t => ctxCambiaFin(d, { angolo: leggiAngolo(t) }) }) }] });
@@ -22240,14 +22326,24 @@ function filtroPannello(conto) {
       el('button.bo', { type: 'button', id: 'filtro-escludi', testo: 'Togli', 'aria-label': 'Togli gli oggetti con questa proprietà', title: 'Togli gli oggetti con questa proprietà', onclick: () => perProprieta('escludi') })));
 }
 
+// propFinestra(tavola, finestra): la finestra scelta sul foglio è ciò che è selezionato. La scala si cambia qui; il resto sta nel pannello Tavola.
+function propFinestra(t, f) {
+  const riga = (k, v) => el('div.prop', {}, el('dt', { testo: k }), el('dd', {}, v)), scala = el('button.prop-valore', { type: 'button', id: 'prop-finestra-scala', testo: '1:' + tavNumero(f.scala), 'aria-haspopup': 'menu', 'aria-label': 'Scala 1:' + tavNumero(f.scala) + ', cambia', disabled: f.bloccata || !!comandoAmmesso(W, comandoTrova('finestratavola'), { fonte: 'pannello' }),
+    onclick: () => menuApri(scala, tavVociScala(() => f, s => faiComando('finestratavola', { azione: 'cambia', tavola: t.id, finestra: f.id, scala: s }, 'pannello'))) });
+  return [el('p.pannello-nota', { testo: t.nome + ', ' + tavNomeFinestra(t, f) }), el('dl', {}, riga('Scala', scala), riga('Misure', misura(f.largo) + ' x ' + misura(f.alto) + ' mm'), riga('Posizione', coppia([f.x, f.y]) + ' mm'),
+    riga('Rotazione', gradi(f.angolo)), riga('Inquadratura', f.bloccata ? 'bloccata' : 'libera'))];
+}
+
 pannello({
-  id: 'proprieta', titolo: 'Proprietà', ordine: 20, aiuto: 'proprieta', ascolta: ['documento', 'selezione', 'aperto', 'proposta'],
+  id: 'proprieta', titolo: 'Proprietà', ordine: 20, aiuto: 'proprieta', ascolta: ['documento', 'selezione', 'aperto', 'proposta', 'tavola'],
   azioni: () => W.selezione.quanti() > 0 && [
     el('button.bq', { type: 'button', id: 'prop-simili', 'aria-label': 'Seleziona simili (SS)', title: 'Seleziona simili (SS)', 'data-comando': 'seleziona-simili', onclick: () => avviaComando('seleziona-simili', 'pannello') }, icona('simili')),
     el('button.bq', { type: 'button', id: 'prop-filtro', 'aria-label': 'Filtro (FI)', title: 'Filtro (FI)', 'data-comando': 'filtro', onclick: () => avviaComando('filtro', 'pannello') }, icona('filtro'))],
   disegna: () => {
     const doc = W.doc, scelti = W.selezione.elenco().map(id => docOggetto(doc, id)).filter(Boolean), ids = scelti.map(o => o.id);
     const dato = (k, v) => el('div.prop', {}, el('dt', { testo: k }), el('dd', { testo: v, title: v }));
+    const fin = W.tavola && !W.finestra && W.scelta && tavFinestra(tavAperta(W), W.scelta);
+    if (fin) return propFinestra(tavAperta(W), fin);
     if (!scelti.length) return [el('p.pannello-nota', { testo: 'Nessun oggetto selezionato' }),
       el('dl', {}, dato('Disegno', doc.nome), dato('Oggetti', String(doc.oggetti.length)), dato('Scala', '1:' + doc.scala), dato('Unità', 'metri'))];
     const righe = el('dl', {}, scelti.length === 1 && dato('Id', ids[0]), ...propRighe(doc, scelti).map(r => propRiga(r, ids, doc)));
@@ -22665,7 +22761,7 @@ comando({
   aiuto: {
     breve: 'Crea una finestra sul foglio, da cui si vede una parte del disegno in scala, oppure cambia quella scelta.',
     passi: ['Apri una tavola.', 'Con Nuova indica due angoli sul foglio. Con le altre opzioni scegli prima la finestra con un clic.', 'Doppio clic dentro la finestra per disegnare; doppio clic fuori, oppure Esc, per tornare sul foglio.'],
-    opzioni: 'Scala: il denominatore, 50 per 1:50. Adatta: la scala tonda più grande che fa stare tutto il disegno. Ruota: gira il disegno nella finestra. Bordo, Blocca, Sottofondi: si accendono e si spengono.',
+    opzioni: 'Scala: il denominatore, 50 per 1:50. Adatta: la scala tonda più grande che fa stare tutto il disegno. Sposta e Copia: due punti sul foglio. Ruota: gira il disegno nella finestra. Bordo, Blocca, Sottofondi: si accendono e si spengono.',
     esempio: 'FT Scala 50',
     attenzione: 'Con l\'inquadratura bloccata scala, centro e rotazione non cambiano, nemmeno trascinando il disegno: prima si sblocca. Eliminare una finestra non tocca il disegno.'
   },
@@ -22708,7 +22804,7 @@ comando({
     const l = ctx.lavoro, t = tavAperta(l);
     if (!t) throw erroreUtente('Apri prima una tavola, dalle linguette sotto il disegno');
     const si = (k, titolo) => { const f = tavFinestraDi(ctx, t); ctx.esegui({ azione: 'cambia', [k]: !f[k] }); };
-    const cosa = (yield chiedi.opzione('Che cosa', ['Nuova', 'Scala', 'Adatta', 'Ruota', 'Bordo', 'Blocca', 'Sottofondi', 'Duplica', 'Elimina'], { predefinito: t.finestre.length ? 'Scala' : 'Nuova' }));
+    const cosa = (yield chiedi.opzione('Che cosa', ['Nuova', 'Scala', 'Adatta', 'Sposta', 'Copia', 'Ruota', 'Bordo', 'Blocca', 'Sottofondi', 'Duplica', 'Elimina'], { predefinito: t.finestre.length ? 'Scala' : 'Nuova' }));
     if (cosa === 'Nuova') {
       if (l.finestra) tavEntra(l, null);
       const da = yield chiedi.punto('Primo angolo sul foglio, in millimetri'), a = yield chiedi.punto('Angolo opposto', { anteprima: p => [{ tipo: 'polilinea', chiusa: true, punti: [da, [p[0], da[1]], p, [da[0], p[1]]] }] });
@@ -22718,6 +22814,10 @@ comando({
     }
     const f = tavFinestraDi(ctx, t);
     if (cosa === 'Scala') return void ctx.esegui({ azione: 'cambia', finestra: f.id, scala: yield chiedi.numero('Scala, 1:', { predefinito: f.scala, min: 0.1 }) });
+    if (cosa === 'Sposta' || cosa === 'Copia') {
+      const due = n => Math.round(n * 100) / 100, r = tavRq(f), da = yield chiedi.punto('Punto base sul foglio'), a = yield chiedi.punto('Dove va', { da, anteprima: p => [{ tipo: 'polilinea', chiusa: true, punti: rqAngoli(r).map(([x, y]) => [x + p[0] - da[0], y + p[1] - da[1]]) }] });
+      return void ctx.esegui({ azione: cosa === 'Copia' ? 'duplica' : 'cambia', finestra: f.id, x: due(f.x + a[0] - da[0]), y: due(f.y + a[1] - da[1]) });
+    }
     if (cosa === 'Ruota') return void ctx.esegui({ azione: 'cambia', finestra: f.id, angolo: yield chiedi.angolo('Angolo', { predefinito: f.angolo }) });
     if (cosa === 'Bordo') return si('bordo');
     if (cosa === 'Blocca') return si('bloccata');
@@ -23053,7 +23153,7 @@ Object.assign(ICONE, {
 // tavSpunta(id, accesa, etichetta, alCambio, testi): una casella da spuntare, grande quanto serve a dito e a mouse
 const tavSpunta = (id, accesa, etichetta, alCambio, ...testi) => el('button.tav-spunta', { type: 'button', role: 'checkbox', id, 'aria-checked': String(accesa), 'aria-label': etichetta, onclick: () => alCambio(!accesa) }, el('span.quadro', {}, icona('spunta')), ...testi);
 
-const TAV = { chiari: null, figure: new Map(), tira: null, inquadra: null };
+const TAV = { chiari: null, figure: new Map(), tira: null, inquadra: null, sopra: null };   // sopra: la finestra sotto il puntatore, che un clic sceglierebbe
 // i cartigli propri stanno nelle preferenze del dispositivo: valgono in tutti i disegni
 TAV_PROPRI.elenco = () => (D && Array.isArray(D.imp.cartigli) ? D.imp.cartigli : []).map(tavCartiglioControlla).filter(Boolean);
 
@@ -23128,7 +23228,7 @@ function tavFoglioRendi(c, doc, t, g, { finestre = t.finestre, attiva = null, mi
 function tavTela() {
   tavAllinea(W);
   const t = tavAperta(W);
-  if (!t) return disegnaTela();
+  if (!t) { tavBarra(); return disegnaTela(); }
   const c = AREA.c, g = tavVistaFoglio(W), piano = colore('--piano'), finestre = tavFinestre(W, t);
   c.setTransform(AREA.dpr, 0, 0, AREA.dpr, 0, 0);
   c.globalAlpha = 1; c.setLineDash([]);
@@ -23138,12 +23238,43 @@ function tavTela() {
     const cornice = (f, stile) => traccia(c, { p: 'linea', chiusa: true, punti: rqAngoli(tavRq(f)) }, g, stile), foglio = tavFoglio(t);
     // una finestra senza bordo si vede lo stesso, tratteggiata: sulla carta non c'è
     for (const f of finestre) if (!f.bordo && f.id !== W.finestra && (f.x > 0 || f.y > 0 || f.largo < foglio.largo || f.alto < foglio.alto)) cornice(f, { colore: colore('--contorno'), largo: 1, tratto: [3, 4] });
-    const scelta = finestre.find(f => f.id === (W.finestra || W.scelta));
+    const scelta = finestre.find(f => f.id === (W.finestra || W.scelta)), sopra = !W.finestra && !W.sessione.attiva() && finestre.find(f => f.id === TAV.sopra && f !== scelta);
+    if (sopra) cornice(sopra, { colore: colore('--evidenza'), largo: 1.5, tratto: [6, 4] });
+    tavBarra(t, W.mossa || W.sessione.attiva() ? null : scelta, g);
     if (!scelta) return;
     cornice(scelta, { colore: colore('--evidenza'), largo: W.finestra ? 3 : 2, tratto: [] });
     if (!W.finestra) { c.fillStyle = colore('--rialzo'); for (const m of tavManiglie(scelta)) { const [x, y] = vistaSchermo(g, m.p); c.fillRect(x - 4, y - 4, 8, 8); c.strokeRect(x - 4, y - 4, 8, 8); } }
   });
 }
+
+// ---------- la barra della finestra scelta ----------
+// tavBarra(tavola, finestra, vista): accanto alla finestra scelta, o a quella in cui si è, ciò che le si cambia più spesso: scala, adatta, blocco,
+// entra o torna al foglio, e il menu con tutto il resto. Senza finestra si nasconde. Si rifà solo se cambia, così non perde il fuoco.
+function tavBarra(t, f, g) {
+  let b = document.getElementById('tav-barra');
+  if (!f || W.lettura || W.registro.proposta) { if (b) b.hidden = true; return; }
+  if (!b) { b = el('div', { id: 'tav-barra', role: 'toolbar' }); AREA.sopra.parentNode.append(b); }
+  const nome = tavNomeFinestra(t, f), com = JSON.stringify([t.id, f.id, nome, f.scala, f.bloccata, !!W.finestra]), cambia = campi => faiComando('finestratavola', { azione: 'cambia', tavola: t.id, finestra: f.id, ...campi }, 'pannello');
+  if (b.dataset.com !== com) {
+    const fuoco = b.contains(document.activeElement) ? document.activeElement.id : '';
+    b.dataset.com = com; b.setAttribute('aria-label', nome);
+    const tasto = (id, segno, titolo, fai, altro = {}) => el('button.bq', { type: 'button', id, title: titolo, 'aria-label': titolo, onclick: fai, ...altro }, icona(segno));
+    const scala = el('button.tav-barra-scala', { type: 'button', id: 'tav-barra-scala', 'aria-haspopup': 'menu', title: f.bloccata ? 'Inquadratura bloccata: prima sbloccala' : 'Scala della finestra', 'aria-label': 'Scala 1:' + tavNumero(f.scala) + ', cambia', disabled: f.bloccata, testo: '1:' + tavNumero(f.scala),
+      onclick: () => menuApri(scala, tavVociScala(() => tavFinestra(tavAperta(W), f.id) || f, s => cambia({ scala: s }))) });
+    const altro = tasto('tav-barra-altro', 'punti', 'Altro: ' + nome, () => { const r = altro.getBoundingClientRect(); contestoApri('finestra', { tavola: tavAperta(W), finestra: f, punto: [f.x, f.y] }, { clientX: r.left, clientY: r.bottom + 2, target: altro }); }, { 'aria-haspopup': 'menu' });
+    b.replaceChildren(scala, tasto('tav-barra-adatta', 'tutto', 'Adatta: la scala tonda che fa stare tutto il disegno', () => faiComando('finestratavola', { azione: 'adatta', tavola: t.id, finestra: f.id }, 'pannello'), { disabled: f.bloccata }),
+      tasto('tav-barra-blocca', 'lucchetto', f.bloccata ? 'Sblocca l\'inquadratura' : 'Blocca l\'inquadratura', () => cambia({ bloccata: !f.bloccata }), { 'aria-pressed': String(f.bloccata) }),
+      W.finestra ? tasto('tav-barra-esci', 'indietro', 'Torna al foglio (Esc)', () => tavEntra(W, null)) : tasto('tav-barra-entra', 'matita', 'Entra nella finestra (doppio clic)', () => tavEntraCon(f)), altro);
+    if (fuoco) (document.getElementById(fuoco) || scala).focus();
+  }
+  b.hidden = false;
+  // sopra la finestra; se non ci sta, dentro, staccata dai quadratini. Sempre tutta nell'area.
+  const [x, y] = vistaSchermo(g, [f.x, f.y + f.alto]), L = b.offsetWidth, A = b.offsetHeight, sopra = y - A - 8 >= 8, px = sopra ? x : x + 14, py = sopra ? y - A - 8 : y + 14;
+  Object.assign(b.style, { left: Math.round(Math.max(8, Math.min(px, g.largo - L - 8))) + 'px', top: Math.round(Math.max(px < 320 ? 48 : 8, Math.min(py, g.alto - A - 8))) + 'px' });
+}
+// le voci con cui si sceglie una scala: le solite e una da scrivere
+const tavVociScala = (f, cambia) => [...TAV_SCALE_COMUNI.map(s => ({ titolo: '1:' + s, segno: f().scala === s, fai: () => cambia(s) })), { separatore: true },
+  { titolo: 'Altra scala', fai: () => chiediValore({ titolo: 'Scala della finestra', etichetta: 'Denominatore: 75 per 1:75', valore: tavNumero(f().scala), controlla: t => (leggiMisura(t) >= 0.1 ? '' : 'Serve un numero da 0,10 in su.'), fai: t => cambia(leggiMisura(t)) }) }];
 
 // ---------- gesti sul foglio ----------
 // tavManiglie(finestra) -> gli otto punti da cui si ridimensiona. chi: i lati che si muovono ('o', 'e' in largo; 'n', 's' in alto)
@@ -23189,6 +23320,7 @@ function tavEntraCon(f) { W.sessione.termina(); faiComando('vai', { dove: 'fines
 
 puntatore(e => {
   const t = W.tavola && tavAperta(W);
+  if (t && e.tipo === 'fuori' && TAV.sopra) { TAV.sopra = null; ridisegna(); }
   if (!t || e.tipo === 'rotella' || e.tipo === 'fuori') return false;
   const p = vistaMondo(tavVistaFoglio(W), e.schermo), ferma = W.lettura || !!W.registro.proposta, attiva = W.sessione.attiva();
   if (W.finestra) {
@@ -23217,7 +23349,9 @@ puntatore(e => {
   if (e.tipo === 'muovi' && TAV.tira) { if (AREA.giu && AREA.giu.mosso) { W.mossa = { id: TAV.tira.f.id, campi: tavTirata(TAV.tira, p) }; ridisegna(); } return true; }
   if (e.tipo === 'muovi' && !AREA.trascina) {
     const scelta = !ferma && t.finestre.find(f => f.id === W.scelta), m = scelta && tavManiglie(scelta).find(v => pDist(vistaSchermo(W.vista, v.p), e.schermo) <= 8);
-    AREA.sopra.style.cursor = m ? TAV_CURSORI[m.chi] : scelta && rqContienePunto(tavRq(scelta), p) ? 'move' : '';
+    const sotto = tavSopra(t, p), suo = sotto ? sotto.id : null;
+    if (suo !== TAV.sopra) { TAV.sopra = suo; ridisegna(); }
+    AREA.sopra.style.cursor = m ? TAV_CURSORI[m.chi] : scelta && rqContienePunto(tavRq(scelta), p) ? 'move' : sotto ? 'pointer' : '';
   }
   if (e.tipo === 'su' && TAV.tira) { tavLascia(); return true; }
   return e.tipo === 'clic';
@@ -23248,6 +23382,7 @@ for (const nome of ['tavola', 'aperto', 'modo']) alla(nome, () => {
   if (!W || document.body.dataset.vista !== 'lavoro') return;
   document.getElementById('lavoro').dataset.foglio = !W.tavola ? '' : W.finestra ? 'finestra' : 'foglio';
   if (AREA.sopra) AREA.sopra.style.cursor = '';
+  if (!W.tavola) tavBarra();
   pannelliAggiorna('tavola');
 });
 
@@ -24862,10 +24997,10 @@ pannello({
     };
     return [
       el('h3', { testo: 'Elenca' }),
-      el('div.leg-scelte', { role: 'group', 'aria-label': 'Che cosa elencare' }, legFonti().map(f => scelta('fonte-' + f.nome, f.titolo, fonti.includes(f.nome), () => {
+      filaCorta({ id: 'leg-fonti', etichetta: 'Che cosa elencare', molte: true, pulsanti: legFonti().map(f => scelta('fonte-' + f.nome, f.titolo, fonti.includes(f.nome), () => {
         const nuove = fonti.includes(f.nome) ? fonti.filter(x => x !== f.nome) : [...fonti, f.nome];
         if (nuove.length) imposta({ fonti: nuove.join(', ') }); else avviso('Una legenda elenca almeno una cosa');
-      }))),
+      })) }),
       el('h3', { testo: 'Mostra' }),
       el('div.leg-scelte', { role: 'group', 'aria-label': 'Che cosa mostrare' }, [['conteggio', 'Conteggi'], ['superficie', 'Superfici'], ['lunghezza', 'Lunghezze'], ['cornice', 'Cornice']].map(([c, t]) => scelta(c, t, o[c], () => imposta({ [c]: !o[c] })))),
       el('h3', { testo: 'Conta' }), daDove,
@@ -25270,7 +25405,7 @@ voceMenu({ menu: 'Strumenti', comando: 'etichettavani', ordine: 41 });
 
 // ---------- pannello ----------
 const LIB_PAGINE = 90;   // quante miniature per volta: una ricerca larga ne trova centinaia
-const LIB_STATO = { categoria: 'sanitari', cerca: '', scelta: '', filtri: {}, aperti: false, quante: LIB_PAGINE };
+const LIB_STATO = { categoria: 'sanitari', tema: '', cerca: '', scelta: '', filtri: {}, aperti: false, quante: LIB_PAGINE };
 // Cercando o filtrando si guarda in tutta la libreria; altrimenti si sfoglia una categoria. Scegliere una categoria azzera ricerca e filtri.
 const libFiltriAttivi = () => Object.values(LIB_STATO.filtri).filter(v => v !== '' && v !== undefined).length;
 function libVaiA(categoria) { Object.assign(LIB_STATO, { categoria, cerca: '', filtri: {}, quante: LIB_PAGINE }); notizia('libreria'); }
@@ -25326,10 +25461,10 @@ pannello({
       el('button.lib-cat', { type: 'button', id: 'lib-filtri-apri', 'aria-expanded': String(LIB_STATO.aperti), 'aria-controls': 'lib-filtri', testo: 'Filtri' + (libFiltriAttivi() ? ' ' + libFiltriAttivi() : ''), onclick: () => { LIB_STATO.aperti = !LIB_STATO.aperti; if (!LIB_STATO.aperti) LIB_STATO.filtri = {}; notizia('libreria'); document.getElementById('lib-filtri-apri').focus(); } })),
     // con i filtri aperti si guarda in tutta la libreria: le categorie lasciano il posto
     ...(LIB_STATO.aperti ? [libFiltriVista()] : [
-      el('div.lib-reparti', { role: 'group', 'aria-label': 'Reparti della libreria' }, LIB_REPARTI.map(([id, titolo, sue]) => el('button.lib-cat', { type: 'button', id: 'lib-reparto-' + id, 'data-reparto': id, 'aria-pressed': String(libReparto(LIB_STATO.categoria) === id), testo: titolo,
-        onclick: () => { libVaiA(sue[0]); document.getElementById('lib-reparto-' + id).focus(); } }))),
-      el('div.lib-categorie', { role: 'group', 'aria-label': 'Categorie' }, libCategorie().filter(c => libReparto(c[0]) === libReparto(LIB_STATO.categoria)).map(([id, titolo, breve]) =>
-        el('button.lib-cat', { type: 'button', id: 'lib-cat-' + id, 'data-categoria': id, 'aria-pressed': String(libSfoglia() && id === LIB_STATO.categoria), title: titolo, testo: breve, onclick: () => libVaiA(id) })))]),
+      // una riga sola: le categorie del reparto aperto; il più in fondo apre quelle di tutti i reparti
+      filaCorta({ id: 'lib-categorie', classe: 'lib-categorie', etichetta: 'Categorie', gruppo: LIB_REPARTI.findIndex(r => r[0] === libReparto(LIB_STATO.categoria)),
+        gruppi: LIB_REPARTI.map(([reparto, titolo]) => [titolo, libCategorie().filter(c => libReparto(c[0]) === reparto).map(([id, nome, breve]) =>
+          el('button.lib-cat', { type: 'button', id: 'lib-cat-' + id, 'data-categoria': id, 'aria-pressed': String(libSfoglia() && id === LIB_STATO.categoria), title: nome, testo: breve, onclick: () => libVaiA(id) }))]) })]),
     el('div', { id: 'lib-voci' }, libVoci()),
     el('div', { id: 'lib-scheda' }, libScheda())
   ].filter(Boolean)
@@ -25366,10 +25501,10 @@ function libPersonale(argomenti) {
 }
 
 // ---------- categorie ----------
-const LIB_BREVI = { sanitari: 'Sanitari', cucina: 'Cucina', arredi: 'Arredi', elettrico: 'Elettrico', idrico: 'Idrico', verde: 'Verde', mezzi: 'Sosta', strade: 'Strade', urbano: 'Urbano', esterni: 'Esterni', territorio: 'Territorio', simboli: 'Simboli', personali: 'Personali', disegno: 'Disegno', serramenti: 'Serramenti', persone: 'Persone', accessibilita: 'Accessibile', antincendio: 'Antincendio', scale: 'Scale', ambienti: 'Ambienti', stratigrafie: 'Strati', nodi: 'Nodi' };
+const LIB_BREVI = { sanitari: 'Sanitari', cucina: 'Cucina', arredi: 'Arredi', elettrico: 'Elettrico', idrico: 'Idrico', verde: 'Verde', mezzi: 'Sosta', strade: 'Strade', urbano: 'Urbano', esterni: 'Esterni', territorio: 'Territorio', simboli: 'Simboli', personali: 'Personali', disegno: 'Disegno', serramenti: 'Serramenti', persone: 'Persone', pubblici: 'Pubblici', sport: 'Sport', accessibilita: 'Accessibile', antincendio: 'Antincendio', scale: 'Scale', ambienti: 'Ambienti', stratigrafie: 'Strati', nodi: 'Nodi' };
 // I reparti: le categorie sono troppe per stare tutte insieme. Si sceglie il reparto, e sotto compaiono le sue categorie.
-const LIB_REPARTI = [['interni', 'Interni', ['sanitari', 'cucina', 'arredi', 'serramenti', 'persone', 'accessibilita', 'ambienti']], ['impianti', 'Impianti', ['elettrico', 'idrico', 'antincendio']],
-  ['esterni', 'Esterni', ['verde', 'mezzi', 'strade', 'urbano', 'esterni', 'territorio']], ['costruzione', 'Costruzione', ['stratigrafie', 'nodi', 'scale', 'regole']], ['tuoi', 'Altro', ['simboli', 'disegno', 'personali', 'preferiti', 'recenti']]];
+const LIB_REPARTI = [['interni', 'Interni', ['sanitari', 'cucina', 'arredi', 'serramenti', 'persone', 'accessibilita', 'pubblici', 'ambienti']], ['impianti', 'Impianti', ['elettrico', 'idrico', 'antincendio']],
+  ['esterni', 'Esterni', ['verde', 'mezzi', 'strade', 'urbano', 'sport', 'esterni', 'territorio']], ['costruzione', 'Costruzione', ['stratigrafie', 'nodi', 'scale', 'regole']], ['tuoi', 'Altro', ['simboli', 'disegno', 'personali', 'preferiti', 'recenti']]];
 const libReparto = categoria => (LIB_REPARTI.find(r => r[2].includes(categoria)) || LIB_REPARTI[0])[0];
 // libCategorie() -> [[id, titolo, titolo breve]]: quelle della libreria, poi le scorciatoie di chi disegna
 const libCategorie = () => [...LIB_CATEGORIE.map(([id, titolo]) => [id, titolo, LIB_BREVI[id] || titolo]), ['regole', 'Regole e misure', 'Regole'], ['preferiti', 'I tuoi preferiti', 'Preferiti'], ['recenti', 'Usati di recente', 'Recenti']];
@@ -25452,8 +25587,14 @@ function libRiquadro(v, insieme) {
 }
 // una regola è una riga di testo: titolo e valore, con la fonte nella scheda
 const libRigaRegola = r => el('button.lib-regola', { type: 'button', 'data-regola': r.nome, 'aria-pressed': String(LIB_STATO.scelta === r.chiave), onclick: () => { LIB_STATO.scelta = r.chiave; libAggiornaScheda(); } }, el('span', { testo: r.titolo }), el('small', { testo: r.descrizione }));
+// sfogliando se ne vede un tema per volta, scelto in una fila corta; cercando si vedono tutti i temi trovati
 function libVociRegoleVista(regole) {
-  const temi = [...new Set(regole.map(r => r.tema))];
+  const temi = [...new Set(regole.map(r => r.tema))].sort((a, b) => a.localeCompare(b, 'it'));
+  if (libSfoglia() && LIB_STATO.categoria === 'regole') {
+    const tema = temi.includes(LIB_STATO.tema) ? LIB_STATO.tema : temi[0];
+    return [filaCorta({ id: 'lib-temi', etichetta: 'Temi', pulsanti: temi.map(t => el('button.lib-cat', { type: 'button', 'data-tema': t, 'aria-pressed': String(t === tema), testo: t[0].toUpperCase() + t.slice(1), onclick: () => { LIB_STATO.tema = t; libAggiornaVoci(); } })) }),
+      ...regole.filter(r => r.tema === tema).map(libRigaRegola)];
+  }
   return temi.flatMap(t => [el('h3.lib-tema', { testo: t[0].toUpperCase() + t.slice(1) }), ...regole.filter(r => r.tema === t).map(libRigaRegola)]);
 }
 function libVoci() {
@@ -25495,7 +25636,7 @@ function libScheda() {
       el('button.bq', { type: 'button', id: 'lib-preferito', 'aria-pressed': String(preferita), 'aria-label': preferita ? 'Togli dai preferiti' : 'Metti fra i preferiti', title: preferita ? 'Togli dai preferiti' : 'Metti fra i preferiti',
         onclick: () => { libPreferito(v.chiave); document.getElementById('lib-preferito').focus(); } }, icona('stella')),
       libChiudiScheda()),
-    fratelli.length > 1 ? el('div.lib-varianti', { role: 'group', 'aria-label': 'Varianti' }, fratelli.map(x => el('button.lib-cat', { type: 'button', id: 'lib-variante-' + x.nome, 'aria-pressed': String(x.chiave === v.chiave), title: x.titolo + (x.sotto ? ', ' + x.sotto : ''), testo: libVarianteTesto(x), onclick: () => libScegli(x) }))) : null,
+    fratelli.length > 1 ? filaCorta({ id: 'lib-varianti', classe: 'lib-varianti', etichetta: 'Varianti', pulsanti: fratelli.map(x => el('button.lib-cat', { type: 'button', id: 'lib-variante-' + x.nome, 'aria-pressed': String(x.chiave === v.chiave), title: x.titolo + (x.sotto ? ', ' + x.sotto : ''), testo: libVarianteTesto(x), onclick: () => libScegli(x) })) }) : null,
     v.simbolo && (!v.finoA || v.finoA.misura === 0) ? el('p.lib-nota', { testo: 'Ha la stessa misura sulla carta a ogni scala' + (v.finoA && v.finoA.segno < 5000 ? ', fino a 1:' + v.finoA.segno : '') })
       : el('div.lib-scale', { role: 'group', 'aria-label': 'Come si disegna a ogni scala' }, (libFine(v) ? DET_LIVELLI.filter(l => l > 2) : LIB_LIVELLI).map(l => { const disegno = libMiniatura(libSegniMini(v, l)); return el('div.lib-scala', { 'data-scala': l, 'aria-current': l === adesso ? 'true' : false, title: disegno ? 'In scala 1:' + l : 'In scala 1:' + l + ' non si disegna' }, disegno || el('span.lib-niente', { testo: 'no' }), el('small', { testo: '1:' + l })); })),
     ...libSchedaStrati(v), ...libRigheFonte(v),
@@ -26467,8 +26608,8 @@ pannello({
   disegna: () => (statoAcceso('texture') ? [
     el('div.lib-cerca', {}, el('input', { type: 'search', id: 'tex-cerca', 'aria-label': 'Cerca una texture', placeholder: 'Cerca texture, superfici, motivi', autocomplete: 'off', value: TEX_STATO.cerca,
       oninput: e => { TEX_STATO.cerca = e.target.value; texMenuAggiorna(); }, onkeydown: e => e.stopPropagation() })),
-    el('div.lib-categorie', { role: 'group', 'aria-label': 'Categorie delle texture' }, texCategorieMenu().map(([id, titolo, breve]) =>
-      el('button.lib-cat.tex-cat', { type: 'button', id: 'tex-cat-' + id, 'data-categoria': id, 'aria-pressed': String(!TEX_STATO.cerca.trim() && id === TEX_STATO.categoria), title: titolo, testo: breve, onclick: () => { TEX_STATO.categoria = id; TEX_STATO.cerca = ''; notizia('texture'); } }))),
+    filaCorta({ id: 'tex-categorie', classe: 'tex-categorie', etichetta: 'Categorie delle texture', pulsanti: texCategorieMenu().map(([id, titolo, breve]) =>
+      el('button.lib-cat.tex-cat', { type: 'button', id: 'tex-cat-' + id, 'data-categoria': id, 'aria-pressed': String(!TEX_STATO.cerca.trim() && id === TEX_STATO.categoria), title: titolo, testo: breve, onclick: () => { TEX_STATO.categoria = id; TEX_STATO.cerca = ''; notizia('texture'); } })) }),
     el('div', { id: 'tex-voci' }, texVoci()),
     el('div', { id: 'tex-scheda' }, texScheda())
   ] : [])

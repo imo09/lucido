@@ -4,9 +4,9 @@ Object.assign(AIUTO, {
   tavola: {
     titolo: 'Tavola',
     breve: 'Il foglio aperto: formato, finestre, cartiglio. Sotto ci sono i dati della finestra scelta: scala, posto, lucidi.',
-    come: 'Un clic su una finestra la sceglie: si sposta trascinandola, si ridimensiona dai quadratini. Doppio clic ci entra: si disegna nel Modello, visto da lì. Esc, o doppio clic fuori, riporta sul foglio.',
+    come: 'Un clic su una finestra la sceglie: si sposta trascinandola, si ridimensiona dai quadratini. Accanto compare una barra con la scala, Adatta, il blocco, Entra e il menu con il resto; Sposta, Copia, Ruota, Scala e Cancella valgono per lei. Doppio clic ci entra: si disegna nel Modello, visto da lì. Esc, o doppio clic fuori, riporta sul foglio.',
     opzioni: 'Bordo: si vede e si stampa il contorno della finestra. Bloccata: scala e inquadratura non cambiano. Sottofondi: in questa finestra si vedono e si stampano.',
-    esempio: 'Per un dettaglio a 1:20: scegli la finestra, scrivi 20 in Scala e Invio, poi entra e trascina il disegno con il tasto centrale.',
+    esempio: 'Per un dettaglio a 1:20: scegli la finestra, tocca la scala sulla barra e scegli 1:20, poi entra e trascina il disegno con il tasto centrale.',
     attenzione: 'Un lucido o un oggetto nascosto in una finestra resta nel Modello e nelle altre finestre.'
   },
   'tavola-dati': {

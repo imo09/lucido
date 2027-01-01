@@ -4,7 +4,7 @@
 //   forma         tavControlla, tavFoglio, tavUtile, tavFinestra, tavScale
 //   finestre      tavCentro, tavZona, tavMatrice, tavDocFinestra, tavOggettiVisibili, tavAdatta
 //   disposizioni  TAV_DISPOSIZIONI, tavRettangoli, tavComponi
-//   dove si è     tavVai, tavEntra, tavScegli, tavAllinea, tavVieta, tavVistaModello
+//   dove si è     tavVai, tavEntra, tavScegli, tavAllinea, tavVieta, tavAlPosto, tavVistaModello
 //   il foglio     tavSegni, tavSvg            I cartigli e i loro dati stanno in 35-tavole-cartigli.js.
 
 const TAV_MARGINI = { sx: 20, dx: 10, sopra: 10, sotto: 10 };   // a sinistra c'è posto per la rilegatura [proposta secondo ISO 5457, da verificare]
@@ -264,8 +264,11 @@ const tavVistaFoglio = lavoro => ({ ...lavoro.vista, ...(lavoro.finestra ? lavor
 const TAV_GRUPPI = ['tavole', 'vista', 'lucidi', 'file', 'aiuto'];
 function tavVieta(lavoro, def) {
   if (!lavoro.tavola || lavoro.finestra || def.senzaPasso || def.foglio || TAV_GRUPPI.includes(def.gruppo)) return '';
-  return 'Sei sul foglio: per usare ' + def.titolo + ' fai doppio clic in una finestra, oppure torna al Modello';
+  return 'Sei sul foglio: per usare ' + def.titolo + (TAV_AL_POSTO[def.nome] ? ' scegli prima una finestra con un clic' : ' fai doppio clic in una finestra') + ', oppure torna al Modello';
 }
+// tavAlPosto(lavoro, comando) -> l'opzione di FT che fa la stessa cosa alla finestra scelta sul foglio, o ''
+const TAV_AL_POSTO = { cancella: 'Elimina', sposta: 'Sposta', copia: 'Copia', ruota: 'Ruota', scala: 'Scala' };
+const tavAlPosto = (lavoro, def) => (lavoro.tavola && !lavoro.finestra && lavoro.scelta && TAV_AL_POSTO[def.nome]) || '';
 
 // ---------- il foglio ----------
 // tavSegni(doc, tavola) -> la squadratura, i bordi delle finestre e il cartiglio, come primitive in millimetri con la loro penna:

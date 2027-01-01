@@ -14,7 +14,7 @@ Object.assign(ICONE, {
 // tavSpunta(id, accesa, etichetta, alCambio, testi): una casella da spuntare, grande quanto serve a dito e a mouse
 const tavSpunta = (id, accesa, etichetta, alCambio, ...testi) => el('button.tav-spunta', { type: 'button', role: 'checkbox', id, 'aria-checked': String(accesa), 'aria-label': etichetta, onclick: () => alCambio(!accesa) }, el('span.quadro', {}, icona('spunta')), ...testi);
 
-const TAV = { chiari: null, figure: new Map(), tira: null, inquadra: null };
+const TAV = { chiari: null, figure: new Map(), tira: null, inquadra: null, sopra: null };   // sopra: la finestra sotto il puntatore, che un clic sceglierebbe
 // i cartigli propri stanno nelle preferenze del dispositivo: valgono in tutti i disegni
 TAV_PROPRI.elenco = () => (D && Array.isArray(D.imp.cartigli) ? D.imp.cartigli : []).map(tavCartiglioControlla).filter(Boolean);
 
@@ -89,7 +89,7 @@ function tavFoglioRendi(c, doc, t, g, { finestre = t.finestre, attiva = null, mi
 function tavTela() {
   tavAllinea(W);
   const t = tavAperta(W);
-  if (!t) return disegnaTela();
+  if (!t) { tavBarra(); return disegnaTela(); }
   const c = AREA.c, g = tavVistaFoglio(W), piano = colore('--piano'), finestre = tavFinestre(W, t);
   c.setTransform(AREA.dpr, 0, 0, AREA.dpr, 0, 0);
   c.globalAlpha = 1; c.setLineDash([]);
@@ -99,12 +99,43 @@ function tavTela() {
     const cornice = (f, stile) => traccia(c, { p: 'linea', chiusa: true, punti: rqAngoli(tavRq(f)) }, g, stile), foglio = tavFoglio(t);
     // una finestra senza bordo si vede lo stesso, tratteggiata: sulla carta non c'è
     for (const f of finestre) if (!f.bordo && f.id !== W.finestra && (f.x > 0 || f.y > 0 || f.largo < foglio.largo || f.alto < foglio.alto)) cornice(f, { colore: colore('--contorno'), largo: 1, tratto: [3, 4] });
-    const scelta = finestre.find(f => f.id === (W.finestra || W.scelta));
+    const scelta = finestre.find(f => f.id === (W.finestra || W.scelta)), sopra = !W.finestra && !W.sessione.attiva() && finestre.find(f => f.id === TAV.sopra && f !== scelta);
+    if (sopra) cornice(sopra, { colore: colore('--evidenza'), largo: 1.5, tratto: [6, 4] });
+    tavBarra(t, W.mossa || W.sessione.attiva() ? null : scelta, g);
     if (!scelta) return;
     cornice(scelta, { colore: colore('--evidenza'), largo: W.finestra ? 3 : 2, tratto: [] });
     if (!W.finestra) { c.fillStyle = colore('--rialzo'); for (const m of tavManiglie(scelta)) { const [x, y] = vistaSchermo(g, m.p); c.fillRect(x - 4, y - 4, 8, 8); c.strokeRect(x - 4, y - 4, 8, 8); } }
   });
 }
+
+// ---------- la barra della finestra scelta ----------
+// tavBarra(tavola, finestra, vista): accanto alla finestra scelta, o a quella in cui si è, ciò che le si cambia più spesso: scala, adatta, blocco,
+// entra o torna al foglio, e il menu con tutto il resto. Senza finestra si nasconde. Si rifà solo se cambia, così non perde il fuoco.
+function tavBarra(t, f, g) {
+  let b = document.getElementById('tav-barra');
+  if (!f || W.lettura || W.registro.proposta) { if (b) b.hidden = true; return; }
+  if (!b) { b = el('div', { id: 'tav-barra', role: 'toolbar' }); AREA.sopra.parentNode.append(b); }
+  const nome = tavNomeFinestra(t, f), com = JSON.stringify([t.id, f.id, nome, f.scala, f.bloccata, !!W.finestra]), cambia = campi => faiComando('finestratavola', { azione: 'cambia', tavola: t.id, finestra: f.id, ...campi }, 'pannello');
+  if (b.dataset.com !== com) {
+    const fuoco = b.contains(document.activeElement) ? document.activeElement.id : '';
+    b.dataset.com = com; b.setAttribute('aria-label', nome);
+    const tasto = (id, segno, titolo, fai, altro = {}) => el('button.bq', { type: 'button', id, title: titolo, 'aria-label': titolo, onclick: fai, ...altro }, icona(segno));
+    const scala = el('button.tav-barra-scala', { type: 'button', id: 'tav-barra-scala', 'aria-haspopup': 'menu', title: f.bloccata ? 'Inquadratura bloccata: prima sbloccala' : 'Scala della finestra', 'aria-label': 'Scala 1:' + tavNumero(f.scala) + ', cambia', disabled: f.bloccata, testo: '1:' + tavNumero(f.scala),
+      onclick: () => menuApri(scala, tavVociScala(() => tavFinestra(tavAperta(W), f.id) || f, s => cambia({ scala: s }))) });
+    const altro = tasto('tav-barra-altro', 'punti', 'Altro: ' + nome, () => { const r = altro.getBoundingClientRect(); contestoApri('finestra', { tavola: tavAperta(W), finestra: f, punto: [f.x, f.y] }, { clientX: r.left, clientY: r.bottom + 2, target: altro }); }, { 'aria-haspopup': 'menu' });
+    b.replaceChildren(scala, tasto('tav-barra-adatta', 'tutto', 'Adatta: la scala tonda che fa stare tutto il disegno', () => faiComando('finestratavola', { azione: 'adatta', tavola: t.id, finestra: f.id }, 'pannello'), { disabled: f.bloccata }),
+      tasto('tav-barra-blocca', 'lucchetto', f.bloccata ? 'Sblocca l\'inquadratura' : 'Blocca l\'inquadratura', () => cambia({ bloccata: !f.bloccata }), { 'aria-pressed': String(f.bloccata) }),
+      W.finestra ? tasto('tav-barra-esci', 'indietro', 'Torna al foglio (Esc)', () => tavEntra(W, null)) : tasto('tav-barra-entra', 'matita', 'Entra nella finestra (doppio clic)', () => tavEntraCon(f)), altro);
+    if (fuoco) (document.getElementById(fuoco) || scala).focus();
+  }
+  b.hidden = false;
+  // sopra la finestra; se non ci sta, dentro, staccata dai quadratini. Sempre tutta nell'area.
+  const [x, y] = vistaSchermo(g, [f.x, f.y + f.alto]), L = b.offsetWidth, A = b.offsetHeight, sopra = y - A - 8 >= 8, px = sopra ? x : x + 14, py = sopra ? y - A - 8 : y + 14;
+  Object.assign(b.style, { left: Math.round(Math.max(8, Math.min(px, g.largo - L - 8))) + 'px', top: Math.round(Math.max(px < 320 ? 48 : 8, Math.min(py, g.alto - A - 8))) + 'px' });
+}
+// le voci con cui si sceglie una scala: le solite e una da scrivere
+const tavVociScala = (f, cambia) => [...TAV_SCALE_COMUNI.map(s => ({ titolo: '1:' + s, segno: f().scala === s, fai: () => cambia(s) })), { separatore: true },
+  { titolo: 'Altra scala', fai: () => chiediValore({ titolo: 'Scala della finestra', etichetta: 'Denominatore: 75 per 1:75', valore: tavNumero(f().scala), controlla: t => (leggiMisura(t) >= 0.1 ? '' : 'Serve un numero da 0,10 in su.'), fai: t => cambia(leggiMisura(t)) }) }];
 
 // ---------- gesti sul foglio ----------
 // tavManiglie(finestra) -> gli otto punti da cui si ridimensiona. chi: i lati che si muovono ('o', 'e' in largo; 'n', 's' in alto)
@@ -150,6 +181,7 @@ function tavEntraCon(f) { W.sessione.termina(); faiComando('vai', { dove: 'fines
 
 puntatore(e => {
   const t = W.tavola && tavAperta(W);
+  if (t && e.tipo === 'fuori' && TAV.sopra) { TAV.sopra = null; ridisegna(); }
   if (!t || e.tipo === 'rotella' || e.tipo === 'fuori') return false;
   const p = vistaMondo(tavVistaFoglio(W), e.schermo), ferma = W.lettura || !!W.registro.proposta, attiva = W.sessione.attiva();
   if (W.finestra) {
@@ -178,7 +210,9 @@ puntatore(e => {
   if (e.tipo === 'muovi' && TAV.tira) { if (AREA.giu && AREA.giu.mosso) { W.mossa = { id: TAV.tira.f.id, campi: tavTirata(TAV.tira, p) }; ridisegna(); } return true; }
   if (e.tipo === 'muovi' && !AREA.trascina) {
     const scelta = !ferma && t.finestre.find(f => f.id === W.scelta), m = scelta && tavManiglie(scelta).find(v => pDist(vistaSchermo(W.vista, v.p), e.schermo) <= 8);
-    AREA.sopra.style.cursor = m ? TAV_CURSORI[m.chi] : scelta && rqContienePunto(tavRq(scelta), p) ? 'move' : '';
+    const sotto = tavSopra(t, p), suo = sotto ? sotto.id : null;
+    if (suo !== TAV.sopra) { TAV.sopra = suo; ridisegna(); }
+    AREA.sopra.style.cursor = m ? TAV_CURSORI[m.chi] : scelta && rqContienePunto(tavRq(scelta), p) ? 'move' : sotto ? 'pointer' : '';
   }
   if (e.tipo === 'su' && TAV.tira) { tavLascia(); return true; }
   return e.tipo === 'clic';
@@ -209,6 +243,7 @@ for (const nome of ['tavola', 'aperto', 'modo']) alla(nome, () => {
   if (!W || document.body.dataset.vista !== 'lavoro') return;
   document.getElementById('lavoro').dataset.foglio = !W.tavola ? '' : W.finestra ? 'finestra' : 'foglio';
   if (AREA.sopra) AREA.sopra.style.cursor = '';
+  if (!W.tavola) tavBarra();
   pannelliAggiorna('tavola');
 });
 

@@ -11,7 +11,7 @@ async function trascina(p, da, a, { lascia = true } = {}) {
   if (lascia) await p.mouse.up();
 }
 const dove = p => p.evaluate(() => Object.fromEntries(DISP_LATI.map(l => [l, [...document.querySelectorAll('#bordo-' + l + ' :is(.pannello, #tavolozza)')].filter(n => n.checkVisibility()).map(n => n.id.replace('pannello-', ''))])));
-const nelGruppo = (p, id) => p.evaluate(id => [...document.querySelectorAll('[data-gruppo="' + id + '"] .strumento')].map(b => b.dataset.comando || b.id), id);
+const nelGruppo = (p, id) => p.evaluate(id => [...document.querySelectorAll('[data-gruppo="' + id + '"] .strumento:not([data-altri])')].map(b => b.dataset.comando || b.id), id);
 
 for (const tema of ['dark', 'light']) test('barre e pannelli, tema ' + tema + ': si trascinano ai quattro bordi, si allargano, restano dopo la ricarica', async () => {
   const { p, chiudi } = await pagina({ tema });
@@ -117,6 +117,7 @@ for (const tema of ['dark', 'light']) test('a schede, tema ' + tema + ': File re
 
 test('Personalizza con il mouse: pulsanti trascinati, tolti, presi dall\'elenco, gruppi spostati', async () => {
   const { p, chiudi } = await pagina({ largo: 1440, alto: 900 });
+  await p.click('#strumenti-altri-disegna');   // il più apre il gruppo: l'arco è dietro
   // fuori da Personalizza un pulsante non si sposta
   await trascina(p, await centro(p, '#strumento-linea'), await centro(p, '#strumento-arco'));
   await p.keyboard.press('Escape');
@@ -221,14 +222,19 @@ test('a 1280 x 800 la tavolozza non scorre e ogni comando si raggiunge: i meno u
     return dispStrumenti(dispAttuale()).flatMap(g => g.comandi.map(c => c.nome)).filter(n => !ci.has(n));
   });
   assert.deepEqual(mancano, []);
-  await p.click('#strumenti-altri-disegna'); await composta(p, 'menu Altri: Disegna');
-  await p.locator('.menu > button', { hasText: 'Ellisse' }).click();
+  // chiuso, un gruppo sta su una riga sola; il più lo apre sul posto e resta aperto anche dopo la ricarica
+  const vede = () => p.evaluate(() => { const b = [...document.querySelectorAll('[data-gruppo="disegna"] .strumento')].filter(n => !n.hidden); return [b.length, new Set(b.map(n => n.offsetTop)).size, document.getElementById('strumenti-altri-disegna').getAttribute('aria-expanded')]; });
+  assert.deepEqual(await vede(), [4, 1, 'false']);
+  await p.click('#strumenti-altri-disegna'); await composta(p, 'gruppo Disegna aperto');
+  const aperto = await vede(); assert.ok(aperto[0] > 8 && aperto[1] > 2 && aperto[2] === 'true', String(aperto));
+  assert.deepEqual(await p.evaluate(() => D.imp.gruppiAperti), ['disegna']);
+  await p.click('#strumento-ellisse');
   assert.equal(await p.evaluate(() => W.sessione.attiva().comando.nome), 'ellisse'); await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
   // da Personalizza un comando esce da "Altri" e diventa un pulsante
   await p.evaluate(() => dispPersonalizza(true));
-  await p.click('#strumenti-altri-disegna'); await p.locator('.menu > button', { hasText: 'Ellisse' }).click(); await p.locator('.menu > button', { hasText: 'Metti fra i pulsanti' }).click();
+  await p.click('#strumento-ellisse'); await p.locator('.menu > button', { hasText: 'Metti fra i pulsanti' }).click();
   assert.ok((await nelGruppo(p, 'disegna')).includes('ellisse'));
-  await p.evaluate(() => dispPersonalizza(false));
+  await p.evaluate(() => dispPersonalizza(false)); await p.click('#strumenti-altri-disegna');
   assert.equal(await misure(), 0);
   for (const menu of ['file', 'modifica', 'vista', 'inserisci', 'formato', 'strumenti', 'aiuto']) {
     await p.click('#menu-' + menu);

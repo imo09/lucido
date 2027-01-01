@@ -2,7 +2,7 @@
 // scelte e le correzioni, e la sua composizione in chiaro e in scuro.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pagina, riga, stato, oggetti, clicDisegno, tinta, esegui, tela, composta } from './banco.mjs';
+import { pagina, riga, stato, oggetti, clicDisegno, tinta, esegui, tela, composta, strumento, filaVoce } from './banco.mjs';
 
 const legenda = async p => (await oggetti(p)).find(o => o.tipo === 'legenda');
 const righe = p => p.evaluate(() => [...document.querySelectorAll('.leg-riga')].map(r => r.querySelector('.leg-nome').textContent + (r.dataset.nascosta === 'si' ? ' (nascosta)' : '')));
@@ -17,7 +17,7 @@ async function prepara(p) {
 test('legenda a schermo: un clic la mette, i campioni hanno il colore vero, si aggiorna col disegno', async () => {
   const { p, chiudi } = await pagina();
   await prepara(p);
-  await p.click('#strumento-legenda');
+  await p.click(await strumento(p, 'legenda'));
   assert.match((await stato(p)).invito, /^LEGENDA {2}Angolo in alto a sinistra \[Elenca\/Titolo\/Colonne\/Conteggi\]:$/);
   await clicDisegno(p, [7, 4]);
   const o = await legenda(p);
@@ -48,7 +48,7 @@ for (const tema of ['light', 'dark']) test('pannello Legenda, ' + tema + ': scel
   await p.click('#leg-occhio-1');
   assert.deepEqual(await righe(p), ['Muri (nascosta)', 'Revisione', 'Presa', 'Lavabo sospeso']);
   await p.click('#leg-conteggio');
-  await p.click('#leg-fonte-lucidi');
+  await filaVoce(p, 'leg-fonti', '#leg-fonte-lucidi');
   let o = await legenda(p);
   assert.deepEqual([o.conteggio, o.fonti, o.correzioni], [true, ['muri', 'aree', 'tracciati', 'simboli', 'lucidi'], { 'blocco:LAVABO': { descrizione: 'Lavabo sospeso' }, 'muro:l2|300': { nascosta: true } }]);
   await p.click('#leg-da');

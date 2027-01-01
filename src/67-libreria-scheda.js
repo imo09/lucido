@@ -111,8 +111,14 @@ function libRiquadro(v, insieme) {
 }
 // una regola è una riga di testo: titolo e valore, con la fonte nella scheda
 const libRigaRegola = r => el('button.lib-regola', { type: 'button', 'data-regola': r.nome, 'aria-pressed': String(LIB_STATO.scelta === r.chiave), onclick: () => { LIB_STATO.scelta = r.chiave; libAggiornaScheda(); } }, el('span', { testo: r.titolo }), el('small', { testo: r.descrizione }));
+// sfogliando se ne vede un tema per volta, scelto in una fila corta; cercando si vedono tutti i temi trovati
 function libVociRegoleVista(regole) {
-  const temi = [...new Set(regole.map(r => r.tema))];
+  const temi = [...new Set(regole.map(r => r.tema))].sort((a, b) => a.localeCompare(b, 'it'));
+  if (libSfoglia() && LIB_STATO.categoria === 'regole') {
+    const tema = temi.includes(LIB_STATO.tema) ? LIB_STATO.tema : temi[0];
+    return [filaCorta({ id: 'lib-temi', etichetta: 'Temi', pulsanti: temi.map(t => el('button.lib-cat', { type: 'button', 'data-tema': t, 'aria-pressed': String(t === tema), testo: t[0].toUpperCase() + t.slice(1), onclick: () => { LIB_STATO.tema = t; libAggiornaVoci(); } })) }),
+      ...regole.filter(r => r.tema === tema).map(libRigaRegola)];
+  }
   return temi.flatMap(t => [el('h3.lib-tema', { testo: t[0].toUpperCase() + t.slice(1) }), ...regole.filter(r => r.tema === t).map(libRigaRegola)]);
 }
 function libVoci() {
@@ -154,7 +160,7 @@ function libScheda() {
       el('button.bq', { type: 'button', id: 'lib-preferito', 'aria-pressed': String(preferita), 'aria-label': preferita ? 'Togli dai preferiti' : 'Metti fra i preferiti', title: preferita ? 'Togli dai preferiti' : 'Metti fra i preferiti',
         onclick: () => { libPreferito(v.chiave); document.getElementById('lib-preferito').focus(); } }, icona('stella')),
       libChiudiScheda()),
-    fratelli.length > 1 ? el('div.lib-varianti', { role: 'group', 'aria-label': 'Varianti' }, fratelli.map(x => el('button.lib-cat', { type: 'button', id: 'lib-variante-' + x.nome, 'aria-pressed': String(x.chiave === v.chiave), title: x.titolo + (x.sotto ? ', ' + x.sotto : ''), testo: libVarianteTesto(x), onclick: () => libScegli(x) }))) : null,
+    fratelli.length > 1 ? filaCorta({ id: 'lib-varianti', classe: 'lib-varianti', etichetta: 'Varianti', pulsanti: fratelli.map(x => el('button.lib-cat', { type: 'button', id: 'lib-variante-' + x.nome, 'aria-pressed': String(x.chiave === v.chiave), title: x.titolo + (x.sotto ? ', ' + x.sotto : ''), testo: libVarianteTesto(x), onclick: () => libScegli(x) })) }) : null,
     v.simbolo && (!v.finoA || v.finoA.misura === 0) ? el('p.lib-nota', { testo: 'Ha la stessa misura sulla carta a ogni scala' + (v.finoA && v.finoA.segno < 5000 ? ', fino a 1:' + v.finoA.segno : '') })
       : el('div.lib-scale', { role: 'group', 'aria-label': 'Come si disegna a ogni scala' }, (libFine(v) ? DET_LIVELLI.filter(l => l > 2) : LIB_LIVELLI).map(l => { const disegno = libMiniatura(libSegniMini(v, l)); return el('div.lib-scala', { 'data-scala': l, 'aria-current': l === adesso ? 'true' : false, title: disegno ? 'In scala 1:' + l : 'In scala 1:' + l + ' non si disegna' }, disegno || el('span.lib-niente', { testo: 'no' }), el('small', { testo: '1:' + l })); })),
     ...libSchedaStrati(v), ...libRigheFonte(v),

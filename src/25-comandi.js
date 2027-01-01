@@ -297,6 +297,8 @@ function sessioneNuova(lavoro) {
     avvia(nome, { fonte = 'codice' } = {}) {
       const def = comandoTrova(nome);
       if (!def) { s.scrivi('errore', 'Comando sconosciuto: ' + nome); return false; }
+      const posto = tavAlPosto(lavoro, def);   // sul foglio, con una finestra scelta, Sposta, Copia, Ruota, Scala e Cancella valgono per lei
+      if (posto) { if (!s.avvia('finestratavola', { fonte })) return false; s.opzione(posto); return true; }
       const vietato = comandoAmmesso(lavoro, def, { fonte });
       if (vietato) { s.scrivi('errore', vietato); return false; }
       if (!def.solaLettura) s.termina();   // un comando che scrive chiude quello in corso; uno di sola lettura (zoom, misure) gli passa sopra e poi lo lascia riprendere

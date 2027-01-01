@@ -83,14 +83,24 @@ function filtroPannello(conto) {
       el('button.bo', { type: 'button', id: 'filtro-escludi', testo: 'Togli', 'aria-label': 'Togli gli oggetti con questa proprietà', title: 'Togli gli oggetti con questa proprietà', onclick: () => perProprieta('escludi') })));
 }
 
+// propFinestra(tavola, finestra): la finestra scelta sul foglio è ciò che è selezionato. La scala si cambia qui; il resto sta nel pannello Tavola.
+function propFinestra(t, f) {
+  const riga = (k, v) => el('div.prop', {}, el('dt', { testo: k }), el('dd', {}, v)), scala = el('button.prop-valore', { type: 'button', id: 'prop-finestra-scala', testo: '1:' + tavNumero(f.scala), 'aria-haspopup': 'menu', 'aria-label': 'Scala 1:' + tavNumero(f.scala) + ', cambia', disabled: f.bloccata || !!comandoAmmesso(W, comandoTrova('finestratavola'), { fonte: 'pannello' }),
+    onclick: () => menuApri(scala, tavVociScala(() => f, s => faiComando('finestratavola', { azione: 'cambia', tavola: t.id, finestra: f.id, scala: s }, 'pannello'))) });
+  return [el('p.pannello-nota', { testo: t.nome + ', ' + tavNomeFinestra(t, f) }), el('dl', {}, riga('Scala', scala), riga('Misure', misura(f.largo) + ' x ' + misura(f.alto) + ' mm'), riga('Posizione', coppia([f.x, f.y]) + ' mm'),
+    riga('Rotazione', gradi(f.angolo)), riga('Inquadratura', f.bloccata ? 'bloccata' : 'libera'))];
+}
+
 pannello({
-  id: 'proprieta', titolo: 'Proprietà', ordine: 20, aiuto: 'proprieta', ascolta: ['documento', 'selezione', 'aperto', 'proposta'],
+  id: 'proprieta', titolo: 'Proprietà', ordine: 20, aiuto: 'proprieta', ascolta: ['documento', 'selezione', 'aperto', 'proposta', 'tavola'],
   azioni: () => W.selezione.quanti() > 0 && [
     el('button.bq', { type: 'button', id: 'prop-simili', 'aria-label': 'Seleziona simili (SS)', title: 'Seleziona simili (SS)', 'data-comando': 'seleziona-simili', onclick: () => avviaComando('seleziona-simili', 'pannello') }, icona('simili')),
     el('button.bq', { type: 'button', id: 'prop-filtro', 'aria-label': 'Filtro (FI)', title: 'Filtro (FI)', 'data-comando': 'filtro', onclick: () => avviaComando('filtro', 'pannello') }, icona('filtro'))],
   disegna: () => {
     const doc = W.doc, scelti = W.selezione.elenco().map(id => docOggetto(doc, id)).filter(Boolean), ids = scelti.map(o => o.id);
     const dato = (k, v) => el('div.prop', {}, el('dt', { testo: k }), el('dd', { testo: v, title: v }));
+    const fin = W.tavola && !W.finestra && W.scelta && tavFinestra(tavAperta(W), W.scelta);
+    if (fin) return propFinestra(tavAperta(W), fin);
     if (!scelti.length) return [el('p.pannello-nota', { testo: 'Nessun oggetto selezionato' }),
       el('dl', {}, dato('Disegno', doc.nome), dato('Oggetti', String(doc.oggetti.length)), dato('Scala', '1:' + doc.scala), dato('Unità', 'metri'))];
     const righe = el('dl', {}, scelti.length === 1 && dato('Id', ids[0]), ...propRighe(doc, scelti).map(r => propRiga(r, ids, doc)));

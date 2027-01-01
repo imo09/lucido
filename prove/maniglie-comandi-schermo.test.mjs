@@ -14,7 +14,7 @@ test('a 1280 x 800 la tavolozza sta senza scorrere e i menu Modifica, Inserisci 
   const t = await p.evaluate(() => { const e = document.querySelector('.strumento').closest('[id]').parentElement, x = [...document.querySelectorAll('.strumento')].map(b => b.getBoundingClientRect().bottom); return { fine: Math.max(...x), limite: document.getElementById('lavoro').getBoundingClientRect().bottom, scorre: e.scrollHeight > e.clientHeight + 1 }; });
   assert.ok(t.fine <= t.limite, JSON.stringify(t));
   for (const nome of ['serie', 'stira', 'unisci', 'paragrafo', 'direttrice']) assert.ok(await p.$('#strumento-' + nome), nome);
-  for (const nome of ['spezza', 'ellisse', 'incolla', 'maniglia']) assert.equal(await p.$('#strumento-' + nome), null, nome + ' sta nel menu, non nella tavolozza');
+  for (const nome of ['spezza', 'ellisse', 'incolla', 'maniglia']) assert.equal(await p.isVisible('#strumento-' + nome), false, nome + ' sta nel menu e dietro il più del suo gruppo');
   for (const [menu, voci] of [['modifica', ['serie', 'stira', 'allinea', 'unisci', 'cima', 'spezza', 'dividi', 'copia-appunti', 'taglia-appunti', 'incolla', 'vertice']], ['inserisci', ['ellisse', 'poligono', 'punto', 'retta', 'paragrafo', 'direttrice']], ['formato', ['copia-proprieta', 'ordine']]]) {
     await p.click('#menu-' + menu);
     const leggi = () => p.evaluate(() => { const m = [...document.querySelectorAll('.menu')].at(-1), r = m.getBoundingClientRect(); return { fine: r.bottom, scorre: m.scrollHeight > m.clientHeight + 1, voci: [...m.querySelectorAll('[data-comando]')].map(v => v.dataset.comando) }; }), visto = await leggi();

@@ -129,7 +129,7 @@ comando({
   aiuto: {
     breve: 'Crea una finestra sul foglio, da cui si vede una parte del disegno in scala, oppure cambia quella scelta.',
     passi: ['Apri una tavola.', 'Con Nuova indica due angoli sul foglio. Con le altre opzioni scegli prima la finestra con un clic.', 'Doppio clic dentro la finestra per disegnare; doppio clic fuori, oppure Esc, per tornare sul foglio.'],
-    opzioni: 'Scala: il denominatore, 50 per 1:50. Adatta: la scala tonda più grande che fa stare tutto il disegno. Ruota: gira il disegno nella finestra. Bordo, Blocca, Sottofondi: si accendono e si spengono.',
+    opzioni: 'Scala: il denominatore, 50 per 1:50. Adatta: la scala tonda più grande che fa stare tutto il disegno. Sposta e Copia: due punti sul foglio. Ruota: gira il disegno nella finestra. Bordo, Blocca, Sottofondi: si accendono e si spengono.',
     esempio: 'FT Scala 50',
     attenzione: 'Con l\'inquadratura bloccata scala, centro e rotazione non cambiano, nemmeno trascinando il disegno: prima si sblocca. Eliminare una finestra non tocca il disegno.'
   },
@@ -172,7 +172,7 @@ comando({
     const l = ctx.lavoro, t = tavAperta(l);
     if (!t) throw erroreUtente('Apri prima una tavola, dalle linguette sotto il disegno');
     const si = (k, titolo) => { const f = tavFinestraDi(ctx, t); ctx.esegui({ azione: 'cambia', [k]: !f[k] }); };
-    const cosa = (yield chiedi.opzione('Che cosa', ['Nuova', 'Scala', 'Adatta', 'Ruota', 'Bordo', 'Blocca', 'Sottofondi', 'Duplica', 'Elimina'], { predefinito: t.finestre.length ? 'Scala' : 'Nuova' }));
+    const cosa = (yield chiedi.opzione('Che cosa', ['Nuova', 'Scala', 'Adatta', 'Sposta', 'Copia', 'Ruota', 'Bordo', 'Blocca', 'Sottofondi', 'Duplica', 'Elimina'], { predefinito: t.finestre.length ? 'Scala' : 'Nuova' }));
     if (cosa === 'Nuova') {
       if (l.finestra) tavEntra(l, null);
       const da = yield chiedi.punto('Primo angolo sul foglio, in millimetri'), a = yield chiedi.punto('Angolo opposto', { anteprima: p => [{ tipo: 'polilinea', chiusa: true, punti: [da, [p[0], da[1]], p, [da[0], p[1]]] }] });
@@ -182,6 +182,10 @@ comando({
     }
     const f = tavFinestraDi(ctx, t);
     if (cosa === 'Scala') return void ctx.esegui({ azione: 'cambia', finestra: f.id, scala: yield chiedi.numero('Scala, 1:', { predefinito: f.scala, min: 0.1 }) });
+    if (cosa === 'Sposta' || cosa === 'Copia') {
+      const due = n => Math.round(n * 100) / 100, r = tavRq(f), da = yield chiedi.punto('Punto base sul foglio'), a = yield chiedi.punto('Dove va', { da, anteprima: p => [{ tipo: 'polilinea', chiusa: true, punti: rqAngoli(r).map(([x, y]) => [x + p[0] - da[0], y + p[1] - da[1]]) }] });
+      return void ctx.esegui({ azione: cosa === 'Copia' ? 'duplica' : 'cambia', finestra: f.id, x: due(f.x + a[0] - da[0]), y: due(f.y + a[1] - da[1]) });
+    }
     if (cosa === 'Ruota') return void ctx.esegui({ azione: 'cambia', finestra: f.id, angolo: yield chiedi.angolo('Angolo', { predefinito: f.angolo }) });
     if (cosa === 'Bordo') return si('bordo');
     if (cosa === 'Blocca') return si('bloccata');
