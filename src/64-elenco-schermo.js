@@ -28,7 +28,7 @@ function elcFinestra() {
       r.oggetti.length > 0 && el('p', { id: 'elc-riassunto', testo: conta(r.oggetti.length, 'oggetto pronto', 'oggetti pronti') + ', da ' + conta(r.quanti, 'comando', 'comandi') + (r.errori.length ? '. I comandi con errori restano fuori.' : '') }),
       ...r.note.map(n => el('p.elc-nota', { testo: n })),
       r.errori.length > 0 && el('p.errore', { testo: conta(r.errori.length, 'errore', 'errori') }),
-      r.errori.length > 0 && el('ol.elc-errori', { id: 'elc-errori', tabindex: '0', 'aria-label': 'Errori' }, r.errori.map(e => el('li', { testo: (e.n ? e.n + '. ' + (e.comando || 'senza comando') + (e.nome ? ' "' + e.nome + '"' : '') + ': ' : '') + e.testo }))),
+      r.errori.length > 0 && el('ol.elc-errori', { id: 'elc-errori', tabindex: '0', 'aria-label': 'Errori' }, r.errori.map(e => el('li', { testo: (e.dove ? e.dove + ': ' : e.n ? e.n + '. ' + (e.comando || 'senza comando') + (e.nome ? ' "' + e.nome + '"' : '') + ': ' : '') + e.testo }))),
       r.errori.length > 0 && el('button.btn', { type: 'button', id: 'elc-copia-errori', testo: 'Copia gli errori', onclick: () => elcCopia(errori, 'Errori copiati: rimandali a chi ha fatto l\'elenco', 'errori.txt') })].filter(Boolean));
   }
   function inserisci(inOrigine) {

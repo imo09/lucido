@@ -221,13 +221,14 @@ function docControlla(d) {
   }
   if (d.texture !== undefined) texDocControlla(doc);
   if (d.tipologie !== undefined) tplDocControlla(doc);
+  if (d.piani !== undefined) mdlDocControlla(doc);
   doc.tavole = (Array.isArray(d.tavole) ? d.tavole : []).filter(t => t && typeof t.id === 'string' && typeof t.nome === 'string').map(tavControlla);
   tavControllaDati(doc);
   doc.sottofondi = (Array.isArray(d.sottofondi) ? d.sottofondi : []).map(sottofondoControlla);
   for (const s of doc.sottofondi) if (!lucidi.has(s.lucido)) throw new Error('sottofondo ' + s.id + ' su un lucido che non esiste');
   if (!Number.isFinite(doc.scala) || doc.scala <= 0) doc.scala = 100;
   // il contatore degli id sta sempre oltre il più alto in uso: un id non si ripete mai, nemmeno dopo un annulla
-  const numeri = [...doc.oggetti, ...doc.lucidi, ...doc.tavole, ...doc.sottofondi, ...(doc.tipologie || [])].map(v => Number((/(\d+)$/.exec(v.id) || [0, 0])[1]));
+  const numeri = [...doc.oggetti, ...doc.lucidi, ...doc.tavole, ...doc.sottofondi, ...(doc.tipologie || []), ...(doc.piani || [])].map(v => Number((/(\d+)$/.exec(v.id) || [0, 0])[1]));
   doc.prossimo = Math.max(Number.isFinite(d.prossimo) ? d.prossimo : 1, ...numeri.map(n => n + 1), 1);
   return doc;
 }

@@ -218,6 +218,7 @@ comando({
     ...EDIL_POSTO,
     punto: { tipo: 'punto', facoltativo: true, descrizione: 'Il centro del vano: viene portato sul muro' },
     larghezza: { tipo: 'distanza', predefinito: 0.9, descrizione: 'La larghezza del vano' },
+    altezza: { tipo: 'distanza', facoltativo: true, descrizione: 'Un dato; se manca arriva al soffitto' },
     lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, APERTURE' }
   },
   aiuto: {
@@ -227,9 +228,9 @@ comando({
     esempio: 'AM L 1,20 Invio, poi un clic sul muro',
     attenzione: 'Il vano è un oggetto: si seleziona dalle due linee sottili sulle facce del muro e si toglie con Cancella, che richiude il muro.'
   },
-  esegui(ctx, { muro, punto, distanza, larghezza, lucido }) {
+  esegui(ctx, { muro, punto, distanza, larghezza, altezza, lucido }) {
     const { m, s0, s1 } = edilPosto(ctx.doc, { muro, punto, distanza }, larghezza, 'centro');
-    const id = ctx.t.aggiungi({ tipo: 'porta', anta: 'nessuna', pos: edilPunto(m, s0, m.c), larghezza, angolo: edilAngoloVano(m, s0, s1), mano: 'sx', verso: 1, muro: m.id, ...edilSuLucido(ctx.doc, lucido, 'APERTURE') });
+    const id = ctx.t.aggiungi({ tipo: 'porta', anta: 'nessuna', pos: edilPunto(m, s0, m.c), larghezza, ...(altezza ? { altezza } : {}), angolo: edilAngoloVano(m, s0, s1), mano: 'sx', verso: 1, muro: m.id, ...edilSuLucido(ctx.doc, lucido, 'APERTURE') });
     return { creati: [id], muro: m.id, messaggio: 'Vano da ' + misura(larghezza) + ' m nel muro ' + m.id + ', a ' + misura(s0) + ' m dal suo inizio' };
   },
   *guida(ctx) {
@@ -262,24 +263,25 @@ comando({
     vano: { tipo: 'testo', facoltativo: true, descrizione: 'Il nome di un vano solo. Senza una scritta dentro si chiama Vano 1, Vano 2, dall\'alto in basso e da sinistra a destra; se mancano vano e punto, tutti' },
     punto: { tipo: 'punto', facoltativo: true, descrizione: 'In alternativa a vano: un punto qualsiasi dentro il vano' },
     nome: { tipo: 'testo', facoltativo: true, descrizione: 'Con vano o con punto: il nome da dargli, per esempio Camera 2' },
-    lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido dei testi; se manca, TESTI' }
+    qui: { tipo: 'booleano', predefinito: false, descrizione: 'Con punto: la scritta va in quel punto, non al centro del vano' },
+    lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, TESTI' }
   },
   aiuto: {
     breve: 'Scrive dentro ogni vano il suo nome e la superficie netta. Con un nome nuovo, rinomina un vano.',
     passi: ['Scrivi EV e Invio per etichettare tutti i vani.', 'Oppure scrivi il nome di un vano e, dopo, il nome nuovo da dargli.'],
     esempio: 'EV Invio Invio',
-    attenzione: 'La superficie scritta è un testo: se poi sposti i muri non cambia da sola. Cancellala e ripeti il comando. Le scritte sono in millimetri di carta: 2 il nome, 1,60 la superficie, a ogni scala.'
+    attenzione: 'Nome e superficie sono un oggetto solo, il vano: la superficie si aggiorna quando i muri cambiano, e il nome si cambia anche da Proprietà. Una scritta che c\'era già lascia il posto al vano, con lo stesso nome. Altezze in millimetri di carta: 2 il nome, 1,60 la superficie, a ogni scala.'
   },
-  esegui(ctx, { vano, punto, nome, lucido }) {
+  esegui(ctx, { vano, punto, nome, qui, lucido }) {
     if (nome && !vano && !punto) throw erroreUtente('Per dare un nome serve dire a quale vano: il suo nome di adesso, oppure un punto al suo interno', 'argomento');
     const vani = vano ? [edilVanoDi(ctx.doc, vano)] : edilVani(ctx.doc).filter(v => !punto || poligonoContiene(v.contorno, punto)), dove = edilSuLucido(ctx.doc, lucido, 'TESTI'), creati = [], cambiati = [];
     if (!vani.length) throw erroreUtente(punto ? 'Il punto ' + coppia(punto) + ' non sta in un vano chiuso dai muri' : 'Nessun vano chiuso dai muri');
-    // altezze in millimetri di carta: 2 per il nome, 1,6 per la superficie. I due testi hanno lo stesso punto e si scostano con "riga"
-    const scrivi = (v, testo, mm, riga) => creati.push(ctx.t.aggiungi({ tipo: 'testo', pos: v.centro, testo, altezza: edilTondo(mm * ctx.doc.scala / 1000), altezzaCarta: mm, riga, all: 'centro', ...dove }));
+    // un vano che ha già il suo oggetto si rinomina; gli altri lo ricevono, e prende il posto delle scritte che c'erano, con il loro nome
     for (const v of vani) {
-      if (v.etichetta && nome && nome.trim() !== v.nome) { ctx.t.cambia(v.etichetta, { testo: nome.trim() }); cambiati.push(v.etichetta); }
-      if (!v.etichetta) scrivi(v, (nome || v.nome).trim(), 2, -0.3);
-      if (!v.superficieScritta) scrivi(v, misura(v.area) + ' m²', 1.6, 1.375);
+      if (v.vano) { if (nome && nome.trim() !== v.nome) { ctx.t.cambia(v.vano, { nome: nome.trim() }); cambiati.push(v.vano); } continue; }
+      const scritte = ctx.doc.oggetti.filter(o => o.tipo === 'testo' && (o.id === v.etichetta || (/m²\s*$/.test(o.testo) && poligonoContiene(v.contorno, o.pos))) && lucidoUsabile(ctx.doc, o)), prima = scritte.find(o => o.id === v.etichetta);
+      for (const o of scritte) ctx.t.togli(o.id);
+      creati.push(ctx.t.aggiungi({ tipo: 'vano', pos: qui && punto ? punto : prima ? prima.pos : v.centro, nome: (nome || v.nome).trim(), altezza: edilTondo(2 * ctx.doc.scala / 1000), altezzaCarta: 2, ...dove }));
     }
     if (!creati.length && !cambiati.length) throw erroreUtente('I vani hanno già nome e superficie', 'vuoto');
     return { creati, cambiati, messaggio: nome ? 'Il vano ' + (vano || vani[0].nome) + ' ora si chiama ' + nome.trim() : conta(vani.length, 'vano etichettato', 'vani etichettati') };

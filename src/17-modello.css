@@ -1,0 +1,6 @@
+/* MODELLO DELL'EDIFICIO: il pannello con i piani. Prende le forme della legenda (17-legende.css). Solo ruoli dei temi, nessun colore scritto a mano. */
+.mdl-quota { flex: none; padding: 0 6px; font-size: 11px; color: var(--testo-2); }
+.mdl-piano dl { margin: 2px 0 8px; }
+.mdl-piano[data-aperto="si"] .leg-nome { font-weight: 600; }
+.mdl-piano .leg-da { margin-top: 4px; text-align: center; }
+.mdl-piano .leg-campo { width: 100%; }

@@ -36,6 +36,7 @@ comando({
     larghezza: { tipo: 'distanza', predefinito: 0.3, descrizione: 'La larghezza; per un pilastro circolare, il diametro' },
     profondita: { tipo: 'distanza', facoltativo: true, descrizione: 'Se manca, uguale alla larghezza' },
     angolo: { tipo: 'angolo', predefinito: 0, descrizione: 'Di quanto è girato' },
+    altezza: { tipo: 'distanza', facoltativo: true, descrizione: 'Un dato; se manca arriva al soffitto' },
     lucido: { tipo: 'lucido', facoltativo: true, descrizione: 'Il lucido; se manca, MURI' }
   },
   aiuto: {
@@ -45,8 +46,8 @@ comando({
     esempio: 'PIL R 0,30 0,50 4;2 Invio',
     attenzione: 'Un pilastro sta per conto suo: non segue un muro che si sposta.'
   },
-  esegui(ctx, { punto, forma, larghezza, profondita, angolo, lucido }) {
-    const o = { tipo: 'pilastro', pos: punto, forma, larghezza, profondita: forma === 'circolare' ? larghezza : profondita || larghezza, angolo, ...edilSuLucido(ctx.doc, lucido, 'MURI') };
+  esegui(ctx, { punto, forma, larghezza, profondita, angolo, altezza, lucido }) {
+    const o = { tipo: 'pilastro', pos: punto, forma, larghezza, profondita: forma === 'circolare' ? larghezza : profondita || larghezza, angolo, ...(altezza ? { altezza } : {}), ...edilSuLucido(ctx.doc, lucido, 'MURI') };
     return { creati: [ctx.t.aggiungi(o)], messaggio: edilNome(o) + ', ' + edilPilastroTesto(o) };
   },
   *guida(ctx) {

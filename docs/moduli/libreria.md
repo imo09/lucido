@@ -32,7 +32,7 @@ Che cosa fa, come è fatto, che cosa devono sapere gli altri moduli, limiti e pu
 | `pilastro` | PIL | edilizia | pilastro rettangolare o circolare |
 | `finestra` | FIN | edilizia | finestra in un muro, centrata sul punto |
 | `aprimuro` | AM | edilizia | vano senza serramento |
-| `etichettavani` | EV | edilizia | scrive nome (2 mm sulla carta) e superficie (1,60 mm) dentro i vani; rinomina un vano |
+| `etichettavani` | EV | edilizia | mette un oggetto `vano` in ogni locale, con nome (2 mm sulla carta) e superficie viva (1,60 mm); rinomina un vano |
 | `vani` | VA | interroga | sola lettura: vani chiusi dai muri, con nome, superficie netta, perimetro, dimensioni, contorno, centro, pareti con il lato |
 | `inserisci` | I | blocchi | inserisce un blocco, della libreria o del disegno; anche in un vano, contro una parete |
 | `libreria` | LIB | blocchi | sola lettura: l'elenco dei blocchi, leggibile da una macchina |

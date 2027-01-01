@@ -162,7 +162,7 @@ legFonte({ nome: 'tracciati', titolo: 'Linee e percorsi', ordine: 25,
   }).sort(legPerPosto) });
 
 legFonte({ nome: 'vani', titolo: 'Vani', ordine: 30,
-  raccogli: (doc, oggetti) => legRaggruppa(edilVani({ ...doc, oggetti: oggetti.filter(o => o.tipo === 'muro' || o.tipo === 'testo' || o.tipo === 'pilastro') }), v => v.nome).map(([nome, vani]) => ({
+  raccogli: (doc, oggetti) => legRaggruppa(edilVani({ ...doc, oggetti: oggetti.filter(o => ['muro', 'testo', 'vano', 'pilastro'].includes(o.tipo)) }), v => v.nome).map(([nome, vani]) => ({
     chiave: 'vano:' + nome, nome, conteggio: vani.length, superficie: legSomma(vani, v => v.area), lunghezza: legSomma(vani, v => v.perimetro), campione: legCampioneForma(vani[0].contorno)
   })) });
 

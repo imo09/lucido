@@ -275,3 +275,28 @@ Solo documenti: nessun codice è cambiato, la versione resta 0.9.0.
 ### Da dove riprendere
 
 1. Blocco V: prima i contratti (B, H6, M), poi il codice. `VERBI` in `motore/lucido.mjs` è il posto dei verbi nuovi.
+
+## Blocco V - modello dell'edificio
+
+### Fatto
+
+1. [fatto] **Piani, solai, tetti, travi, vani** (`moduli/modello.md`): comandi PI, ED, SOL, TET, TRA; EV crea oggetti `vano` con la superficie viva. Pannello Edificio.
+2. [fatto] **Descrizione dell'edificio**: un JSON breve diventa un edificio a più piani, dal terminale (`node motore/lucido.mjs edificio`), dalla skill e dalla finestra EC.
+3. [fatto] **Altezze**: ogni misura che nessuno ha scritto è dichiarata.
+
+### Scelte
+
+1. **Piani come zone affiancate** nello spazio modello, non come disegni o lucidi separati: le piante restano visibili insieme, e un disegno già fatto entra nel modello senza toccarlo. Il piano di un oggetto è dove sta.
+2. **Forma della descrizione** cambiata rispetto alla prova di `piattaforma.md`, C5: il perché e le differenze sono in `moduli/modello.md`, D6.
+3. **EV crea oggetti, non testi**: una superficie scritta invecchia. I testi di prima valgono ancora come nomi.
+4. **Tetti solo convessi**: il metodo è esatto e corto. Una pianta a L si copre con due tetti.
+5. **Strumenti dell'assistente** sotto i 128.000 caratteri senza alzare il limite: non si ripete più, a ogni punto, che ha due numeri (`assPuntoCorto`).
+
+### File di altri moduli toccati
+
+`22-documento` (controllo dei piani), `34-elenco` e `64-elenco-schermo` (descrizione, `dove`), `37-edilizia` (contorni divisi dai nomi, contorno esterno), `37-edilizia-ante` e `67-edilizia-pilastri` (altezza del pilastro), `37-legende`, `37-tipologie` e `67-tipologie-comandi` (strati di solai e tetti), `67-edilizia-comandi` (EV, altezza di un vano aperto), `38-assistente`, `45b-guida-indice` (capitolo).
+
+### Da dove riprendere
+
+1. Blocco W. I solidi partono da `mdlQuadro` e `mdlAlzato`.
+2. **Manuali**: dal Drive si leggono solo le prime 80 pagine di Neufert, e di Allen nulla, perché i file superano i 10 MB che il collegamento concede. Serve una scelta dell'autore prima dei blocchi X e Y.

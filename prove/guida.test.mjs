@@ -8,7 +8,7 @@ const FILE = [...NUCLEO, ...FILE_AIUTO, '45b-guida-indice.js'];
 const nuovo = () => carica(FILE);
 // i capitoli chiesti, nell'ordine in cui compaiono
 const CAPITOLI = ['Primi passi', 'Area di lavoro', 'Riga di comando e coordinate', 'Selezione', 'Lucidi', 'Comandi', 'Scorciatoie', 'Agganci e aiuti al disegno', 'File e formati',
-  'Sottofondi e riferimenti esterni', 'Libreria edilizia', 'Assistente', 'Tablet e telefono', 'Copia di sicurezza'];
+  'Sottofondi e riferimenti esterni', 'Libreria edilizia', 'Modello dell\'edificio', 'Assistente', 'Tablet e telefono', 'Copia di sicurezza'];
 const aiutoProva = { breve: 'Comando di prova.', passi: ['Scrivi la sigla e premi Invio.'], esempio: 'XPROVA Invio' };
 
 test('indice: i capitoli chiesti ci sono, nell\'ordine; ogni voce della Guida sta in un capitolo, una volta sola', () => {

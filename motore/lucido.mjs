@@ -51,7 +51,7 @@ function descrivi(doc) {
   for (const o of doc.oggetti) { const k = o.tipo + ' su ' + lucidi.get(o.lucido); tipi.set(k, (tipi.get(k) || 0) + 1); }
   const vani = m('comandoEsegui')(m('lavoroNuovo')(doc), 'vani', {});
   return [`Disegno "${doc.nome}", 1:${doc.scala}, ${m('docRiassunto')(doc)}`, ...(m('rqEVuoto')(r) ? [] : [`Ingombro: ${misura(r.x2 - r.x1)} x ${misura(r.y2 - r.y1)} m, da ${misura(r.x1)}; ${misura(r.y1)}`]),
-    ...(tipi.size ? ['Oggetti: ' + [...tipi].map(([k, n]) => n + ' ' + k).join(', ')] : []), ...(vani.ok && vani.esito.vani.length ? ['Vani, superficie netta ' + misura(vani.esito.totale) + ' m²:', ...vani.esito.vani.map(v => '- ' + m('edilVanoTesto')(v) + ', centro ' + m('coppia')(v.centro))] : ['Vani: nessuno chiuso dai muri'])].join('\n');
+    ...(tipi.size ? ['Oggetti: ' + [...tipi].map(([k, n]) => n + ' ' + k).join(', ')] : []), ...(vani.ok && vani.esito.vani.length ? ['Vani, superficie netta ' + misura(vani.esito.totale) + ' m²:', ...vani.esito.vani.map(v => '- ' + m('edilVanoTesto')(v) + ', centro ' + m('coppia')(v.centro))] : ['Vani: nessuno chiuso dai muri']), ...(m('mdlPiani')(doc).length ? ['Edificio: ' + m('comandoEsegui')(m('lavoroNuovo')(doc), 'edificio', {}).messaggio] : [])].join('\n');
 }
 
 // ---------- verbi ----------
@@ -73,6 +73,20 @@ const consulta = (parole, { quante = '40', ...filtri }, comando, elenco, mostra,
 const FILTRI = Object.keys(m('LIB_FILTRI')).filter(k => k !== 'cerca');
 // i filtri con i valori ammessi, letti dal comando: "--vista pianta|prospetto|fianco|sezione"
 const filtriDetti = (comando, quali) => quali.map(k => { const p = m('comandoTrova')(comando).parametri[k]; return '--' + k + ' ' + (p.tipo === 'scelta' ? p.valori.join('|') : p.descrizione.replace(/^Solo /, '').replace(/: .*$/s, '')); }).join('; ');
+// disegna([file], opzioni): un elenco di comandi, o la descrizione di un edificio, diventa un disegno. Con anche un solo errore non si scrive nulla
+async function disegna([file], o) {
+  if (!file || !fs.existsSync(file)) throw sbaglio('Serve il file con l\'elenco di comandi, o con la descrizione dell\'edificio' + (file ? ': non c\'è ' + file : ''));
+  const testo = fs.readFileSync(file, 'utf8'), da = o.su ? await apri(o.su) : { doc: m('docNuovo')('Disegno'), avvisi: [] }, { doc } = da, { edificio } = m('elcLeggi')(testo);
+  const scala = o.scala !== undefined ? Number(o.scala) : edificio && edificio.scalaDisegno !== undefined ? Number(edificio.scalaDisegno) : doc.scala;
+  if (!(scala > 0)) throw sbaglio('La scala è un numero: 100 vuol dire 1:100');
+  doc.nome = String(o.nome || (edificio && edificio.nome) || (o.su ? doc.nome : path.basename(file).replace(/\.[^.]+$/, ''))).trim(); doc.scala = scala;
+  da.avvisi.forEach(avviso);
+  const prova = m('elcControlla')(doc, testo);
+  if (prova.errori.length) { console.log(m('elcErrori')(prova.errori, prova.totale)); return false; }
+  prova.note.forEach(n => console.log('Nota: ' + n));
+  const fatto = m('docControlla')(JSON.parse(JSON.stringify(prova.doc)));
+  console.log(descrivi(fatto) + '\n\nFile scritti:\n' + (await scrivi(fatto, o)).map(f => '- ' + f).join('\n'));
+}
 const VERBI = {
   istruzioni: { uso: 'istruzioni', opzioni: [], fai: () => console.log(m('motIndice')(m('docNuovo')('Disegno'), Object.values(VERBI).filter(v => v.passo).map(v => v.passo + ' `' + QUI + ' ' + v.uso + '`')) + '\n## Tutti i verbi\n\n' + Object.values(VERBI).map(v => '- ' + v.uso + (v.filtri ? '. Filtri: ' + v.filtri() : v.nota ? '. ' + v.nota : '')).join('\n') + '\n') },
   comandi: { uso: 'comandi muro porta finestra', opzioni: [], passo: 'Leggi gli argomenti dei comandi che pensi di usare, tutti insieme:', fai: nomi => {
@@ -87,18 +101,10 @@ const VERBI = {
     fai: (parole, o) => consulta(parole, o, 'regole', 'regole', (regole, n) => regole.slice(0, n).map(r => `- ${r.titolo}: ${r.testo} [${r.tema}; ${r.fonte}${r.stato ? '; ' + r.stato.toLowerCase() : ''}]`).join('\n') + (regole.length > n ? `\nAltre ${regole.length - n}.` : ''), 'Nessuna regola con queste parole. Temi: ' + m('LIB_TEMI').join(', ')) },
   disegna: { uso: 'disegna elenco.json --nome "Pianta" --cartella uscita [--scala 100] [--formati lucido,dwg,dxf,svg,png] [--su esistente.lucido]', opzioni: ['nome', 'cartella', 'scala', 'formati', 'su'],
     nota: '--su aggiunge l\'elenco a un disegno che c\'è già: gli oggetti di prima restano e non si possono indicare. Per correggere un disegno tuo, cambia l\'elenco e rifallo da capo',
-    passo: 'Scrivi l\'elenco in un file, poi fanne il disegno. Se ci sono errori correggili tutti e ripeti; poi guarda l\'anteprima PNG e correggi ciò che non va, prima di consegnare DWG e file .lucido:', fai: async ([file], o) => {
-      if (!file || !fs.existsSync(file)) throw sbaglio('Serve il file con l\'elenco di comandi' + (file ? ': non c\'è ' + file : ''));
-      const testo = fs.readFileSync(file, 'utf8'), da = o.su ? await apri(o.su) : { doc: m('docNuovo')('Disegno'), avvisi: [] }, { doc } = da, scala = o.scala === undefined ? doc.scala : Number(o.scala);
-      if (!(scala > 0)) throw sbaglio('La scala è un numero: 100 vuol dire 1:100');
-      doc.nome = (o.nome || (o.su ? doc.nome : path.basename(file).replace(/\.[^.]+$/, ''))).trim(); doc.scala = scala;
-      da.avvisi.forEach(avviso);
-      const prova = m('elcControlla')(doc, testo);
-      if (prova.errori.length) { console.log(m('elcErrori')(prova.errori, prova.totale)); return false; }
-      prova.note.forEach(n => console.log('Nota: ' + n));
-      const fatto = m('docControlla')(JSON.parse(JSON.stringify(prova.doc)));
-      console.log(descrivi(fatto) + '\n\nFile scritti:\n' + (await scrivi(fatto, o)).map(f => '- ' + f).join('\n'));
-    } },
+    passo: 'Scrivi l\'elenco in un file, poi fanne il disegno. Se ci sono errori correggili tutti e ripeti; poi guarda l\'anteprima PNG e correggi ciò che non va, prima di consegnare DWG e file .lucido:', fai: disegna },
+  edificio: { uso: 'edificio descrizione.json --cartella uscita [--formati lucido,dwg,dxf,svg,png]', opzioni: ['nome', 'cartella', 'scala', 'formati'],
+    nota: 'senza file spiega come si scrive la descrizione, con un esempio',
+    passo: 'Per un edificio intero, con i suoi piani, scrivi una descrizione al posto dell\'elenco: è più breve. Chiedi prima la forma con `' + QUI + ' edificio`, poi:', fai: (parole, o) => parole.length ? disegna(parole, o) : console.log(m('motEdificio')()) },
   leggi: { uso: 'leggi pianta.dwg [--cartella uscita] [--formati png]', opzioni: ['cartella', 'formati'], passo: 'Se ti danno un file .lucido, .dwg o .dxf, leggilo così; --formati lo converte o ne fa un\'anteprima:', fai: async ([file], o) => {
     if (!file) throw sbaglio('Serve il file da leggere');
     const { doc, avvisi } = await apri(file);

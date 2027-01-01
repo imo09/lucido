@@ -2,6 +2,7 @@
 // nucleo, e non entra nella pagina. Nascono dal registro dei comandi e dalla libreria: un comando nuovo ci entra da solo.
 //   motIndice(doc, verbi)       le regole, un esempio, e una riga per ogni comando e per ogni categoria della libreria
 //   motComandi(nomi)            { testo, mancano }: i comandi chiesti, con tutti i loro argomenti
+//   motEdificio()               come si scrive la descrizione di un edificio, con un esempio
 //   motVoci(voci, quante)       le voci della libreria, una per riga
 
 // tipo di parametro -> [come si chiama nelle righe dei comandi, che cosa vuol dire]
@@ -26,7 +27,7 @@ function motIndice(doc, verbi = []) {
     '## Esempio', '```json\n[\n' + ELC_ESEMPIO.map(v => '  ' + JSON.stringify(v)).join(',\n') + '\n]\n```',
     '## Una pianta di alloggio, in ordine', ['1. Il perimetro: un solo muro chiuso, con filo destra e i punti in senso antiorario sullo spigolo esterno, così le quote esterne tornano.', '2. I tramezzi: il primo e l\'ultimo punto sull\'asse o sulla faccia dei muri che toccano, perché il vano si chiuda.',
       '3. Porte e finestre, con muro e distanza.', '4. etichettavani, con un punto dentro il vano e il nome da dargli, uno per locale.', '5. Arredi e sanitari: inserisci con aggancia per quelli da parete. Controlla che non stiano davanti a porte e finestre né uno sopra l\'altro: il programma non lo dice ancora.',
-      '6. Quote esterne sul lucido QUOTE.', '7. Disegna, guarda l\'anteprima, correggi l\'elenco e ripeti. Nome e superficie di un vano sono due testi creati insieme: se coprono un arredo, sposta li muove.'].join('\n'),
+      '6. Quote esterne sul lucido QUOTE.', '7. Disegna, guarda l\'anteprima, correggi l\'elenco e ripeti. Nome e superficie di un vano sono un oggetto solo, che etichettavani crea: se copre un arredo, sposta lo muove.'].join('\n'),
     '## Che cosa va nei file', 'Nel file .lucido muri, porte e finestre restano oggetti che si modificano. Nel DWG e nel DXF diventano linee e archi sui loro lucidi, senza il riempimento dei muri; arredi e simboli restano blocchi, quote, testi e campiture restano tali. Il DWG non porta scritta la scala: dilla a chi lo riceve.',
     '## Comandi', 'Qui c\'è solo a che cosa servono: gli argomenti si chiedono prima di usarli.', ...[...gruppi].map(([titolo, comandi]) => '### ' + titolo + '\n' + comandi.map(def => '- ' + def.nome + ': ' + motPrima(def.aiuto.breve)).join('\n')),
     '## Libreria', 'Blocchi e simboli si mettono con il comando inserisci; le stratigrafie che cominciano con M o T valgono come tipologia del comando muro; i nodi si mettono con il comando nodo. Categorie, con quante voci hanno: '
@@ -46,6 +47,16 @@ function motComandi(nomi) {
   if (!tutti) for (const n of nomi) { const def = comandoTrova(n); if (!def || !elcAmmesso(def)) mancano.push(n); else if (!trovati.includes(def)) trovati.push(def); }
   const testa = 'Accanto a ogni argomento c\'è il tipo. Con l\'asterisco è obbligatorio; dopo = c\'è il valore se manca.\n' + Object.values(MOT_TIPI).filter(([nome, cosa]) => nome !== cosa).map(([nome, cosa]) => `- ${nome}: ${cosa}`).join('\n');
   return { testo: trovati.length ? [testa, ...trovati.map(def => motComando(def, detti))].join('\n\n') + '\n' : '', mancano };
+}
+
+// motEdificio() -> la forma della descrizione (MDL_FORMA, 37-modello-descrizione.js) e l'esempio
+function motEdificio() {
+  const parti = { '': 'La descrizione', muri: 'muri', piani: 'Ogni voce di piani', aperture: 'Ogni voce di aperture', arredi: 'Ogni voce di arredi', scale: 'Ogni voce di scale', tetto: 'tetto' };
+  return ['# Descrivere un edificio', 'Un file JSON con un solo oggetto { ... }, misure in metri con il punto. Le coordinate sono quelle dell\'edificio, le stesse per tutti i piani: il programma mette le piante una accanto all\'altra, ognuna nella sua zona. Una chiave che manca prende il suo valore di partenza; una chiave sconosciuta è un errore.',
+    ...Object.entries(parti).map(([k, titolo]) => '## ' + titolo + '\n' + Object.entries(MDL_FORMA[k]).map(([c, cosa]) => '- ' + c + (cosa ? ': ' + cosa : '')).join('\n')),
+    '## Esempio', '```json\n' + JSON.stringify(MDL_ESEMPIO) + '\n```',
+    '## Da sapere', ['1. Un muro interno va disegnato fino al filo esterno o all\'asse dei muri che tocca: il programma lo ferma da solo alla faccia giusta, e la misura "a" delle sue aperture resta quella scritta.', '2. Ogni vano va nominato con un punto al suo interno: se non è chiuso dai muri il programma lo dice.', '3. Scrivi altezze e davanzali: senza, valgono misure comuni, e il programma dice quante sono. Ciò che decidi da te va detto a chi lo ha chiesto.',
+      '4. Arredi, quote e il resto si aggiungono in arredi e in comandi di ogni piano.', '5. Per correggere cambia la descrizione e rifai tutto.'].join('\n')].join('\n\n') + '\n';
 }
 
 // una voce per riga: nome, misure (i simboli non ne hanno: sulla carta restano sempre uguali), titolo, se va a parete, fonte
