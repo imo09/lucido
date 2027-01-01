@@ -246,6 +246,8 @@ Solo documenti: nessun codice è cambiato, la versione resta 0.9.0.
 5. `inserisci` con `aggancia` e nessun muro entro 0,50 m ora dà errore: prima metteva il blocco in mezzo alla stanza senza dirlo. Con il mouse non cambia nulla.
 6. Provata da chi aveva solo la skill, con un bilocale: le istruzioni hanno guadagnato l'ordine di lavoro per un alloggio, la scala da scegliere, che cosa perde il DWG e i valori ammessi dei filtri.
 
+7. Il primo giro delle prove su GitHub ha trovato ciò che qui non si vede: un avviso del DXF lungo quasi quanto la sua riga, ora accorciato, e tre attese mancanti nelle prove a schermo.
+
 ### Visto e non fatto
 
 1. Arredi uno sopra l'altro, contro un muro o davanti a un'anta: nessun avviso. È una regola del blocco X.
