@@ -207,3 +207,22 @@ Le versioni 0.8 e 0.9 escono insieme.
 
 1. Far guardare all'autore le voci nuove, soprattutto nodi e piante tipo: sono schemi adattati.
 2. Verifica termica, quando ci sono i dati dei materiali; computi e stima (blocco N).
+
+## Dopo la 0.9 - decisioni per il passaggio al modello
+
+Solo documenti: nessun codice è cambiato, la versione resta 0.9.0.
+
+### Fatto
+
+1. [fatto] **`piattaforma.md`**: idee, decisioni, prove e blocchi da T a Z per portare lucido dal disegno al modello. È il documento da cui partire.
+2. [fatto] **Prova fuori dalla repo**: il motore gira senza browser e, da una descrizione breve, dà piante in DWG. Sezione, prospetto, IFC e 3D venivano da script esterni, da riscrivere nel motore.
+3. [fatto] `progetto.md` (sezioni C ed E), `piano.md` e `LEGGIMI.md` rimandano al documento nuovo.
+
+### Trovato
+
+1. Con un menu aperto, la scheda del suggerimento copre le prime voci (`piattaforma.md`, L2). Non corretto.
+
+### Da dove riprendere
+
+1. Blocco T, dopo la prova di node, git e rete in una chat vera (`piattaforma.md`, N1).
+2. Blocco U, indipendente dagli altri.

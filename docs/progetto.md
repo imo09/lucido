@@ -36,7 +36,7 @@ Versione 0.1, aggiornato dopo l'unione dei moduli. Che cosa è l'app, che cosa n
 
 ## C. Che cosa non fa, di proposito
 
-1. Tre dimensioni e calcoli strutturali. Computi, stima e modelli informativi erano in questo elenco: ora sono un obiettivo dell'autore, da studiare (piano, blocco P).
+1. Calcoli strutturali e dimensionamento degli impianti. Tre dimensioni, computi, stima e modelli informativi erano in questo elenco: ora sono un obiettivo deciso dall'autore, non ancora fatto (`piattaforma.md`).
 2. Lavoro a più mani nello stesso momento sullo stesso disegno.
 3. Disegno a mano da telefono.
 4. Garanzia di fedeltà completa a un DWG: ciò che non si converte viene detto, e il lavoro prosegue su una copia.
@@ -78,7 +78,7 @@ Il lavoro è diviso in blocchi, con le scelte e l'ordine in `piano.md`. Le versi
 | 0.7 | texture con editor, stili di quota da scegliere e modificare | S, L |
 | 0.8 | libreria arricchita: fonti e filtri, stratigrafie e muri a strati, nodi costruttivi, ambienti tipo, scale e rampe, regole | R |
 | 0.9 | seconda fase della libreria, tipologie di porte e finestre, abaco, nodi che seguono gli strati, barra delle finestre di tavola, scelte su una riga | R, Q |
-| 0.10 | computi e stima | N |
+| 0.10 e oltre | skill per la chat, icone, modello dell'edificio, viste e 3D, regole, oggetti in 3D, computi e costi, tempi (`piattaforma.md`, sezione M) | T, U, V, W, X, Y, Z, N |
 | 1.0 | dopo la prova fisica su computer, tablet e telefono e la revisione indipendente prevista dal Metodo di fabbrica | - |
 
 ## F. Punti aperti
