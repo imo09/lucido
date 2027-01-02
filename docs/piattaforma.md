@@ -108,7 +108,7 @@ Si comincia da sanitari, cucina e arredi (116 voci): servono anche al design di 
 
 ## F. Regole di progetto
 
-1. **[deciso] Solo buone prassi**, dai testi già citati in libreria: Neufert e Allen. Niente regolamenti, leggi o preferenze personali.
+1. **[deciso] Solo buone prassi**, dai testi già citati in libreria: Neufert e Allen. Niente regolamenti, leggi o preferenze personali. Una sola eccezione **[deciso]**: l'accessibilità, che ora usa le misure di Neufert e poi prenderà quelle della norma italiana.
 2. **Da testi a controlli**: le 448 regole di oggi si leggono soltanto. Vanno divise in controlli automatici, misure predefinite e consigli da leggere. Circa 311 hanno una misura semplice da interpretare, 234 sono segnate da verificare.
 3. **Tre esiti [proposto]**: errore (porta bloccata), avviso (passaggio stretto), consiglio (disposizione migliorabile). Un esito dice quale regola, dove e quanto manca.
 4. **Banco di prova [proposto]**: i 195 ambienti tipo, 192 dei quali citano Neufert. Se una regola boccia un buon esempio, prima si sospetta della regola.

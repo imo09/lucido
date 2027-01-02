@@ -1,117 +1,117 @@
 codice;nome;categoria;famiglia;pianta (m);altezza (m);quota da terra (m);altre misure;provenienza;pagina;nota
-WC;Vaso con cassetta;sanitari;vaso;0,38 x 0,57;0,80;;sedile 0,42;tipica;;"altezza della cassetta tipica; sedile dalla figura 1 di Neufert 161, che disegna un vaso sospeso"
-WC-SOSPESO;Vaso sospeso;sanitari;vaso;0,36 x 0,54;0,34;0,08;"filo superiore 0,42; placca di scarico, filo superiore 1,22";neufert;161;"quotato solo il filo superiore; quello inferiore è misurato in proporzione sulla figura; nella vista di fianco la stessa altezza porta scritto 53, incongruente"
-WC-ACCESSIBILE;Vaso accessibile con maniglione;sanitari;vaso;0,85 x 0,80;0,85;;"sedile 0,48; maniglione 0,80";tipica;;"sedile dalla regola ACCESSIBILITA-18; cassetta e maniglione tipici; Neufert 305 indica circa 0,49 per gli ospedali"
-BIDET;Bidet;sanitari;bidet;0,36 x 0,56;0,42;;;tipica;;"altezza non trovata nelle pagine sui bagni (11, 160, 161) né nel testo; allineato al vaso"
-BIDET-SOSPESO;Bidet sospeso;sanitari;bidet;0,36 x 0,52;0,34;0,08;filo superiore 0,42;tipica;;"altezza non trovata nelle pagine sui bagni (11, 160, 161) né nel testo; allineato al vaso sospeso"
+WC;Vaso con cassetta;sanitari;vaso;0,38 x 0,57;0,79;;bordo 0,39;web;https://www.iperceramica.it/wcsstore/manuali/69705-scheda-tecnica.pdf;"altri modelli da 0,76 a 0,90; bordo del vaso da Neufert 270"
+WC-SOSPESO;Vaso sospeso;sanitari;vaso;0,36 x 0,54;0,33;0,10;filo superiore 0,43;web;https://www.ceramicaglobo.com/wp-content/uploads/2021/09/MDS09_IT.pdf;"Neufert quota il filo superiore a 0,42 (161) e a 0,40 con 0,06 da terra (270); le ceramiche in commercio stanno più alte da terra"
+WC-ACCESSIBILE;Vaso accessibile con maniglione;sanitari;vaso;0,85 x 0,80;0,85;;"sedile 0,48; maniglione 0,80";tipica;;"sedile dalla regola ACCESSIBILITA-18; cassetta e maniglione tipici; da sostituire con le misure della norma italiana"
+BIDET;Bidet;sanitari;bidet;0,36 x 0,56;0,42;;;web;https://www.cosedicasa.com/bagno/mobili-bagno/mobile-bagno-classico-effetto-muratura-19390;sanitari a terra, modello di produttore italiano
+BIDET-SOSPESO;Bidet sospeso;sanitari;bidet;0,36 x 0,52;0,27;0,16;filo superiore 0,43;web;https://www.ceramicaglobo.com/wp-content/uploads/2021/09/MDS09_IT.pdf;"rubinetto escluso; filo superiore allineato al vaso sospeso della stessa serie"
 LAVAMANI;Lavamani 0,40;sanitari;lavabo;0,40 x 0,30;0,17;0,65;filo superiore 0,82;neufert;161;"la figura mostra un lavabo, non un lavamani; rubinetto escluso"
 LAVABO;Lavabo;sanitari;lavabo;0,60 x 0,48;0,17;0,65;"filo superiore 0,82; specchio da 1,33 a 1,78";neufert;161;"rubinetto escluso; altre pagine: filo superiore circa 0,80 (364), da 0,70 a 0,80 nei luoghi di lavoro (271)"
 LAVABO-80;Lavabo 0,80;sanitari;lavabo;0,80 x 0,50;0,17;0,65;filo superiore 0,82;neufert;161;"misure del lavabo singolo; rubinetto escluso"
 LAVABO-DOPPIO;Lavabo doppio;sanitari;lavabo;1,20 x 0,50;0,17;0,65;filo superiore 0,82;neufert;161;"misure del lavabo singolo; rubinetto escluso"
-DOCCIA-80X80;Doccia 0,80 x 0,80;sanitari;doccia;0,80 x 0,80;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); cabina non compresa"
-DOCCIA-90X90;Doccia 0,90 x 0,90;sanitari;doccia;0,90 x 0,90;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); cabina non compresa"
-DOCCIA-70X90;Doccia 0,70 x 0,90;sanitari;doccia;0,90 x 0,70;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); cabina non compresa"
-DOCCIA-80X100;Doccia 0,80 x 1,00;sanitari;doccia;1,00 x 0,80;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); cabina non compresa"
-DOCCIA-70X120;Doccia 0,70 x 1,20;sanitari;doccia;1,20 x 0,70;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); cabina non compresa"
-DOCCIA-80X120;Doccia 0,80 x 1,20;sanitari;doccia;1,20 x 0,80;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); cabina non compresa"
-DOCCIA-ANGOLO-80;Doccia ad angolo 0,80;sanitari;doccia;0,80 x 0,80;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); cabina non compresa"
-DOCCIA-ANGOLO-90;Doccia ad angolo 0,90;sanitari;doccia;0,90 x 0,90;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); cabina non compresa"
+DOCCIA-80X80;Doccia 0,80 x 0,80;sanitari;doccia;0,80 x 0,80;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); senza cabina"
+DOCCIA-90X90;Doccia 0,90 x 0,90;sanitari;doccia;0,90 x 0,90;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); senza cabina"
+DOCCIA-70X90;Doccia 0,70 x 0,90;sanitari;doccia;0,90 x 0,70;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); senza cabina"
+DOCCIA-80X100;Doccia 0,80 x 1,00;sanitari;doccia;1,00 x 0,80;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); senza cabina"
+DOCCIA-70X120;Doccia 0,70 x 1,20;sanitari;doccia;1,20 x 0,70;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); senza cabina"
+DOCCIA-80X120;Doccia 0,80 x 1,20;sanitari;doccia;1,20 x 0,80;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); senza cabina"
+DOCCIA-ANGOLO-80;Doccia ad angolo 0,80;sanitari;doccia;0,80 x 0,80;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); senza cabina"
+DOCCIA-ANGOLO-90;Doccia ad angolo 0,90;sanitari;doccia;0,90 x 0,90;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); senza cabina"
 VASCA-150X70;Vasca 1,50 x 0,70;sanitari;vasca;1,50 x 0,70;0,53;;;neufert;161;la figura mostra una vasca da 1,70
 VASCA-160X70;Vasca 1,60 x 0,70;sanitari;vasca;1,60 x 0,70;0,53;;;neufert;161;la figura mostra una vasca da 1,70
 VASCA-170X70;Vasca 1,70 x 0,70;sanitari;vasca;1,70 x 0,70;0,53;;incavo 0,47;neufert;161;incavo dalla pagina 160
-VASCA-180X80;Vasca 1,80 x 0,80;sanitari;vasca;1,80 x 0,80;;;;;;
-LAVATRICE;Lavatrice;sanitari;lavatrice;0,60 x 0,60;;;;;;
-LAVATRICE-STRETTA;Lavatrice stretta;sanitari;lavatrice;0,60 x 0,45;;;;;;
-LAVELLO-1-VASCA;Lavello a una vasca;cucina;lavello;0,60 x 0,60;;;;;;
-LAVELLO-2-VASCHE;Lavello a due vasche;cucina;lavello;0,90 x 0,60;;;;;;
-LAVELLO-GOCCIOLATOIO;Lavello con gocciolatoio;cucina;lavello;1,20 x 0,60;;;;;;
-PIANO-COTTURA;Piano cottura a quattro fuochi;cucina;piano-cottura;0,60 x 0,60;;;;;;
-PIANO-COTTURA-75;Piano cottura a cinque fuochi;cucina;piano-cottura;0,75 x 0,60;;;;;;
-FRIGORIFERO;Frigorifero;cucina;frigorifero;0,60 x 0,65;;;;;;
-FRIGORIFERO-90;Frigorifero a due porte;cucina;frigorifero;0,90 x 0,70;;;;;;
-BASE-30;Base da cucina 0,30;cucina;base-cucina;0,30 x 0,60;;;;;;
-BASE-45;Base da cucina 0,45;cucina;base-cucina;0,45 x 0,60;;;;;;
-BASE-60;Base da cucina 0,60;cucina;base-cucina;0,60 x 0,60;;;;;;
-BASE-90;Base da cucina 0,90;cucina;base-cucina;0,90 x 0,60;;;;;;
-BASE-ANGOLO;Base ad angolo 0,90;cucina;base-cucina;0,90 x 0,90;;;;;;
-PENSILE-60;Pensile da cucina 0,60;cucina;;0,60 x 0,35;;;;;;
-COLONNA-60;Colonna da cucina 0,60;cucina;;0,60 x 0,60;;;;;;
-LAVASTOVIGLIE;Lavastoviglie;cucina;lavastoviglie;0,60 x 0,60;;;;;;
-LAVASTOVIGLIE-45;Lavastoviglie 0,45;cucina;lavastoviglie;0,45 x 0,60;;;;;;
-ARMADIO-A-MURO;Armadio a muro;cucina;;1,20 x 0,60;;;;;;
-CONGELATORE-POZZETTO;Congelatore a pozzetto 0,90;cucina;;0,90 x 0,65;;;;;;
-FORNO-60;Forno da incasso 0,60;cucina;elettrodomestico;0,60 x 0,60;;;;;;
-CAPPA-60;Cappa aspirante 0,60;cucina;elettrodomestico;0,60 x 0,50;;;;;;
-CAPPA-90;Cappa aspirante 0,90;cucina;elettrodomestico;0,90 x 0,50;;;;;;
-CUCINA-MONOBLOCCO;Cucina monoblocco 1,90 x 0,60;cucina;elettrodomestico;1,90 x 0,60;;;;;;
+VASCA-180X80;Vasca 1,80 x 0,80;sanitari;vasca;1,80 x 0,80;0,53;;incavo 0,47;neufert;161;incavo dalla pagina 160
+LAVATRICE;Lavatrice;sanitari;lavatrice;0,60 x 0,60;0,85;;oblò, centro 0,45;web;https://www.digitec.ch/it/s1/product/bosch-hausgeraete-wan28123-7-kg-a-sinistra-lavatrice-23787139;centro dell'oblò tipico
+LAVATRICE-STRETTA;Lavatrice stretta;sanitari;lavatrice;0,60 x 0,45;0,85;;oblò, centro 0,45;web;https://www.digitec.ch/it/s1/product/bosch-hausgeraete-wan28123-7-kg-a-sinistra-lavatrice-23787139;"misura della lavatrice profonda 0,60; centro dell'oblò tipico"
+LAVELLO-1-VASCA;Lavello a una vasca;cucina;lavello;0,60 x 0,60;0,85;;"zoccolo 0,10; piano 0,04";regola;CUCINA-03;"rubinetto escluso; zoccolo e piano come nelle basi già disegnate di fronte"
+LAVELLO-2-VASCHE;Lavello a due vasche;cucina;lavello;0,90 x 0,60;0,85;;"zoccolo 0,10; piano 0,04";regola;CUCINA-03;"rubinetto escluso; zoccolo e piano come nelle basi già disegnate di fronte"
+LAVELLO-GOCCIOLATOIO;Lavello con gocciolatoio;cucina;lavello;1,20 x 0,60;0,85;;"zoccolo 0,10; piano 0,04";regola;CUCINA-03;"rubinetto escluso; zoccolo e piano come nelle basi già disegnate di fronte"
+PIANO-COTTURA;Piano cottura a quattro fuochi;cucina;piano-cottura;0,60 x 0,60;0,85;;"zoccolo 0,10; piano 0,04";regola;CUCINA-03;zoccolo e piano come nelle basi già disegnate di fronte
+PIANO-COTTURA-75;Piano cottura a cinque fuochi;cucina;piano-cottura;0,75 x 0,60;0,85;;"zoccolo 0,10; piano 0,04";regola;CUCINA-03;zoccolo e piano come nelle basi già disegnate di fronte
+FRIGORIFERO;Frigorifero;cucina;frigorifero;0,60 x 0,65;1,85;;;web;https://www.samsung.com/it/refrigerators/scegli-il-tuo-frigorifero/il-tuo-frigorifero-ideale;"combinato largo 0,60; Neufert 151 arriva a 1,50 per 250 litri; 0,85 se sta sotto il piano"
+FRIGORIFERO-90;Frigorifero a due porte;cucina;frigorifero;0,90 x 0,70;1,78;;;web;https://www.siemens-home.bsh-group.com/ch/it/prodotti/raffreddamento-e-congelamento/guida-frigorifero;due porte affiancate, largo 0,91
+BASE-30;Base da cucina 0,30;cucina;base-cucina;0,30 x 0,60;0,85;;"zoccolo 0,10; piano 0,04";libreria;;come BASE-60-FRONTE
+BASE-45;Base da cucina 0,45;cucina;base-cucina;0,45 x 0,60;0,85;;"zoccolo 0,10; piano 0,04";libreria;;come BASE-60-FRONTE
+BASE-60;Base da cucina 0,60;cucina;base-cucina;0,60 x 0,60;0,85;;"zoccolo 0,10; piano 0,04";libreria;;come BASE-60-FRONTE
+BASE-90;Base da cucina 0,90;cucina;base-cucina;0,90 x 0,60;0,85;;"zoccolo 0,10; piano 0,04";libreria;;come BASE-60-FRONTE
+BASE-ANGOLO;Base ad angolo 0,90;cucina;base-cucina;0,90 x 0,90;0,85;;"zoccolo 0,10; piano 0,04";libreria;;come BASE-60-FRONTE
+PENSILE-60;Pensile da cucina 0,60;cucina;;0,60 x 0,35;0,65;1,45;filo superiore 2,10;libreria;;"come in CUCINA-300-FRONTE; Neufert 151 dà le altezze 0,35, 0,65 e 1,00"
+COLONNA-60;Colonna da cucina 0,60;cucina;;0,60 x 0,60;2,10;;zoccolo 0,10;libreria;;"come COLONNA-FORNO-FRONTE; circa 2,00 in Neufert 151"
+LAVASTOVIGLIE;Lavastoviglie;cucina;lavastoviglie;0,60 x 0,60;0,85;;"apparecchio 0,82; piano 0,03";regola;CUCINA-03;apparecchio da Neufert 151
+LAVASTOVIGLIE-45;Lavastoviglie 0,45;cucina;lavastoviglie;0,45 x 0,60;0,85;;"apparecchio 0,82; piano 0,03";regola;CUCINA-03;apparecchio da Neufert 151
+ARMADIO-A-MURO;Armadio a muro;cucina;;1,20 x 0,60;2,50;;"vano appendiabiti 1,60; vano alto 0,90";neufert;159;
+CONGELATORE-POZZETTO;Congelatore a pozzetto 0,90;cucina;;0,90 x 0,65;0,85;;;web;https://www.beko.com/it-it/prodotti/congelatori/congelatore-orizzontale-statico-198-l-90-5-cm-cf200ewn;
+FORNO-60;Forno da incasso 0,60;cucina;elettrodomestico;0,60 x 0,60;0,60;0,75;;libreria;;"in colonna, come COLONNA-FORNO-FRONTE; in una base comincia a 0,10"
+CAPPA-60;Cappa aspirante 0,60;cucina;elettrodomestico;0,60 x 0,50;0,60;1,50;"corpo 0,25; camino 0,35";libreria;;"come in CUCINA-300-FRONTE, a 0,65 dai fuochi; Neufert 153 chiede 0,75"
+CAPPA-90;Cappa aspirante 0,90;cucina;elettrodomestico;0,90 x 0,50;0,60;1,50;"corpo 0,25; camino 0,35";libreria;;"come in CUCINA-300-FRONTE, a 0,65 dai fuochi; Neufert 153 chiede 0,75"
+CUCINA-MONOBLOCCO;Cucina monoblocco 1,90 x 0,60;cucina;elettrodomestico;1,90 x 0,60;0,85;;;neufert;151;
 BASE-60-FRONTE;Base da cucina 0,60, di fronte;cucina;cucina-di-fronte;di fronte 0,60 x 0,85;0,85;;;libreria;;
 BASE-CASSETTI-FRONTE;Base a cassetti 0,60, di fronte;cucina;cucina-di-fronte;di fronte 0,60 x 0,85;0,85;;;libreria;;
 BASE-FORNO-FRONTE;Base con forno 0,60, di fronte;cucina;cucina-di-fronte;di fronte 0,60 x 0,85;0,85;;;libreria;;
 COLONNA-FORNO-FRONTE;Colonna con forno 0,60, di fronte;cucina;cucina-di-fronte;di fronte 0,60 x 2,10;2,10;;;libreria;;
 CUCINA-300-FRONTE;Cucina in linea 3,00, di fronte;cucina;cucina-di-fronte;di fronte 3,00 x 2,10;2,10;;;libreria;;
-LETTO-80;Letto singolo 0,80 x 2,00;arredi;letto;0,80 x 2,00;;;;;;
-LETTO-SINGOLO;Letto singolo 0,90 x 2,00;arredi;letto;0,90 x 2,00;;;;;;
-LETTO-PIAZZA-E-MEZZA;Letto a una piazza e mezza;arredi;letto;1,20 x 2,00;;;;;;
-LETTO-140;Letto francese 1,40 x 2,00;arredi;letto;1,40 x 2,00;;;;;;
-LETTO-MATRIMONIALE;Letto matrimoniale 1,60 x 2,00;arredi;letto;1,60 x 2,00;;;;;;
-LETTO-180;Letto matrimoniale 1,80 x 2,00;arredi;letto;1,80 x 2,00;;;;;;
-CULLA;Culla;arredi;;0,60 x 1,20;;;;;;
-COMODINO;Comodino;arredi;;0,45 x 0,40;;;;;;
-ARMADIO-2-ANTE;Armadio a due ante;arredi;armadio;1,20 x 0,60;;;;;;
-ARMADIO-3-ANTE;Armadio a tre ante;arredi;armadio;1,80 x 0,60;;;;;;
-ARMADIO-4-ANTE;Armadio a quattro ante;arredi;armadio;2,40 x 0,60;;;;;;
-ARMADIO-SCORREVOLE;Armadio ad ante scorrevoli;arredi;armadio;2,40 x 0,60;;;;;;
-TAVOLO-2-POSTI;Tavolo a due posti;arredi;tavolo;0,70 x 1,54;;;;;;
-TAVOLO-4-POSTI;Tavolo a quattro posti;arredi;tavolo;1,20 x 1,64;;;;;;
-TAVOLO-6-POSTI;Tavolo a sei posti;arredi;tavolo;2,44 x 1,74;;;;;;
-TAVOLO-8-POSTI;Tavolo a otto posti;arredi;tavolo;2,84 x 1,74;;;;;;
-TAVOLO-TONDO;Tavolo tondo a quattro posti;arredi;tavolo;1,94 x 1,94;;;;;;
-TAVOLO-TONDO-6;Tavolo tondo a sei posti;arredi;tavolo;2,13 x 2,24;;;;;;
-SEDIA;Sedia;arredi;sedia;0,42 x 0,45;;;;;;
-SEDIA-UFFICIO;Sedia da ufficio;arredi;sedia;0,60 x 0,53;;;;;;
-POLTRONA;Poltrona;arredi;divano;0,85 x 0,90;;;;;;
-DIVANO-2-POSTI;Divano a due posti;arredi;divano;1,60 x 0,90;;;;;;
-DIVANO-3-POSTI;Divano a tre posti;arredi;divano;2,10 x 0,90;;;;;;
-DIVANO-ANGOLARE;Divano ad angolo;arredi;divano;2,60 x 2,00;;;;;;
-SCRIVANIA;Scrivania con sedia;arredi;scrivania;1,40 x 1,19;;;;;;
-SCRIVANIA-160;Scrivania 1,60 con sedia;arredi;scrivania;1,60 x 1,30;;;;;;
-TAVOLINO;Tavolino;arredi;tavolino;0,90 x 0,50;;;;;;
-TAVOLINO-TONDO;Tavolino tondo;arredi;tavolino;0,70 x 0,70;;;;;;
-SCAFFALE;Scaffale;arredi;scaffale;0,90 x 0,35;;;;;;
-SCAFFALE-120;Scaffale 1,20;arredi;scaffale;1,20 x 0,35;;;;;;
-MOBILE-TV;Mobile con televisore;arredi;;1,50 x 0,45;;;;;;
-ARMADIO-SCORREVOLE-180;Armadio ad ante scorrevoli 1,80;arredi;armadio-scorrevole;1,80 x 0,68;;;;;;
-ARMADIO-SCORREVOLE-270;Armadio ad ante scorrevoli 2,70;arredi;armadio-scorrevole;2,70 x 0,68;;;;;;
-CABINA-ARMADIO-DUE-LATI;Cabina armadio due lati;arredi;cabina-armadio;2,00 x 2,70;;;;;;
-CABINA-ARMADIO-STRETTA;Cabina armadio stretta;arredi;cabina-armadio;1,50 x 1,10;;;;;;
-CABINA-ARMADIO-ANGOLO;Cabina armadio ad angolo;arredi;cabina-armadio;2,00 x 2,00;;;;;;
-CABINA-ARMADIO-U;Cabina armadio a ferro di cavallo;arredi;cabina-armadio;2,40 x 2,20;;;;;;
-GUARDAROBA;Guardaroba con vano a ripiani 1,03;arredi;;1,03 x 0,60;;;;;;
-APPENDIABITI-100;Appendiabiti a parete 1,00;arredi;appendiabiti;1,00 x 0,30;;;;;;
-APPENDIABITI-RELLA;Rella per abiti 1,50;arredi;appendiabiti;1,50 x 0,55;;;;;;
-APPENDIABITI-FILE;File di appendiabiti, 3,00 x 3,00;arredi;appendiabiti;3,00 x 3,00;;;;;;
-PIANOFORTE-VERTICALE;Pianoforte verticale, con sgabello;arredi;pianoforte;1,50 x 1,10;;;;;;
-PIANOFORTE-CODA-155;Pianoforte a coda 1,55, con sgabello;arredi;pianoforte;1,50 x 2,07;;;;;;
-PIANOFORTE-CODA-200;Pianoforte a coda 2,00, con sgabello;arredi;pianoforte;1,50 x 2,52;;;;;;
-PIANOFORTE-CODA-275;Pianoforte a coda 2,75, con sgabello;arredi;pianoforte;1,60 x 3,27;;;;;;
-CASSETTIERA;Cassettiera 1,00 x 0,40;arredi;;1,00 x 0,40;;;;;;
-SGABELLO;Sgabello;arredi;;0,45 x 0,45;;;;;;
-FASCIATOIO;Fasciatoio 0,80 x 0,90;arredi;;0,80 x 0,90;;;;;;
-LETTINO-BAMBINO;Lettino per bambino 0,70 x 1,40;arredi;;0,70 x 1,40;;;;;;
-TAVOLO-ALLUNGABILE;Tavolo allungabile, da 1,20 a 1,80;arredi;;1,80 x 0,90;;;;;;
-RISTORANTE-2;Ristorante, tavolo per 2, 0,63 x 0,80;arredi;tavolo-da-ristorante;0,63 x 2,30;;;;;;
-RISTORANTE-4;Ristorante, tavolo per 4, 0,85 x 0,85;arredi;tavolo-da-ristorante;2,35 x 2,35;;;;;;
-RISTORANTE-4-LUNGO;Ristorante, tavolo per 4, 1,25 x 0,80;arredi;tavolo-da-ristorante;1,25 x 2,30;;;;;;
-RISTORANTE-6;Ristorante, tavolo per 6, 1,88 x 0,80;arredi;tavolo-da-ristorante;1,88 x 2,30;;;;;;
-RISTORANTE-8;Ristorante, tavolo per 8, 2,50 x 0,80;arredi;tavolo-da-ristorante;2,50 x 2,30;;;;;;
-RISTORANTE-TONDO-4;Ristorante, tondo per 4, diametro 0,90;arredi;tavolo-da-ristorante;2,40 x 2,40;;;;;;
-RISTORANTE-TONDO-6;Ristorante, tondo per 6, diametro 1,25;arredi;tavolo-da-ristorante;2,75 x 2,75;;;;;;
-RISTORANTE-TONDO-8;Ristorante, tondo per 8, diametro 1,40;arredi;tavolo-da-ristorante;2,90 x 2,90;;;;;;
-RISTORANTE-TONDO-10;Ristorante, tondo per 10, diametro 1,55;arredi;tavolo-da-ristorante;3,05 x 3,05;;;;;;
-BANCONE-SGABELLI;Bancone con quattro sgabelli 2,60;arredi;;2,60 x 1,25;;;;;;
-LETTO-A-CASTELLO;Letto a castello 0,90 x 2,00;arredi;letto-salvaspazio;0,90 x 2,02;;;;;;
-LETTO-ESTRAIBILE;Letto con secondo letto estraibile;arredi;letto-salvaspazio;2,00 x 1,75;;;;;;
-LETTO-A-SCOMPARSA-90;Letto a scomparsa verticale 0,90;arredi;letto-salvaspazio;1,00 x 2,05;;;;;;
-LETTO-A-SCOMPARSA-160;Letto a scomparsa matrimoniale 1,60;arredi;letto-salvaspazio;1,70 x 2,05;;;;;;
-LETTO-A-SCOMPARSA-ORIZZONTALE;Letto a scomparsa orizzontale 2,00;arredi;letto-salvaspazio;2,10 x 1,25;;;;;;
-DIVANO-LETTO;Divano letto 2,00 x 0,90;arredi;divano;2,00 x 1,90;;;;;;
+LETTO-80;Letto singolo 0,80 x 2,00;arredi;letto;0,80 x 2,00;0,90;;"testiera 0,90; piano 0,50; materasso 0,20";neufert;158;"testiera dalla figura 3; piano tipico"
+LETTO-SINGOLO;Letto singolo 0,90 x 2,00;arredi;letto;0,90 x 2,00;0,90;;"testiera 0,90; piano 0,50; materasso 0,20";neufert;158;"testiera dalla figura 3; piano tipico"
+LETTO-PIAZZA-E-MEZZA;Letto a una piazza e mezza;arredi;letto;1,20 x 2,00;0,90;;"testiera 0,90; piano 0,50; materasso 0,20";neufert;158;"testiera dalla figura 3; piano tipico"
+LETTO-140;Letto francese 1,40 x 2,00;arredi;letto;1,40 x 2,00;0,90;;"testiera 0,90; piano 0,50; materasso 0,20";neufert;158;"testiera dalla figura 3; piano tipico"
+LETTO-MATRIMONIALE;Letto matrimoniale 1,60 x 2,00;arredi;letto;1,60 x 2,00;0,90;;"testiera 0,90; piano 0,50; materasso 0,20";neufert;158;"testiera dalla figura 3; piano tipico"
+LETTO-180;Letto matrimoniale 1,80 x 2,00;arredi;letto;1,80 x 2,00;0,90;;"testiera 0,90; piano 0,50; materasso 0,20";neufert;158;"testiera dalla figura 3; piano tipico"
+CULLA;Culla;arredi;;0,60 x 1,20;0,84;;"sponde 0,84; materasso, filo superiore 0,45";web;https://cdn.migros.ch/documents/d1d43a8273084bc006abb446c4ba8dfbc5007450/panoramica.pdf;"misura del lettino 0,70 x 1,40; piano tipico"
+COMODINO;Comodino;arredi;;0,45 x 0,40;0,45;;;web;https://www.ikea.com/it/it/p/nesna-comodino-70215525;
+ARMADIO-2-ANTE;Armadio a due ante;arredi;armadio;1,20 x 0,60;2,00;;zoccolo 0,06;neufert;159;"altezza massima pratica per un mobile isolato; 2,50 se arriva al soffitto; zoccolo tipico"
+ARMADIO-3-ANTE;Armadio a tre ante;arredi;armadio;1,80 x 0,60;2,00;;zoccolo 0,06;neufert;159;"altezza massima pratica per un mobile isolato; 2,50 se arriva al soffitto; zoccolo tipico"
+ARMADIO-4-ANTE;Armadio a quattro ante;arredi;armadio;2,40 x 0,60;2,00;;zoccolo 0,06;neufert;159;"altezza massima pratica per un mobile isolato; 2,50 se arriva al soffitto; zoccolo tipico"
+ARMADIO-SCORREVOLE;Armadio ad ante scorrevoli;arredi;armadio;2,40 x 0,60;2,00;;zoccolo 0,06;neufert;159;"altezza massima pratica per un mobile isolato; 2,50 se arriva al soffitto; zoccolo tipico"
+TAVOLO-2-POSTI;Tavolo a due posti;arredi;tavolo;0,70 x 1,54;0,90;;"piano 0,75; spessore 0,03; seduta 0,45; schienale 0,90";neufert;174;"seduta e schienale della sedia dalla stessa pagina; piano da 28; spessore tipico"
+TAVOLO-4-POSTI;Tavolo a quattro posti;arredi;tavolo;1,20 x 1,64;0,90;;"piano 0,75; spessore 0,03; seduta 0,45; schienale 0,90";neufert;174;"seduta e schienale della sedia dalla stessa pagina; piano da 28; spessore tipico"
+TAVOLO-6-POSTI;Tavolo a sei posti;arredi;tavolo;2,44 x 1,74;0,90;;"piano 0,75; spessore 0,03; seduta 0,45; schienale 0,90";neufert;174;"seduta e schienale della sedia dalla stessa pagina; piano da 28; spessore tipico"
+TAVOLO-8-POSTI;Tavolo a otto posti;arredi;tavolo;2,84 x 1,74;0,90;;"piano 0,75; spessore 0,03; seduta 0,45; schienale 0,90";neufert;174;"seduta e schienale della sedia dalla stessa pagina; piano da 28; spessore tipico"
+TAVOLO-TONDO;Tavolo tondo a quattro posti;arredi;tavolo;1,94 x 1,94;0,90;;"piano 0,75; spessore 0,03; seduta 0,45; schienale 0,90";neufert;174;"seduta e schienale della sedia dalla stessa pagina; piano da 28; spessore tipico"
+TAVOLO-TONDO-6;Tavolo tondo a sei posti;arredi;tavolo;2,13 x 2,24;0,90;;"piano 0,75; spessore 0,03; seduta 0,45; schienale 0,90";neufert;174;"seduta e schienale della sedia dalla stessa pagina; piano da 28; spessore tipico"
+SEDIA;Sedia;arredi;sedia;0,42 x 0,45;0,90;;"seduta 0,45; schienale 0,90";neufert;174;
+SEDIA-UFFICIO;Sedia da ufficio;arredi;sedia;0,60 x 0,53;1,00;;"seduta 0,48; braccioli 0,68";tipica;;seduta nel campo di Neufert 236, da 0,42 a 0,54
+POLTRONA;Poltrona;arredi;divano;0,85 x 0,90;0,85;;"seduta 0,38; braccioli 0,65";web;https://www.pfister.ch/it/prodotto/m0324424/poltrona-clau;
+DIVANO-2-POSTI;Divano a due posti;arredi;divano;1,60 x 0,90;0,85;;"seduta 0,43; braccioli 0,62";web;https://www.arredamento.it/altezza-divano.asp;"da 0,80 a 0,90 in tutto, seduta da 0,40 a 0,45; braccioli tipici"
+DIVANO-3-POSTI;Divano a tre posti;arredi;divano;2,10 x 0,90;0,85;;"seduta 0,43; braccioli 0,62";web;https://www.arredamento.it/altezza-divano.asp;"da 0,80 a 0,90 in tutto, seduta da 0,40 a 0,45; braccioli tipici"
+DIVANO-ANGOLARE;Divano ad angolo;arredi;divano;2,60 x 2,00;0,85;;"seduta 0,43; braccioli 0,62";web;https://www.arredamento.it/altezza-divano.asp;"da 0,80 a 0,90 in tutto, seduta da 0,40 a 0,45; braccioli tipici"
+SCRIVANIA;Scrivania con sedia;arredi;scrivania;1,40 x 1,19;0,90;;"piano 0,72; spessore 0,03; seduta 0,45; schienale 0,90";neufert;174;"piano dalla regola UFFICIO-06; sedia da 174; spessore tipico"
+SCRIVANIA-160;Scrivania 1,60 con sedia;arredi;scrivania;1,60 x 1,30;0,90;;"piano 0,72; spessore 0,03; seduta 0,45; schienale 0,90";neufert;174;"piano dalla regola UFFICIO-06; sedia da 174; spessore tipico"
+TAVOLINO;Tavolino;arredi;tavolino;0,90 x 0,50;0,45;;spessore 0,03;tipica;;Neufert 28 dà 0,63 per un tavolino accanto alla poltrona
+TAVOLINO-TONDO;Tavolino tondo;arredi;tavolino;0,70 x 0,70;0,45;;spessore 0,03;tipica;;Neufert 28 dà 0,63 per un tavolino accanto alla poltrona
+SCAFFALE;Scaffale;arredi;scaffale;0,90 x 0,35;2,02;;"zoccolo 0,06; passo dei ripiani 0,35";web;https://www.ikea.com/it/it/p/billy-brimnes-combinazione-per-tv-bianco-s69398620;zoccolo e passo tipici
+SCAFFALE-120;Scaffale 1,20;arredi;scaffale;1,20 x 0,35;2,02;;"zoccolo 0,06; passo dei ripiani 0,35";web;https://www.ikea.com/it/it/p/billy-brimnes-combinazione-per-tv-bianco-s69398620;zoccolo e passo tipici
+MOBILE-TV;Mobile con televisore;arredi;;1,50 x 0,45;1,07;;"mobile 0,45; televisore 0,56";tipica;;"mobile da ikea.com (BYÅS, 1,60 x 0,42 x 0,45); televisore largo 1,00 in formato 16:9, con piede da 0,06"
+ARMADIO-SCORREVOLE-180;Armadio ad ante scorrevoli 1,80;arredi;armadio-scorrevole;1,80 x 0,68;2,00;;zoccolo 0,06;neufert;159;"altezza massima pratica per un mobile isolato; 2,50 se arriva al soffitto; zoccolo tipico"
+ARMADIO-SCORREVOLE-270;Armadio ad ante scorrevoli 2,70;arredi;armadio-scorrevole;2,70 x 0,68;2,00;;zoccolo 0,06;neufert;159;"altezza massima pratica per un mobile isolato; 2,50 se arriva al soffitto; zoccolo tipico"
+CABINA-ARMADIO-DUE-LATI;Cabina armadio due lati;arredi;cabina-armadio;2,00 x 2,70;2,50;;bastone 1,60;neufert;159;
+CABINA-ARMADIO-STRETTA;Cabina armadio stretta;arredi;cabina-armadio;1,50 x 1,10;2,50;;bastone 1,60;neufert;159;
+CABINA-ARMADIO-ANGOLO;Cabina armadio ad angolo;arredi;cabina-armadio;2,00 x 2,00;2,50;;bastone 1,60;neufert;159;
+CABINA-ARMADIO-U;Cabina armadio a ferro di cavallo;arredi;cabina-armadio;2,40 x 2,20;2,50;;bastone 1,60;neufert;159;
+GUARDAROBA;Guardaroba con vano a ripiani 1,03;arredi;;1,03 x 0,60;1,80;;"bastone 1,55; piedini 0,09";neufert;159;la figura 1 ha le stesse misure in pianta
+APPENDIABITI-100;Appendiabiti a parete 1,00;arredi;appendiabiti;1,00 x 0,30;0,20;1,60;filo superiore 1,80;regola;INGRESSO-04;"altezza del pezzo tipica; un cappotto appeso scende di 1,40 (147)"
+APPENDIABITI-RELLA;Rella per abiti 1,50;arredi;appendiabiti;1,50 x 0,55;1,60;;bastone 1,55;tipica;;un cappotto appeso è alto 1,40 (Neufert 147)
+APPENDIABITI-FILE;File di appendiabiti, 3,00 x 3,00;arredi;appendiabiti;3,00 x 3,00;1,80;;;regola;INGRESSO-04;
+PIANOFORTE-VERTICALE;Pianoforte verticale, con sgabello;arredi;pianoforte;1,50 x 1,10;1,21;;"tastiera 0,74; sgabello 0,50";web;https://europe.yamaha.com/en/products/musical_instruments/pianos/upright_pianos/u_series/specs.html;tastiera e sgabello tipici
+PIANOFORTE-CODA-155;Pianoforte a coda 1,55, con sgabello;arredi;pianoforte;1,50 x 2,07;1,01;;"cassa, filo inferiore 0,65; tastiera 0,74; sgabello 0,50";web;https://hu.yamaha.com/en/musical-instruments/pianos/products/grand-pianos/gc-series/specs.html;"coperchio chiuso; misure di code da 1,61 e 1,73; cassa, tastiera e sgabello tipici"
+PIANOFORTE-CODA-200;Pianoforte a coda 2,00, con sgabello;arredi;pianoforte;1,50 x 2,52;1,01;;"cassa, filo inferiore 0,65; tastiera 0,74; sgabello 0,50";web;https://hu.yamaha.com/en/musical-instruments/pianos/products/grand-pianos/gc-series/specs.html;"coperchio chiuso; misure di code da 1,61 e 1,73; cassa, tastiera e sgabello tipici"
+PIANOFORTE-CODA-275;Pianoforte a coda 2,75, con sgabello;arredi;pianoforte;1,60 x 3,27;1,01;;"cassa, filo inferiore 0,65; tastiera 0,74; sgabello 0,50";web;https://hu.yamaha.com/en/musical-instruments/pianos/products/grand-pianos/gc-series/specs.html;"coperchio chiuso; misure di code da 1,61 e 1,73; cassa, tastiera e sgabello tipici"
+CASSETTIERA;Cassettiera 1,00 x 0,40;arredi;;1,00 x 0,40;0,92;;;web;https://cdn.migros.ch/documents/d1d43a8273084bc006abb446c4ba8dfbc5007450/panoramica.pdf;stessa pianta, 1,01 x 0,40
+SGABELLO;Sgabello;arredi;;0,45 x 0,45;0,45;;;tipica;;"come una seduta; da bancone 0,80 (Neufert 153)"
+FASCIATOIO;Fasciatoio 0,80 x 0,90;arredi;;0,80 x 0,90;0,87;;;web;https://www.ikea.com/ch/it/p/sniglar-fasciatoio-faggio-bianco-20045205;
+LETTINO-BAMBINO;Lettino per bambino 0,70 x 1,40;arredi;;0,70 x 1,40;0,84;;"sponde 0,84; materasso, filo superiore 0,45";web;https://cdn.migros.ch/documents/d1d43a8273084bc006abb446c4ba8dfbc5007450/panoramica.pdf;piano tipico
+TAVOLO-ALLUNGABILE;Tavolo allungabile, da 1,20 a 1,80;arredi;;1,80 x 0,90;0,75;;"piano 0,75; spessore 0,03";neufert;28;spessore tipico
+RISTORANTE-2;Ristorante, tavolo per 2, 0,63 x 0,80;arredi;tavolo-da-ristorante;0,63 x 2,30;0,90;;"piano 0,78; spessore 0,03; seduta 0,45; schienale 0,90";neufert;174;spessore tipico
+RISTORANTE-4;Ristorante, tavolo per 4, 0,85 x 0,85;arredi;tavolo-da-ristorante;2,35 x 2,35;0,90;;"piano 0,78; spessore 0,03; seduta 0,45; schienale 0,90";neufert;174;spessore tipico
+RISTORANTE-4-LUNGO;Ristorante, tavolo per 4, 1,25 x 0,80;arredi;tavolo-da-ristorante;1,25 x 2,30;0,90;;"piano 0,78; spessore 0,03; seduta 0,45; schienale 0,90";neufert;174;spessore tipico
+RISTORANTE-6;Ristorante, tavolo per 6, 1,88 x 0,80;arredi;tavolo-da-ristorante;1,88 x 2,30;0,90;;"piano 0,78; spessore 0,03; seduta 0,45; schienale 0,90";neufert;174;spessore tipico
+RISTORANTE-8;Ristorante, tavolo per 8, 2,50 x 0,80;arredi;tavolo-da-ristorante;2,50 x 2,30;0,90;;"piano 0,78; spessore 0,03; seduta 0,45; schienale 0,90";neufert;174;spessore tipico
+RISTORANTE-TONDO-4;Ristorante, tondo per 4, diametro 0,90;arredi;tavolo-da-ristorante;2,40 x 2,40;0,90;;"piano 0,78; spessore 0,03; seduta 0,45; schienale 0,90";neufert;174;spessore tipico
+RISTORANTE-TONDO-6;Ristorante, tondo per 6, diametro 1,25;arredi;tavolo-da-ristorante;2,75 x 2,75;0,90;;"piano 0,78; spessore 0,03; seduta 0,45; schienale 0,90";neufert;174;spessore tipico
+RISTORANTE-TONDO-8;Ristorante, tondo per 8, diametro 1,40;arredi;tavolo-da-ristorante;2,90 x 2,90;0,90;;"piano 0,78; spessore 0,03; seduta 0,45; schienale 0,90";neufert;174;spessore tipico
+RISTORANTE-TONDO-10;Ristorante, tondo per 10, diametro 1,55;arredi;tavolo-da-ristorante;3,05 x 3,05;0,90;;"piano 0,78; spessore 0,03; seduta 0,45; schienale 0,90";neufert;174;spessore tipico
+BANCONE-SGABELLI;Bancone con quattro sgabelli 2,60;arredi;;2,60 x 1,25;1,10;;"piano 1,10; spessore 0,04; sgabelli 0,80";neufert;153;"da 1,10 a 1,15, sgabelli da 0,80 a 0,85; spessore tipico"
+LETTO-A-CASTELLO;Letto a castello 0,90 x 2,00;arredi;letto-salvaspazio;0,90 x 2,02;1,61;;"letto basso 0,35; letto alto 1,10";web;https://www.pfister.ch/it/prodotto/41349/gautier-letto-a-castello-dimix;piani dei letti da Neufert 158
+LETTO-ESTRAIBILE;Letto con secondo letto estraibile;arredi;letto-salvaspazio;2,00 x 1,75;0,90;;"testiera 0,90; piano 0,50; letto estraibile 0,25";neufert;158;"testiera dalla figura 3; piano tipico, come il letto estraibile"
+LETTO-A-SCOMPARSA-90;Letto a scomparsa verticale 0,90;arredi;letto-salvaspazio;1,00 x 2,05;2,00;;"mobile profondo 0,35; piano aperto 0,45";neufert;158;piano aperto tipico
+LETTO-A-SCOMPARSA-160;Letto a scomparsa matrimoniale 1,60;arredi;letto-salvaspazio;1,70 x 2,05;2,00;;"mobile profondo 0,35; piano aperto 0,45";neufert;158;piano aperto tipico
+LETTO-A-SCOMPARSA-ORIZZONTALE;Letto a scomparsa orizzontale 2,00;arredi;letto-salvaspazio;2,10 x 1,25;1,10;;"mobile profondo 0,35; piano aperto 0,45";neufert;158;"profondità dal letto verticale della stessa pagina; piano aperto tipico"
+DIVANO-LETTO;Divano letto 2,00 x 0,90;arredi;divano;2,00 x 1,90;0,85;;"seduta 0,43; braccioli 0,62; letto aperto 0,43";web;https://www.arredamento.it/altezza-divano.asp;braccioli e letto aperto tipici
