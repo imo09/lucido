@@ -20,6 +20,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 | `docs/piattaforma.md` | dal disegno al modello: idee, decisioni e blocchi per accesso da una chat, 3D, regole, costi e tempi |
 | `docs/importazione-comandi.md` | analisi e scelte per importare un elenco di comandi (blocco E) |
 | `docs/marchio/` | il marchio su scuro, su chiaro e a un colore |
+| `docs/consegna-manuali.md` `docs/misure/` | che cosa cercare nei manuali per regole e altezze, con le tabelle da riempire |
 | `docs/handoff.md` | lo stato del lavoro, versione per versione |
 | `CLAUDE.md` | istruzioni brevi per chi riprende il lavoro: che cosa leggere, comandi, vincoli |
 
@@ -82,6 +83,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 | `src/67-tipologie-comandi.js` `67-scale-comandi.js` `67-libreria-consulta.js` | TIPOLOGIA, SCALAGRADINI, RAMPA, LIBRERIA, REGOLE |
 | `src/67-edilizia-comandi.js` `67-libreria-pannello.js` | modulo 6: MURO, PORTA, FINESTRA, APRIMURO, VANI, INSERISCI, BLOCCO; pannello Libreria |
 | `src/37-modello-*.js` `67-modello-*.js` | modello dell'edificio: piani, solai, tetti, travi, vani, descrizione (`docs/moduli/modello.md`) |
+| `src/37-viste-*.js` `67-viste-*.js` | sezioni, prospetti, assonometrie, cubo di navigazione, vista 3D, IFC (`docs/moduli/viste.md`) |
 | `src/68-assistente.js` | modulo 5: pannello, allegati, sezione delle Impostazioni con la chiave |
 | `src/69-riferimenti-comandi.js` `69-riferimenti-schermo.js` | modulo 7: i comandi SF, lettura dei file, lettore di PDF a richiesta, resa, pannello Sottofondi |
 | `src/70-impostazioni.js` | Impostazioni, esporta e importa |
@@ -93,6 +95,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 | `font/` `icone/` | caratteri (licenza OFL) e icone |
 | `lib/pdfjs/` | lettore di PDF (pdf.js, Apache 2.0), con licenza e provenienza |
 | `lib/libredwg/` | LibreDWG compilata in WebAssembly (GPL-3.0) e il suo lavoratore |
+| `lib/three/` | three.js (MIT) per la vista 3D, con licenza e provenienza |
 | `strumenti/libredwg/` | come rifare la compilazione di LibreDWG, con le correzioni applicate |
 | `strumenti/misura.mjs` `strumenti/caratteri.mjs` | tempi su disegni grandi; larghezze delle lettere per l'ingombro dei testi |
 | `prove/` | prove automatiche |
@@ -124,6 +127,7 @@ La mappa degli intervalli è in `docs/contratti.md`, sezione B, con i moduli ven
 | `lavoro-schermo.test.mjs` | area di lavoro a 1440 x 900: riga di comando, mouse, tastiera, lucidi, selezione, proposta, vista, disegni, file, salvataggio che non riesce, due schede, tavole, tablet e telefono, registri dell'interfaccia |
 | `disegno.test.mjs` `disegno-schermo.test.mjs` | modulo 1: motori, ogni comando nei tre modi, agganci e polare con il loro segno, misure al tocco |
 | `selezione.test.mjs` `selezione-schermo.test.mjs` | modulo 2: test dei riquadri, filtro, proprietà; riquadri con il mouse, pannello |
+| `viste.test.mjs` `viste-schermo.test.mjs` | solidi, linee nascoste, sezioni, prospetti, IFC; cubo di navigazione e vista 3D |
 | `formati.test.mjs` `formati-schermo.test.mjs` | modulo 3: DXF letto e scritto, DWG con LibreDWG, SVG, PNG, stampa; file di esempio in `prove/esempi/` |
 | `guida.test.mjs` `guida-schermo.test.mjs` | modulo 4: capitoli, ricerca, catalogo, suggerimenti, scorciatoie |
 | `assistente.test.mjs` `assistente-schermo.test.mjs` | modulo 5, con il servizio finto di `assistente-banco.mjs`: richiesta, flusso, strumenti, proposta, chiave, allegati, tablet e telefono |
@@ -148,10 +152,11 @@ Ogni modulo elenca i suoi nel proprio file in `docs/moduli/`. I principali:
 4. **DXF e DWG**: un DWG si apre sempre in copia e si scrive solo nel formato 2000; alla prima apertura o scrittura di un DWG serve la rete, per caricare il convertitore (11,5 MB); muri, porte e finestre escono come il loro disegno; i sottofondi non si scrivono.
 5. **Tavole e stampa**: la stampa è quella del browser, con foglio, scala e colori scelti nell'app. I sottofondi si stampano, ma non entrano nella tavola esportata in SVG.
 6. **Edilizia**: un muro curvo è un arco solo; dove parte tangente a un muro dritto la superficie del vano può sbagliare di qualche dm²; la superficie scritta nei vani è un testo e non si aggiorna da sola.
-7. **Sottofondi**: un PDF fatto da una scansione non ha tracciati da estrarre; ritaglio solo rettangolare; il primo PDF chiede la rete, per caricare il lettore (2,9 MB).
-8. **Assistente**: la spesa mostrata è una stima.
-9. **Tablet e telefono**: si guarda, si misura, si annota e si accettano le proposte; non si disegna. Mai provato su un dispositivo vero.
-10. La copia di sicurezza porta preferenze, disegni e blocchi personali; gli allegati a scelta. "Unisci" non conosce le eliminazioni.
-11. Dopo un'eliminazione di un disegno c'è Annulla per 6 secondi, poi non si recupera.
-12. Lo stesso disegno in due schede: chi ha modifiche in sospeso sceglie quale versione tenere; le modifiche non si uniscono.
-13. Gli altri punti aperti sono in `docs/progetto.md`, sezione F.
+7. **Viste e 3D**: arredi, parapetti e strati non compaiono; l'IFC si scrive e non si legge; la prima vista 3D chiede la rete, per caricare la sua libreria (2,1 MB).
+8. **Sottofondi**: un PDF fatto da una scansione non ha tracciati da estrarre; ritaglio solo rettangolare; il primo PDF chiede la rete, per caricare il lettore (2,9 MB).
+9. **Assistente**: la spesa mostrata è una stima.
+10. **Tablet e telefono**: si guarda, si misura, si annota e si accettano le proposte; non si disegna. Mai provato su un dispositivo vero.
+11. La copia di sicurezza porta preferenze, disegni e blocchi personali; gli allegati a scelta. "Unisci" non conosce le eliminazioni.
+12. Dopo un'eliminazione di un disegno c'è Annulla per 6 secondi, poi non si recupera.
+13. Lo stesso disegno in due schede: chi ha modifiche in sospeso sceglie quale versione tenere; le modifiche non si uniscono.
+14. Gli altri punti aperti sono in `docs/progetto.md`, sezione F.

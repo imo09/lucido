@@ -117,12 +117,16 @@ function abaAnta(x1, x2, y1, y2, { apre, cerniere = 'sx', vetro = 0, maniglia })
   }
   return prim;
 }
+// abaQuanteAnte(apertura, dati liberi della tipologia) -> quante ante ha: quelle scritte, o quelle che il disegno ricava dalla larghezza
+function abaQuanteAnte(o, altri = {}) {
+  const scritte = Math.round(Number(String(altri.ante || '').replace(',', '.'))), anta = o.anta || 'battente';
+  return o.tipo === 'finestra' ? (scritte >= 1 && scritte <= 12 ? scritte : o.larghezza <= 0.9 ? 1 : o.larghezza <= 2.4 ? 2 : Math.ceil(o.larghezza / 1.2)) : anta === 'doppia' || (anta === 'scorrevole' && o.vetrata) ? 2 : 1;
+}
 // abaProspetto(pezzo, scala, mano) -> i segni di una porta o di una finestra vista dalla parte in cui si apre. I dati liberi "ante" e "apertura" della
 // tipologia di una finestra (scorrevole, fissa, vasistas, anta a ribalta) vincono sul numero di ante che il disegno ricava dalla larghezza
 function abaProspetto({ o, altri = {} }, S, mano) {
   const k = 1000 / S, L = o.larghezza * k, H = o.altezza * k, finestra = o.tipo === 'finestra', e = Math.min(0.05 * k, L / 8), vetro = finestra || o.vetrata ? Math.min(0.07 * k, L / 8) : 0;
-  const scritte = Math.round(Number(String(altri.ante || '').replace(',', '.'))), anta = finestra ? String(altri.apertura || 'battente').toLowerCase() : o.anta || 'battente';
-  const ante = finestra ? (scritte >= 1 && scritte <= 12 ? scritte : o.larghezza <= 0.9 ? 1 : o.larghezza <= 2.4 ? 2 : Math.ceil(o.larghezza / 1.2)) : anta === 'doppia' || (anta === 'scorrevole' && o.vetrata) ? 2 : 1;
+  const anta = finestra ? String(altri.apertura || 'battente').toLowerCase() : o.anta || 'battente', ante = abaQuanteAnte(o, altri);
   const prim = [abaRett(0, 0, L, H, 0.35)], larga = (L - 2 * e) / ante, y = finestra ? e : 0;
   for (let i = 0; i < ante; i++) prim.push(...abaAnta(e + larga * i, e + larga * (i + 1), y, H - e, { apre: anta, vetro, cerniere: ante === 1 ? mano : i * 2 < ante ? 'sx' : 'dx', maniglia: finestra ? y + (H - e - y) / 2 : i ? 0 : Math.min(1.05 * k, H * 0.6) }));
   if (!finestra) prim.push(abaLinea(0.35, -2, 0, L + 2, 0));

@@ -137,7 +137,7 @@ tipoOggetto({
     svolta: { tipo: 'scelta', titolo: 'Svolta', valori: ['sx', 'dx'], predefinito: 'sx', se: o => !['dritta', 'pianerottolo'].includes(o.forma) },
     piano: { tipo: 'scelta', titolo: 'Piano', valori: SCA_PIANI, predefinito: 'partenza' }
   },
-  dipende: ['scala'], primitive: scaPrimitive,
+  dipende: ['scala'], tocca: 'modello', primitive: scaPrimitive,
   misure: o => { const g = scaGeo(o); return [{ titolo: 'Linea di passo', valore: g.lungo, unita: 'm' }, { titolo: 'Alzata', valore: scaCm(g.alzata) + ' cm', unita: '' }, { titolo: 'Pedata', valore: scaCm(o.pedata) + ' cm', unita: '' }, ...(g.interna ? [{ titolo: 'Pedata sul bordo interno', valore: scaCm(g.interna) + ' cm', unita: '' }] : []),
     { titolo: 'Due alzate più una pedata', valore: scaCm(g.somma) + ' cm', unita: '' }, { titolo: 'Superficie', valore: g.area, unita: 'm²' }]; },
   agganci: o => {
@@ -173,7 +173,7 @@ tipoOggetto({
     pos: { tipo: 'punto', titolo: 'Partenza' }, angolo: { tipo: 'angolo', titolo: 'Direzione', predefinito: 0 }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', predefinito: 1.5 }, lunghezza: { tipo: 'lunghezza', titolo: 'Lunghezza' },
     pendenza: { tipo: 'numero', titolo: 'Pendenza %', predefinito: 8 }, ripiani: { tipo: 'numero', titolo: 'Ripiani', predefinito: 0 }, ripiano: { tipo: 'lunghezza', titolo: 'Lunghezza di un ripiano', facoltativo: true, se: o => o.ripiani > 0 }
   },
-  dipende: ['scala'], primitive: scaRampaPrimitive,
+  dipende: ['scala'], tocca: 'modello', primitive: scaRampaPrimitive,
   misure: o => [{ titolo: 'Dislivello', valore: scaRampa(o).altezza, unita: 'm' }, { titolo: 'Superficie', valore: o.lunghezza * o.larghezza, unita: 'm²' }],
   agganci: o => { const u = pPolare([0, 0], 1, o.angolo), q = edilLocale(o.pos, u, [-u[1], u[0]]), h = o.larghezza / 2;
     return [{ tipo: 'inserimento', p: o.pos }, { tipo: 'estremo', p: q(o.lunghezza, 0) }, ...[0, ...scaRampa(o).bordi, o.lunghezza].flatMap(x => [-h, h].map(y => ({ tipo: 'estremo', p: q(x, y) })))]; }

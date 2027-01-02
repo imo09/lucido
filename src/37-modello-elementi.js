@@ -6,7 +6,7 @@
 //   vano     un punto dentro un locale, con il suo nome: contorno e superficie si leggono dai muri, quindi sono sempre quelli di adesso
 
 // I lucidi di questi oggetti nascono quando servono: [inchiostro, penna, tipo di linea]
-const MDL_LUCIDI = { SOLAI: ['piombo', 0.18, 'continua'], TETTO: ['marrone', 0.25, 'tratteggiata'], TRAVI: ['piombo', 0.25, 'tratteggiata'] };
+const MDL_LUCIDI = { VISTE: ['nero', 0.18, 'continua'], SOLAI: ['piombo', 0.18, 'continua'], TETTO: ['marrone', 0.25, 'tratteggiata'], TRAVI: ['piombo', 0.25, 'tratteggiata'] };
 function mdlSulLucido(ctx, scelto, nome) {
   if (scelto) return { lucido: scelto };
   const l = docLucido(ctx.doc, nome), [colore, penna, tipoLinea] = MDL_LUCIDI[nome];
@@ -34,7 +34,7 @@ function mdlCroce(punti) {
 tipoOggetto({
   nome: 'solaio', titolo: 'Solaio',
   campi: { contorno: { tipo: 'punti', titolo: 'Contorno' }, fori: { tipo: 'isole', titolo: 'Fori', facoltativo: true }, spessore: { tipo: 'verticale', titolo: 'Spessore', predefinito: MDL_SOLAIO }, quota: { tipo: 'numero', titolo: 'Quota dal pavimento', facoltativo: true }, tipologia: mdlSuoCampo },
-  dipende: ['scala'],
+  dipende: ['scala'], tocca: 'modello',
   primitive: (o, doc) => (libLivello(doc ? doc.scala : 100) >= 500 ? [] : [{ p: 'linea', chiusa: true, punti: o.contorno }, ...(o.fori || []).flatMap(f => [{ p: 'linea', chiusa: true, punti: f.punti, tipoLinea: 'continua' }, ...mdlCroce(f.punti)])]),
   misure: o => [{ titolo: 'Superficie', valore: mdlAreaSolaio(o), unita: 'm²' }, { titolo: 'Perimetro', valore: mdlPerimetro(o.contorno), unita: 'm' }],
   agganci: o => [o.contorno, ...(o.fori || []).map(f => f.punti)].flatMap(punti => punti.flatMap((p, i) => [{ tipo: 'estremo', p }, { tipo: 'medio', p: pMedio(p, punti[(i + 1) % punti.length]) }]))
@@ -104,7 +104,7 @@ tipoOggetto({
   campi: { contorno: { tipo: 'punti', titolo: 'Contorno' }, forma: { tipo: 'scelta', titolo: 'Forma', valori: ['piano', 'falde'], predefinito: 'piano' }, spessore: { tipo: 'verticale', titolo: 'Spessore', predefinito: MDL_SOLAIO },
     pendenza: { tipo: 'numero', titolo: 'Pendenza %', predefinito: 30, se: o => o.forma === 'falde' }, sporto: { tipo: 'verticale', titolo: 'Sporto', predefinito: 0, zero: true }, quota: { tipo: 'numero', titolo: 'Imposta dal pavimento', facoltativo: true },
     parapetto: { tipo: 'verticale', titolo: 'Parapetto', facoltativo: true, zero: true, se: o => o.forma === 'piano' }, muretto: { tipo: 'verticale', titolo: 'Spessore del parapetto', facoltativo: true, se: o => o.forma === 'piano' }, tipologia: mdlSuoCampo },
-  dipende: ['scala'], primitive: mdlTettoPrimitive,
+  dipende: ['scala'], tocca: 'modello', primitive: mdlTettoPrimitive,
   misure: o => { const t = mdlTetto(o); if (!t) return [{ titolo: 'Contorno', valore: 'non convesso', unita: '' }]; return [{ titolo: 'Superficie in pianta', valore: mdlArea(t.contorno), unita: 'm²' }, ...(o.forma === 'falde' ? [{ titolo: 'Superficie delle falde', valore: mdlArea(t.contorno) * Math.hypot(1, t.k), unita: 'm²' }, { titolo: 'Colmo sopra l\'imposta', valore: t.alto, unita: 'm' }] : [])]; },
   agganci: o => { const t = mdlTetto(o); return [...new Map((t ? t.falde.flatMap(f => f.punti) : o.contorno).map(p => [p.map(x => Math.round(x * 1e4)).join(), p])).values()].map(p => ({ tipo: 'estremo', p })); }
 });
@@ -114,7 +114,7 @@ const mdlTravePunti = o => { const L = pDist(o.da, o.a) || 1, n = pPer([o.da[1] 
 tipoOggetto({
   nome: 'trave', titolo: 'Trave',
   campi: { da: { tipo: 'punto', titolo: 'Da' }, a: { tipo: 'punto', titolo: 'A' }, larghezza: { tipo: 'lunghezza', titolo: 'Larghezza', predefinito: 0.3 }, altezza: { tipo: 'verticale', titolo: 'Altezza', predefinito: 0.3 }, quota: { tipo: 'numero', titolo: 'Faccia di sopra dal pavimento', facoltativo: true } },
-  dipende: [], primitive: o => [{ p: 'linea', chiusa: true, punti: mdlTravePunti(o) }],
+  dipende: [], tocca: 'modello', primitive: o => [{ p: 'linea', chiusa: true, punti: mdlTravePunti(o) }],
   misure: o => [{ titolo: 'Lunghezza', valore: pDist(o.da, o.a), unita: 'm' }],
   agganci: o => [{ tipo: 'estremo', p: o.da }, { tipo: 'estremo', p: o.a }, { tipo: 'medio', p: pMedio(o.da, o.a) }]
 });

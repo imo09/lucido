@@ -4,7 +4,7 @@
 // (pulsante "Aggiorna") oppure quando l'app è stata chiusa del tutto: pagina e memoria restano sempre della stessa versione.
 const MEMORIA = '{{NOME}}-{{VERSIONE}}-{{IMPRONTA}}';
 const FILE = ['./', 'manifest.webmanifest', 'icone/icona.svg', 'icone/icona-piccola.svg', 'icone/icona-192.png', 'icone/icona-512.png', 'icone/icona-maschera-512.png', 'skill/{{NOME}}-skill.zip'];
-// Le librerie caricate a richiesta (lettore di PDF, convertitore DWG) non si scaricano all'installazione: entrano nella memoria al primo uso e poi
+// Le librerie caricate a richiesta (lettore di PDF, convertitore DWG, vista 3D) non si scaricano all'installazione: entrano nella memoria al primo uso e poi
 // ci restano, anche passando a una versione nuova. Per ogni file l'impronta di quello di questa versione, scritta dalla build.
 const LIBRERIE = {{LIBRERIE}};
 
@@ -32,7 +32,7 @@ async function tieni(cartella, vecchie = []) {
     if (r) await c.put(f, r);
   }
 }
-let prendo = null;   // il lettore di PDF che si sta mettendo in memoria: una volta sola
+const prendo = {};   // le librerie che si stanno mettendo in memoria: una volta sola
 // attivazione: le memorie delle versioni precedenti si cancellano
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
@@ -46,8 +46,8 @@ self.addEventListener('message', e => { if (e.data === 'aggiorna') self.skipWait
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
-  // la prima volta che la pagina chiede il lettore di PDF lo si tiene tutto, con i caratteri e i pezzi che serviranno ad altri PDF.
+  // la prima volta che la pagina chiede il lettore di PDF, o la libreria del 3D, la si tiene tutta, con i pezzi che serviranno dopo.
   // Il convertitore DWG lo fa da sé (lib/libredwg/dwg-lavoratore.js)
-  if (r.url.split('?')[0].endsWith('/lib/pdfjs/pdf.min.mjs')) e.waitUntil(prendo || (prendo = tieni('lib/pdfjs/').catch(() => { prendo = null; })));
+  for (const cartella of ['lib/pdfjs/', 'lib/three/']) if (r.url.split('?')[0].endsWith('/' + cartella + Object.keys(LIBRERIE[cartella])[0])) e.waitUntil(prendo[cartella] || (prendo[cartella] = tieni(cartella).catch(() => { prendo[cartella] = null; })));
   e.respondWith(caches.match(r.mode === 'navigate' ? './' : r, { cacheName: MEMORIA, ignoreSearch: true }).then(m => m || fetch(r)));
 });

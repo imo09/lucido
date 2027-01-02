@@ -11,4 +11,4 @@ File tenuti: pdf.min.mjs               la libreria, caricata dalla pagina solo q
                                        licenze in LICENSE_LIBERATION e LICENSE_FOXIT
 File lasciati fuori: il visore (pdf_viewer), le sue immagini e le mappe dei caratteri orientali (cmaps), che a un sottofondo
              da ricalcare non servono. Un PDF con scritte in cinese, giapponese o coreano non incorporate può mostrare quei testi male.
-Chi la usa:  src/69-riferimenti-schermo.js. È una delle due sole librerie di terzi ammesse (docs/progetto.md, deroghe).
+Chi la usa:  src/69-riferimenti-schermo.js. È una delle tre sole librerie di terzi ammesse (docs/progetto.md, deroghe).

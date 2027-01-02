@@ -2,7 +2,7 @@
 
 Le idee e le decisioni per portare lucido da programma di disegno in due dimensioni a piattaforma di progetto: modello dell'edificio, viste che ne derivano, oggetti in tre dimensioni, quantità, costi, tempi. Chi apre una sessione su questi temi parte da qui.
 
-Le voci **[deciso]** sono scelte dell'autore. Le voci [proposto] sono raccomandazioni: si possono cambiare, scrivendolo nell'handoff. Le voci [provato] sono state eseguite. Ciò che è già nell'app è segnato [fatto]: per ora i blocchi T, U e V.
+Le voci **[deciso]** sono scelte dell'autore. Le voci [proposto] sono raccomandazioni: si possono cambiare, scrivendolo nell'handoff. Le voci [provato] sono state eseguite. Ciò che è già nell'app è segnato [fatto]: per ora i blocchi T, U, V e W.
 
 ## A. L'idea
 
@@ -22,7 +22,7 @@ Le voci **[deciso]** sono scelte dell'autore. Le voci [proposto] sono raccomanda
 3. **Strada scelta [provato]: una skill leggera che scarica il motore**. Contiene solo le istruzioni per prendere la versione pubblicata di lucido da GitHub e usarla. Motore, libreria, regole e istruzioni d'uso restano nella repo.
 4. **[deciso] Allineamento obbligatorio**: ogni modifica di lucido deve valere anche nella skill. Con il punto 3 è automatico: la skill usa sempre il ramo main. Non si ricarica, se non cambia il suo unico file.
 5. **[deciso] Scaricabile da lucido**: la build prepara il pacchetto della skill e l'app lo offre dalle Impostazioni.
-6. **Che cosa restituisce**: DWG, file `.lucido` da aprire nell'app, anteprima; poi IFC e 3D quando il motore li avrà (blocco W).
+6. **Che cosa restituisce**: DWG, file `.lucido` da aprire nell'app, anteprima; IFC [fatto]; il 3D è nell'app.
 7. **Istruzioni a pezzi [proposto]**: l'elenco intero dei comandi è di 88.552 caratteri. La skill legge un indice breve e poi solo i comandi e le voci di libreria che servono.
 8. **Nomi**: una prova vieta di nominare il servizio della chat fuori dal modulo dell'assistente. I testi della skill lo evitano, o la prova ammette il loro file, dicendolo.
 9. **Controllo automatico [proposto]**: le prove girano su GitHub a ogni richiesta di unione, e con gli errori non si unisce. [fatto]: `.github/workflows/prove.yml`. Il blocco dell'unione lo attiva l'autore nelle impostazioni della repo.
@@ -75,11 +75,13 @@ Le voci **[deciso]** sono scelte dell'autore. Le voci [proposto] sono raccomanda
 
 ## D. Vista 3D nell'app
 
+Fatta come scritto qui [fatto]: `moduli/viste.md`.
+
 1. **[deciso] three.js**, come eccezione a "nessuna libreria": sta in `lib/` con licenza e provenienza, non arriva dalla rete di altri, si carica al primo uso, come LibreDWG e il lettore di PDF. Da scrivere nei contratti, H7.
 2. **[deciso] Lo spazio modello è anche in 3D**, con un **cubo di navigazione** che dice da che parte si guarda. Un clic su una faccia porta a quella vista, trascinandolo si ruota [proposto]; facce in italiano (Alto, Basso, Fronte, Retro, Sinistra, Destra) e nord del disegno.
 3. **La pianta resta la vista dall'alto di oggi** [proposto], sulla tela che c'è già: veloce e precisa. Uscendo dall'alto si passa alla vista 3D dello stesso disegno.
 4. **Primo passo [proposto]**: in 3D si guarda, si sceglie un oggetto e se ne cambiano le proprietà; si disegna in pianta. Disegnare in 3D viene dopo.
-5. Va deciso come si comporta su tablet e telefono, dove oggi si guarda e si annota.
+5. Su tablet e telefono, dove oggi si guarda e si annota, per ora si guarda, si gira e si sceglie.
 
 ## E. Libreria in tre dimensioni
 
@@ -140,6 +142,13 @@ Si comincia da sanitari, cucina e arredi (116 voci): servono anche al design di 
 1. **[deciso] Più icone**, anche nei menu. [fatto]: ogni comando, ogni voce di menu e ogni voce del clic destro ne ha una, disegnata come le altre (`src/52-icone.js`), e `prove/icone-schermo.test.mjs` impedisce di aggiungerne senza, o di metterne due uguali nello stesso menu.
 2. **Difetto trovato** [fatto]: con un menu aperto, la scheda del suggerimento di una voce della barra dei menu si apre sotto il pulsante e copre le prime voci. Riprodotto a 1440 x 900: clic su Strumenti, piccolo movimento del mouse sulla barra, attesa. Con un menu aperto ora hanno la scheda solo le sue voci, di lato (`suggLibero`, `src/66-suggerimenti.js`).
 
+3. **Strumenti dell'assistente a richiesta [proposto]**: oggi ogni richiesta porta tutti i 127 comandi, 127.705 caratteri, e ogni comando nuovo allunga l'elenco. Accorciare i testi non basta più.
+   - **Come**: il servizio ammette strumenti dichiarati ma non caricati (`defer_loading: true`): il modello li riceve solo quando una ricerca li nomina. Restano sempre presenti lettura e comandi di base: 31 strumenti, 30.572 caratteri, il 23,94% di oggi. L'insieme esatto si sceglie scrivendo il codice.
+   - **Ricerca nostra, non del servizio**: uno strumento `cerca_strumenti` che usa nomi, sigle, alias e guida del registro, in italiano, e risponde con blocchi `tool_reference`. Si prova senza rete. Le istruzioni elencano i gruppi, così il modello sa che cosa può cercare.
+   - **Attenzione**: le descrizioni accorciate con "Come in ..." (`assLeggeri`) rimandano a strumenti che potrebbero non essere caricati. Per quelli a richiesta i testi tornano interi: non pesano finché non servono. Uno strumento a richiesta non può avere `cache_control`.
+   - **Il limite cambia**: la prova non misura più l'elenco intero ma la parte sempre caricata, sotto 32.000 caratteri. I comandi possono crescere senza toccarla.
+   - **Da provare con la chiave vera**: che il modello cerchi quando serve, e quanto costa una conversazione prima e dopo. Fonte: documentazione del servizio, "Tool search tool".
+
 ## M. Blocchi di lavoro
 
 **[deciso] La prossima sessione fa i blocchi da T a Y**, oggetti in 3D compresi. Dal settimo in poi (Z, N, N2, Z2) è tutto da studiare: nessun codice finché l'autore non lo chiede.
@@ -151,8 +160,8 @@ Un blocco è una sessione, come in `piano.md`. L'ordine è **[deciso]**, tranne 
 | 1 | T [fatto] | skill che scarica il motore, pacchetto dalle Impostazioni, via IS, prove automatiche su GitHub | prova nella chat vera |
 | 2 | U [fatto] | icone per tutte le voci, difetto della scheda sui menu | - |
 | 3 | V [fatto] | modello dell'edificio: piani, solai, tetti, vani; descrizione nei contratti | - |
-| 4 | W | sezioni, prospetti, IFC; vista 3D con three.js e cubo di navigazione | V |
-| 5 | X | regole come controlli, provate sugli ambienti tipo | V |
+| 4 | W [fatto] | sezioni, prospetti, IFC; vista 3D con three.js e cubo di navigazione | V |
+| 5 | X | prima gli strumenti dell'assistente a richiesta (L3), poi regole come controlli, provate sugli ambienti tipo | V, `consegna-manuali.md` |
 | 6 | Y | oggetti in 3D: prima sanitari, cucina e arredi, poi tutte le altre categorie | W |
 | 7 | Z | strutture e impianti di massima | W, X |
 | 8 | N | computo e costi | V, Y |
@@ -165,5 +174,5 @@ Prima del codice di T, V e W si aggiornano i contratti (B, H6, H7, M) e le scelt
 
 1. **Skill vera in una chat nuova**: la skill c'è (`moduli/skill.md`); la prova in una chat la fa l'autore.
 2. **Verifica fuori da lucido**: aprire in AutoCAD un DWG e in un programma BIM un IFC. I DWG veri di altri programmi si provano con `DWG_ESEMPI`. Quali programmi usa l'autore è da sapere.
-3. **3D su tablet e telefono**: solo guardare, o anche altro (D5).
+3. **3D su tablet e telefono**: per ora si guarda, si gira e si sceglie (D5). Altro è da decidere.
 4. **Prezzi e rese**: da quale elenco dell'autore si parte (G5).
