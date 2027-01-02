@@ -395,7 +395,7 @@ test('comandi guidati dalla riga di comando: muro con opzioni, porta con due cli
   assert.match(s.invito(), /^INSERISCI BLOCCO {2}Punto d'inserimento di WC \[Ruota\/Specchia\/Angolo\/Fattore\/Libero\]:$/);
   uguale(s.anteprima([4.6, 2]).map(o => [o.pos, o.angolo]), [[[4.85, 2], 90]], 'vicino al muro l\'anteprima ci si appoggia');
   c.riga('R S');
-  uguale(s.anteprima([2.5, 2]).map(o => [o.pos, o.angolo, o.specchio]), [[[2.5, 2], 90, true]]);
+  uguale(s.anteprima([2.5, 1]).map(o => [o.pos, o.angolo, o.specchio]), [[[2.5, 0.15], 90, true]], 'anche da lontano sta contro il muro più vicino');
   c.riga('L');
   uguale(s.anteprima([4.6, 2]).map(o => o.pos), [[4.6, 2]], 'Libero spegne l\'appoggio');
   c.riga('M A 45 4,6;2');

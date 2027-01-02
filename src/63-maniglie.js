@@ -14,19 +14,19 @@ comando({
     oggetti: { tipo: 'oggetti', descrizione: 'Gli oggetti di cui si muove la maniglia', invito: 'Seleziona gli oggetti' },
     da: { tipo: 'punto', descrizione: 'Dove sta la maniglia: estremo, vertice, punto medio, centro, quadrante, punto di inserimento. Con modo ruota: il punto di inserimento o il centro' },
     a: { tipo: 'punto', facoltativo: true, descrizione: 'Dove va portata. Con modo ruota: un punto nella direzione verso cui l\'oggetto deve guardare. Con modo togli e dritto non serve' },
-    modo: { tipo: 'scelta', valori: ['maniglia', 'lato', 'aggiungi', 'togli', 'curva', 'dritto', 'ruota'], predefinito: 'maniglia', descrizione: 'maniglia: sposta quel punto; lato: sposta il lato di una polilinea preso dal suo punto medio; aggiungi, togli: un vertice; curva: il lato diventa curvo e passa per il punto; dritto: un lato curvo torna dritto; ruota: gira blocchi, testi, ellissi e rette' }
+    modo: { tipo: 'scelta', valori: ['maniglia', 'lato', 'parete', 'aggiungi', 'togli', 'curva', 'dritto', 'ruota'], predefinito: 'maniglia', descrizione: 'maniglia: sposta quel punto; lato: sposta il lato di una polilinea preso dal suo punto medio; parete: un pezzo appoggiato a un muro va contro il muro più vicino al punto; aggiungi, togli: un vertice; curva: il lato diventa curvo e passa per il punto; dritto: un lato curvo torna dritto; ruota: gira blocchi, testi, ellissi e rette' }
   },
   aiuto: {
     breve: 'Cambia gli oggetti selezionati trascinando i loro quadratini: estremi, vertici, punti medi, centri, quadranti, punti di inserimento.',
     passi: ['Seleziona uno o più oggetti: compaiono i quadratini.', 'Trascina un quadratino dove serve. In alternativa fai clic sul quadratino, poi un clic dove va portato.', 'Durante lo spostamento si possono scrivere una misura, per esempio 1,50 nella direzione del cursore, o le coordinate, per esempio @1;0.'],
-    opzioni: 'Dopo il clic su un vertice o su un punto medio: Aggiungi mette un vertice in più, Togli toglie il vertice, Lato sposta solo quel lato, Curva lo fa diventare un arco perché passi per il punto indicato, Dritto raddrizza un lato curvo. Con il mouse: Ctrl e trascinamento di un punto medio aggiunge un vertice, Ctrl e clic su un vertice lo toglie. Il tondino accanto a un blocco o a un testo lo ruota: vale anche l\'angolo scritto.',
+    opzioni: 'Un pezzo appoggiato a un muro resta contro un muro, il più vicino al cursore: Libero lo stacca, Muro lo riattacca; le coordinate scritte valgono come sono. Dopo il clic su un vertice o su un punto medio: Aggiungi mette un vertice in più, Togli toglie il vertice, Lato sposta solo quel lato, Curva lo fa diventare un arco perché passi per il punto indicato, Dritto raddrizza un lato curvo. Con il mouse: Ctrl e trascinamento di un punto medio aggiunge un vertice, Ctrl e clic su un vertice lo toglie. Il tondino accanto a un blocco o a un testo lo ruota: vale anche l\'angolo scritto.',
     esempio: 'MG 4;0 4;2',
     attenzione: 'Il punto medio di una linea, di un muro o di un lato sposta tutto l\'oggetto; quello di un lato curvo ne cambia la curva. Se due oggetti selezionati hanno un quadratino nello stesso punto si muovono insieme. Porte e finestre scorrono lungo il loro muro e lo seguono quando si muove. Oltre 200 oggetti selezionati i quadratini non ci sono.'
   },
   esegui(ctx, { oggetti, da, a, modo }) {
     const { buoni, coda } = modUsabili(ctx, oggetti, 'cambiare'), cambi = manCambi(ctx.doc, buoni.map(o => o.id), da, a, modo);
     for (const { id, campi } of cambi) ctx.t.cambia(id, campi);
-    const quanto = a ? misura(pDist(da, a)) + ' m' : '', fatto = { maniglia: 'Maniglia spostata di ' + quanto, lato: 'Lato spostato di ' + quanto, aggiungi: 'Vertice aggiunto', togli: 'Vertice tolto', curva: 'Lato curvo', dritto: 'Lato raddrizzato', ruota: a ? 'Direzione ' + gradi(pAngolo(da, a)) : '' }[modo];
+    const quanto = a ? misura(pDist(da, a)) + ' m' : '', fatto = { maniglia: 'Maniglia spostata di ' + quanto, lato: 'Lato spostato di ' + quanto, parete: 'Pezzo spostato contro il muro', aggiungi: 'Vertice aggiunto', togli: 'Vertice tolto', curva: 'Lato curvo', dritto: 'Lato raddrizzato', ruota: a ? 'Direzione ' + gradi(pAngolo(da, a)) : '' }[modo];
     return { cambiati: cambi.map(c => c.id), messaggio: fatto + (cambi.length > 1 ? ', ' + conta(cambi.length, 'oggetto', 'oggetti') : '') + coda };
   },
   *guida(ctx) {
@@ -42,13 +42,16 @@ comando({
       const angolo = yield chiedi.angolo('Nuova direzione', { da: m.perno, anteprima: p => (pUguali(p, m.perno) ? [] : [{ tipo: 'linea', da: m.perno, a: p }, ...manFantasmi(ctx, ids, m.perno, 'ruota')(p)]) });
       return void ctx.esegui({ oggetti: ids, da: m.perno, a: pPolare(m.perno, 1, angolo), modo: 'ruota' });
     }
-    for (let modo = 'maniglia'; ;) {
-      const opzioni = [...(m.aggiungi && modo !== 'aggiungi' ? ['Aggiungi'] : []), ...(m.togli ? ['Togli'] : []), ...(m.lato && modo !== 'lato' ? ['Lato'] : []), ...(m.curva && !m.dritto && modo !== 'curva' ? ['Curva'] : []), ...(m.dritto ? ['Dritto'] : [])];
+    // se con il pezzo si muove altro che sta nello stesso punto, ci si sposta come sempre
+    for (let modo = m.parete && manCambi(ctx.doc, ids, m.p, m.p).length === 1 ? 'parete' : 'maniglia'; ;) {
+      const opzioni = [...(m.parete ? [modo === 'parete' ? 'Libero' : 'Muro'] : []), ...(m.aggiungi && modo !== 'aggiungi' ? ['Aggiungi'] : []), ...(m.togli ? ['Togli'] : []), ...(m.lato && modo !== 'lato' ? ['Lato'] : []), ...(m.curva && !m.dritto && modo !== 'curva' ? ['Curva'] : []), ...(m.dritto ? ['Dritto'] : [])];
       const a = yield chiedi.punto(modo === 'aggiungi' ? 'Posizione del vertice nuovo' : modo === 'lato' ? 'Nuova posizione del lato' : modo === 'curva' ? 'Un punto per cui deve passare l\'arco' : m.titolo + ', nuova posizione', { da: m.p, opzioni,
         anteprima: p => [{ tipo: 'linea', da: m.p, a: p }, ...manFantasmi(ctx, ids, m.p, modo)(p)] });
       if (a.opzione === 'Togli' || a.opzione === 'Dritto') return void ctx.esegui({ oggetti: ids, da: m.p, modo: a.opzione.toLowerCase() });
-      if (a.opzione) { modo = a.opzione.toLowerCase(); continue; }
+      if (a.opzione) { modo = { Libero: 'maniglia', Muro: 'parete' }[a.opzione] || a.opzione.toLowerCase(); continue; }
       if (pUguali(a, m.p)) return void ctx.di('Il quadratino è rimasto dov\'era');
+      if (modo === 'parete' && ctx.esatto) modo = 'maniglia';
+      if (modo === 'parete' && pUguali(m.parete(a).pos, m.p)) return void ctx.di('Il pezzo è rimasto dov\'era: per staccarlo dal muro scegli Libero');
       return void ctx.esegui({ oggetti: ids, da: m.p, a, modo });
     }
   }

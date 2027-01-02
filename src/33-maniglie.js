@@ -8,6 +8,7 @@
 //     lato       solo per il punto medio di una spezzata: i campi con quel lato spostato e il resto fermo
 //     aggiungi   per vertici e punti medi di una spezzata: i campi con un vertice in più in q
 //     togli      per i vertici: i campi senza quel vertice
+//     parete     per un pezzo della libreria appoggiato a un muro: i campi con il pezzo contro il muro più vicino a q
 //     curva      per il punto medio di un lato: i campi con quel lato fatto passare per q, curvo;  dritto()  solo per un lato curvo: lo raddrizza
 //   braccio: a che distanza dal perno sta la maniglia di rotazione, in metri; chi disegna la calcola dallo zoom. Con zero non c'è.
 // Un tipo che qui non ha un caso suo ha una maniglia per ogni campo punto e per ogni vertice.
@@ -132,11 +133,12 @@ function manVicina(doc, ids, p, tolleranza, braccio = 0) {
 // manCambi(doc, ids, da, a, modo) -> [{ id, campi }]: che cosa cambia portando in "a" la maniglia che sta in "da".
 // Se più oggetti scelti hanno una maniglia nello stesso punto si muovono insieme: due muri che si toccano restano uniti.
 //   modo   'maniglia' il caso normale;  'lato' sposta il lato di una spezzata;  'aggiungi' e 'togli' un vertice;
+//          'parete' porta un pezzo contro il muro più vicino ad "a";
 //          'curva' fa curvo un lato, che passa per "a";  'dritto' lo raddrizza;
 //          'ruota' gira gli oggetti che hanno il perno in "da", perché guardino verso "a"
 const MAN_ASSENTE = { maniglia: 'in quel punto gli oggetti scelti non hanno una maniglia', lato: 'in quel punto non c\'è il medio di un lato', aggiungi: 'in quel punto non si può aggiungere un vertice',
   togli: 'in quel punto non c\'è un vertice da togliere', ruota: 'in quel punto non c\'è un oggetto che ruota',
-  curva: 'in quel punto non c\'è il medio di un lato che si può curvare', dritto: 'in quel punto non c\'è il punto di mezzo di un lato curvo' };
+  parete: 'in quel punto non c\'è un pezzo appoggiato a un muro', curva: 'in quel punto non c\'è il medio di un lato che si può curvare', dritto: 'in quel punto non c\'è il punto di mezzo di un lato curvo' };
 const MAN_SENZA_ARRIVO = ['togli', 'dritto'];
 function manCambi(doc, ids, da, a, modo = 'maniglia') {
   const cambi = [], ruota = modo === 'ruota';

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-3DbXqXDvhQCVPjaAtcZy/JhBzRTmbmkY65RUv6I1Sak=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-CJ3Ftlz7ur8MG6QYtwxuIqASjXVDpEnRX3+yKxaHU4U='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-u7gUrXd83E8md+JXn5GyL9O0NgRGehlghR4mYdugqvg=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-CJ3Ftlz7ur8MG6QYtwxuIqASjXVDpEnRX3+yKxaHU4U='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -1283,7 +1283,7 @@ function applicaTema(nuovo) {
   <svg viewBox="0 0 64 64" width="128" height="128" aria-hidden="true"><path class="tratto elle" d="M12 8V52H56" pathLength="100"/><path class="tratto quarto" d="M20 26A18 18 0 0 1 38 44" pathLength="100"/></svg>
   <span class="nome-app">lucido</span>
   <button type="button" class="avvio-entra">Tocca per continuare</button>
-  <p class="avvio-piede"><span class="mono">versione 0.16.0</span><b>nautargo</b></p>
+  <p class="avvio-piede"><span class="mono">versione 0.17.0</span><b>nautargo</b></p>
 </div>
 <script>
 // ---- 20-formati.js ----
@@ -2967,6 +2967,7 @@ function comandoEsegui(lavoro, nome, argomenti = {}, { fonte = 'codice', propost
 //   anteprima     p => [oggetti]  ciò che si disegnerebbe con il cursore in p: si vede mentre il mouse si muove, non entra nel disegno
 // Risposte: punto [x,y]; distanza, numero e angolo un numero; testo un testo; opzione la parola scelta;
 //           selezione un elenco di id; oggetto { id, punto } (punto è null se l'id è stato scritto).
+// ctx.esatto: true se l'ultimo punto è stato scritto come coordinate. Chi corregge i punti (il lato da muro) in quel caso li lascia come sono.
 const chiedi = {
   punto: (messaggio, opz = {}) => ({ tipo: 'punto', messaggio, ...opz }),
   distanza: (messaggio, opz = {}) => ({ tipo: 'distanza', messaggio, ...opz }),
@@ -3107,7 +3108,7 @@ function sessioneNuova(lavoro) {
       const f = cima();
       if (!f) return false;
       const q = f.richiesta;
-      if (q.tipo === 'punto') { s.scrivi('risposta', scriviPunto(p)); rispondi(f, p); }
+      if (q.tipo === 'punto') { f.ctx.esatto = false; s.scrivi('risposta', scriviPunto(p)); rispondi(f, p); }
       else if (q.tipo === 'distanza' && q.da) rispondiNumero(f, pDist(q.da, p));
       else if (q.tipo === 'angolo' && q.da) rispondiNumero(f, pAngolo(q.da, p));
       else if (q.tipo === 'oggetto') { if (idOggetto) rispondi(f, { id: idOggetto, punto: p }); else s.scrivi('errore', 'Nessun oggetto in quel punto'); }
@@ -3141,6 +3142,7 @@ function sessioneNuova(lavoro) {
     if (scelta) return void s.opzione(scelta);
     if (q.tipo === 'punto') {
       const base = q.da || f.ultimoPunto, p = leggiPunto(parola, base), passo = leggiMisura(parola);
+      f.ctx.esatto = !!p;
       if (p) { s.scrivi('risposta', parola); return void rispondi(f, p); }
       // una misura sola, con un punto di partenza: quel tanto nella direzione del cursore
       if (passo > 0 && base && s.cursore && !pUguali(base, s.cursore)) { s.scrivi('risposta', parola); return void rispondi(f, pPolare(base, passo, pAngolo(base, s.cursore))); }
@@ -3462,7 +3464,7 @@ function datiDaParte() { try { return localStorage.getItem(CHIAVE_DA_PARTE); } c
 //   dati          le preferenze;   disegni   tutti i documenti;   illeggibili   [{ id, testo }] dei disegni che l'archivio non riesce a leggere, così come sono
 //   libreria      i blocchi personali (37-libreria-unione.js), se ce ne sono;   texture   le texture personali (37-texture-personale.js), se ce ne sono
 function pacchetto(dati, disegni = [], illeggibili = [], quando = new Date(), libreria = undefined, texture = undefined) {
-  return JSON.stringify({ app: 'lucido', versione: '0.16.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(texture ? { texture } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
+  return JSON.stringify({ app: 'lucido', versione: '0.17.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(texture ? { texture } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
 }
 
 // apriPacchetto(testo) -> { dati, disegni, libreria?, texture? }: preferenze (null se il file non le porta), documenti, controllati, blocchi e texture personali se ci sono. Se il file non va bene
@@ -5007,6 +5009,7 @@ function aggPolare(p, da, tolleranza, passo = 45) {
 //     lato       solo per il punto medio di una spezzata: i campi con quel lato spostato e il resto fermo
 //     aggiungi   per vertici e punti medi di una spezzata: i campi con un vertice in più in q
 //     togli      per i vertici: i campi senza quel vertice
+//     parete     per un pezzo della libreria appoggiato a un muro: i campi con il pezzo contro il muro più vicino a q
 //     curva      per il punto medio di un lato: i campi con quel lato fatto passare per q, curvo;  dritto()  solo per un lato curvo: lo raddrizza
 //   braccio: a che distanza dal perno sta la maniglia di rotazione, in metri; chi disegna la calcola dallo zoom. Con zero non c'è.
 // Un tipo che qui non ha un caso suo ha una maniglia per ogni campo punto e per ogni vertice.
@@ -5131,11 +5134,12 @@ function manVicina(doc, ids, p, tolleranza, braccio = 0) {
 // manCambi(doc, ids, da, a, modo) -> [{ id, campi }]: che cosa cambia portando in "a" la maniglia che sta in "da".
 // Se più oggetti scelti hanno una maniglia nello stesso punto si muovono insieme: due muri che si toccano restano uniti.
 //   modo   'maniglia' il caso normale;  'lato' sposta il lato di una spezzata;  'aggiungi' e 'togli' un vertice;
+//          'parete' porta un pezzo contro il muro più vicino ad "a";
 //          'curva' fa curvo un lato, che passa per "a";  'dritto' lo raddrizza;
 //          'ruota' gira gli oggetti che hanno il perno in "da", perché guardino verso "a"
 const MAN_ASSENTE = { maniglia: 'in quel punto gli oggetti scelti non hanno una maniglia', lato: 'in quel punto non c\'è il medio di un lato', aggiungi: 'in quel punto non si può aggiungere un vertice',
   togli: 'in quel punto non c\'è un vertice da togliere', ruota: 'in quel punto non c\'è un oggetto che ruota',
-  curva: 'in quel punto non c\'è il medio di un lato che si può curvare', dritto: 'in quel punto non c\'è il punto di mezzo di un lato curvo' };
+  parete: 'in quel punto non c\'è un pezzo appoggiato a un muro', curva: 'in quel punto non c\'è il medio di un lato che si può curvare', dritto: 'in quel punto non c\'è il punto di mezzo di un lato curvo' };
 const MAN_SENZA_ARRIVO = ['togli', 'dritto'];
 function manCambi(doc, ids, da, a, modo = 'maniglia') {
   const cambi = [], ruota = modo === 'ruota';
@@ -6290,7 +6294,7 @@ function dwgChiedi(fai, dati) {
     }
     const n = ++dwgConto;
     dwgAttese.set(n, { ok, no });
-    dwgLavoratore.postMessage({ n, fai, dati, memoria: 'lucido-0.16.0-' });
+    dwgLavoratore.postMessage({ n, fai, dati, memoria: 'lucido-0.17.0-' });
   })).then(esito => {
     // la libreria occupa decine di MB: un minuto dopo l'ultimo uso il lavoratore si chiude, e alla prossima richiesta riparte
     if (dwgLavoratore) { clearTimeout(dwgRiposo); dwgRiposo = setTimeout(() => { if (dwgLavoratore && !dwgAttese.size) { dwgLavoratore.terminate(); dwgLavoratore = null; } }, 60000); }
@@ -9075,6 +9079,8 @@ function edilManiglie(doc, o, { tutto, campo, gira }) {
     const punti = edilPilastroPunti(o), lati = punti.map((p, i) => ['profondita', 'larghezza'].map(nome => ({ nome, titolo: nome === 'larghezza' ? 'Larghezza' : 'Profondità', p: pMedio(p, punti[(i + 1) % 4]), muovi: sulla[nome] }))[i % 2]);
     return [tutto('pos', 'Centro', o.pos), ...punti.map(p => ({ nome: 'spigolo', titolo: 'Larghezza e profondità', p, muovi: q => ({ ...sulla.larghezza(q), ...sulla.profondita(q) }) })), ...lati, ...gira(o.pos)];
   }
+  // un pezzo appoggiato a un muro: "parete" lo fa scorrere da un muro all'altro, senza staccarlo
+  if (o.tipo === 'inserimento' && edilAttacco(doc, o)) return [{ ...tutto('pos', 'Punto di inserimento', o.pos), parete: q => { const n = oggettoTrasformato(doc, o, edilLungoParete(doc, [o], o.pos, q) || matTrasla(q[0] - o.pos[0], q[1] - o.pos[1])); return { pos: n.pos, angolo: n.angolo }; } }, ...gira(o.pos)];
   const m = EDIL_APERTURE.includes(o.tipo) ? edilOspite(doc, o).muro : null;
   if (!m || !m.curva) return null;
   const [a, b] = edilEstremi(o), [sa, sb] = [a, b].map(p => edilLungo(m, p)[0]), avanti = sb >= sa ? 1 : -1, luce = edilLuce(m, o.larghezza), mezzo = pMedio(a, b);
@@ -9305,16 +9311,61 @@ function edilMuroVicino(doc, p, tolleranza = 0.5) {
   }
   return scelto;
 }
-// edilAggancioMuro(doc, punto, tolleranza) -> { pos, angolo, muro }: il punto più vicino su una faccia di un muro e l'angolo
-// con cui un blocco "da parete" ci si appoggia (il suo asse Y esce dal muro); oppure null
-function edilAggancioMuro(doc, p, tolleranza = 0.5) {
+// edilAggancioMuro(doc, punto, tolleranza, sporge) -> { pos, angolo, muro }: il punto più vicino su una faccia di un muro e l'angolo
+// con cui un blocco "da parete" ci si appoggia (il suo asse Y esce dal muro); oppure null.
+// sporge: [a sinistra, a destra], quanto è largo ciò che si appoggia ai due lati del punto: così negli angoli si ferma a filo
+function edilAggancioMuro(doc, p, tolleranza = 0.5, sporge = null) {
   let scelto = null, minima = tolleranza;
-  for (const m of edilQuadro(doc).muri) {
-    if (!lucidoUsabile(doc, m.o, true)) continue;
-    const [s, d] = edilLungo(m, p), lato = d >= m.c ? 'hi' : 'lo', lungo = Math.max(0, Math.min(m.L, s)), pos = edilPunto(m, lungo, m[lato]), dista = pDist(p, pos);
-    if (dista <= minima) { minima = dista; scelto = { pos, angolo: aNorma(edilAngoloIn(m, lungo) + (lato === 'hi' ? 0 : 180)), muro: m.id }; }
-  }
-  return scelto;
+  for (const x of edilFacce(doc, p)) if (x.dista <= minima) { minima = x.dista; scelto = x; }
+  return scelto && { pos: sporge ? edilAFilo(doc, scelto, sporge) : scelto.pos, angolo: scelto.angolo, muro: scelto.muro };
+}
+// edilFacce(doc, punto) -> per ogni muro che si vede, la faccia dalla parte del punto: { pos, angolo, muro, lato, dista, s }; s: dove cade il punto lungo il muro, anche oltre i suoi capi
+const edilFacce = (doc, p) => edilQuadro(doc).muri.filter(m => lucidoUsabile(doc, m.o, true)).map(m => {
+  const [s, d] = edilLungo(m, p), lato = d >= m.c ? 'hi' : 'lo', lungo = Math.max(0, Math.min(m.L, s)), pos = edilPunto(m, lungo, m[lato]);
+  return { pos, angolo: aNorma(edilAngoloIn(m, lungo) + (lato === 'hi' ? 0 : 180)), muro: m.id, lato, dista: pDist(p, pos), s };
+});
+// edilAFilo(doc, faccia, [sinistra, destra]) -> il punto sulla faccia spostato quanto basta perché il pezzo non entri nei muri e nei pilastri
+// che la interrompono: l'angolo della stanza, un tramezzo, un pilastro. Se fra due ostacoli non ci sta, il punto resta dov'era
+function edilAFilo(doc, { pos, muro, lato, s }, [sinistra, destra]) {
+  const quadro = edilQuadro(doc), m = quadro.perId.get(muro);
+  if (m.curva) return pos;
+  const alto = lato === 'hi', fuori = p => (edilLungo(m, p)[1] - m[lato]) * (alto ? 1 : -1), [prima, dopo] = alto ? [sinistra, destra] : [destra, sinistra];   // sulla faccia di sotto il pezzo guarda dall'altra parte
+  const ostacoli = quadro.presso(rqAllarga(m.rq, 0.1)).filter(x => x !== m && lucidoUsabile(doc, x.o, true)).map(x => mdlTaglia(mdlTaglia(x.poligono, p => fuori(p) - 0.01), p => 0.05 - fuori(p))).filter(P => P.length > 2).map(P => P.map(p => edilLungo(m, p)[0])).map(v => [Math.min(...v), Math.max(...v)]).sort((a, b) => a[0] - b[0]);
+  const liberi = []; let da = -Infinity;
+  for (const [a, b] of ostacoli) { if (a > da) liberi.push([da, a]); da = Math.max(da, b); }
+  liberi.push([da, Infinity]);
+  const lontano = ([a, b]) => Math.max(a - s, s - b, 0), [a, b] = liberi.reduce((x, y) => (lontano(y) < lontano(x) ? y : x)), qui = edilLungo(m, pos)[0];
+  return b - a < prima + dopo - 1e-6 ? pos : edilPunto(m, Math.max(a + prima, Math.min(b - dopo, qui)), m[lato]);
+}
+
+// ---------- pezzi da parete ----------
+// Il lato da muro di un pezzo è il suo asse X: chi lo ha (muro: true) in un edificio sta sempre contro una parete, a qualsiasi distanza
+// sia il cursore. Letti, divani e scrivanie, che stanno anche in mezzo a una stanza, e i pezzi di fuori si appoggiano solo se il muro è vicino.
+const EDIL_VICINO = 0.5;
+const EDIL_ANCHE_LIBERI = ['letto', 'letto-di-cura', 'divano', 'scrivania', 'CULLA', 'LETTINO-BAMBINO', 'LETTO-A-CASTELLO', 'LETTO-ESTRAIBILE', 'SCRIVANIA-ACCESSIBILE'];
+const edilEntro = b => (['urbano', 'esterni'].includes(b.categoria) || EDIL_ANCHE_LIBERI.includes(b.famiglia) || EDIL_ANCHE_LIBERI.includes(b.nome) ? EDIL_VICINO : Infinity);
+// edilSporge(pezzi, perno, verso) -> [a sinistra, a destra] del perno, lungo una parete con l'angolo "verso". pezzi: [{ b: blocco, pos, angolo, scala }].
+// I simboli hanno una misura sulla carta, non nell'edificio: contano come un punto
+function edilSporge(pezzi, perno, verso) {
+  const v = pezzi.flatMap(({ b, pos, angolo, scala = 1 }) => { const [w, h] = b.simbolo ? [0, 0] : b.misure.map(x => x * scala); return [[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]].map(([x, y]) => edilScalare(pMeno(pSomma(pos, pSomma(pPolare([0, 0], x, angolo), pPolare([0, 0], y, angolo + 90))), perno), pPolare([0, 0], 1, verso))); });
+  return [Math.max(0, -Math.min(...v)), Math.max(0, ...v)];
+}
+// edilAttacco(doc, oggetto) -> { muro, lato, giro } se è un pezzo da parete appoggiato a un muro, altrimenti null. giro: quanto è girato rispetto alla parete
+function edilAttacco(doc, o) {
+  const b = o.tipo === 'inserimento' && libDi(doc, o.blocco);
+  if (!b || !b.muro) return null;
+  const storto = x => { const g = aNorma(o.angolo - x.angolo); return Math.min(g, 360 - g); };   // in un angolo della stanza il suo muro è quello a cui dà le spalle
+  const suoi = edilFacce(doc, o.pos).filter(x => x.dista < 0.02).sort((x, y) => storto(x) - storto(y));
+  return suoi.length ? { muro: suoi[0].muro, lato: suoi[0].lato, angolo: suoi[0].angolo, giro: aNorma(o.angolo - suoi[0].angolo), entro: edilEntro(b), b } : null;
+}
+// edilLungoParete(doc, oggetti, da, a) -> la matrice che porta i pezzi da un punto a un altro restando contro un muro, il più vicino all'arrivo;
+// null se non sono tutti sulla stessa parete, o se non c'è un muro. Una fila di pezzi resta in fila: conta quello preso, il più vicino a "da"
+function edilLungoParete(doc, oggetti, da, a) {
+  const attacchi = oggetti.map(o => edilAttacco(doc, o)), primo = attacchi[0];
+  if (!primo || attacchi.some(x => !x || x.muro !== primo.muro || x.lato !== primo.lato)) return null;
+  const i = oggetti.reduce((m, o, k) => (pDist(o.pos, da) < pDist(oggetti[m].pos, da) ? k : m), 0), o = oggetti[i];
+  const sporge = edilSporge(oggetti.map((x, k) => ({ ...x, b: attacchi[k].b })), o.pos, attacchi[i].angolo), posto = edilAggancioMuro(doc, pSomma(o.pos, pMeno(a, da)), attacchi[i].entro, sporge);
+  return posto && matComponi(matTrasla(-o.pos[0], -o.pos[1]), matRuota(posto.angolo + attacchi[i].giro - o.angolo), matTrasla(...posto.pos));
 }
 
 // ---------- vani ----------
@@ -19661,7 +19712,7 @@ function vstIfc(doc) {
   lega('IFCRELAGGREGATES', 'r-edificio', edificio, gruppo(elementi.piani));
   for (const { t, di } of strati.values()) lega('IFCRELASSOCIATESMATERIAL', 'r-strati-' + t.id, gruppo(di), scrivi('IFCMATERIALLAYERSET', gruppo(t.strati.map(s => scrivi('IFCMATERIALLAYER', una('IFCMATERIAL', ifcTesto(s.titolo || mtrDi(s.materiale).titolo), '$', '$'), ifcNumero(s.spessore), '$', '$', '$', '$', '$'))), ifcTesto(t.codice + ' ' + t.titolo), '$'));
   const quando = new Date().toISOString().slice(0, 19);
-  return ['ISO-10303-21;', 'HEADER;', "FILE_DESCRIPTION(('ViewDefinition [DesignTransferView]'),'2;1');", 'FILE_NAME(' + ifcTesto(doc.nome + '.ifc') + ",'" + quando + "',(''),(''),'lucido 0.16.0','lucido 0.16.0','');", "FILE_SCHEMA(('IFC4'));", 'ENDSEC;', 'DATA;', ...righe, 'ENDSEC;', 'END-ISO-10303-21;', ''].join('\n');
+  return ['ISO-10303-21;', 'HEADER;', "FILE_DESCRIPTION(('ViewDefinition [DesignTransferView]'),'2;1');", 'FILE_NAME(' + ifcTesto(doc.nome + '.ifc') + ",'" + quando + "',(''),(''),'lucido 0.17.0','lucido 0.17.0','');", "FILE_SCHEMA(('IFC4'));", 'ENDSEC;', 'DATA;', ...righe, 'ENDSEC;', 'END-ISO-10303-21;', ''].join('\n');
 }
 convertitore({ nome: 'ifc', titolo: 'IFC', estensioni: ['.ifc'], mime: 'application/x-step', scrivi: async doc => vstIfc(doc) });
 
@@ -22410,7 +22461,7 @@ Object.assign(AIUTO, {
     breve: 'Un oggetto selezionato mostra dei quadratini. Si trascinano per allungarlo, spostarlo o cambiarne la forma, senza cercare un comando.',
     serve: 'Correggere al volo: allungare un muro fino a un altro, spostare un vertice, allargare un cerchio, girare un blocco.',
     come: 'Si trascina un quadratino e si lascia dove serve; oppure un clic lo prende e un secondo clic lo posa. Finché è preso valgono agganci, ORTO, POLARE e le misure scritte: 1,50 sposta di un metro e mezzo verso il cursore, @1;0 di un metro a destra. Esc lascia tutto com\'era.',
-    opzioni: 'Estremi e vertici spostano quel punto. Il punto medio e il centro spostano tutto l\'oggetto. I quadranti cambiano il raggio. Il tondino accanto a blocchi, testi ed ellissi ruota. Nelle polilinee: Ctrl e trascinamento di un punto medio aggiunge un vertice, Ctrl e clic su un vertice lo toglie; dopo un clic, Lato sposta solo quel lato.',
+    opzioni: 'Estremi e vertici spostano quel punto. Il punto medio e il centro spostano tutto l\'oggetto. I quadranti cambiano il raggio. Il tondino accanto a blocchi, testi ed ellissi ruota. Nelle polilinee: Ctrl e trascinamento di un punto medio aggiunge un vertice, Ctrl e clic su un vertice lo toglie; dopo un clic, Lato sposta solo quel lato. Un wc, un armadio o un altro pezzo appoggiato a un muro scorre da una parete all\'altra senza staccarsi: per staccarlo, un clic sul quadratino e poi Libero.',
     esempio: 'Seleziona una linea, fai clic su un suo estremo, porta il cursore a destra e scrivi 0,80 Invio: l\'estremo si sposta di 80 cm.',
     attenzione: 'Porte e finestre seguono il loro muro e scorrono al suo interno. Se due oggetti scelti hanno un quadratino nello stesso punto si muovono insieme. Le maniglie ci sono solo su computer e fino a 200 oggetti scelti. Ogni spostamento è un solo passo di Annulla.'
   }
@@ -23165,8 +23216,8 @@ Object.assign(AIUTO, {
     titolo: 'Libreria',
     breve: 'Ciò che serve a disegnare, già pronto: blocchi, simboli, linee, ambienti tipo, stratigrafie, nodi costruttivi, e le misure da consultare. Scegli una categoria, cerca, oppure usa i filtri; poi tocca una voce e fai clic sul disegno.',
     serve: 'Mettere nel disegno sanitari, cucina, arredi, simboli degli impianti, alberi, stalli, arredo urbano, piscine, strade e confini senza ridisegnarli ogni volta.',
-    come: 'Il pannello si apre e si chiude con il pulsante Libreria in barra, oppure dal menu Inserisci. Le categorie stanno su una riga: il più in fondo le apre tutte, divise in Interni, Impianti, Esterni, Costruzione e Altro; scelta una, la riga si richiude. Filtri apre le scelte per genere, fonte, vista, scala, ingombro e misure da verificare: si sommano fra loro e con la ricerca, e valgono per tutta la libreria. Disegno raccoglie i blocchi salvati in questo disegno, Personali i tuoi, pronti in ogni disegno, poi ci sono Preferiti e Recenti. Un numero sulla miniatura dice quante varianti ci sono. Un tocco avvia il comando con quella voce e apre in basso la sua scheda, con le altre misure e il disegno a ogni scala: muovendo il mouse se ne vede l\'anteprima, un clic lo posa. Prato, ghiaia, piastrelle e gli altri riempimenti stanno nel menu delle texture. Un blocco da parete, come un lavabo, un letto o una presa, vicino a un muro ci si appoggia e si gira da solo. Il blocco finisce sul lucido consigliato: ARREDI per sanitari e arredi, IMPIANTI per gli impianti, VERDE, STRADE, ESTERNI e altri per il resto, creati quando servono.',
-    opzioni: 'Durante l\'inserimento, nella riga di comando: Ruota gira di 90 gradi, Specchia ribalta da destra a sinistra, Angolo e Fattore chiedono un valore, Libero spegne l\'appoggio al muro. Il pulsante con il più nella testata del pannello salva gli oggetti selezionati come blocco del disegno. La scheda dice la fonte della voce e, per stratigrafie e nodi, gli strati; Disegna muri così avvia il comando Muro con quella stratigrafia. La stella mette la voce fra i preferiti, e Al posto dei selezionati cambia i blocchi già inseriti.',
+    come: 'Il pannello si apre e si chiude con il pulsante Libreria in barra, oppure dal menu Inserisci. Le categorie stanno su una riga: il più in fondo le apre tutte, divise in Interni, Impianti, Esterni, Costruzione e Altro; scelta una, la riga si richiude. Filtri apre le scelte per genere, fonte, vista, scala, ingombro e misure da verificare: si sommano fra loro e con la ricerca, e valgono per tutta la libreria. Disegno raccoglie i blocchi salvati in questo disegno, Personali i tuoi, pronti in ogni disegno, poi ci sono Preferiti e Recenti. Un numero sulla miniatura dice quante varianti ci sono. Un tocco avvia il comando con quella voce e apre in basso la sua scheda, con le altre misure e il disegno a ogni scala: muovendo il mouse se ne vede l\'anteprima, un clic lo posa. Prato, ghiaia, piastrelle e gli altri riempimenti stanno nel menu delle texture. Un blocco da parete, come un lavabo, un armadio o una presa, sta già contro il muro più vicino al cursore, girato nel verso giusto: il clic sceglie solo la posizione lungo il muro. Resta contro un muro anche quando lo sposti, e negli angoli si ferma a filo. Letti, divani e scrivanie si appoggiano solo da vicino, entro 0,50 m. Il blocco finisce sul lucido consigliato: ARREDI per sanitari e arredi, IMPIANTI per gli impianti, VERDE, STRADE, ESTERNI e altri per il resto, creati quando servono.',
+    opzioni: 'Durante l\'inserimento, nella riga di comando: Ruota gira di 90 gradi, Specchia ribalta da destra a sinistra, Angolo e Fattore chiedono un valore, Libero stacca il pezzo dal muro, Muro ce lo riattacca. Il pulsante con il più nella testata del pannello salva gli oggetti selezionati come blocco del disegno. La scheda dice la fonte della voce e, per stratigrafie e nodi, gli strati; Disegna muri così avvia il comando Muro con quella stratigrafia. La stella mette la voce fra i preferiti, e Al posto dei selezionati cambia i blocchi già inseriti.',
     esempio: 'Nella riga di comando: I LAVABO Invio, poi un clic vicino a un muro del bagno.',
     attenzione: 'Il disegno segue la scala (comando SD): più lontana è la scala e più è semplice, poi diventa un segno, poi sparisce; la scheda lo mostra. I segni di alberi, confini e simili sono convenzioni di questa app, non di una legenda ufficiale. Le misure sono indicative; quelle segnate da verificare dipendono da una norma e vanno confrontate con quella in uso. I nodi sono schemi adattati: non sostituiscono il progetto del dettaglio. Nodi e stratigrafie si vedono fino a 1:150, con le scritte da 1:20 in giù. I simboli degli impianti e i segni di disegno hanno una misura fissa sulla carta, quindi sul disegno cambiano grandezza con la scala.'
   },
@@ -27795,19 +27846,19 @@ comando({
     oggetti: { tipo: 'oggetti', descrizione: 'Gli oggetti di cui si muove la maniglia', invito: 'Seleziona gli oggetti' },
     da: { tipo: 'punto', descrizione: 'Dove sta la maniglia: estremo, vertice, punto medio, centro, quadrante, punto di inserimento. Con modo ruota: il punto di inserimento o il centro' },
     a: { tipo: 'punto', facoltativo: true, descrizione: 'Dove va portata. Con modo ruota: un punto nella direzione verso cui l\'oggetto deve guardare. Con modo togli e dritto non serve' },
-    modo: { tipo: 'scelta', valori: ['maniglia', 'lato', 'aggiungi', 'togli', 'curva', 'dritto', 'ruota'], predefinito: 'maniglia', descrizione: 'maniglia: sposta quel punto; lato: sposta il lato di una polilinea preso dal suo punto medio; aggiungi, togli: un vertice; curva: il lato diventa curvo e passa per il punto; dritto: un lato curvo torna dritto; ruota: gira blocchi, testi, ellissi e rette' }
+    modo: { tipo: 'scelta', valori: ['maniglia', 'lato', 'parete', 'aggiungi', 'togli', 'curva', 'dritto', 'ruota'], predefinito: 'maniglia', descrizione: 'maniglia: sposta quel punto; lato: sposta il lato di una polilinea preso dal suo punto medio; parete: un pezzo appoggiato a un muro va contro il muro più vicino al punto; aggiungi, togli: un vertice; curva: il lato diventa curvo e passa per il punto; dritto: un lato curvo torna dritto; ruota: gira blocchi, testi, ellissi e rette' }
   },
   aiuto: {
     breve: 'Cambia gli oggetti selezionati trascinando i loro quadratini: estremi, vertici, punti medi, centri, quadranti, punti di inserimento.',
     passi: ['Seleziona uno o più oggetti: compaiono i quadratini.', 'Trascina un quadratino dove serve. In alternativa fai clic sul quadratino, poi un clic dove va portato.', 'Durante lo spostamento si possono scrivere una misura, per esempio 1,50 nella direzione del cursore, o le coordinate, per esempio @1;0.'],
-    opzioni: 'Dopo il clic su un vertice o su un punto medio: Aggiungi mette un vertice in più, Togli toglie il vertice, Lato sposta solo quel lato, Curva lo fa diventare un arco perché passi per il punto indicato, Dritto raddrizza un lato curvo. Con il mouse: Ctrl e trascinamento di un punto medio aggiunge un vertice, Ctrl e clic su un vertice lo toglie. Il tondino accanto a un blocco o a un testo lo ruota: vale anche l\'angolo scritto.',
+    opzioni: 'Un pezzo appoggiato a un muro resta contro un muro, il più vicino al cursore: Libero lo stacca, Muro lo riattacca; le coordinate scritte valgono come sono. Dopo il clic su un vertice o su un punto medio: Aggiungi mette un vertice in più, Togli toglie il vertice, Lato sposta solo quel lato, Curva lo fa diventare un arco perché passi per il punto indicato, Dritto raddrizza un lato curvo. Con il mouse: Ctrl e trascinamento di un punto medio aggiunge un vertice, Ctrl e clic su un vertice lo toglie. Il tondino accanto a un blocco o a un testo lo ruota: vale anche l\'angolo scritto.',
     esempio: 'MG 4;0 4;2',
     attenzione: 'Il punto medio di una linea, di un muro o di un lato sposta tutto l\'oggetto; quello di un lato curvo ne cambia la curva. Se due oggetti selezionati hanno un quadratino nello stesso punto si muovono insieme. Porte e finestre scorrono lungo il loro muro e lo seguono quando si muove. Oltre 200 oggetti selezionati i quadratini non ci sono.'
   },
   esegui(ctx, { oggetti, da, a, modo }) {
     const { buoni, coda } = modUsabili(ctx, oggetti, 'cambiare'), cambi = manCambi(ctx.doc, buoni.map(o => o.id), da, a, modo);
     for (const { id, campi } of cambi) ctx.t.cambia(id, campi);
-    const quanto = a ? misura(pDist(da, a)) + ' m' : '', fatto = { maniglia: 'Maniglia spostata di ' + quanto, lato: 'Lato spostato di ' + quanto, aggiungi: 'Vertice aggiunto', togli: 'Vertice tolto', curva: 'Lato curvo', dritto: 'Lato raddrizzato', ruota: a ? 'Direzione ' + gradi(pAngolo(da, a)) : '' }[modo];
+    const quanto = a ? misura(pDist(da, a)) + ' m' : '', fatto = { maniglia: 'Maniglia spostata di ' + quanto, lato: 'Lato spostato di ' + quanto, parete: 'Pezzo spostato contro il muro', aggiungi: 'Vertice aggiunto', togli: 'Vertice tolto', curva: 'Lato curvo', dritto: 'Lato raddrizzato', ruota: a ? 'Direzione ' + gradi(pAngolo(da, a)) : '' }[modo];
     return { cambiati: cambi.map(c => c.id), messaggio: fatto + (cambi.length > 1 ? ', ' + conta(cambi.length, 'oggetto', 'oggetti') : '') + coda };
   },
   *guida(ctx) {
@@ -27823,13 +27874,16 @@ comando({
       const angolo = yield chiedi.angolo('Nuova direzione', { da: m.perno, anteprima: p => (pUguali(p, m.perno) ? [] : [{ tipo: 'linea', da: m.perno, a: p }, ...manFantasmi(ctx, ids, m.perno, 'ruota')(p)]) });
       return void ctx.esegui({ oggetti: ids, da: m.perno, a: pPolare(m.perno, 1, angolo), modo: 'ruota' });
     }
-    for (let modo = 'maniglia'; ;) {
-      const opzioni = [...(m.aggiungi && modo !== 'aggiungi' ? ['Aggiungi'] : []), ...(m.togli ? ['Togli'] : []), ...(m.lato && modo !== 'lato' ? ['Lato'] : []), ...(m.curva && !m.dritto && modo !== 'curva' ? ['Curva'] : []), ...(m.dritto ? ['Dritto'] : [])];
+    // se con il pezzo si muove altro che sta nello stesso punto, ci si sposta come sempre
+    for (let modo = m.parete && manCambi(ctx.doc, ids, m.p, m.p).length === 1 ? 'parete' : 'maniglia'; ;) {
+      const opzioni = [...(m.parete ? [modo === 'parete' ? 'Libero' : 'Muro'] : []), ...(m.aggiungi && modo !== 'aggiungi' ? ['Aggiungi'] : []), ...(m.togli ? ['Togli'] : []), ...(m.lato && modo !== 'lato' ? ['Lato'] : []), ...(m.curva && !m.dritto && modo !== 'curva' ? ['Curva'] : []), ...(m.dritto ? ['Dritto'] : [])];
       const a = yield chiedi.punto(modo === 'aggiungi' ? 'Posizione del vertice nuovo' : modo === 'lato' ? 'Nuova posizione del lato' : modo === 'curva' ? 'Un punto per cui deve passare l\'arco' : m.titolo + ', nuova posizione', { da: m.p, opzioni,
         anteprima: p => [{ tipo: 'linea', da: m.p, a: p }, ...manFantasmi(ctx, ids, m.p, modo)(p)] });
       if (a.opzione === 'Togli' || a.opzione === 'Dritto') return void ctx.esegui({ oggetti: ids, da: m.p, modo: a.opzione.toLowerCase() });
-      if (a.opzione) { modo = a.opzione.toLowerCase(); continue; }
+      if (a.opzione) { modo = { Libero: 'maniglia', Muro: 'parete' }[a.opzione] || a.opzione.toLowerCase(); continue; }
       if (pUguali(a, m.p)) return void ctx.di('Il quadratino è rimasto dov\'era');
+      if (modo === 'parete' && ctx.esatto) modo = 'maniglia';
+      if (modo === 'parete' && pUguali(m.parete(a).pos, m.p)) return void ctx.di('Il pezzo è rimasto dov\'era: per staccarlo dal muro scegli Libero');
       return void ctx.esegui({ oggetti: ids, da: m.p, a, modo });
     }
   }
@@ -28436,25 +28490,34 @@ comando({
   parametri: {
     oggetti: { tipo: 'oggetti', descrizione: 'Gli oggetti da spostare', invito: 'Seleziona gli oggetti da spostare' },
     da: { tipo: 'punto', descrizione: 'Il punto base' },
-    a: { tipo: 'punto', descrizione: 'Dove deve finire il punto base' }
+    a: { tipo: 'punto', descrizione: 'Dove deve finire il punto base' },
+    aggancia: { tipo: 'booleano', predefinito: false, descrizione: 'true: i pezzi da parete appoggiati a un muro restano appoggiati, al muro più vicino all\'arrivo, e si girano di conseguenza. Senza, lo spostamento è quello esatto' }
   },
   aiuto: {
     breve: 'Sposta gli oggetti selezionati da un punto a un altro.',
     passi: ['Seleziona gli oggetti e premi Invio.', 'Indica il punto base: un punto qualsiasi da cui misurare lo spostamento.', 'Indica il punto di arrivo, con un clic o con le coordinate relative, per esempio @1,50;0.'],
+    opzioni: 'Un pezzo appoggiato a un muro, per esempio un wc, resta contro un muro: il più vicino all\'arrivo. Una fila di pezzi sulla stessa parete resta in fila. Libero li stacca, Muro li riattacca. Le coordinate scritte valgono come sono.',
     esempio: 'M tutto Invio 0;0 @1,50;0',
     attenzione: 'Se ci sono già oggetti selezionati il comando lavora su quelli. Gli oggetti dei lucidi bloccati restano dove sono.'
   },
-  esegui(ctx, { oggetti, da, a }) {
+  esegui(ctx, { oggetti, da, a, aggancia }) {
     if (pUguali(da, a)) throw erroreUtente('Sposta: punto base e punto di arrivo coincidono');
     const { buoni, coda } = modUsabili(ctx, oggetti, 'spostare');
-    const cambiati = modApplica(ctx, buoni, matTrasla(a[0] - da[0], a[1] - da[1]));
-    return { cambiati, messaggio: conta(cambiati.length, 'oggetto spostato', 'oggetti spostati') + ' di ' + misura(pDist(da, a)) + ' m' + coda };
+    const parete = aggancia ? edilLungoParete(ctx.doc, buoni, da, a) : null, cambiati = modApplica(ctx, buoni, parete || matTrasla(a[0] - da[0], a[1] - da[1]));
+    return { cambiati, messaggio: conta(cambiati.length, 'oggetto spostato', 'oggetti spostati') + (parete ? ' contro il muro' : ' di ' + misura(pDist(da, a)) + ' m') + coda };
   },
   *guida(ctx) {
     const oggetti = yield* modScelta(ctx, 'Seleziona gli oggetti da spostare');
     const da = yield chiedi.punto('Punto base');
-    const a = yield chiedi.punto('Punto di arrivo', { da, anteprima: p => [{ tipo: 'linea', da, a: p }, ...modFantasmi(ctx, oggetti, matTrasla(p[0] - da[0], p[1] - da[1]))] });
-    ctx.esegui({ oggetti, da, a });
+    const pezzi = oggetti.map(id => docOggetto(ctx.doc, id)).filter(o => lucidoUsabile(ctx.doc, o)), appoggiati = pezzi.length > 0 && !!edilLungoParete(ctx.doc, pezzi, da, da);
+    for (let muro = appoggiati; ;) {
+      const dove = p => (muro && edilLungoParete(ctx.doc, pezzi, da, p)) || matTrasla(p[0] - da[0], p[1] - da[1]);
+      const a = yield chiedi.punto('Punto di arrivo', { da, ...(appoggiati ? { opzioni: [muro ? 'Libero' : 'Muro'] } : {}), anteprima: p => [{ tipo: 'linea', da, a: p }, ...modFantasmi(ctx, oggetti, dove(p))] });
+      if (a.opzione) { muro = a.opzione === 'Muro'; continue; }
+      if (ctx.esatto) muro = false;
+      if (muro && !pUguali(da, a) && pUguali(matPunto(dove(a), pezzi[0].pos), pezzi[0].pos)) return void ctx.di('I pezzi sono rimasti dov\'erano: per staccarli dal muro scegli Libero');
+      return void ctx.esegui({ oggetti, da, a, ...(muro ? { aggancia: true } : {}) });
+    }
   }
 });
 
@@ -31461,10 +31524,10 @@ comando({
 });
 
 // ---------- INSERISCI: un blocco della libreria o del disegno ----------
-// libPosa(doc, punto, { angolo, muro, zoom }) -> { pos, angolo }: dove va il blocco. Un blocco da parete vicino a un muro ci si appoggia.
-const libRaggio = zoom => Math.min(1, Math.max(0.3, 30 / zoom));   // entro quanti metri un blocco da parete sente il muro
-function libPosa(doc, punto, { angolo = 0, muro = false, zoom = 60 } = {}) {
-  const preso = muro ? edilAggancioMuro(doc, punto, libRaggio(zoom)) : null;
+// libPosa(doc, blocco, punto, { angolo, scala, muro, entro }) -> { pos, angolo }: dove va il blocco. Con muro: true si appoggia al muro più vicino, entro
+// quella distanza, e negli angoli si ferma a filo.
+function libPosa(doc, b, punto, { angolo = 0, scala = 1, muro = false, entro = EDIL_VICINO } = {}) {
+  const preso = muro ? edilAggancioMuro(doc, punto, entro, edilSporge([{ b, pos: [0, 0], angolo, scala }], [0, 0], 0)) : null;
   return preso ? { pos: preso.pos, angolo: aNorma(preso.angolo + angolo), muro: preso.muro } : { pos: punto, angolo: aNorma(angolo), muro: null };
 }
 // libInVano(doc, blocco, nomeVano, parete) -> { pos, angolo }: al centro del vano, oppure a metà di una sua parete per i blocchi da parete
@@ -31491,8 +31554,8 @@ comando({
   },
   aiuto: {
     breve: 'Inserisce nel disegno un blocco della libreria (sanitari, cucina, arredi, impianti, verde, strade, spazi esterni, simboli) o un blocco salvato nel disegno.',
-    passi: ['Scrivi il nome del blocco, oppure sceglilo dal pannello Libreria.', 'Indica il punto d\'inserimento: un blocco da parete vicino a un muro ci si appoggia e si gira da solo.'],
-    opzioni: 'Ruota: gira il blocco di 90 gradi. Specchia: lo ribalta da destra a sinistra. Angolo: una rotazione qualsiasi. Fattore: un fattore di scala, 1 lascia le misure reali. Libero o Muro: spegne o accende l\'appoggio al muro.',
+    passi: ['Scrivi il nome del blocco, oppure sceglilo dal pannello Libreria.', 'Indica il punto d\'inserimento: un blocco da parete, come un wc o un armadio, sta già contro il muro più vicino al cursore, girato nel verso giusto: basta un clic.'],
+    opzioni: 'Ruota: gira il blocco di 90 gradi. Specchia: lo ribalta da destra a sinistra. Angolo: una rotazione qualsiasi. Fattore: un fattore di scala, 1 lascia le misure reali. Libero o Muro: stacca il blocco dal muro o ce lo riattacca. Negli angoli il blocco si ferma a filo. Letti, divani, scrivanie e i pezzi di fuori, come le panchine, si appoggiano solo entro 0,50 m da un muro; lo stesso vale per un punto scritto come coordinate.',
     esempio: 'I LETTO-MATRIMONIALE 2;3 Invio',
     attenzione: 'Il dettaglio del blocco segue la scala del disegno (comando SD): più è lontana e più il blocco è semplice, fino a diventare un segno o a sparire. I simboli degli impianti hanno una misura fissa sulla carta.'
   },
@@ -31500,8 +31563,8 @@ comando({
     const b = libTrova(ctx.doc, blocco);
     if (!b) throw erroreUtente('Il blocco ' + blocco + ' non c\'è, oppure il nome ne indica più di uno. L\'elenco lo dà il comando LIBRERIA', 'argomento');
     if (!punto && !vano) throw erroreUtente('Serve il punto d\'inserimento, oppure il nome di un vano', 'argomento');
-    const posto = punto ? libPosa(ctx.doc, punto, { angolo, muro: aggancia && !!b.muro, zoom: 60 }) : libInVano(ctx.doc, b, vano, parete);
-    if (punto && aggancia && b.muro && !posto.muro) throw erroreUtente('Nessun muro entro ' + misura(libRaggio(60)) + ' m da ' + coppia(punto) + ': avvicina il punto alla faccia del muro, oppure togli aggancia', 'argomento');
+    const posto = punto ? libPosa(ctx.doc, b, punto, { angolo, scala, muro: aggancia && !!b.muro }) : libInVano(ctx.doc, b, vano, parete);
+    if (punto && aggancia && b.muro && !posto.muro) throw erroreUtente('Nessun muro entro ' + misura(EDIL_VICINO) + ' m da ' + coppia(punto) + ': avvicina il punto alla faccia del muro, oppure togli aggancia', 'argomento');
     if (!punto) posto.angolo = aNorma(posto.angolo + angolo);
     libMetti(ctx, b);
     const id = ctx.t.aggiungi({ tipo: 'inserimento', blocco: b.nome, pos: posto.pos, angolo: posto.angolo, scala, ...(specchio ? { specchio: true } : {}), ...libSulLucido(ctx, lucido, b.lucido) });
@@ -31514,7 +31577,8 @@ comando({
     if (!b) throw erroreUtente('Il blocco ' + nome + ' non c\'è, oppure il nome ne indica più di uno. L\'elenco lo dà il comando LIBRERIA');
     let angolo = 0, specchio = false, scala = 1, muro = !!b.muro;
     for (;;) {
-      const posa = p => libPosa(ctx.doc, p, { angolo, muro, zoom: ctx.vista.zoom });
+      // un punto scritto vale com'è, salvo che sia già vicino a un muro
+      const posa = (p, entro = edilEntro(b)) => libPosa(ctx.doc, b, p, { angolo, scala, muro, entro });
       const r = yield chiedi.punto('Punto d\'inserimento di ' + b.nome, { opzioni: ['Ruota', 'Specchia', 'Angolo', 'Fattore', ...(b.muro ? [muro ? 'Libero' : 'Muro'] : [])],
         anteprima: p => { const posto = posa(p); return [{ tipo: 'inserimento', blocco: b.nome, pos: posto.pos, angolo: posto.angolo, scala, specchio }]; } });
       if (r.opzione === 'Ruota') angolo = aNorma(angolo + 90);
@@ -31523,7 +31587,7 @@ comando({
       else if (r.opzione === 'Fattore') scala = yield chiedi.distanza('Fattore di scala', { predefinito: scala });
       else if (r.opzione === 'Libero') muro = false;
       else if (r.opzione === 'Muro') muro = true;
-      else { const posto = posa(r); return void ctx.esegui({ blocco: b.nome, punto: posto.pos, angolo: posto.angolo, scala, specchio }); }
+      else { const posto = posa(r, ctx.esatto ? EDIL_VICINO : undefined); return void ctx.esegui({ blocco: b.nome, punto: posto.pos, angolo: posto.angolo, scala, specchio }); }
     }
   }
 });
@@ -36838,7 +36902,7 @@ function vistaImpostazioni() {
 
     // versione e firma in fondo (R2, R7): lo stesso numero della schermata di avvio, perché arriva dalla stessa fonte (R11).
     // Se una versione nuova aspetta, qui resta il pulsante per passarci anche dopo che l'avviso è andato via (R9).
-    el('footer.piede', {}, el('span', { testo: 'lucido' }), el('span.mono', { id: 'versione', testo: 'versione 0.16.0' }), el('b', { testo: 'nautargo' }),
+    el('footer.piede', {}, el('span', { testo: 'lucido' }), el('span.mono', { id: 'versione', testo: 'versione 0.17.0' }), el('b', { testo: 'nautargo' }),
       aggiorna && el('button.btn', { type: 'button', id: 'aggiorna', testo: 'Aggiorna alla versione nuova', onclick: aggiorna }))
   ];
 }
@@ -37867,7 +37931,7 @@ let aggiorna = null;   // quando una versione nuova è pronta: la funzione che c
 function servizio() {
   // dopo un aggiornamento chiesto da qui, la pagina ricaricata lo conferma
   try {
-    if (sessionStorage.getItem('lucido-aggiornata')) { sessionStorage.removeItem('lucido-aggiornata'); avviso('Aggiornata alla versione 0.16.0'); }
+    if (sessionStorage.getItem('lucido-aggiornata')) { sessionStorage.removeItem('lucido-aggiornata'); avviso('Aggiornata alla versione 0.17.0'); }
   } catch (e) {}
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   const sw = navigator.serviceWorker;
