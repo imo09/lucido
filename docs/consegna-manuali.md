@@ -43,4 +43,3 @@ Le 234 regole segnate da verificare, su 448. Stanno su 56 pagine: conviene andar
 1. **Blocco X**: le regole di genere `controllo` diventano controlli sulla descrizione dell'edificio, con esito errore, avviso o consiglio, quale regola, dove e quanto manca. Banco di prova: i 195 ambienti tipo.
 2. **Blocco Y**: una forma 3D per famiglia, regolabile; pianta con lo stesso ingombro di oggi. Un tipo entra in viste, 3D e IFC con `vstForma` (`moduli/viste.md`).
 3. Si mostrano all'autore sanitari, cucina e arredi in pianta, prospetto, sezione e 3D. Le altre categorie dopo il suo ok.
-4. **Prima di X**: gli strumenti dell'assistente caricati a richiesta (`piattaforma.md`, L). Senza, non c'è posto per comandi nuovi.

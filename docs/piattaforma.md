@@ -142,12 +142,10 @@ Si comincia da sanitari, cucina e arredi (116 voci): servono anche al design di 
 1. **[deciso] Più icone**, anche nei menu. [fatto]: ogni comando, ogni voce di menu e ogni voce del clic destro ne ha una, disegnata come le altre (`src/52-icone.js`), e `prove/icone-schermo.test.mjs` impedisce di aggiungerne senza, o di metterne due uguali nello stesso menu.
 2. **Difetto trovato** [fatto]: con un menu aperto, la scheda del suggerimento di una voce della barra dei menu si apre sotto il pulsante e copre le prime voci. Riprodotto a 1440 x 900: clic su Strumenti, piccolo movimento del mouse sulla barra, attesa. Con un menu aperto ora hanno la scheda solo le sue voci, di lato (`suggLibero`, `src/66-suggerimenti.js`).
 
-3. **Strumenti dell'assistente a richiesta [proposto]**: oggi ogni richiesta porta tutti i 127 comandi, 127.705 caratteri, e ogni comando nuovo allunga l'elenco. Accorciare i testi non basta più.
-   - **Come**: il servizio ammette strumenti dichiarati ma non caricati (`defer_loading: true`): il modello li riceve solo quando una ricerca li nomina. Restano sempre presenti lettura e comandi di base: 31 strumenti, 30.572 caratteri, il 23,94% di oggi. L'insieme esatto si sceglie scrivendo il codice.
-   - **Ricerca nostra, non del servizio**: uno strumento `cerca_strumenti` che usa nomi, sigle, alias e guida del registro, in italiano, e risponde con blocchi `tool_reference`. Si prova senza rete. Le istruzioni elencano i gruppi, così il modello sa che cosa può cercare.
-   - **Attenzione**: le descrizioni accorciate con "Come in ..." (`assLeggeri`) rimandano a strumenti che potrebbero non essere caricati. Per quelli a richiesta i testi tornano interi: non pesano finché non servono. Uno strumento a richiesta non può avere `cache_control`.
-   - **Il limite cambia**: la prova non misura più l'elenco intero ma la parte sempre caricata, sotto 32.000 caratteri. I comandi possono crescere senza toccarla.
-   - **Da provare con la chiave vera**: che il modello cerchi quando serve, e quanto costa una conversazione prima e dopo. Fonte: documentazione del servizio, "Tool search tool".
+3. **[deciso] Strumenti dell'assistente a richiesta** [fatto]: prima ogni richiesta portava tutti i comandi, 127.705 caratteri, e ogni comando nuovo allungava l'elenco.
+   - **Sempre presenti**: lettura, ricerca e 22 comandi di base (`ASS_SEMPRE`), 30.783 caratteri, il 24,10% di prima. La prova tiene questa parte sotto 32.000.
+   - **A richiesta**: gli altri 98 comandi, con i testi interi. Il modello li carica con `cerca_strumenti`, per nome o a parole italiane. La ricerca è di lucido, non del servizio, e si prova senza rete.
+   - **Da provare con la chiave vera**: che il modello cerchi quando serve, e quanto costa una conversazione prima e dopo.
 
 ## M. Blocchi di lavoro
 
@@ -161,7 +159,7 @@ Un blocco è una sessione, come in `piano.md`. L'ordine è **[deciso]**, tranne 
 | 2 | U [fatto] | icone per tutte le voci, difetto della scheda sui menu | - |
 | 3 | V [fatto] | modello dell'edificio: piani, solai, tetti, vani; descrizione nei contratti | - |
 | 4 | W [fatto] | sezioni, prospetti, IFC; vista 3D con three.js e cubo di navigazione | V |
-| 5 | X | prima gli strumenti dell'assistente a richiesta (L3), poi regole come controlli, provate sugli ambienti tipo | V, `consegna-manuali.md` |
+| 5 | X | regole come controlli, provate sugli ambienti tipo | V, `consegna-manuali.md` |
 | 6 | Y | oggetti in 3D: prima sanitari, cucina e arredi, poi tutte le altre categorie | W |
 | 7 | Z | strutture e impianti di massima | W, X |
 | 8 | N | computo e costi | V, Y |

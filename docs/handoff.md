@@ -335,7 +335,25 @@ Versione 0.13.0. Documento: `moduli/viste.md`; contratto: sezione O.
 
 1. L'autore ha guardato e approvato 3D, sezioni e prospetti: si passa al blocco X.
 2. **Manuali**: che cosa cercare e in quale forma sta in `consegna-manuali.md`; le tabelle da riempire in `misure/`. Le riempie chi può aprire i manuali interi.
-3. **Prima dei comandi nuovi**: gli strumenti dell'assistente caricati a richiesta (`piattaforma.md`, L3). Non aspetta i manuali.
-4. **Blocco X**, poi **blocco Y** da sanitari, cucina e arredi: esempi in pianta, prospetto, sezione e 3D, e le altre categorie dopo l'ok dell'autore.
-5. Le richieste di unione si uniscono solo con l'ok dell'autore. Z, N, N2 e Z2 non si toccano.
-6. **Da provare a mano**: un IFC in un programma BIM, il 3D su un telefono vero.
+3. **Blocco X**, poi **blocco Y** da sanitari, cucina e arredi: esempi in pianta, prospetto, sezione e 3D, e le altre categorie dopo l'ok dell'autore.
+4. Le richieste di unione si uniscono solo con l'ok dell'autore. Z, N, N2 e Z2 non si toccano.
+5. **Da provare a mano**: un IFC in un programma BIM, il 3D su un telefono vero.
+
+## Strumenti dell'assistente a richiesta
+
+Versione 0.13.1. Documento: `moduli/assistente.md`, D7 e D8; contratto: D1, punto 5.
+
+### Fatto
+
+1. [fatto] **Strumenti a richiesta**: sempre presenti 30 strumenti (30.783 caratteri), gli altri 98 comandi si caricano con `cerca_strumenti`. Il limite non riguarda più i comandi nuovi.
+2. [fatto] **Conversazioni riprese dopo un aggiornamento**: il servizio può rifiutare il ragionamento nato con altri strumenti o istruzioni. Ora si toglie, e la conversazione continua.
+
+### Scelte
+
+1. **Ricerca di lucido e non del servizio**: cerca in italiano nel registro, e si prova senza rete.
+2. **Elenco dei nomi nella descrizione della ricerca**: il modello sa che cosa esiste e di solito carica per nome, senza tentativi.
+
+### Da dove riprendere
+
+1. I punti della voce "Blocco W": manuali, blocco X, blocco Y.
+2. **Da provare con la chiave vera**: una richiesta che usa un tetto o una tavola; che la ricerca parta, e la spesa prima e dopo.

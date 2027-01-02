@@ -27,7 +27,7 @@ const assConvDi = () => (assConv && assConv.lavoro === W ? assConv : (assConv = 
 
 // ---------- il pannello ----------
 const ASS_LETTURE_NOMI = { leggi_riassunto: 'Legge il riassunto del disegno', leggi_lucidi: 'Legge i lucidi', leggi_oggetti: 'Legge gli oggetti', leggi_misura: 'Misura', guarda: 'Guarda il disegno',
-  proposta_verifiche: 'Annota le verifiche', allegato_sotto: 'Mette un allegato sotto il disegno' };
+  proposta_verifiche: 'Annota le verifiche', cerca_strumenti: 'Cerca altri comandi', allegato_sotto: 'Mette un allegato sotto il disegno' };
 
 function assPannello() {
   if (!assRadice) assRadice = assCostruisci();
