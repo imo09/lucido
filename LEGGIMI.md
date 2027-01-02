@@ -21,6 +21,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 | `docs/importazione-comandi.md` | analisi e scelte per importare un elenco di comandi (blocco E) |
 | `docs/marchio/` | il marchio su scuro, su chiaro e a un colore |
 | `docs/consegna-manuali.md` `docs/misure/` | che cosa cercare nei manuali per regole e altezze, con le tabelle da riempire |
+| `docs/bozze/` | bozze dei blocchi che restano (Z, N, N2, Z2, verifica termica): pagina da guardare, dati veri dal motore, scelte da prendere |
 | `docs/handoff.md` | lo stato del lavoro, versione per versione |
 | `CLAUDE.md` | istruzioni brevi per chi riprende il lavoro: che cosa leggere, comandi, vincoli |
 

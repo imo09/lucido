@@ -168,6 +168,8 @@ Un blocco è una sessione, come in `piano.md`. L'ordine è **[deciso]**, tranne 
 
 Prima del codice di T, V e W si aggiornano i contratti (B, H6, H7, M) e le scelte di `progetto.md`.
 
+Per Z, N, N2, Z2 e la verifica termica ci sono le bozze in `bozze/LEGGIMI.md`, con le scelte da prendere: sono [proposto] finché l'autore non risponde.
+
 ## N. Punti aperti
 
 1. **Skill vera in una chat nuova**: la skill c'è (`moduli/skill.md`); la prova in una chat la fa l'autore.

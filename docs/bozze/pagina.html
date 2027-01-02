@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lucido - bozze dei prossimi blocchi</title>
+<style>
+/*CARATTERI*/
+/*TEMI*/
+:root { --tenue: color-mix(in srgb, var(--ink-piombo) 50%, var(--tavolo)); --vero: var(--ok); --bozza: var(--proposta); }
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--fondo); color: var(--testo); font: 15px/1.45 "Space Grotesk", system-ui, sans-serif; overflow-wrap: anywhere; }
+h1, h2, h3, h4, p, ul, ol { margin: 0; padding: 0; }
+button, input, select { font: inherit; color: inherit; }
+.mono, td.n, .riga-comando, input.n { font-family: "Space Mono", ui-monospace, monospace; font-size: 13px; }
+.tenue { color: var(--testo-2); }
+.pagina { max-width: 1320px; margin: 0 auto; padding: 0 16px 48px; }
+
+/* testata e schede */
+.testa { display: flex; align-items: center; gap: 12px; padding: 14px 0 10px; flex-wrap: wrap; }
+.testa svg { width: 30px; height: 30px; flex: none; }
+.testa h1 { font-size: 20px; font-weight: 600; }
+.testa .sotto { color: var(--testo-2); font-size: 14px; flex: 1 1 260px; }
+.segmenti { display: inline-flex; padding: 3px; gap: 2px; background: var(--carta); border: 1px solid var(--linea); border-radius: 10px; flex-wrap: wrap; }
+.segmenti button { min-height: 32px; padding: 0 11px; border: 1px solid transparent; border-radius: 7px; background: none; cursor: pointer; font-size: 14px; white-space: nowrap; }
+.segmenti button[aria-pressed="true"] { background: var(--accento); color: var(--su-accento); font-weight: 600; }
+.segmenti button:focus-visible, .schede button:focus-visible, .btn:focus-visible, input:focus-visible { outline: 2px solid var(--accento-testo); outline-offset: 1px; }
+.schede { position: sticky; top: 0; z-index: 5; display: flex; gap: 4px; padding: 8px 0; background: var(--fondo); border-bottom: 1px solid var(--linea); overflow-x: auto; }
+.schede button { flex: none; min-height: 40px; padding: 0 14px; border: 1px solid var(--linea); border-radius: 10px; background: var(--carta); cursor: pointer; white-space: nowrap; }
+.schede button b { font-weight: 600; margin-right: 6px; color: var(--accento-testo); }
+.schede button[aria-selected="true"] { background: var(--rialzo); border-color: var(--contorno); box-shadow: inset 0 -3px 0 var(--accento); }
+.legenda { display: flex; gap: 14px; flex-wrap: wrap; padding: 10px 0 0; font-size: 13px; color: var(--testo-2); }
+.ch { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid; white-space: nowrap; vertical-align: 1px; }
+.ch.vero { color: var(--vero); border-color: var(--vero); }
+.ch.bozza { color: var(--bozza); border-color: var(--proposta-linea); background: var(--proposta-fondo); }
+.ch.segna { color: var(--accento-testo); border-color: var(--accento-testo); background: var(--accento-fondo); }
+
+/* sezioni */
+section.blocco { padding-top: 18px; }
+.titolo-blocco { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.titolo-blocco h2 { font-size: 24px; font-weight: 600; }
+.titolo-blocco .sigla { font-family: "Space Mono", monospace; font-size: 14px; padding: 2px 8px; border-radius: 6px; background: var(--accento-fondo); color: var(--accento-testo); }
+.in-breve { color: var(--testo-2); max-width: 900px; margin-bottom: 14px; }
+h3 { font-size: 16px; font-weight: 600; margin: 22px 0 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.due { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.carta { background: var(--carta); border: 1px solid var(--linea); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+.carta h4 { font-size: 15px; font-weight: 600; margin-bottom: 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.carta ol, .carta ul { padding-left: 20px; display: grid; gap: 5px; }
+.scelte { counter-reset: s; list-style: none; padding: 0 !important; }
+.scelte > li { padding: 10px 12px; background: var(--rialzo); border: 1px solid var(--linea); border-radius: 10px; }
+.scelte > li > b:first-child { font-family: "Space Mono", monospace; font-size: 13px; color: var(--accento-testo); margin-right: 6px; }
+.scelte .opz { display: grid; gap: 3px; margin-top: 5px; color: var(--testo-2); }
+.scelte .opz span b { color: var(--testo); font-weight: 600; margin-right: 4px; }
+.scelte .cons { color: var(--ok); font-weight: 600; font-size: 12px; margin-left: 4px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th { text-align: left; font-weight: 600; color: var(--testo-2); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; padding: 6px 8px; border-bottom: 1px solid var(--contorno); white-space: nowrap; }
+td { padding: 5px 8px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+table.chiavi td:first-child { white-space: nowrap; color: var(--testo-2); }
+.scorri { overflow-x: auto; }
+code { font-family: "Space Mono", monospace; font-size: 13px; background: var(--campitura); padding: 0 4px; border-radius: 4px; }
+.btn { min-height: 34px; padding: 0 12px; border: 1px solid var(--contorno); border-radius: 8px; background: var(--rialzo); cursor: pointer; }
+.btn.primo { background: var(--accento); border-color: var(--accento); color: var(--su-accento); font-weight: 600; }
+
+/* la finta finestra dell'app */
+.app { border: 1px solid var(--contorno); border-radius: 12px; overflow: hidden; background: var(--fondo); box-shadow: 0 6px 22px rgb(0 0 0 / .12); }
+.app-barra { display: flex; align-items: center; gap: 14px; padding: 7px 12px; background: var(--carta); border-bottom: 1px solid var(--linea); font-size: 14px; }
+.app-barra svg { width: 20px; height: 20px; flex: none; }
+.app-barra .nome { font-weight: 600; font-size: 16px; }
+.app-barra .menu { display: flex; gap: 14px; color: var(--testo-2); flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+.app-barra .doc { font-weight: 600; white-space: nowrap; }
+.app-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; min-height: 420px; }
+.app-corpo.largo { grid-template-columns: minmax(0, 1fr); }
+.app-tela { position: relative; background: var(--tavolo); min-width: 0; background-image: radial-gradient(var(--griglia) 1px, transparent 1px); background-size: 18px 18px; }
+.app-tela > svg { display: block; width: 100%; height: auto; max-height: 560px; }
+.app-tela { display: flex; flex-direction: column; }
+.app-tela .sopra-tela { order: -1; padding: 10px 10px 0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.etichetta-vista { padding: 5px 10px; background: var(--carta); border: 1px solid var(--linea); border-radius: 8px; font-size: 13px; color: var(--testo-2); }
+.app-pannelli { background: var(--carta); border-left: 1px solid var(--linea); min-width: 0; font-size: 14px; }
+.pannello { padding: 10px 12px 12px; border-bottom: 1px solid var(--linea); }
+.pannello > h4 { font-size: 14px; font-weight: 600; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.pannello .voce { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.pannello .voce span:last-child { font-family: "Space Mono", monospace; font-size: 13px; color: var(--testo-2); text-align: right; }
+.pannello .tema { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 6px; border: 1px solid transparent; border-radius: 7px; background: none; cursor: pointer; text-align: left; }
+.pannello .tema[aria-pressed="true"] { background: var(--accento-fondo); border-color: var(--accento-testo); }
+.pannello .tema i { width: 12px; height: 12px; border-radius: 3px; flex: none; background: var(--ink-nero); }
+.pannello .tema[data-z="strutture"] i { background: var(--ink-rosso); }
+.pannello .tema[data-z="elettrico"] i { background: var(--ink-verde); }
+.pannello .tema[data-z="idrico"] i { background: var(--ink-azzurro); }
+.stacco { margin-top: 16px; }
+.riga-comando { display: flex; gap: 10px; padding: 8px 12px; background: var(--rialzo); border-top: 1px solid var(--linea); color: var(--testo-2); align-items: baseline; flex-wrap: wrap; }
+.riga-comando b { color: var(--testo); font-weight: 400; }
+.riga-comando .esito { color: var(--accento-testo); }
+@media (max-width: 860px) { .app-corpo { grid-template-columns: minmax(0, 1fr); } .app-pannelli { border-left: 0; border-top: 1px solid var(--linea); } }
+
+/* disegni */
+.disegno text { font-family: "Space Grotesk", sans-serif; }
+.bz { stroke: var(--bozza); fill: none; }
+.bz-t { fill: var(--bozza); stroke: none; font-weight: 600; }
+
+/* computo */
+.computo td.gruppo { background: var(--campitura); font-weight: 600; padding-top: 8px; }
+.computo td.gruppo small { display: block; font-weight: 400; color: var(--testo-2); font-size: 12px; }
+.computo input, .lav input, .campi input { width: 84px; min-height: 28px; padding: 0 6px; text-align: right; background: var(--rialzo); border: 1px solid var(--contorno); border-radius: 6px; }
+.computo input::placeholder { color: var(--testo-2); }
+.computo tr.totale td { font-weight: 600; border-top: 2px solid var(--contorno); border-bottom: 0; }
+.computo .vuoto { color: var(--testo-2); }
+.campi { display: flex; gap: 14px; flex-wrap: wrap; align-items: end; margin: 8px 0 12px; }
+.campi label { display: grid; gap: 3px; font-size: 13px; color: var(--testo-2); }
+.campi input[type="date"] { width: 150px; text-align: left; }
+.campi input[type="range"] { width: min(420px, 70vw); padding: 0; border: 0; background: none; }
+.gantt text { font-size: 11px; fill: var(--testo); font-family: "Space Grotesk", sans-serif; }
+.gantt .barra { fill: var(--ink-azzurro); }
+.gantt .barra.fatta { fill: var(--ok); }
+.gantt .barra.corso { fill: var(--accento); }
+.gantt .riga-p { fill: var(--campitura); }
+.gantt .sett { stroke: var(--linea); }
+.gantt .oggi { stroke: var(--no); stroke-width: 2; }
+.gantt .lega { stroke: var(--contorno); fill: none; }
+.immagini { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.immagini figure { margin: 0; background: var(--carta); border: 1px solid var(--linea); border-radius: 10px; overflow: hidden; }
+.immagini img { display: block; width: 100%; height: auto; }
+.immagini figcaption { padding: 8px 10px; font-size: 13px; }
+.immagini figcaption b { display: block; font-weight: 600; font-size: 14px; }
+.flusso { display: flex; gap: 6px; flex-wrap: wrap; align-items: stretch; margin: 6px 0 4px; }
+.flusso div { flex: 1 1 130px; padding: 9px 10px; background: var(--rialzo); border: 1px solid var(--linea); border-radius: 10px; font-size: 13px; }
+.flusso div b { display: block; font-size: 14px; }
+.flusso div.fatto { border-color: var(--ok); }
+.flusso div.nuovo { border-color: var(--proposta-linea); background: var(--proposta-fondo); }
+.nota { font-size: 13px; color: var(--testo-2); margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header class="testa">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 8H16V48H56V56H8Z" fill="var(--testo)"/><path d="M20 8A36 36 0 0 1 56 44H20Z" fill="var(--marchio)"/></svg>
+    <h1>lucido</h1>
+    <p class="sotto">Bozze dei prossimi blocchi, sulla casa di prova del motore</p>
+    <div class="segmenti" role="group" aria-label="Tema"><button type="button" data-tema="chiaro">Chiaro</button><button type="button" data-tema="scuro">Scuro</button></div>
+  </header>
+  <nav class="schede" role="tablist" aria-label="Blocchi" id="schede"></nav>
+  <p class="legenda"><span><span class="ch vero">dal motore</span> esce dal modello di oggi, senza codice nuovo nell'app</span><span><span class="ch bozza">bozza</span> disegnato a mano per mostrare che cosa farebbe il blocco</span><span><span class="ch segna">segnaposto</span> valore messo solo per far vedere il conto: si cambia</span></p>
+
+  <!-- ===================== QUADRO ===================== -->
+  <section class="blocco" id="s-quadro">
+    <div class="titolo-blocco"><h2>Che cosa resta</h2></div>
+    <p class="in-breve">Dopo il blocco Y restano quattro blocchi della piattaforma (Z, N, N2, Z2), la verifica termica del blocco R e alcune voci piccole. Qui sotto c'è una bozza per ognuno, costruita sulla stessa casa: due piani, 131,52 m² netti, muri con strati presi dalla libreria.</p>
+    <div class="flusso" aria-label="Dal modello alle uscite">
+      <div class="fatto"><b>Modello</b>piani, muri, solai, tetto, strati (V, W, Y)</div>
+      <div class="nuovo"><b>Z - temi</b>strutture e impianti come piante dello stesso modello</div>
+      <div class="nuovo"><b>N - quantità</b>ogni strato e ogni pezzo diventa una riga, poi un importo</div>
+      <div class="nuovo"><b>N2 - tempi</b>le righe diventano durate, le durate fasi, le fasi cantiere</div>
+      <div class="nuovo"><b>Z2 - immagini</b>lo stesso modello con sole, ombre e materiali</div>
+    </div>
+    <h3>Ordine e dipendenze</h3>
+    <div class="carta scorri"><table>
+      <thead><tr><th>Ordine</th><th>Blocco</th><th>Che cosa aggiunge</th><th>Parte da</th><th>Che cosa manca per cominciare</th></tr></thead>
+      <tbody>
+        <tr><td>7</td><td><b>Z</b> strutture e impianti di massima</td><td>temi della pianta, griglia di pilastri e travi proposta, punti degli impianti proposti per vano, percorsi indicativi</td><td>W, X: pilastri, travi, simboli degli impianti e controlli ci sono già</td><td>le regole per quanti punti mettere in un vano; la luce massima di una campata</td></tr>
+        <tr><td>8</td><td><b>N</b> computo e costi</td><td>righe di quantità dagli strati e dai pezzi, elenco di voci con prezzo, importo, foglio di calcolo</td><td>V, Y: tipologie con strati, abaco, superfici dei vani</td><td>il criterio di misura; da quale elenco di prezzi si parte</td></tr>
+        <tr><td>9</td><td><b>N2</b> Gantt, fasi, cantiere in 3D</td><td>rese e squadre, sequenza tipo, diagramma, modello alla data, oggetti di cantiere</td><td>N: le quantità per lavorazione</td><td>rese vere; la sequenza tipo; quali oggetti di cantiere servono</td></tr>
+        <tr><td>10</td><td><b>Z2</b> render</td><td>render dal modello con sole e ombre; pacchetto per un servizio di immagini</td><td>Y: forme e materie di tutti gli oggetti</td><td>colore e finitura dei materiali; se usare un servizio esterno</td></tr>
+        <tr><td>-</td><td><b>R</b> verifica termica</td><td>trasmittanza, temperature negli strati, poi condensa</td><td>R: strati e due casi di prova pronti</td><td>i dati dei materiali da un testo europeo</td></tr>
+      </tbody></table></div>
+    <h3>Che cosa c'è in ogni scheda</h3>
+    <div class="due">
+      <div class="carta"><h4>Come leggere le bozze</h4><ol>
+        <li>Una finta finestra di lucido mostra dove starebbe la cosa nuova: pannello, tela, riga di comando.</li>
+        <li>Ciò che porta l'etichetta <span class="ch vero">dal motore</span> è uscito davvero dal motore di oggi con <code>docs/bozze/genera.mjs</code>.</li>
+        <li>Sotto: comandi, dati e file proposti, poi le scelte da prendere, con le alternative segnate (a), (b), (c).</li>
+        <li>Prezzi e rese veri non ci sono: i campi sono vuoti o segnaposto, e si possono scrivere per vedere il conto.</li>
+      </ol></div>
+      <div class="carta"><h4>La casa di prova <span class="ch vero">dal motore</span></h4><div id="quadro-casa"></div></div>
+    </div>
+  </section>
+
+  <!-- ===================== Z ===================== -->
+  <section class="blocco" id="s-z" hidden>
+    <div class="titolo-blocco"><h2>Strutture e impianti di massima</h2><span class="sigla">blocco Z</span></div>
+    <p class="in-breve">Le piante specialistiche sono lo stesso modello guardato per tema. Il blocco aggiunge i temi, una griglia strutturale proposta, i punti degli impianti proposti per vano e i percorsi indicativi. Calcolo strutturale e dimensionamento restano fuori.</p>
+    <div class="app">
+      <div class="app-barra"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 8H16V48H56V56H8Z" fill="var(--testo)"/><path d="M20 8A36 36 0 0 1 56 44H20Z" fill="var(--marchio)"/></svg><span class="nome">lucido</span><span class="menu"><span>File</span><span>Modifica</span><span>Vista</span><span>Inserisci</span><span>Formato</span><span>Strumenti</span><span>Aiuto</span></span><span class="doc">Casa di prova</span></div>
+      <div class="app-corpo">
+        <div class="app-tela">
+          <svg id="z-tela" class="disegno" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Pianta per tema"></svg>
+          <div class="sopra-tela">
+            <span class="etichetta-vista" id="z-etichetta">Modello, scala 1:100</span>
+            <div class="segmenti" role="group" aria-label="Piano" id="z-piani"></div>
+            <span class="ch bozza">barra dei temi</span>
+          </div>
+        </div>
+        <div class="app-pannelli">
+          <div class="pannello"><h4>Temi <span class="ch bozza">bozza</span></h4><div id="z-temi"></div></div>
+          <div class="pannello"><h4 id="z-titolo-conta">Nel piano</h4><div id="z-conta"></div></div>
+          <div class="pannello"><h4>Proposta <span class="ch bozza">bozza</span></h4><div id="z-proposta" class="tenue"></div></div>
+        </div>
+      </div>
+      <div class="riga-comando"><span>Comando:</span><b id="z-comando">TEMA Architettonico</b><span class="esito" id="z-esito"></span></div>
+    </div>
+    <p class="nota">Muri, pilastri, travi, sanitari e simboli sono oggetti veri del disegno, messi con i comandi di oggi <span class="ch vero">dal motore</span>. Assi, luci delle campate, orditura e percorsi sono <span class="ch bozza">bozza</span>: oggi non esistono.</p>
+    <div class="due">
+      <div class="carta"><h4>Che cosa farebbe</h4><ol>
+        <li><b>Temi</b>: un tema dice quali lucidi si vedono e quali restano in grigio. Vale nel modello e in ogni finestra di una tavola: la stessa pianta esce architettonica, strutturale, elettrica, idrica.</li>
+        <li><b>Griglia</b>: dalla pianta e da una luce massima scelta propone assi, pilastri agli incroci e travi sugli assi, come proposta da accettare. Le misure restano di disegno.</li>
+        <li><b>Punti per vano</b>: per ogni vano propone punto luce, comandi alle porte, prese e, dove c'è acqua, attacchi e scarichi. Quanti e dove lo dicono le regole, come per i controlli.</li>
+        <li><b>Percorsi</b>: linee indicative dal quadro ai punti, dalla caldaia ai radiatori, dagli apparecchi alla colonna. Danno una lunghezza al computo.</li>
+        <li><b>Controlli nuovi</b>: un vano senza punto luce, un bagno senza colonna vicina, una campata oltre la luce scelta.</li>
+      </ol></div>
+      <div class="carta"><h4>Come entrerebbe in lucido</h4><div class="scorri"><table class="chiavi">
+        <tr><td>Comandi</td><td><code>tema</code> (TM), <code>griglia</code> (GR), <code>impianti</code> (IMP), <code>percorso</code> (PER)</td></tr>
+        <tr><td>Oggetti nuovi</td><td><code>asse</code> (filo con sigla), <code>percorso</code> (linea con genere: elettrico, acqua, scarico, riscaldamento)</td></tr>
+        <tr><td>Nel disegno</td><td><code>doc.temi</code>: nome, lucidi in vista, lucidi in grigio. Facoltativo: chi non lo ha si apre come oggi</td></tr>
+        <tr><td>Descrizione</td><td>chiavi <code>struttura</code> (luce massima, sezione) e <code>impianti</code> (quali) per l'edificio scritto a parole</td></tr>
+        <tr><td>File</td><td><code>37-temi*</code>, <code>67-temi*</code>, <code>17-temi.css</code>, <code>47-aiuto-temi</code>, prefisso <code>tem</code>; prove <code>temi*</code></td></tr>
+        <tr><td>Contratti</td><td>B (modulo), C1 (tipi nuovi), H1 (file), O (viste: un tema per vista), P (controlli)</td></tr>
+        <tr><td>Prove</td><td>i 178 ambienti tipo ricevono i punti senza errori dei controlli; una griglia proposta non mette pilastri nelle aperture</td></tr>
+      </table></div></div>
+    </div>
+    <h3>Da decidere</h3>
+    <ol class="scelte" id="scelte-z"></ol>
+  </section>
+
+  <!-- ===================== N ===================== -->
+  <section class="blocco" id="s-n" hidden>
+    <div class="titolo-blocco"><h2>Computo e costi</h2><span class="sigla">blocco N</span></div>
+    <p class="in-breve">Ogni strato di una tipologia e ogni pezzo contato diventa una riga con la sua quantità. Una riga si lega a una voce con prezzo di fornitura e di posa. Le quantità qui sotto sono vere; i prezzi sono vuoti, perché non si inventano.</p>
+    <div class="app">
+      <div class="app-barra"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 8H16V48H56V56H8Z" fill="var(--testo)"/><path d="M20 8A36 36 0 0 1 56 44H20Z" fill="var(--marchio)"/></svg><span class="nome">lucido</span><span class="menu"><span>File</span><span>Modifica</span><span>Vista</span><span>Inserisci</span><span>Formato</span><span>Strumenti</span><span>Aiuto</span></span><span class="doc">Casa di prova</span></div>
+      <div class="app-corpo largo">
+        <div class="app-pannelli">
+          <div class="pannello">
+            <h4><span>Computo <span class="ch bozza">pannello nuovo</span></span><span><button type="button" class="btn" id="n-copia">Copia per il foglio di calcolo</button></span></h4>
+            <div class="scorri"><table class="computo" id="n-tabella"></table></div>
+          </div>
+        </div>
+      </div>
+      <div class="riga-comando"><span>Comando:</span><b>COMPUTO</b><span class="esito" id="n-esito"></span></div>
+    </div>
+    <p class="nota">Colonna Quantità <span class="ch vero">dal motore</span>. Scrivi un prezzo in una riga per vedere importi e totale: restano solo in questa pagina.</p>
+    <div class="due">
+      <div class="carta"><h4>Superfici nette dei vani <span class="ch vero">dal motore</span></h4><div class="scorri"><table id="n-vani"></table></div><p class="nota">Il pavimento finito si può misurare qui, sul netto dei vani, invece che sul contorno del solaio: è una delle scelte.</p></div>
+      <div class="carta"><h4>Come si è misurato, e che cosa non torna ancora</h4><ol>
+        <li>Muri: lunghezza sul filo disegnato per l'altezza netta del piano, meno le aperture. Agli angoli i due muri si contano tutti e due.</li>
+        <li>La fascia del solaio fra un piano e l'altro non è nei muri: il cappotto vero la copre.</li>
+        <li>Solai: contorno meno i fori. Strati uguali a terra e all'interpiano, perché la descrizione ne ha uno solo.</li>
+        <li>Tetto: falde in pianta per il fattore della pendenza. Non ha strati: una riga sola.</li>
+        <li>Struttura: sezione per lunghezza, con i nodi contati due volte.</li>
+        <li>Mancano: scavi, fondazioni, ponteggi, tinteggiature, battiscopa, percorsi degli impianti.</li>
+      </ol></div>
+    </div>
+    <div class="due">
+      <div class="carta"><h4>Che cosa farebbe</h4><ol>
+        <li><b>Righe dal modello</b>: nascono da sole e seguono il disegno, come l'abaco. Spostato un muro, cambia la quantità.</li>
+        <li><b>Voci</b>: codice, descrizione, unità, prezzo di fornitura, prezzo di posa, resa, giorni di approvvigionamento, fonte del prezzo.</li>
+        <li><b>Legame</b>: una voce si lega a un materiale con il suo spessore, a una tipologia di porta o finestra, o a un blocco della libreria. Vale per tutti i pezzi uguali.</li>
+        <li><b>Correzioni che restano</b>: una quantità scritta a mano, una riga nascosta, una riga aggiunta. Restano quando il computo si aggiorna, e si contano.</li>
+        <li><b>Uscite</b>: oggetto <code>computo</code> da mettere in tavola, foglio di calcolo con le formule, riga nella descrizione che dà il terminale.</li>
+      </ol></div>
+      <div class="carta"><h4>Come entrerebbe in lucido</h4><div class="scorri"><table class="chiavi">
+        <tr><td>Comandi</td><td><code>computo</code> (CM), <code>voce</code> (VO: nuova, modifica, lega, importa da CSV), <code>computo-esporta</code> (CME)</td></tr>
+        <tr><td>Oggetto nuovo</td><td><code>computo</code>: tabella nel disegno, come <code>abaco</code> e <code>legenda</code>, con <code>da</code>, <code>gruppi</code>, <code>correzioni</code></td></tr>
+        <tr><td>Nel disegno</td><td><code>doc.voci</code>: <code>{ id, codice, titolo, um, fornitura, posa, resa, approvvigionamento, fonte }</code>; <code>legami</code>: materiale e spessore, tipologia, blocco</td></tr>
+        <tr><td>Raccolta</td><td>elenco di voci personale, valido in tutti i disegni, come la libreria personale</td></tr>
+        <tr><td>File</td><td><code>37-n-computo*</code>, <code>67-n-computo*</code>, <code>17-n-computo.css</code>, <code>47-aiuto-computo</code>, prefisso <code>cmp</code>; prove <code>computo*</code></td></tr>
+        <tr><td>Contratti</td><td>B, C1 (tipo <code>computo</code>), H1 (<code>voci</code> nel file), M (tipologie: legame), H8 (verbo <code>computo</code> del terminale)</td></tr>
+        <tr><td>Prove</td><td>le quantità della casa di prova sono quelle di questa pagina; la somma dei pavimenti è la superficie dei vani; un muro spostato cambia la riga</td></tr>
+      </table></div></div>
+    </div>
+    <h3>Da decidere</h3>
+    <ol class="scelte" id="scelte-n"></ol>
+  </section>
+
+  <!-- ===================== N2 ===================== -->
+  <section class="blocco" id="s-n2" hidden>
+    <div class="titolo-blocco"><h2>Tempi, fasi e cantiere</h2><span class="sigla">blocco N2</span></div>
+    <p class="in-breve">Le quantità del computo, divise per una resa e per il numero di squadre, danno le durate. Una sequenza tipo le mette in fila. Scelta una data, il modello mostra ciò che a quel giorno è costruito, con gli apprestamenti di cantiere.</p>
+    <div class="app">
+      <div class="app-barra"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 8H16V48H56V56H8Z" fill="var(--testo)"/><path d="M20 8A36 36 0 0 1 56 44H20Z" fill="var(--marchio)"/></svg><span class="nome">lucido</span><span class="menu"><span>File</span><span>Modifica</span><span>Vista</span><span>Inserisci</span><span>Formato</span><span>Strumenti</span><span>Aiuto</span></span><span class="doc">Casa di prova</span></div>
+      <div class="app-corpo largo">
+        <div class="app-pannelli">
+          <div class="pannello">
+            <h4><span>Tempi <span class="ch bozza">pannello nuovo</span></span></h4>
+            <div class="campi">
+              <label>Inizio dei lavori <span class="ch segna">segnaposto</span><input type="date" id="n2-inizio"></label>
+              <label>Ore al giorno<input class="n" id="n2-ore" inputmode="decimal"></label>
+              <label><span>Data scelta: <b id="n2-data"></b></span><input type="range" id="n2-giorno" min="0" max="100" step="0.25"></label>
+            </div>
+            <div class="scorri"><svg id="n2-gantt" class="gantt" role="img" aria-label="Diagramma dei tempi"></svg></div>
+          </div>
+        </div>
+      </div>
+      <div class="app-corpo">
+        <div class="app-tela"><svg id="n2-asso" class="disegno" fill="none" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Modello alla data scelta"></svg><div class="sopra-tela"><span class="etichetta-vista" id="n2-fase">-</span><span class="ch vero">dal motore</span></div></div>
+        <div class="app-pannelli"><div class="pannello"><h4>Cantiere alla data <span class="ch bozza">bozza</span></h4><svg id="n2-cantiere" class="disegno" role="img" aria-label="Pianta del cantiere" viewBox="0 0 28 24"></svg><div id="n2-legenda" class="tenue"></div></div></div>
+      </div>
+      <div class="riga-comando"><span>Comando:</span><b>TEMPI data</b><span class="esito" id="n2-esito"></span></div>
+    </div>
+    <p class="nota">Le assonometrie sono disegni veri del modello con i soli elementi costruiti <span class="ch vero">dal motore</span>. Diagramma, pianta del cantiere e sequenza sono <span class="ch bozza">bozza</span>.</p>
+    <h3>Lavorazioni <span class="ch vero">quantità dal motore</span> <span class="ch segna">rese segnaposto</span></h3>
+    <div class="carta scorri"><table class="lav" id="n2-tabella"></table><p class="nota">La sola resa scritta nei documenti del progetto è l'esempio di 10,00 m²/h. Qui vale per tutte le righe a superficie; le righe a volume e a numero hanno 1,00 all'ora. Non sono rese vere: servono a disegnare il diagramma. Cambiale per vedere come si sposta.</p></div>
+    <div class="due">
+      <div class="carta"><h4>Che cosa farebbe</h4><ol>
+        <li><b>Durata</b>: quantità diviso resa diviso squadre, in ore e in giornate. L'esempio di <code>piattaforma.md</code>: 120,00 m² a 10,00 m²/h sono 12,00 ore, 1,50 giornate da 8,00 ore.</li>
+        <li><b>Sequenza tipo</b>: chi viene dopo chi, e che cosa può andare insieme. Modificabile nel disegno.</li>
+        <li><b>Diagramma</b>: oggetto da mettere in tavola, con fine settimana, giorno scelto e approvvigionamenti da ordinare prima.</li>
+        <li><b>Modello alla data</b>: vista 3D, sezioni e prospetti mostrano solo ciò che è fatto; ciò che è in corso ha un colore suo.</li>
+        <li><b>Cantiere</b>: recinzione, accesso, baracca, deposito, gru con il suo raggio, ponteggio che segue i muri, scavo. Ognuno con la fase in cui compare e sparisce.</li>
+        <li><b>Solo visiva</b>: verifiche di sicurezza e di portata restano fuori, come deciso.</li>
+      </ol></div>
+      <div class="carta"><h4>Come entrerebbe in lucido</h4><div class="scorri"><table class="chiavi">
+        <tr><td>Comandi</td><td><code>tempi</code> (TE: data, inizio, calendario), <code>sequenza</code> (SQ), <code>gantt</code> (GA), <code>cantiere</code> (CAN)</td></tr>
+        <tr><td>Oggetti nuovi</td><td><code>gantt</code> (tabella e barre), <code>ponteggio</code> (segue un muro), blocchi di cantiere in libreria con la loro forma 3D</td></tr>
+        <tr><td>Nel disegno</td><td><code>doc.tempi</code>: <code>{ inizio, ore, giorni, fasi: [{ id, titolo, dopo, squadre }] }</code>; su ogni voce del computo la sua fase</td></tr>
+        <tr><td>Nelle viste</td><td>una vista dice <code>alla</code> (una data o una fase): <code>vstSolidi</code> lascia fuori ciò che viene dopo</td></tr>
+        <tr><td>File</td><td><code>37-n-tempi*</code>, <code>67-n-tempi*</code>, <code>38-arredi-cantiere</code>, <code>17-n-tempi.css</code>, prefisso <code>tmp</code>; prove <code>tempi*</code></td></tr>
+        <tr><td>Contratti</td><td>B, C1, H1, O (viste alla data), O6 (forme di cantiere), H8 (verbo <code>tempi</code>)</td></tr>
+        <tr><td>Prove</td><td>l'esempio da 120,00 m² dà 1,50 giornate; nessuna fase comincia prima di quelle da cui dipende; alla fine il modello alla data è il modello intero</td></tr>
+      </table></div></div>
+    </div>
+    <h3>Da decidere</h3>
+    <ol class="scelte" id="scelte-n2"></ol>
+  </section>
+
+  <!-- ===================== Z2 ===================== -->
+  <section class="blocco" id="s-z2" hidden>
+    <div class="titolo-blocco"><h2>Render</h2><span class="sigla">blocco Z2</span></div>
+    <p class="in-breve">Due strade, da tenere distinte. Il render dal modello è fedele e ripetibile: è il riferimento. Un servizio che genera immagini dà l'atmosfera, e per non inventare deve ricevere tutto ciò che il modello sa. Le quattro immagini qui sotto sono uscite dalla scena 3D di oggi.</p>
+    <div class="immagini" id="z2-immagini"></div>
+    <p class="nota">Tutte e quattro <span class="ch vero">dal motore</span>: la stessa scena di three.js, la stessa inquadratura. Render semplice, distanze e mappa degli oggetti sono state ricavate con poche righe fuori dall'app, per provare che si può.</p>
+    <div class="due">
+      <div class="app">
+        <div class="app-barra"><span class="nome">Render</span><span class="menu"></span><span class="ch bozza">pannello nuovo</span></div>
+        <div class="app-pannelli">
+          <div class="pannello"><h4>Sole</h4><div class="voce"><span>Giorno e ora</span><span>21/06, 16:00</span></div><div class="voce"><span>Nord del disegno</span><span>in alto</span></div><div class="voce"><span>Ombre</span><span>morbide</span></div></div>
+          <div class="pannello"><h4>Materiali</h4><div id="z2-materie"></div></div>
+          <div class="pannello"><h4>Uscita</h4><div class="voce"><span>Immagine</span><span>PNG, 2400 x 1600</span></div><div class="voce"><span>Pacchetto per un servizio</span><span>4 immagini e un elenco</span></div></div>
+        </div>
+        <div class="riga-comando"><span>Comando:</span><b>RENDER</b><span class="esito">dalla vista 3D aperta</span></div>
+      </div>
+      <div class="carta"><h4>Che cosa farebbe</h4><ol>
+        <li><b>Render dal modello</b>: la vista 3D con sole, ombre e un colore e una finitura per ogni materia. Stessa inquadratura, stesso risultato.</li>
+        <li><b>Materiali</b>: oggi le materie hanno solo una tinta per la vista. Servono colore, lucentezza e, più avanti, immagini vere.</li>
+        <li><b>Pacchetto</b>: render semplice, mappa delle distanze, mappa degli oggetti, elenco dei materiali con il nome di ogni oggetto. Si scarica, o si manda a un servizio.</li>
+        <li><b>Servizio di immagini</b>: facoltativo, con la chiave di chi usa l'app, come l'assistente. Il risultato si confronta con i contorni del modello e l'app segnala ciò che è stato spostato o inventato.</li>
+        <li><b>Sempre dichiarato</b>: un'immagine generata porta scritto che non vale per le misure.</li>
+      </ol></div>
+    </div>
+    <div class="due">
+      <div class="carta"><h4>Come entrerebbe in lucido</h4><div class="scorri"><table class="chiavi">
+        <tr><td>Comandi</td><td><code>render</code> (RE), <code>sole</code> (SO), <code>materia</code> (MAT: colore e finitura)</td></tr>
+        <tr><td>Nel disegno</td><td><code>doc.sole</code>: giorno, ora, nord; sulle materie colore e finitura, con i valori di partenza in <code>38-arredi</code> e in <code>37-libreria-materiali</code></td></tr>
+        <tr><td>File</td><td><code>67-viste-render*</code>, <code>37-viste-materie</code>, <code>17-render.css</code>, prefisso <code>ren</code>; il servizio esterno nel modulo dell'assistente (<code>38</code>, <code>68</code>)</td></tr>
+        <tr><td>Contratti</td><td>O (viste), H7 (nessuna libreria nuova: basta three.js), D (servizio esterno e regola della rete)</td></tr>
+        <tr><td>Prove</td><td>due render della stessa vista sono uguali punto per punto; la mappa degli oggetti ha una tinta per ogni oggetto in vista</td></tr>
+      </table></div></div>
+      <div class="carta"><h4>Limiti da sapere</h4><ol>
+        <li>Con three.js le ombre sono buone, i riflessi e la luce che rimbalza no. Per quelli serve un altro metodo, più lento.</li>
+        <li>Una regola della pagina oggi lascia uscire la rete solo verso il servizio dell'assistente e Dropbox: un servizio di immagini è una destinazione in più.</li>
+        <li>Mandare le immagini a un servizio porta il progetto fuori dal dispositivo: va detto ogni volta.</li>
+      </ol></div>
+    </div>
+    <h3>Da decidere</h3>
+    <ol class="scelte" id="scelte-z2"></ol>
+  </section>
+
+  <!-- ===================== R ===================== -->
+  <section class="blocco" id="s-r" hidden>
+    <div class="titolo-blocco"><h2>Verifica termica</h2><span class="sigla">blocco R, parte rimasta</span></div>
+    <p class="in-breve">Il muro esterno della casa di prova è la stratigrafia del caso di prova già pronto in <code>piano.md</code>: con le conduttività di quel caso il conto torna. Qui si vede come sarebbe la scheda di verifica di una tipologia. Per gli altri materiali i dati mancano ancora.</p>
+    <div class="app">
+      <div class="app-barra"><span class="nome">Tipologia M01</span><span class="menu"><span>Strati</span><span>Disegno</span><span><b>Verifica</b></span></span><span class="ch bozza">scheda nuova</span></div>
+      <div class="app-corpo">
+        <div class="app-tela"><svg id="r-profilo" class="disegno" role="img" aria-label="Temperature negli strati" viewBox="0 0 640 380"></svg></div>
+        <div class="app-pannelli">
+          <div class="pannello"><h4>Condizioni <span class="ch segna">segnaposto</span></h4>
+            <div class="campi"><label>Dentro, °C<input class="n" id="r-ti" inputmode="decimal"></label><label>Fuori, °C<input class="n" id="r-te" inputmode="decimal"></label></div>
+          </div>
+          <div class="pannello"><h4>Esito</h4><div id="r-esito"></div></div>
+          <div class="pannello"><h4>Umidità</h4><p class="tenue">Diagramma di Glaser e punto di rugiada: servono la resistenza al vapore dei materiali e l'umidità dentro e fuori. Nessun valore presunto.</p></div>
+        </div>
+      </div>
+      <div class="riga-comando"><span>Comando:</span><b>TIPOLOGIA M01 verifica</b><span class="esito" id="r-riga"></span></div>
+    </div>
+    <div class="carta scorri stacco"><table id="r-tabella"></table><p class="nota">Conduttività e resistenze superficiali del caso di prova (Neufert, Architects' Data, 2012, pag. 471, già in <code>piano.md</code>, sezione R). L'intonaco sottile esterno non ha un valore nel caso e non entra nel conto: così il totale è quello della fonte.</p></div>
+    <div class="due">
+      <div class="carta"><h4>Che cosa farebbe</h4><ol>
+        <li><b>Trasmittanza</b> di ogni tipologia con strati, e temperatura a ogni passaggio fra due strati.</li>
+        <li><b>Condensa</b>: Glaser e punto di rugiada, quando ci sono i dati del vapore.</li>
+        <li><b>Ponti termici</b>: un valore preso da una fonte o scritto a mano sul nodo; nessun calcolo agli elementi.</li>
+        <li><b>Dove si vede</b>: scheda Verifica della tipologia, colonna nell'abaco, diagramma da mettere in tavola accanto al nodo.</li>
+      </ol></div>
+      <div class="carta"><h4>Come entrerebbe in lucido</h4><div class="scorri"><table class="chiavi">
+        <tr><td>Dati</td><td>quattro numeri per materiale in <code>37-libreria-materiali</code>: conduttività, densità, calore specifico, resistenza al vapore, ognuno con la fonte</td></tr>
+        <tr><td>Comandi</td><td><code>tipologia</code> azione <code>verifica</code>; oggetto <code>diagramma</code> per la tavola</td></tr>
+        <tr><td>File</td><td><code>37-termica</code>, <code>67-termica-comandi</code>, prefisso <code>ter</code>; prove <code>termica</code> con i due casi già pronti</td></tr>
+        <tr><td>Contratti</td><td>M (materiali e tipologie)</td></tr>
+      </table></div></div>
+    </div>
+    <h3>Da decidere</h3>
+    <ol class="scelte" id="scelte-r"></ol>
+  </section>
+
+  <!-- ===================== ALTRI ===================== -->
+  <section class="blocco" id="s-altri" hidden>
+    <div class="titolo-blocco"><h2>Voci piccole rimaste</h2></div>
+    <p class="in-breve">Non sono blocchi: sono punti aperti dei documenti che si possono chiudere dentro uno dei blocchi, o in una sessione breve a parte.</p>
+    <div class="carta scorri"><table>
+      <thead><tr><th>Voce</th><th>Da dove viene</th><th>Che cosa serve</th><th>Dove metterla</th></tr></thead>
+      <tbody>
+        <tr><td><b>Lato da muro</b>: un pezzo da parete sta sempre contro il muro e ci torna quando si sposta</td><td>handoff, ultima voce</td><td>l'ok dell'autore alla proposta</td><td>prima di Z: i punti degli impianti sono quasi tutti da parete</td></tr>
+        <tr><td><b>Accessibilità</b> con le misure della norma italiana</td><td>piattaforma F1, handoff</td><td>il testo della norma, e quali controlli diventano errori</td><td>sessione a parte, sulle tabelle di <code>misure/</code></td></tr>
+        <tr><td><b>Attributi dei blocchi</b>: numero di una porta, lettera di una sezione, quota</td><td>piano O5, progetto 29</td><td>decidere se bastano le tipologie e i dati liberi che ci sono già</td><td>dentro N: il codice di una voce è un attributo</td></tr>
+        <tr><td><b>Parapetti, strati e tratteggi nelle sezioni</b>, linee di taglio sfalsate</td><td>progetto 40, <code>viste.md</code> F</td><td>nessuna scelta: è lavoro</td><td>prima di Z2: un render e una sezione con gli strati usano le stesse materie</td></tr>
+        <tr><td><b>Altezze tipiche senza fonte</b>: finestra 1,40 m, davanzale 0,90 m</td><td>progetto 39</td><td>una fonte, o la conferma dell'autore</td><td>sessione a parte</td></tr>
+        <tr><td><b>Prove a mano</b>: IFC in un programma BIM, DWG in AutoCAD, 3D su un telefono, assistente con la chiave vera</td><td>progetto 1-3, piattaforma N</td><td>le fa l'autore; serve sapere quali programmi usa</td><td>prima di N: il computo si confronta bene con quello di un programma BIM</td></tr>
+      </tbody></table></div>
+    <h3>Da decidere</h3>
+    <ol class="scelte" id="scelte-altri"></ol>
+  </section>
+</div>
+
+<script>
+const DATI = /*DATI*/null;
+const IMMAGINI = /*IMMAGINI*/null;
+
+// ---------- stato: ciò che si è scelto o scritto ----------
+const S = Object.assign({ scheda: 'quadro', tema: '', z: { piano: 'PT', tema: 'architettonico' }, prezzi: {}, rese: {}, squadre: {}, inizio: '2027-03-01', ore: 8, giorno: null, ti: 20, te: 0 }, self.BOZZE_STATO || {});   // chi ospita la pagina può rimettere ciò che si era scritto
+const $ = id => document.getElementById(id);
+const n2 = x => (Number.isFinite(x) ? x.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '-');
+const numero = t => { const v = parseFloat(String(t).replace(/\./g, '').replace(',', '.')); return Number.isFinite(v) ? v : NaN; };
+const xml = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const el = (nome, attributi = {}, dentro = '') => { const e = document.createElement(nome); for (const [k, v] of Object.entries(attributi)) e.setAttribute(k, v); e.innerHTML = dentro; return e; };
+
+// ---------- tema e schede ----------
+function tema(nome) {
+  S.tema = nome || (matchMedia('(prefers-color-scheme: dark)').matches ? 'scuro' : 'chiaro');
+  document.documentElement.dataset.tema = S.tema;
+  for (const b of document.querySelectorAll('[data-tema]')) if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', String(b.dataset.tema === S.tema));
+}
+document.querySelectorAll('button[data-tema]').forEach(b => b.addEventListener('click', () => tema(b.dataset.tema)));
+const SCHEDE = [['quadro', '', 'Quadro'], ['z', 'Z', 'Strutture e impianti'], ['n', 'N', 'Computo e costi'], ['n2', 'N2', 'Tempi e cantiere'], ['z2', 'Z2', 'Render'], ['r', 'R', 'Verifica termica'], ['altri', '', 'Voci piccole']];
+function scheda(id, scrivi = true) {
+  if (!SCHEDE.some(s => s[0] === id)) id = 'quadro';
+  S.scheda = id;
+  for (const [s] of SCHEDE) { $('s-' + s).hidden = s !== id; $('t-' + s).setAttribute('aria-selected', String(s === id)); }
+  if (scrivi && location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+}
+for (const [id, sigla, titolo] of SCHEDE) { const b = el('button', { type: 'button', role: 'tab', id: 't-' + id }, (sigla ? `<b>${sigla}</b>` : '') + titolo); b.addEventListener('click', () => scheda(id)); $('schede').append(b); }
+addEventListener('hashchange', () => scheda(location.hash.slice(1), false));
+
+// ---------- scelte da prendere: codice, domanda, alternative; la prima con il segno è quella consigliata ----------
+const SCELTE = {
+  z: [
+    ['Z.1', 'Quanti punti in un vano, e dove', ['solo ciò che dicono Neufert e Allen, già citati in libreria: poche regole, tutte con la pagina', 'anche i livelli della norma italiana sugli impianti elettrici, come seconda eccezione dopo l\'accessibilità', 'nessuna regola: li propone l\'assistente e i controlli non giudicano'], 0],
+    ['Z.2', 'Griglia strutturale', ['proposta dalla pianta con una luce massima scritta da chi disegna, da accettare come ogni proposta', 'solo disegnata a mano, con assi e sigle nuovi ma senza proposta'], 0],
+    ['Z.3', 'Percorsi degli impianti', ['oggetto nuovo che si lega ai punti e li segue quando si spostano', 'polilinee semplici su lucidi dedicati: meno lavoro, nessuna lunghezza affidabile per il computo'], 0],
+    ['Z.4', 'Che cos\'è un tema', ['un insieme di lucidi con un nome, in vista o in grigio, valido nel modello e nelle finestre delle tavole', 'un disegno derivato per tema, come sezioni e prospetti: più pesante, ma con scala e testi propri'], 0],
+    ['Z.5', 'Muratura portante o telaio', ['si sceglie nella descrizione: la griglia di pilastri nasce solo con il telaio', 'sempre telaio di massima, come nella bozza'], 0]
+  ],
+  n: [
+    ['N.1', 'Criterio di misura', ['geometrico netto: ciò che c\'è, senza angoli doppi, con le aperture tolte', 'vuoto per pieno sotto una soglia da scegliere, come nei capitolati', 'tutti e due, a scelta per voce'], 2],
+    ['N.2', 'Dove stanno voci e prezzi', ['nel disegno, più una raccolta personale valida in tutti i disegni', 'solo nel disegno', 'fuori: un file di prezzi collegato, come un sottofondo'], 0],
+    ['N.3', 'Da quale elenco di prezzi si parte', ['voci proprie scritte a mano o importate da CSV, come già scelto in piano.md', 'un prezzario regionale da importare: serve sapere quale e in che formato'], 0],
+    ['N.4', 'A che cosa si lega una voce', ['al materiale con il suo spessore: una voce vale per tutti gli strati uguali', 'allo strato di una tipologia: più preciso, più righe da legare'], 0],
+    ['N.5', 'Foglio di calcolo', ['file xlsx con le formule, scritto dall\'app senza librerie', 'CSV come per l\'abaco: niente formule', 'tutti e due'], 0],
+    ['N.6', 'Pavimenti e finiture', ['sul netto dei vani, con il nome del vano nella riga', 'sul contorno del solaio, come gli altri strati'], 0]
+  ],
+  n2: [
+    ['N2.1', 'Sequenza tipo', ['una sola, modificabile nel disegno', 'più sequenze pronte, una per sistema costruttivo', 'la scrive l\'assistente dalla descrizione, e un controllo dice se una fase parte prima del dovuto'], 0],
+    ['N2.2', 'Che cosa entra in una fase', ['lo strato: lo stesso muro è in più fasi, blocchi, cappotto, intonaco', 'l\'oggetto intero: più semplice, meno vero'], 0],
+    ['N2.3', 'Rese', ['sulla voce del computo, con la fonte, come il prezzo', 'sulla fase, uguali per tutte le voci che contiene'], 0],
+    ['N2.4', 'Oggetti di cantiere', ['blocchi con forma 3D in libreria, e il ponteggio come oggetto che segue i muri', 'all\'inizio solo sagome in pianta'], 0],
+    ['N2.5', 'Calendario', ['da lunedì a venerdì, ore al giorno a scelta', 'con festività e fermi da scrivere'], 0],
+    ['N2.6', 'Dove sta il diagramma', ['pannello e oggetto da mettere in tavola', 'solo nel foglio di calcolo'], 0]
+  ],
+  z2: [
+    ['Z2.1', 'Render dal modello', ['three.js con sole, ombre e materiali a tinta: si fa subito, con ciò che c\'è', 'un metodo che segue i raggi, nel browser: più vero, più lento, da studiare', 'nessun render: si esporta il modello per un altro programma'], 0],
+    ['Z2.2', 'Materiali', ['colore e finitura per ogni materiale della libreria, scelti una volta', 'anche immagini vere: peso e licenze da valutare'], 0],
+    ['Z2.3', 'Servizio che genera immagini', ['solo il pacchetto da scaricare: lo si usa dove si vuole, nessuna rete in più', 'collegato dall\'app, facoltativo, con la chiave di chi la usa'], 0],
+    ['Z2.4', 'Sole', ['giorno, ora e nord del disegno, con una latitudine da scrivere', 'direzione scelta a mano'], 0]
+  ],
+  r: [
+    ['R.1', 'Da dove vengono i dati dei materiali', ['dal testo europeo che darà l\'autore, come scritto in piano.md', 'dai valori dei due manuali solo per gli strati dei loro esempi, segnati da verificare'], 0],
+    ['R.2', 'Condizioni dentro e fuori', ['scritte a mano per ogni verifica', 'da una tabella per località: è una norma, quindi un\'eccezione da decidere'], 0],
+    ['R.3', 'Quando farla', ['appena ci sono i dati, in una sessione breve: strati e casi di prova ci sono già', 'insieme a N, perché usa gli stessi materiali'], 0]
+  ],
+  altri: [
+    ['A.1', 'Lato da muro', ['sì: un pezzo da parete sta sempre contro il muro e ci torna quando si sposta', 'no: resta com\'è oggi'], 0],
+    ['A.2', 'Attributi dei blocchi', ['bastano tipologie e dati liberi: gli attributi restano fuori', 'servono: campi di testo compilati all\'inserimento'], 0],
+    ['A.3', 'Ordine dei blocchi', ['com\'è deciso: Z, N, N2, Z2', 'prima N, che è il più chiesto, poi Z'], 0]
+  ]
+};
+for (const [chi, voci] of Object.entries(SCELTE)) $('scelte-' + chi).innerHTML = voci.map(([codice, domanda, opzioni, meglio]) => `<li><b>${codice}</b>${xml(domanda)}<div class="opz">${opzioni.map((o, i) => `<span><b>(${'abc'[i]})</b>${xml(o)}${i === meglio ? '<span class="cons">consigliata</span>' : ''}</span>`).join('')}</div></li>`).join('');
+
+// ---------- quadro ----------
+$('quadro-casa').innerHTML = `<div class="scorri"><table class="chiavi">
+  <tr><td>Piani</td><td>${DATI.piani.map(p => `${p.codice} ${xml(p.titolo)}, quota ${n2(p.quota)}, netto ${n2(p.altezza)} m`).join('<br>')}</td></tr>
+  <tr><td>Tipologie</td><td>${DATI.tipologie.map(t => `<b>${t.codice}</b> ${xml(t.titolo)}: ${t.strati.filter(s => s.spessore).map(s => xml(s.titolo) + ' ' + n2(s.spessore * 100) + ' cm').join(', ')}`).join('<br>')}</td></tr>
+  <tr><td>Superficie netta</td><td>${n2(DATI.totaleNetto)} m² in ${DATI.superfici.length} vani</td></tr>
+  <tr><td>Righe di computo</td><td>${DATI.computo.reduce((s, g) => s + g.righe.length, 0)} in ${DATI.computo.length} gruppi</td></tr></table></div>`;
+
+// ---------- Z: piante per tema ----------
+const TEMI_Z = { architettonico: ['Architettonico'], strutture: ['Strutture'], elettrico: ['Impianto elettrico'], idrico: ['Idrico e termico'] };
+const NOMI_BLOCCHI = Object.fromEntries(DATI.computo.flatMap(g => g.righe.filter(r => r.um === 'n.').map(r => [r.codice, r.descrizione])));
+function zDisegna() {
+  const p = DATI.piante.find(x => x.codice === S.z.piano) || DATI.piante[0], t = p.temi[S.z.tema], X = x => x - p.zona.x1, Y = y => p.zona.y2 - y, [ox, oy] = p.origine;
+  const P = (x, y) => `${(X(x + ox)).toFixed(3)},${(Y(y + oy)).toFixed(3)}`, linea = (punti, extra = '') => `<polyline class="bz" points="${punti.map(q => P(...q)).join(' ')}" stroke-width="0.045" ${extra}/>`;
+  const scritta = (x, y, testo, h = 0.26, ancora = 'middle') => `<text class="bz-t" x="${X(x + ox)}" y="${Y(y + oy)}" font-size="${h}" text-anchor="${ancora}">${xml(testo)}</text>`;
+  const di = nome => p.punti.filter(q => q.blocco === nome).map(q => [q.pos[0] - ox, q.pos[1] - oy]), vicino = (q, elenco) => elenco.slice().sort((a, b) => Math.hypot(a[0] - q[0], a[1] - q[1]) - Math.hypot(b[0] - q[0], b[1] - q[1]))[0];
+  let sopra = '';
+  if (S.z.tema === 'strutture') {
+    const xs = [...new Set(p.pilastri.map(q => +(q[0] - ox).toFixed(2)))].sort((a, b) => a - b), ys = [...new Set(p.pilastri.map(q => +(q[1] - oy).toFixed(2)))].sort((a, b) => a - b);
+    xs.forEach((x, i) => { sopra += linea([[x, -1.1], [x, 9.1]], 'stroke-dasharray="0.35 0.08 0.05 0.08"') + `<circle class="bz" cx="${X(x + ox)}" cy="${Y(9.45 + oy)}" r="0.32" stroke-width="0.04"/>` + scritta(x, 9.36, 'ABCDEFG'[i], 0.3); });
+    ys.forEach((y, i) => { sopra += linea([[-1.1, y], [11.1, y]], 'stroke-dasharray="0.35 0.08 0.05 0.08"') + `<circle class="bz" cx="${X(-1.45 + ox)}" cy="${Y(y + oy)}" r="0.32" stroke-width="0.04"/>` + scritta(-1.45, y - 0.1, String(i + 1), 0.3); });
+    for (let i = 0; i + 1 < xs.length; i++) { const ym = i === 0 ? (ys[0] + ys[ys.length - 1]) / 2 : null; for (const [ya, yb] of i === 0 ? [[ys[0], ys[ys.length - 1]]] : ys.slice(0, -1).map((y, j) => [y, ys[j + 1]])) { const y = (ya + yb) / 2 - 0.55, a = xs[i] + 0.5, b = xs[i + 1] - 0.5; sopra += linea([[a, y], [b, y]]) + linea([[a + 0.25, y + 0.12], [a, y], [a + 0.25, y - 0.12]]) + linea([[b - 0.25, y + 0.12], [b, y], [b - 0.25, y - 0.12]]) + scritta((a + b) / 2, y + 0.14, 'luce ' + n2(xs[i + 1] - xs[i]) + ' m'); } }
+  }
+  if (S.z.tema === 'elettrico') {
+    const luci = di('PUNTO-LUCE'), quadro = di('QUADRO-ELETTRICO')[0] || [5.95, 5.2];
+    if (!di('QUADRO-ELETTRICO').length) sopra += `<rect class="bz" x="${X(quadro[0] + ox) - 0.14}" y="${Y(quadro[1] + oy) - 0.14}" width="0.28" height="0.28" stroke-width="0.04"/>` + scritta(quadro[0] - 0.25, quadro[1] - 0.08, 'montante', 0.22, 'end');
+    for (const l of luci) sopra += linea([quadro, [quadro[0], l[1]], l], 'stroke-dasharray="0.18 0.12"');
+    for (const i of di('INTERRUTTORE')) { const l = vicino(i, luci); if (l) sopra += `<path class="bz" stroke-width="0.035" d="M${P(...i)} Q${P((i[0] + l[0]) / 2 + 0.5, (i[1] + l[1]) / 2 + 0.5)} ${P(...l)}"/>`; }
+  }
+  if (S.z.tema === 'idrico') {
+    const caldaia = di('CALDAIA')[0], radiatori = [...di('RADIATORE-100'), ...di('RADIATORE-80'), ...di('RADIATORE-60')], colonna = [6.3, 0.62];
+    sopra += `<circle class="bz" cx="${X(colonna[0] + ox)}" cy="${Y(colonna[1] + oy)}" r="0.12" stroke-width="0.05"/>` + scritta(colonna[0] + 0.2, colonna[1] + 0.22, 'colonna', 0.22, 'start');
+    for (const nome of ['WC', 'LAVABO', 'DOCCIA-80X80', 'LAVELLO-1-VASCA']) for (const q of di(nome)) sopra += linea([q, [q[0], colonna[1]], colonna], 'stroke-dasharray="0.3 0.1"');
+    const partenza = caldaia || [9.1, 7.62]; if (!caldaia) sopra += scritta(partenza[0], partenza[1] - 0.45, 'montante dalla caldaia', 0.22);
+    // l'andata ai radiatori corre lungo i muri esterni, dalla parte più corta
+    const giro = [[0.63, 0.63], [9.37, 0.63], [9.37, 7.37], [0.63, 7.37]], lato = i => Math.hypot(giro[(i + 1) % 4][0] - giro[i][0], giro[(i + 1) % 4][1] - giro[i][1]), tutto = lato(0) * 2 + lato(1) * 2;
+    const sulGiro = q => { let meglio = null, fatto = 0; for (let i = 0; i < 4; i++) { const a = giro[i], b = giro[(i + 1) % 4], L = lato(i), u = Math.max(0, Math.min(1, ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / (L * L))), p = [a[0] + u * (b[0] - a[0]), a[1] + u * (b[1] - a[1])], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (!meglio || d < meglio.d) meglio = { d, p, i, t: fatto + u * L }; fatto += L; } return meglio; };
+    for (const r of radiatori) { const A = sulGiro(partenza), B = sulGiro(r), punti = [partenza, A.p];
+      if (A.i !== B.i) { if ((B.t - A.t + tutto) % tutto <= tutto / 2) for (let i = A.i; i !== B.i; i = (i + 1) % 4) punti.push(giro[(i + 1) % 4]); else for (let i = A.i; i !== B.i; i = (i + 3) % 4) punti.push(giro[i]); }
+      sopra += linea([...punti, B.p, r], 'stroke-dasharray="0.08 0.1"'); }
+  }
+  $('z-tela').setAttribute('viewBox', `0 0 ${p.largo} ${p.alto}`);
+  $('z-tela').innerHTML = t.base + t.sopra + sopra;
+  $('z-etichetta').textContent = `${p.codice} ${p.titolo}, tema ${TEMI_Z[S.z.tema][0].toLowerCase()}, 1:${DATI.scala}`;
+  $('z-piani').innerHTML = DATI.piante.map(x => `<button type="button" data-piano="${x.codice}" aria-pressed="${x.codice === p.codice}">${x.codice}</button>`).join('');
+  $('z-temi').innerHTML = Object.entries(TEMI_Z).map(([k, [nome]]) => `<button type="button" class="tema" data-z="${k}" aria-pressed="${k === S.z.tema}"><i></i>${nome}</button>`).join('');
+  const conta = {}; for (const q of p.punti) if ({ elettrico: ['elettrico'], idrico: ['sanitari', 'cucina', 'idrico'], architettonico: ['sanitari', 'cucina'] }[S.z.tema]?.includes(q.categoria)) conta[q.blocco] = (conta[q.blocco] || 0) + 1;
+  $('z-titolo-conta').innerHTML = `Nel piano ${p.codice} <span class="ch vero">dal motore</span>`;
+  $('z-conta').innerHTML = S.z.tema === 'strutture' ? `<div class="voce"><span>Pilastri 30 x 30</span><span>${p.pilastri.length}</span></div>` + DATI.computo.find(g => /Struttura/.test(g.titolo)).righe.filter(r => r.piano === p.codice).map(r => `<div class="voce"><span>${xml(r.descrizione.split(',')[0])}</span><span>${n2(r.quantita)} ${r.um}</span></div>`).join('')
+    : Object.entries(conta).map(([b, n]) => `<div class="voce"><span>${xml(NOMI_BLOCCHI[b] || b)}</span><span>${n}</span></div>`).join('') || '<p class="tenue">Nessun apparecchio in questo tema.</p>';
+  $('z-proposta').innerHTML = { architettonico: 'Il tema di partenza: tutto in vista, come oggi.', strutture: 'Assi con sigla, luci delle campate e orditura del solaio: oggi non ci sono. La griglia verrebbe proposta dalla pianta e da una luce massima.', elettrico: 'Linee dal quadro ai punti luce e dai comandi alle luci: oggi non ci sono. I punti verrebbero proposti vano per vano, da regole.', idrico: 'Colonna, scarichi e andata ai radiatori: oggi non ci sono. La colonna verrebbe proposta vicino ai bagni, allineata fra i piani.' }[S.z.tema];
+  $('z-comando').textContent = 'TEMA ' + TEMI_Z[S.z.tema][0];
+  $('z-esito').textContent = S.z.tema === 'architettonico' ? '' : 'gli altri lucidi restano in grigio';
+}
+$('s-z').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.piano) S.z.piano = b.dataset.piano; else if (b.dataset.z) S.z.tema = b.dataset.z; else return; zDisegna(); });
+
+// ---------- N: computo ----------
+function nImporto(r) { const p = S.prezzi[r.codice] || []; const f = numero(p[0]), po = numero(p[1]); return Number.isFinite(f) || Number.isFinite(po) ? r.quantita * ((Number.isFinite(f) ? f : 0) + (Number.isFinite(po) ? po : 0)) : NaN; }
+function nDisegna() {
+  let righe = '<thead><tr><th>Codice</th><th>Descrizione</th><th>U.M.</th><th class="n">Quantità</th><th class="n">Fornitura, €</th><th class="n">Posa, €</th><th class="n">Importo, €</th></tr></thead><tbody>', totale = 0, conPrezzo = 0, quante = 0;
+  DATI.computo.forEach((g, gi) => {
+    let somma = 0, c = 0;
+    const corpo = g.righe.map((r, i) => { const v = nImporto(r), p = S.prezzi[r.codice] || []; quante++; if (Number.isFinite(v)) { somma += v; c++; conPrezzo++; }
+      return `<tr><td class="mono">${xml(r.codice)}</td><td>${xml(r.descrizione)}${r.volume ? ` <span class="tenue">(${n2(r.volume)} m³)</span>` : ''}</td><td>${r.um}</td><td class="n">${n2(r.quantita)}</td><td class="n"><input class="n" id="pf-${gi}-${i}" data-codice="${xml(r.codice)}" data-quale="0" inputmode="decimal" placeholder="-" aria-label="Prezzo di fornitura, ${xml(r.codice)}" value="${xml(p[0] || '')}"></td><td class="n"><input class="n" id="pp-${gi}-${i}" data-codice="${xml(r.codice)}" data-quale="1" inputmode="decimal" placeholder="-" aria-label="Prezzo di posa, ${xml(r.codice)}" value="${xml(p[1] || '')}"></td><td class="n ${Number.isFinite(v) ? '' : 'vuoto'}" data-importo="${xml(r.codice)}">${n2(v)}</td></tr>`; }).join('');
+    totale += somma;
+    righe += `<tr><td class="gruppo" colspan="6">${xml(g.titolo)}${g.nota ? `<small>${xml(g.nota)}</small>` : ''}</td><td class="gruppo n" data-gruppo="${gi}">${c ? n2(somma) : '-'}</td></tr>` + corpo;
+  });
+  righe += `<tr class="totale"><td colspan="6">Totale del disegno</td><td class="n" id="n-totale">${conPrezzo ? n2(totale) : '-'}</td></tr></tbody>`;
+  $('n-tabella').innerHTML = righe;
+  $('n-esito').textContent = `${quante} righe dal modello, ${conPrezzo} con un prezzo`;
+}
+$('n-tabella').addEventListener('change', e => { const i = e.target; if (!i.dataset.codice) return; (S.prezzi[i.dataset.codice] ||= [])[+i.dataset.quale] = i.value; const fuoco = i.id; nDisegna(); const dopo = $(fuoco); if (dopo) dopo.focus(); });
+$('n-copia').addEventListener('click', async () => {
+  const testo = ['Codice\tDescrizione\tU.M.\tQuantità\tFornitura\tPosa\tImporto', ...DATI.computo.flatMap(g => [g.titolo, ...g.righe.map(r => { const p = S.prezzi[r.codice] || []; return [r.codice, r.descrizione, r.um, n2(r.quantita), p[0] || '', p[1] || '', Number.isFinite(nImporto(r)) ? n2(nImporto(r)) : ''].join('\t'); })])].join('\n');
+  try { await navigator.clipboard.writeText(testo); $('n-copia').textContent = 'Copiato'; } catch (e) { $('n-copia').textContent = 'Copia non riuscita'; }
+  setTimeout(() => { $('n-copia').textContent = 'Copia per il foglio di calcolo'; }, 1800);
+});
+$('n-vani').innerHTML = '<thead><tr><th>Piano</th><th>Vano</th><th class="n">Superficie, m²</th><th class="n">Perimetro, m</th></tr></thead><tbody>' + DATI.superfici.slice().sort((a, b) => b.piano.localeCompare(a.piano) || a.nome.localeCompare(b.nome)).map(v => `<tr><td>${v.piano}</td><td>${xml(v.nome)}</td><td class="n">${n2(v.area)}</td><td class="n">${n2(v.perimetro)}</td></tr>`).join('') + `<tr><td colspan="2"><b>Totale</b></td><td class="n"><b>${n2(DATI.totaleNetto)}</b></td><td></td></tr></tbody>`;
+
+// ---------- N2: lavorazioni, diagramma, modello alla data ----------
+const RIGHE = DATI.computo.flatMap(g => g.righe);
+const somma = prende => RIGHE.filter(prende).reduce((s, r) => s + r.quantita, 0);
+const LAV = [
+  { id: 'solaio-PT', titolo: 'Solaio a terra', um: 'm²', q: somma(r => r.materiale === 'PIGNATTE' && r.piano === 'PT'), dopo: [], fase: 'solaio-PT' },
+  { id: 'struttura-PT', titolo: 'Pilastri e travi, piano terra', um: 'm³', q: somma(r => r.fase === 'struttura-PT'), dopo: ['solaio-PT'], fase: 'struttura-PT' },
+  { id: 'murature-PT', titolo: 'Murature, piano terra', um: 'm²', q: somma(r => r.fase === 'murature' && r.piano === 'PT'), dopo: ['struttura-PT'], fase: 'murature-PT' },
+  { id: 'solaio-P1', titolo: 'Solaio del piano primo e scala', um: 'm²', q: somma(r => r.materiale === 'PIGNATTE' && r.piano === 'P1'), dopo: ['murature-PT'], fase: 'solaio-P1' },
+  { id: 'struttura-P1', titolo: 'Pilastri e travi, piano primo', um: 'm³', q: somma(r => r.fase === 'struttura-P1'), dopo: ['solaio-P1'], fase: 'struttura-P1' },
+  { id: 'murature-P1', titolo: 'Murature, piano primo', um: 'm²', q: somma(r => r.fase === 'murature' && r.piano === 'P1'), dopo: ['struttura-P1'], fase: 'murature-P1' },
+  { id: 'copertura', titolo: 'Copertura', um: 'm²', q: somma(r => r.fase === 'copertura'), dopo: ['murature-P1'], fase: 'copertura' },
+  { id: 'tramezzi', titolo: 'Tramezzi', um: 'm²', q: somma(r => r.fase === 'tramezzi'), dopo: ['copertura'], fase: 'tramezzi' },
+  { id: 'cappotto', titolo: 'Cappotto', um: 'm²', q: somma(r => r.fase === 'cappotto'), dopo: ['copertura'] },
+  { id: 'elettrico', titolo: 'Impianto elettrico, punti', um: 'n.', q: somma(r => r.fase === 'elettrico'), dopo: ['tramezzi'] },
+  { id: 'idrico', titolo: 'Impianto idrico e termico', um: 'n.', q: somma(r => r.fase === 'idrico'), dopo: ['tramezzi'] },
+  { id: 'intonaci', titolo: 'Intonaci', um: 'm²', q: somma(r => r.fase === 'intonaci'), dopo: ['elettrico', 'idrico', 'cappotto'] },
+  { id: 'massetti', titolo: 'Massetti', um: 'm²', q: somma(r => r.materiale === 'MASSETTO'), dopo: ['intonaci'] },
+  { id: 'pavimenti', titolo: 'Pavimenti', um: 'm²', q: somma(r => r.fase === 'pavimenti'), dopo: ['massetti'] },
+  { id: 'serramenti', titolo: 'Serramenti', um: 'n.', q: somma(r => r.fase === 'serramenti'), dopo: ['intonaci'] }
+];
+const resaDi = l => { const v = numero(S.rese[l.id]); return v > 0 ? v : l.um === 'm²' ? 10 : 1; }, squadreDi = l => { const v = numero(S.squadre[l.id]); return v >= 1 ? Math.round(v) : 1; };
+function tempi() {
+  const ore = S.ore > 0 ? S.ore : 8, fatti = new Map();
+  for (const l of LAV) { const h = l.q / resaDi(l) / squadreDi(l), giorni = h / ore, da = Math.max(0, ...l.dopo.map(d => fatti.get(d).a)); fatti.set(l.id, { l, ore: l.q / resaDi(l), giorni, da, a: da + giorni }); }
+  return { righe: [...fatti.values()], fine: Math.max(...[...fatti.values()].map(x => x.a)) };
+}
+// da giorni di lavoro a una data: si salta il fine settimana
+function dataDi(giorni) {
+  const d = new Date(S.inizio + 'T08:00:00'); if (Number.isNaN(+d)) return null;
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
+  for (let i = 0; i < Math.floor(giorni + 1e-9); i++) { d.setDate(d.getDate() + 1); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); }
+  return d;
+}
+const giornoMese = d => (d ? String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') : '-');
+function n2Disegna() {
+  const { righe, fine } = tempi(), g = S.giorno === null ? fine * 0.45 : Math.min(S.giorno, fine);
+  $('n2-giorno').max = String(Math.ceil(fine * 4) / 4); $('n2-giorno').value = String(g);
+  $('n2-data').textContent = `${giornoMese(dataDi(g))}, giorno di lavoro ${n2(g)} di ${n2(fine)}`;
+  // tabella
+  $('n2-tabella').innerHTML = '<thead><tr><th>Lavorazione</th><th class="n">Quantità</th><th>U.M.</th><th class="n">Resa, all\'ora</th><th class="n">Squadre</th><th class="n">Ore</th><th class="n">Giornate</th><th>Dopo</th><th class="n">Da</th><th class="n">A</th></tr></thead><tbody>'
+    + righe.map(x => `<tr><td>${xml(x.l.titolo)}</td><td class="n">${n2(x.l.q)}</td><td>${x.l.um}</td><td class="n"><input class="n" id="re-${x.l.id}" data-resa="${x.l.id}" inputmode="decimal" aria-label="Resa, ${xml(x.l.titolo)}" value="${xml(S.rese[x.l.id] ?? n2(resaDi(x.l)))}"></td><td class="n"><input class="n" id="sq-${x.l.id}" data-squadre="${x.l.id}" inputmode="numeric" aria-label="Squadre, ${xml(x.l.titolo)}" value="${squadreDi(x.l)}"></td><td class="n">${n2(x.ore)}</td><td class="n">${n2(x.giorni)}</td><td class="tenue">${x.l.dopo.map(d => LAV.find(y => y.id === d).titolo.split(',')[0]).join(', ') || '-'}</td><td class="n">${giornoMese(dataDi(x.da))}</td><td class="n">${giornoMese(dataDi(Math.max(x.da, x.a - 1e-6)))}</td></tr>`).join('')
+    + `<tr class="totale"><td colspan="5"><b>Durata dei lavori</b></td><td class="n"><b>${n2(righe.reduce((s, x) => s + x.ore, 0))}</b></td><td class="n"><b>${n2(fine)}</b></td><td colspan="3" class="tenue">giornate di calendario di lavoro, con le lavorazioni che vanno insieme</td></tr></tbody>`;
+  // diagramma
+  const sx = 210, alta = 22, passo = Math.max(14, Math.min(46, 900 / Math.max(fine, 1))), largo = sx + Math.ceil(fine + 1) * passo + 10, alto = 30 + righe.length * alta + 8;
+  let s = '';
+  for (let d = 0; d <= Math.ceil(fine); d++) { const quando = dataDi(d), lun = quando && quando.getDay() === 1; s += `<line class="sett" x1="${sx + d * passo}" y1="${lun ? 6 : 24}" x2="${sx + d * passo}" y2="${alto}" ${lun ? '' : 'stroke-dasharray="1 4"'}/>`; if (lun || d === 0) s += `<text x="${sx + d * passo + 3}" y="16">${giornoMese(quando)}</text>`; }
+  righe.forEach((x, i) => { const y = 30 + i * alta, stato = x.a <= g + 1e-9 ? 'fatta' : x.da < g ? 'corso' : '';
+    s += (i % 2 ? '' : `<rect class="riga-p" x="0" y="${y}" width="${largo}" height="${alta}" opacity=".5"/>`) + `<text x="6" y="${y + 15}">${xml(x.l.titolo)}</text><rect class="barra ${stato}" x="${sx + x.da * passo}" y="${y + 5}" width="${Math.max(3, x.giorni * passo)}" height="${alta - 10}" rx="3"><title>${xml(x.l.titolo)}: ${n2(x.giorni)} giornate</title></rect>`;
+    for (const d of x.l.dopo) { const j = righe.findIndex(r => r.l.id === d), p = righe[j]; s += `<path class="lega" d="M${sx + p.a * passo} ${30 + j * alta + alta / 2} H${sx + p.a * passo + 4} V${y + alta / 2} H${sx + x.da * passo}"/>`; } });
+  s += `<line class="oggi" x1="${sx + g * passo}" y1="22" x2="${sx + g * passo}" y2="${alto}"/>`;
+  $('n2-gantt').setAttribute('viewBox', `0 0 ${largo} ${alto}`); $('n2-gantt').setAttribute('width', largo); $('n2-gantt').setAttribute('height', alto); $('n2-gantt').innerHTML = s;
+  // modello alla data: l'ultima fase cominciata
+  const stato = id => { const x = righe.find(r => r.l.id === id); return x.a <= g + 1e-9 ? 2 : x.da < g || (x.da === 0 && g === 0 && id === 'solaio-PT') ? 1 : 0; };
+  let ultima = -1; DATI.fasi.forEach((f, i) => { if (stato(f.id) > 0) ultima = i; });
+  $('n2-asso').setAttribute('viewBox', `0 0 ${DATI.zonaFasi.largo} ${DATI.zonaFasi.alto}`);
+  $('n2-asso').innerHTML = ultima < 0 ? '' : DATI.fasi[ultima].svg;
+  const inCorso = righe.filter(x => stato(x.l.id) === 1).map(x => x.l.titolo.toLowerCase()), fatte = righe.filter(x => stato(x.l.id) === 2).length;
+  $('n2-fase').textContent = ultima < 0 ? 'Prima dell\'inizio' : `Al ${giornoMese(dataDi(g))}: ${DATI.fasi[ultima].titolo.toLowerCase()}`;
+  $('n2-esito').textContent = `${fatte} lavorazioni finite` + (inCorso.length ? ', in corso: ' + inCorso.join(', ') : '');
+  // cantiere: che cosa c'è alla data
+  const c = (x, y) => `${x},${24 - y}`, casa = [9, 8, 10, 8], su = stato('murature-PT') > 0 && stato('intonaci') < 2, gru = stato('struttura-PT') > 0 && stato('copertura') < 2, scavo = stato('solaio-PT') < 2;
+  const pezzi = [['Recinzione e accesso', true, `<rect class="bz" x="1" y="1" width="26" height="22" stroke-width=".08" stroke-dasharray=".5 .25"/><path class="bz" stroke-width=".16" d="M11 23H15"/>`],
+    ['Baracca e servizi', true, `<rect class="bz" x="2" y="19" width="6" height="2.4" stroke-width=".08"/>`],
+    ['Deposito dei materiali', stato('solaio-PT') > 0 && stato('pavimenti') < 2, `<rect class="bz" x="20.5" y="16" width="5" height="5" stroke-width=".08" stroke-dasharray=".2 .15"/><path class="bz" stroke-width=".05" d="M20.5 16L25.5 21M20.5 21L25.5 16"/>`],
+    ['Scavo', scavo, `<rect class="bz" x="${casa[0] - 1.2}" y="${24 - casa[1] - casa[3] - 1.2}" width="${casa[2] + 2.4}" height="${casa[3] + 2.4}" stroke-width=".06" stroke-dasharray=".12 .18"/>`],
+    ['Gru, raggio 14,00 m', gru, `<circle class="bz" cx="22" cy="6" r="14" stroke-width=".05" stroke-dasharray=".6 .3"/><rect class="bz" x="21.3" y="5.3" width="1.4" height="1.4" stroke-width=".1"/><path class="bz" stroke-width=".1" d="M22 6L11.5 12.5"/>`],
+    ['Ponteggio', su, `<rect class="bz" x="${casa[0] - 1.1}" y="${24 - casa[1] - casa[3] - 1.1}" width="${casa[2] + 2.2}" height="${casa[3] + 2.2}" stroke-width=".3" opacity=".45"/>`]];
+  $('n2-cantiere').innerHTML = `<rect x="${casa[0]}" y="${24 - casa[1] - casa[3]}" width="${casa[2]}" height="${casa[3]}" fill="var(--campitura)" stroke="var(--ink-nero)" stroke-width=".12"/>` + pezzi.filter(p => p[1]).map(p => p[2]).join('');
+  $('n2-legenda').innerHTML = pezzi.map(p => `<div class="voce"><span>${p[0]}</span><span>${p[1] ? 'c\'è' : 'non c\'è'}</span></div>`).join('');
+}
+$('n2-inizio').value = S.inizio; $('n2-ore').value = n2(S.ore);
+$('n2-inizio').addEventListener('change', e => { if (e.target.value) { S.inizio = e.target.value; n2Disegna(); } });
+$('n2-ore').addEventListener('change', e => { const v = numero(e.target.value); if (v > 0 && v <= 24) S.ore = v; e.target.value = n2(S.ore); n2Disegna(); });
+$('n2-giorno').addEventListener('input', e => { S.giorno = +e.target.value; n2Disegna(); });
+$('n2-tabella').addEventListener('change', e => { const i = e.target, fuoco = i.id; if (i.dataset.resa) S.rese[i.dataset.resa] = i.value; else if (i.dataset.squadre) S.squadre[i.dataset.squadre] = i.value; else return; n2Disegna(); const dopo = $(fuoco); if (dopo) dopo.focus(); });
+
+// ---------- Z2: immagini dalla scena ----------
+$('z2-immagini').innerHTML = [['oggi', 'La vista 3D di oggi', 'Tinte per materia e spigoli: serve a disegnare, non a presentare.'], ['render', 'Render semplice', 'La stessa scena con un sole, le ombre e una tinta per materia. È la base del render dal modello.'], ['distanze', 'Mappa delle distanze', 'Più chiaro è più vicino. Dice a un servizio dove stanno i volumi.'], ['oggetti', 'Mappa degli oggetti', `Una tinta per ognuno dei ${IMMAGINI.quanti} oggetti in vista: muro, solaio, tetto, serramento.`]].map(([k, titolo, testo]) => `<figure><img src="${IMMAGINI[k]}" alt="${xml(titolo)}" loading="lazy"><figcaption><b>${titolo}</b>${testo}</figcaption></figure>`).join('');
+const MATERIE = { muro: 'Muri', solaio: 'Solai', tetto: 'Manto del tetto', telaio: 'Telai dei serramenti', anta: 'Ante', vetro: 'Vetri', pilastro: 'Pilastri', trave: 'Travi', scala: 'Scale', ceramica: 'Ceramica dei sanitari', metallo: 'Metallo', acciaio: 'Acciaio', pietra: 'Pietra dei piani', laccato: 'Laccato dei mobili', zoccolo: 'Zoccoli', fuoco: 'Fuochi', 'vetro-scuro': 'Vetro scuro' };
+$('z2-materie').innerHTML = Object.keys(IMMAGINI.materie).map(k => `<div class="voce"><span>${MATERIE[k] || k}</span><span>colore, finitura</span></div>`).join('') + `<p class="nota">${Object.keys(IMMAGINI.materie).length} materie nella scena <span class="ch vero">dal motore</span>. Colore e finitura sono da dare.</p>`;
+
+// ---------- R: temperature negli strati ----------
+const CASO = { INTONACO: 0.7, EPS: 0.04, 'BLOCCHI-LATERIZIO': 0.99 }, RSE = 0.04, RSI = 0.13;
+function rDisegna() {
+  const muro = DATI.tipologie.find(t => t.di === 'muro'), strati = muro.strati.filter(s => s.spessore > 0).map((s, i) => ({ ...s, lambda: i === 0 ? null : CASO[s.materiale] ?? null })), ti = S.ti, te = S.te;
+  for (const s of strati) s.r = s.lambda ? s.spessore / s.lambda : 0;
+  const totale = RSE + RSI + strati.reduce((a, s) => a + s.r, 0), u = 1 / totale, flusso = (ti - te) * u;
+  // temperature da fuori a dentro
+  let t = te + flusso * RSE; const punti = [{ x: 0, t }]; let x = 0;
+  for (const s of strati) { x += s.spessore; t += flusso * s.r; punti.push({ x, t }); s.dopo = t; }
+  const spesso = x, L = 70, R = 600, A = 30, B = 330, X = v => L + v / spesso * (R - L), tmin = Math.min(te, ti) - 2, tmax = Math.max(te, ti) + 2, Y = v => B - (v - tmin) / (tmax - tmin || 1) * (B - A);
+  const TINTE = { INTONACO: 'var(--ink-piombo)', EPS: 'var(--ink-giallo)', 'BLOCCHI-LATERIZIO': 'var(--ink-arancio)' };
+  let s = '', da = 0;
+  for (const st of strati) { s += `<rect x="${X(da)}" y="${A}" width="${X(da + st.spessore) - X(da)}" height="${B - A}" fill="${TINTE[st.materiale] || 'var(--ink-grigio)'}" fill-opacity=".16" stroke="var(--contorno)" stroke-width="1"/>`; if (st.spessore > 0.05) s += `<text x="${(X(da) + X(da + st.spessore)) / 2}" y="${B + 18}" text-anchor="middle" font-size="12" fill="var(--testo-2)">${xml(st.titolo)}, ${n2(st.spessore * 100)} cm</text>`; da += st.spessore; }
+  for (let v = Math.ceil(tmin / 5) * 5; v <= tmax; v += 5) s += `<line x1="${L}" x2="${R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--linea)" stroke-dasharray="2 4"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--testo-2)">${v}°</text>`;
+  s += `<polyline fill="none" stroke="var(--no)" stroke-width="2.5" points="${[[L - 40, Y(te)], [L - 8, Y(te)], ...punti.map(p => [X(p.x), Y(p.t)]), [R + 8, Y(ti)], [R + 30, Y(ti)]].map(p => p.join(',')).join(' ')}"/>`;
+  s += punti.map(p => `<circle cx="${X(p.x)}" cy="${Y(p.t)}" r="3.5" fill="var(--no)"/>`).join('') + `<text x="${L - 40}" y="${A - 10}" font-size="12" fill="var(--testo-2)">fuori</text><text x="${R + 30}" y="${A - 10}" text-anchor="end" font-size="12" fill="var(--testo-2)">dentro</text>`;
+  s += `<text x="${X(punti[punti.length - 1].x) - 8}" y="${Y(punti[punti.length - 1].t) - 10}" text-anchor="end" font-size="12" fill="var(--testo)">parete ${n2(punti[punti.length - 1].t)} °C</text>`;
+  $('r-profilo').innerHTML = s;
+  $('r-esito').innerHTML = `<div class="voce"><span>Resistenza totale</span><span>${totale.toLocaleString('it-IT', { minimumFractionDigits: 3, maximumFractionDigits: 3 })} m²K/W</span></div><div class="voce"><span>Trasmittanza</span><span>${n2(u)} W/m²K</span></div><div class="voce"><span>Flusso</span><span>${n2(flusso)} W/m²</span></div><div class="voce"><span>Faccia interna</span><span>${n2(punti[punti.length - 1].t)} °C</span></div><p class="nota">Il caso di prova dà 3,427 e 0,29: tornano.</p>`;
+  $('r-riga').textContent = `U ${n2(u)} W/m²K`;
+  $('r-tabella').innerHTML = '<thead><tr><th>Strato, da fuori</th><th class="n">Spessore, cm</th><th class="n">Conduttività, W/mK</th><th class="n">Resistenza, m²K/W</th><th class="n">Temperatura dopo, °C</th></tr></thead><tbody>'
+    + `<tr><td class="tenue">Aria esterna, resistenza superficiale</td><td class="n">-</td><td class="n">-</td><td class="n">${RSE.toFixed(3).replace('.', ',')}</td><td class="n">${n2(punti[0].t)}</td></tr>`
+    + strati.map(st => `<tr><td>${xml(st.titolo)}</td><td class="n">${n2(st.spessore * 100)}</td><td class="n">${st.lambda ? st.lambda.toFixed(3).replace('.', ',') : '-'}</td><td class="n">${st.lambda ? st.r.toFixed(3).replace('.', ',') : '-'}</td><td class="n">${n2(st.dopo)}</td></tr>`).join('')
+    + `<tr><td class="tenue">Aria interna, resistenza superficiale</td><td class="n">-</td><td class="n">-</td><td class="n">${RSI.toFixed(3).replace('.', ',')}</td><td class="n">${n2(ti)}</td></tr><tr class="totale"><td colspan="3"><b>Totale</b></td><td class="n"><b>${totale.toFixed(3).replace('.', ',')}</b></td><td></td></tr></tbody>`;
+}
+$('r-ti').value = n2(S.ti); $('r-te').value = n2(S.te);
+for (const [id, k] of [['r-ti', 'ti'], ['r-te', 'te']]) $(id).addEventListener('change', e => { const v = numero(e.target.value); if (Number.isFinite(v) && v > -60 && v < 60) S[k] = v; e.target.value = n2(S[k]); rDisegna(); });
+
+// ---------- partenza ----------
+tema(S.tema); zDisegna(); nDisegna(); n2Disegna(); rDisegna();
+scheda(location.hash.slice(1) || S.scheda, false);
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+{
+  "nome": "Casa di prova",
+  "scalaDisegno": 100,
+  "muri": { "esterno": "M-CAPPOTTO-MURATURA", "interno": "T-FORATI-8", "solaio": "S-INTERPIANO-PIGNATTE" },
+  "pianta": [10, 8],
+  "piani": [
+    { "nome": "Piano terra", "altezza": 2.7,
+      "interni": [[[6, 0], [6, 8]], [[6, 3], [10, 3]]],
+      "aperture": [
+        { "muro": "sud", "a": 2.9, "larghezza": 2.4, "altezza": 2.2, "tipo": "portafinestra" },
+        { "muro": "nord", "a": 2, "larghezza": 1.4, "altezza": 1.4, "davanzale": 0.9 },
+        { "muro": "est", "a": 1, "larghezza": 1.2, "altezza": 1.4, "davanzale": 0.9 },
+        { "muro": "est", "a": 5, "larghezza": 1.2, "altezza": 1.4, "davanzale": 0.9 },
+        { "muro": 0, "a": 1, "larghezza": 0.8, "altezza": 2.1, "tipo": "porta", "lato": [7, 1.4] },
+        { "muro": 0, "a": 6, "larghezza": 0.9, "tipo": "vano", "altezza": 2.1 } ],
+      "pilastri": [
+        { "a": [0.19, 0.19] }, { "a": [6, 0.19] }, { "a": [9.81, 0.19] },
+        { "a": [6, 3] }, { "a": [9.81, 3] },
+        { "a": [0.19, 7.81] }, { "a": [6, 7.81] }, { "a": [9.81, 7.81] } ],
+      "travi": [
+        { "da": [0.19, 0.19], "a": [9.81, 0.19] }, { "da": [0.19, 7.81], "a": [9.81, 7.81] },
+        { "da": [0.19, 0.19], "a": [0.19, 7.81] }, { "da": [6, 0.19], "a": [6, 7.81] }, { "da": [9.81, 0.19], "a": [9.81, 7.81] },
+        { "da": [6, 3], "a": [9.81, 3] } ],
+      "vani": { "Soggiorno": [3, 3.4], "Studio": [8, 1.2], "Scala": [8.6, 6.9] },
+      "arredi": [
+        { "blocco": "LAVELLO-1-VASCA", "a": [4.1, 7.5], "aggancia": true },
+        { "blocco": "PIANO-COTTURA", "a": [4.75, 7.5], "aggancia": true },
+        { "blocco": "FRIGORIFERO", "a": [5.4, 7.5], "aggancia": true },
+        { "blocco": "QUADRO-ELETTRICO", "a": [5.9, 5.2], "aggancia": true },
+        { "blocco": "PUNTO-LUCE", "a": [3.15, 4.4] }, { "blocco": "PUNTO-LUCE", "a": [7.85, 1.9] }, { "blocco": "PUNTO-LUCE", "a": [8.3, 5.35] },
+        { "blocco": "INTERRUTTORE", "a": [2.6, 0.45], "aggancia": true }, { "blocco": "INTERRUTTORE", "a": [6.1, 2.1], "aggancia": true }, { "blocco": "INTERRUTTORE", "a": [6.1, 5.7], "aggancia": true },
+        { "blocco": "PRESA", "a": [0.45, 2], "aggancia": true }, { "blocco": "PRESA", "a": [0.45, 6], "aggancia": true }, { "blocco": "PRESA", "a": [5.9, 3.6], "aggancia": true }, { "blocco": "PRESA", "a": [1.2, 7.55], "aggancia": true },
+        { "blocco": "PRESA", "a": [7.2, 0.45], "aggancia": true }, { "blocco": "PRESA", "a": [9.55, 2.6], "aggancia": true }, { "blocco": "PRESA", "a": [9.55, 4.2], "aggancia": true },
+        { "blocco": "CALDAIA", "a": [9.1, 7.55], "aggancia": true },
+        { "blocco": "RADIATORE-100", "a": [2.7, 7.55], "aggancia": true }, { "blocco": "RADIATORE-80", "a": [9.55, 1.6], "aggancia": true }, { "blocco": "RADIATORE-80", "a": [9.55, 5.6], "aggancia": true } ] },
+    { "nome": "Piano primo", "come": "Piano terra",
+      "aperture": [
+        { "muro": "sud", "a": 2, "larghezza": 1.4, "altezza": 1.4, "davanzale": 0.9 },
+        { "muro": "nord", "a": 2, "larghezza": 1.4, "altezza": 1.4, "davanzale": 0.9 },
+        { "muro": "est", "a": 1.2, "larghezza": 0.8, "altezza": 1.4, "davanzale": 0.9 },
+        { "muro": "est", "a": 5, "larghezza": 1.2, "altezza": 1.4, "davanzale": 0.9 },
+        { "muro": 0, "a": 1, "larghezza": 0.8, "altezza": 2.1, "tipo": "porta", "lato": [7, 1.4] },
+        { "muro": 0, "a": 6, "larghezza": 0.8, "altezza": 2.1, "tipo": "porta", "lato": [5, 6.4] } ],
+      "vani": { "Camera": [3, 3.4], "Bagno": [8, 1.9], "Disimpegno": [8.6, 6.9] },
+      "arredi": [
+        { "blocco": "WC", "a": [6.9, 0.45], "aggancia": true }, { "blocco": "LAVABO", "a": [7.9, 0.45], "aggancia": true }, { "blocco": "DOCCIA-80X80", "a": [9.2, 2.9], "aggancia": true },
+        { "blocco": "PUNTO-LUCE", "a": [3.15, 4.4] }, { "blocco": "PUNTO-LUCE", "a": [7.85, 1.5] }, { "blocco": "PUNTO-LUCE", "a": [8.3, 5.35] },
+        { "blocco": "INTERRUTTORE", "a": [5.9, 5.7], "aggancia": true }, { "blocco": "INTERRUTTORE", "a": [6.1, 2.1], "aggancia": true }, { "blocco": "INTERRUTTORE", "a": [6.1, 5.7], "aggancia": true },
+        { "blocco": "PRESA", "a": [0.45, 2], "aggancia": true }, { "blocco": "PRESA", "a": [0.45, 6], "aggancia": true }, { "blocco": "PRESA", "a": [5.9, 3.6], "aggancia": true },
+        { "blocco": "PRESA", "a": [8.6, 0.45], "aggancia": true }, { "blocco": "PRESA", "a": [9.55, 4.2], "aggancia": true },
+        { "blocco": "RADIATORE-100", "a": [2.7, 0.45], "aggancia": true }, { "blocco": "RADIATORE-80", "a": [9.55, 5.6], "aggancia": true }, { "blocco": "RADIATORE-60", "a": [6.1, 2.6], "aggancia": true } ] } ],
+  "scale": [ { "piano": "Piano terra", "a": [6.75, 3.9], "angolo": 90, "forma": "u", "larghezza": 1, "pedata": 0.27, "svolta": "dx" } ],
+  "tetto": { "forma": "falde", "pendenza": 35, "timpani": "corti", "sporto": 0.5 },
+  "viste": ["prospetti", "assonometria"],
+  "sezioni": [ { "da": [-1, 4.5], "a": [11, 4.5], "guarda": [5, 8] } ]
+}

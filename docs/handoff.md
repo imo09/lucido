@@ -435,3 +435,26 @@ Versione 0.16.0. Documento: `moduli/viste.md`, C9-C18; contratto: O6.
 1. **Lato da muro**: oggi un pezzo da parete si appoggia al muro solo quando il cursore gli è vicino. Proposta all'autore: che ci stia sempre, e che ci torni quando si sposta.
 2. **Accessibilità**: le misure della norma italiana al posto di quelle di Neufert.
 3. **IFC** da aprire in un programma BIM.
+
+## Bozze dei blocchi che restano
+
+Solo documenti e strumenti in `docs/bozze/`: nessun file dell'app è cambiato, la versione resta quella.
+
+### Fatto
+
+1. [fatto] **`bozze/bozze.html`**: una scheda per Z, N, N2, Z2, verifica termica e voci piccole, con finte finestre dell'app, comandi, dati, file e contratti proposti.
+2. [fatto] **Dati veri sotto le bozze**: computo di 52 righe dagli strati, piante per tema, assonometrie per fase, quattro immagini dalla vista 3D, trasmittanza del muro M01 uguale al caso di prova.
+3. [fatto] **`bozze/computo-casa-di-prova.xlsx`**: il computo con le formule; prezzi e rese da scrivere.
+4. [fatto] **`bozze/LEGGIMI.md`**: che cosa è vero e che cosa è bozza, che cosa ha mostrato la prova, le 27 scelte da prendere con il loro codice.
+
+### Scelte
+
+1. **Una casa sola** per tutte le bozze: quella dell'esempio del motore, con strati della libreria, pilastri, travi e simboli degli impianti.
+2. **Niente prezzi e niente rese inventati**: i prezzi sono vuoti, le rese sono segnaposto dichiarati.
+3. **Fuori dall'app**: gli strumenti stanno in `docs/bozze/` e usano il motore com'è.
+
+### Da dove riprendere
+
+1. L'autore guarda la pagina e risponde alle scelte (`bozze/LEGGIMI.md`, D). Poi si aggiorna `piattaforma.md` e si parte dal blocco Z.
+2. I punti della voce "Blocco Y, seconda parte" restano aperti: lato da muro, accessibilità, IFC.
+
