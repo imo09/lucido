@@ -1,24 +1,24 @@
 codice;nome;categoria;famiglia;pianta (m);altezza (m);quota da terra (m);altre misure;provenienza;pagina;nota
-WC;Vaso con cassetta;sanitari;vaso;0,38 x 0,57;;;;;;
-WC-SOSPESO;Vaso sospeso;sanitari;vaso;0,36 x 0,54;;;;;;
-WC-ACCESSIBILE;Vaso accessibile con maniglione;sanitari;vaso;0,85 x 0,80;;;;;;
-BIDET;Bidet;sanitari;bidet;0,36 x 0,56;;;;;;
-BIDET-SOSPESO;Bidet sospeso;sanitari;bidet;0,36 x 0,52;;;;;;
-LAVAMANI;Lavamani 0,40;sanitari;lavabo;0,40 x 0,30;;;;;;
-LAVABO;Lavabo;sanitari;lavabo;0,60 x 0,48;;;;;;
-LAVABO-80;Lavabo 0,80;sanitari;lavabo;0,80 x 0,50;;;;;;
-LAVABO-DOPPIO;Lavabo doppio;sanitari;lavabo;1,20 x 0,50;;;;;;
-DOCCIA-80X80;Doccia 0,80 x 0,80;sanitari;doccia;0,80 x 0,80;;;;;;
-DOCCIA-90X90;Doccia 0,90 x 0,90;sanitari;doccia;0,90 x 0,90;;;;;;
-DOCCIA-70X90;Doccia 0,70 x 0,90;sanitari;doccia;0,90 x 0,70;;;;;;
-DOCCIA-80X100;Doccia 0,80 x 1,00;sanitari;doccia;1,00 x 0,80;;;;;;
-DOCCIA-70X120;Doccia 0,70 x 1,20;sanitari;doccia;1,20 x 0,70;;;;;;
-DOCCIA-80X120;Doccia 0,80 x 1,20;sanitari;doccia;1,20 x 0,80;;;;;;
-DOCCIA-ANGOLO-80;Doccia ad angolo 0,80;sanitari;doccia;0,80 x 0,80;;;;;;
-DOCCIA-ANGOLO-90;Doccia ad angolo 0,90;sanitari;doccia;0,90 x 0,90;;;;;;
-VASCA-150X70;Vasca 1,50 x 0,70;sanitari;vasca;1,50 x 0,70;;;;;;
-VASCA-160X70;Vasca 1,60 x 0,70;sanitari;vasca;1,60 x 0,70;;;;;;
-VASCA-170X70;Vasca 1,70 x 0,70;sanitari;vasca;1,70 x 0,70;;;;;;
+WC;Vaso con cassetta;sanitari;vaso;0,38 x 0,57;0,80;;sedile 0,42;tipica;;"altezza della cassetta tipica; sedile dalla figura 1 di Neufert 161, che disegna un vaso sospeso"
+WC-SOSPESO;Vaso sospeso;sanitari;vaso;0,36 x 0,54;0,34;0,08;"filo superiore 0,42; placca di scarico, filo superiore 1,22";neufert;161;"quotato solo il filo superiore; quello inferiore è misurato in proporzione sulla figura; nella vista di fianco la stessa altezza porta scritto 53, incongruente"
+WC-ACCESSIBILE;Vaso accessibile con maniglione;sanitari;vaso;0,85 x 0,80;0,85;;"sedile 0,48; maniglione 0,80";tipica;;"sedile dalla regola ACCESSIBILITA-18; cassetta e maniglione tipici; Neufert 305 indica circa 0,49 per gli ospedali"
+BIDET;Bidet;sanitari;bidet;0,36 x 0,56;0,42;;;tipica;;"altezza non trovata nelle pagine sui bagni (11, 160, 161) né nel testo; allineato al vaso"
+BIDET-SOSPESO;Bidet sospeso;sanitari;bidet;0,36 x 0,52;0,34;0,08;filo superiore 0,42;tipica;;"altezza non trovata nelle pagine sui bagni (11, 160, 161) né nel testo; allineato al vaso sospeso"
+LAVAMANI;Lavamani 0,40;sanitari;lavabo;0,40 x 0,30;0,17;0,65;filo superiore 0,82;neufert;161;"la figura mostra un lavabo, non un lavamani; rubinetto escluso"
+LAVABO;Lavabo;sanitari;lavabo;0,60 x 0,48;0,17;0,65;"filo superiore 0,82; specchio da 1,33 a 1,78";neufert;161;"rubinetto escluso; altre pagine: filo superiore circa 0,80 (364), da 0,70 a 0,80 nei luoghi di lavoro (271)"
+LAVABO-80;Lavabo 0,80;sanitari;lavabo;0,80 x 0,50;0,17;0,65;filo superiore 0,82;neufert;161;"misure del lavabo singolo; rubinetto escluso"
+LAVABO-DOPPIO;Lavabo doppio;sanitari;lavabo;1,20 x 0,50;0,17;0,65;filo superiore 0,82;neufert;161;"misure del lavabo singolo; rubinetto escluso"
+DOCCIA-80X80;Doccia 0,80 x 0,80;sanitari;doccia;0,80 x 0,80;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); cabina non compresa"
+DOCCIA-90X90;Doccia 0,90 x 0,90;sanitari;doccia;0,90 x 0,90;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); cabina non compresa"
+DOCCIA-70X90;Doccia 0,70 x 0,90;sanitari;doccia;0,90 x 0,70;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); cabina non compresa"
+DOCCIA-80X100;Doccia 0,80 x 1,00;sanitari;doccia;1,00 x 0,80;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); cabina non compresa"
+DOCCIA-70X120;Doccia 0,70 x 1,20;sanitari;doccia;1,20 x 0,70;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); cabina non compresa"
+DOCCIA-80X120;Doccia 0,80 x 1,20;sanitari;doccia;1,20 x 0,80;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); cabina non compresa"
+DOCCIA-ANGOLO-80;Doccia ad angolo 0,80;sanitari;doccia;0,80 x 0,80;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); cabina non compresa"
+DOCCIA-ANGOLO-90;Doccia ad angolo 0,90;sanitari;doccia;0,90 x 0,90;2,10;;"soffione 2,10; comando 1,10; piatto 0,10";neufert;364;"misure di docce di piscina; piatto tipico; altrove il soffione è a 1,80 a parete e 2,20 a soffitto (271); cabina non compresa"
+VASCA-150X70;Vasca 1,50 x 0,70;sanitari;vasca;1,50 x 0,70;0,53;;;neufert;161;la figura mostra una vasca da 1,70
+VASCA-160X70;Vasca 1,60 x 0,70;sanitari;vasca;1,60 x 0,70;0,53;;;neufert;161;la figura mostra una vasca da 1,70
+VASCA-170X70;Vasca 1,70 x 0,70;sanitari;vasca;1,70 x 0,70;0,53;;incavo 0,47;neufert;161;incavo dalla pagina 160
 VASCA-180X80;Vasca 1,80 x 0,80;sanitari;vasca;1,80 x 0,80;;;;;;
 LAVATRICE;Lavatrice;sanitari;lavatrice;0,60 x 0,60;;;;;;
 LAVATRICE-STRETTA;Lavatrice stretta;sanitari;lavatrice;0,60 x 0,45;;;;;;

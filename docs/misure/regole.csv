@@ -1,24 +1,24 @@
 codice;argomento;regola;misura di oggi;libro;pagina;nota di oggi;esito;misura letta;pagina letta;genere;nota
-ACCESSIBILITA-01;accessibilità;Spazio di rotazione in carrozzina, lato;150,00 cm;neufert;21;da confrontare con il DM 236/1989;;;;;
-ACCESSIBILITA-02;accessibilità;Carrozzina: lunghezza;107,00 cm;neufert;21;;;;;;
-ACCESSIBILITA-03;accessibilità;Carrozzina chiusa o di fronte: larghezza;da 65,00 a 70,00 cm;neufert;21;;;;;;
-ACCESSIBILITA-04;accessibilità;Posto per carrozzina con area di movimento, larghezza;190,00 cm;neufert;21;;;;;;
-ACCESSIBILITA-05;accessibilità;Luce netta minima delle porte;90,00 cm;neufert;22;in Italia il minimo è più basso: 75 e 80 cm, da verificare;;;;;
-ACCESSIBILITA-06;accessibilità;Area libera davanti a porta a battente, larghezza per profondità minima;150,00 cm;neufert;22;;;;;;
-ACCESSIBILITA-07;accessibilità;Larghezza dei corridoi principali;150,00 cm;neufert;22;;;;;;
-ACCESSIBILITA-08;accessibilità;Passaggio secondario o accanto a una cassa;90,00 cm;neufert;22;;;;;;
-ACCESSIBILITA-09;accessibilità;Slargo per incontro di due carrozzine, ogni 15 m;180,00 cm;neufert;22;;;;;;
-ACCESSIBILITA-10;accessibilità;Pendenza massima della rampa;6,00 %;neufert;22;in Italia 8%, da verificare;;;;;
-ACCESSIBILITA-11;accessibilità;Lunghezza di rampa oltre cui serve un ripiano;6,00 m;neufert;22;;;;;;
-ACCESSIBILITA-12;accessibilità;Lunghezza del ripiano intermedio;150,00 cm;neufert;22;;;;;;
-ACCESSIBILITA-13;accessibilità;Larghezza netta della rampa;120,00 cm;neufert;22;;;;;;
-ACCESSIBILITA-14;accessibilità;Cordolo laterale della rampa, altezza;10,00 cm;neufert;22;;;;;;
-ACCESSIBILITA-15;accessibilità;Corrimano della rampa, altezza;85,00 cm;neufert;22;in Italia 90-100 cm, da verificare;;;;;
-ACCESSIBILITA-16;accessibilità;Cabina di ascensore, larghezza;110,00 cm;neufert;22;;;;;;
-ACCESSIBILITA-17;accessibilità;Cabina di ascensore, profondità;140,00 cm;neufert;22;;;;;;
-ACCESSIBILITA-18;accessibilità;WC: altezza del sedile;48,00 cm;neufert;22;;;;;;
-ACCESSIBILITA-19;accessibilità;WC: spazio di accostamento, larghezza;95,00 cm;neufert;23;;;;;;
-ACCESSIBILITA-20;accessibilità;WC: spazio di accostamento, profondità;70,00 cm;neufert;23;;;;;;
+ACCESSIBILITA-01;accessibilità;Spazio di rotazione in carrozzina, lato;150,00 cm;neufert;21;da confrontare con il DM 236/1989;confermata;;;controllo;"anche la profondità è 150; la pagina rimanda a DIN 18024 e 18025"
+ACCESSIBILITA-02;accessibilità;Carrozzina: lunghezza;107,00 cm;neufert;21;;confermata;;;predefinita;"122 con i piedi di chi la occupa; la pagina rimanda a DIN 18024 e 18025"
+ACCESSIBILITA-03;accessibilità;Carrozzina chiusa o di fronte: larghezza;da 65,00 a 70,00 cm;neufert;21;;corretta;"aperta, di fronte: da 65,00 a 70,00 cm; chiusa: da 25,00 a 30,00 cm";;predefinita;"le due misure erano unite in una; la pagina rimanda a DIN 18024 e 18025"
+ACCESSIBILITA-04;accessibilità;Posto per carrozzina con area di movimento, larghezza;190,00 cm;neufert;21;;corretta;190,00 cm per due carrozzine affiancate;;predefinita;"la figura mostra due carrozzine; profondità 150 per il posto e 150 per il movimento; la pagina rimanda a DIN 18024 e 18025"
+ACCESSIBILITA-05;accessibilità;Luce netta minima delle porte;90,00 cm;neufert;22;in Italia il minimo è più basso: 75 e 80 cm, da verificare;confermata;;;controllo;la pagina rimanda a DIN 18024 e 18025
+ACCESSIBILITA-06;accessibilità;Area libera davanti a porta a battente, larghezza per profondità minima;150,00 cm;neufert;22;;confermata;;;controllo;"vale dal lato in cui si apre; dall'altro la profondità è 120; con porta scorrevole 190 x 120 dai due lati; la pagina rimanda a DIN 18024 e 18025"
+ACCESSIBILITA-07;accessibilità;Larghezza dei corridoi principali;150,00 cm;neufert;22;;confermata;;;controllo;la pagina rimanda a DIN 18024 e 18025
+ACCESSIBILITA-08;accessibilità;Passaggio secondario o accanto a una cassa;90,00 cm;neufert;22;;confermata;;;controllo;la pagina rimanda a DIN 18024 e 18025
+ACCESSIBILITA-09;accessibilità;Slargo per incontro di due carrozzine, ogni 15 m;180,00 cm;neufert;22;;confermata;;;controllo;"lato e profondità; nei percorsi più lunghi di 15 m; la pagina rimanda a DIN 18024 e 18025"
+ACCESSIBILITA-10;accessibilità;Pendenza massima della rampa;6,00 %;neufert;22;in Italia 8%, da verificare;confermata;;;controllo;"nella figura 3 il segno è rovesciato (almeno 6%); il testo dice al massimo; la pagina rimanda a DIN 18024 e 18025"
+ACCESSIBILITA-11;accessibilità;Lunghezza di rampa oltre cui serve un ripiano;6,00 m;neufert;22;;confermata;;;controllo;la pagina rimanda a DIN 18024 e 18025
+ACCESSIBILITA-12;accessibilità;Lunghezza del ripiano intermedio;150,00 cm;neufert;22;;confermata;;;controllo;la pagina rimanda a DIN 18024 e 18025
+ACCESSIBILITA-13;accessibilità;Larghezza netta della rampa;120,00 cm;neufert;22;;confermata;;;controllo;"fra i cordoli; la pagina rimanda a DIN 18024 e 18025"
+ACCESSIBILITA-14;accessibilità;Cordolo laterale della rampa, altezza;10,00 cm;neufert;22;;confermata;;;predefinita;la pagina rimanda a DIN 18024 e 18025
+ACCESSIBILITA-15;accessibilità;Corrimano della rampa, altezza;85,00 cm;neufert;22;in Italia 90-100 cm, da verificare;confermata;;;predefinita;"la figura 4 porta 90, la 5 da 85 a 90; secondo corrimano per bambini a 75; la pagina rimanda a DIN 18024 e 18025"
+ACCESSIBILITA-16;accessibilità;Cabina di ascensore, larghezza;110,00 cm;neufert;22;;confermata;;;predefinita;"misura minima; area libera davanti alla porta 150 x 150; la pagina rimanda a DIN 18024 e 18025"
+ACCESSIBILITA-17;accessibilità;Cabina di ascensore, profondità;140,00 cm;neufert;22;;confermata;;;predefinita;"misura minima; la pagina rimanda a DIN 18024 e 18025"
+ACCESSIBILITA-18;accessibilità;WC: altezza del sedile;48,00 cm;neufert;22;;confermata;;;predefinita;la pagina rimanda a DIN 18024 e 18025
+ACCESSIBILITA-19;accessibilità;WC: spazio di accostamento, larghezza;95,00 cm;neufert;23;;confermata;;;controllo;"misura minima, da un lato del vaso; negli edifici pubblici da entrambi (22); la pagina rimanda a DIN 18024 e 18025"
+ACCESSIBILITA-20;accessibilità;WC: spazio di accostamento, profondità;70,00 cm;neufert;23;;confermata;;;controllo;"misura minima; la pagina rimanda a DIN 18024 e 18025"
 ACCESSIBILITA-21;accessibilità;WC: distanza dalla parete dal lato opposto;30,00 cm;neufert;23;;;;;;
 ACCESSIBILITA-22;accessibilità;Soglia massima delle porte;2,00 cm;neufert;23;in Italia 2,5 cm, da verificare;;;;;
 ACCESSIBILITA-23;accessibilità;Zona di presa in altezza;da 40,00 a 140,00 cm;neufert;23;;;;;;
