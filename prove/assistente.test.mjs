@@ -275,3 +275,59 @@ test('la chiave non finisce mai nei disegni, nei file esportati, nella copia di 
   assert.deepEqual([...b.archivio.mappa.keys()].filter(k => b.archivio.mappa.get(k).includes(CHIAVE)), [POSTO], 'sta in un posto solo');
   assert.ok(b.m('apriPacchetto')(copia).disegni.length === 1);
 });
+
+test('strumenti a richiesta: sempre presenti pochi, gli altri rimandati e interi; un comando nuovo entra nell\'elenco da solo', () => {
+  const b = banco(), tutti = () => b.m('assStrumenti')({ guarda() {}, sottofondo() {} }), s = tutti(), rimandati = s.filter(x => x.defer_loading), sempre = s.filter(x => !x.defer_loading);
+  const nomi = new Set(s.map(x => x.name));
+  for (const nome of b.m('ASS_SEMPRE')) assert.ok(nomi.has(nome), nome + ' è ancora un comando');
+  assert.equal(rimandati.length + b.m('ASS_SEMPRE').size, b.m('comandiElenco')().filter(b.m('assComandoAmmesso')).length);
+  assert.ok(sempre.some(x => x.name === 'cerca_strumenti') && rimandati.length > sempre.length);
+  // un rimando vale solo verso uno strumento che il modello ha; chi si carica dopo non rimanda a nessuno
+  assert.equal(rimandati.some(x => JSON.stringify(x).includes('Come in ')), false);
+  for (const x of sempre) for (const [, verso] of JSON.stringify(x).matchAll(/Come in ([a-z_]+)/g)) assert.ok(sempre.some(y => y.name === verso), x.name + ' rimanda a ' + verso);
+  const elenco = () => tutti().find(x => x.name === 'cerca_strumenti').description;
+  assert.match(elenco(), /edilizia: [^;]*tetto/);
+  b.m('comando')({ nome: 'quadrato', sigla: 'QUAD', titolo: 'Quadrato', gruppo: 'disegna', parametri: { lato: { tipo: 'distanza', descrizione: 'Il lato' } }, aiuto: { breve: 'Comando di prova.', passi: ['Scrivi il lato.'], esempio: 'QUAD 1' }, esegui: () => ({}) });
+  assert.match(elenco(), /disegna: [^;]*quadrato/);
+  assert.equal(tutti().find(x => x.name === 'disegna_quadrato').defer_loading, true);
+});
+
+test('la ricerca degli strumenti: per nome, a parole italiane, senza ridare ciò che il modello ha già', () => {
+  const b = banco(), cerca = dati => { const r = b.m('assCerca')(b.conv, dati); return typeof r === 'string' ? r : semplice(r).map(x => { assert.equal(x.type, 'tool_reference'); return x.tool_name; }); };
+  assert.deepEqual(cerca({ nomi: ['edilizia_tetto', 'edilizia.solaio', 'TR', 'disegna_linea'] }), ['edilizia_tetto', 'edilizia_solaio', 'modifica_taglia']);
+  for (const [parole, atteso] of [['tetto a falde', 'edilizia_tetto'], ['tagliare una linea', 'modifica_taglia'], ['quota di un angolo', 'annota_quotaangolo'], ['pilastri', 'edilizia_pilastro'], ['sezione e prospetto', 'edilizia_vista'],
+    ['tratteggi', 'disegna_tratteggio'], ['impaginare la tavola', 'tavole_tavola'], ['ritagliare il PDF', 'sottofondi_sottofondo_ritaglia'], ['scala a gradini', 'edilizia_scalagradini'], ['specchiare', 'modifica_specchia']]) assert.equal(cerca({ cerca: parole })[0], atteso, parole);
+  assert.ok(cerca({ cerca: 'linea quota muro testo tavola' }).length <= b.m('ASS_TROVATI'));
+  assert.match(cerca({ nomi: ['disegna_linea'] }), /^Li hai già, chiamali: disegna_linea/);
+  assert.match(cerca({ cerca: 'xyzxyz' }), /^Nessun comando/);
+  assert.equal(cerca({ nomi: ['file_stampa'] }).includes('file_stampa'), false, 'i gesti di chi usa l\'app restano fuori');
+  assert.throws(() => cerca({}), /nomi/);
+});
+
+test('un giro con la ricerca: il servizio riceve i riferimenti, poi il comando caricato si esegue; non si carica due volte', async () => {
+  const b = banco(), s = b.s, tetto = { nomi: ['modifica_specchia', 'disegna_arco'] };
+  s.risposte.push({ messaggio: s.messaggio([s.uso('cerca_strumenti', tetto)]) }, { messaggio: s.messaggio([s.uso('disegna_arco', { modo: 'tre-punti', punti: [[0, 0], [1, 1], [2, 0]] }), s.uso('cerca_strumenti', tetto)]) }, { messaggio: s.messaggio([s.testo('Fatto.')]) });
+  const esito = await b.chiedi('un arco');
+  assert.deepEqual(semplice(risultati(s.partite[1].corpo)[0].content), [{ type: 'tool_reference', tool_name: 'modifica_specchia' }, { type: 'tool_reference', tool_name: 'disegna_arco' }]);
+  const poi = risultati(s.partite[2].corpo);
+  assert.deepEqual([JSON.parse(poi[0].content).ok, /^Li hai già/.test(poi[1].content)], [true, true]);
+  assert.deepEqual(semplice(esito.comandi).map(c => [c.lettura, c.errore]), [[true, ''], [false, ''], [true, '']]);
+  assert.equal(esito.proposta.operazioni, 1);
+  // gli strumenti non cambiano da un giro all'altro: la memoria del servizio e il ragionamento restano validi
+  assert.equal(JSON.stringify(s.partite[0].corpo.tools), JSON.stringify(s.partite[2].corpo.tools));
+});
+
+test('conversazione ripresa dopo un aggiornamento: via il ragionamento e i riferimenti a comandi spariti; se nulla è cambiato resta com\'era', async () => {
+  const b = banco(), s = b.s;
+  s.risposte.push({ messaggio: s.messaggio([s.pensiero('ragiono'), s.uso('cerca_strumenti', { nomi: ['edilizia_tetto', 'edilizia_solaio'] })]) }, { messaggio: s.messaggio([s.pensiero('ancora'), s.testo('Pronto.')]) }, { messaggio: s.messaggio([s.testo('Uno.')]) }, { messaggio: s.messaggio([s.testo('Due.')]) });
+  await b.chiedi('prepara');
+  await b.chiedi('avanti');
+  assert.equal(s.partite[2].corpo.messages.flatMap(m => m.content).filter(x => x.type === 'thinking').length, 2, 'stessa versione: il ragionamento resta');
+  b.conv.impronta = 'di prima';
+  b.conv.messaggi[2].content[0].content[0].tool_name = 'edilizia_sparito';
+  await b.chiedi('ancora');
+  const messaggi = semplice(s.partite[3].corpo.messages);
+  assert.equal(messaggi.flatMap(m => m.content).some(x => x.type === 'thinking'), false);
+  assert.deepEqual(messaggi[2].content[0].content, [{ type: 'tool_reference', tool_name: 'edilizia_solaio' }]);
+  assert.ok(messaggi.every(m => m.content.length));
+});

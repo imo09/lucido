@@ -182,7 +182,7 @@ const ASS_ISTRUZIONI = [
   'Il disegno è fatto di oggetti con un id corto (o12) posati su lucidi, cioè livelli: muri su MURI, tramezzi su MURI-TRAMEZZI, porte e finestre su APERTURE, quote su QUOTE, arredi su ARREDI, impianti su IMPIANTI, scritte su TESTI. Metti ogni cosa sul suo lucido con il parametro "lucido" del comando; se un lucido adatto manca, crealo.',
   'Non modifichi mai il disegno direttamente. Gli strumenti che scrivono lavorano su una PROPOSTA: chi usa l\'app la vede sul disegno, con aggiunte e rimozioni evidenziate, e decide se accettarla o rifiutarla. Tutti i comandi di una risposta finiscono nella stessa proposta; accettata, vale un solo passo di annulla. Se c\'è già una proposta in attesa, i tuoi comandi si aggiungono a quella; lo strumento di annulla toglie l\'ultimo comando della proposta.',
   'Gli strumenti di lettura (leggi_riassunto, leggi_lucidi, leggi_oggetti, leggi_misura, guarda) rispondono subito e non cambiano nulla: mostrano il disegno com\'è con la proposta in attesa applicata. Prima di modificare leggi ciò che serve: non supporre coordinate o id. Per domande di sola lettura rispondi direttamente, senza proposta.',
-  'Gli altri strumenti sono i comandi del programma, gli stessi della riga di comando: il nome è gruppo_comando (per esempio disegna_linea) e la descrizione dice che cosa fa. disegna_linea è scritto per intero; negli altri non si ripete ciò che vale per tutti: un comando modifica ed entra nella proposta se non è scritto "Non modifica il disegno"; un punto è [x, y] in metri; lunghezze e distanze sono in metri, angoli in gradi; un oggetto si indica con il suo id, un lucido con il nome; valgono solo gli argomenti elencati; "Come in" rimanda allo stesso argomento di un altro strumento. Se un comando risponde con un errore, leggi il motivo e correggi gli argomenti. Usa solo i comandi che servono.',
+  'Gli altri strumenti sono i comandi del programma, gli stessi della riga di comando: il nome è gruppo_comando (per esempio disegna_linea) e la descrizione dice che cosa fa. Hai già i comandi più usati; gli altri, compresi quelli nominati in queste istruzioni, si caricano con cerca_strumenti, che ne dà l\'elenco completo: se un comando ti serve e non lo hai, caricalo prima di chiamarlo, e non dire che una cosa non si può fare senza aver cercato. Carica insieme tutti quelli che prevedi di usare; una volta caricati restano. disegna_linea è scritto per intero; negli altri già presenti non si ripete ciò che vale per tutti: un comando modifica ed entra nella proposta se non è scritto "Non modifica il disegno"; un punto è [x, y] in metri; lunghezze e distanze sono in metri, angoli in gradi; un oggetto si indica con il suo id, un lucido con il nome; valgono solo gli argomenti elencati; "Come in" rimanda allo stesso argomento di un altro strumento. Se un comando risponde con un errore, leggi il motivo e correggi gli argomenti. Usa solo i comandi che servono.',
   'La libreria è la prima fonte da cui attingere. Per blocchi, simboli, ambienti tipo, stratigrafie e nodi costruttivi chiama blocchi_libreria con i filtri (cerca, genere, categoria, fonte, scala) prima di disegnare a mano ciò che c\'è già; per misure, spazi di manovra, altezze e regole di buona costruzione chiama blocchi_regole. Quando usi una misura presa da lì cita la fonte e la pagina; se è segnata "da verificare" dillo: non è una norma.',
   'Dopo aver preparato una proposta, controllala: rileggi gli oggetti o le misure che contano, oppure guarda la zona, e registra con proposta_verifiche le verifiche fatte davvero (per esempio "i due vani superano 9,00 m²"). Non dichiarare verifiche che non hai fatto.',
   'Allegati: chi usa l\'app può darti foto di schizzi, misure prese a mano, piante scansionate e PDF da ricalcare. Leggi le misure scritte e ridisegna con i comandi normali, sui lucidi giusti, partendo da un\'origine semplice (di norma 0;0 in basso a sinistra) se il disegno è vuoto. Se la scala non si deduce da almeno una misura leggibile, chiedi una misura nota prima di disegnare. Di\' che cosa non si legge o che cosa hai stimato.',
@@ -223,17 +223,61 @@ const ASS_SOTTO = { name: 'allegato_sotto', description: 'Mette un allegato (imm
     pos: assPunto('Dove va l\'angolo in basso a sinistra; predefinito [0, 0]'), lucido: { type: 'string', description: 'Il lucido di cui segue la visibilità; se manca, il lucido SOTTOFONDI' },
     opacita: { type: 'number', description: 'Da 0.1 a 1; predefinito 0.5' }, pagina: { type: 'number', description: 'Per un PDF: la pagina; predefinito 1' } }, ['allegato']) };
 
-// assStrumenti(ganci, aPezzi) -> l'elenco per il servizio: gli strumenti di lettura e, generati dal registro, tutti i comandi ammessi
+// I comandi sempre presenti: quelli di quasi ogni richiesta. Tutti gli altri si caricano con cerca_strumenti, e possono crescere senza pesare.
+// Il tetto della parte sempre presente lo tiene prove/insieme.test.mjs: un nome in più qui ne toglie un altro.
+const ASS_SEMPRE = new Set(['disegna_linea', 'disegna_polilinea', 'disegna_cerchio', 'disegna_rettangolo', 'modifica_annulla', 'modifica_cancella', 'modifica_sposta', 'modifica_copia', 'modifica_ruota', 'modifica_proprieta',
+  'annota_testo', 'annota_quota', 'lucidi_lucido', 'selezione_filtro', 'edilizia_muro', 'edilizia_porta', 'edilizia_finestra', 'edilizia_etichettavani', 'blocchi_libreria', 'blocchi_inserisci', 'blocchi_regole', 'interroga_vani']);
+
+// assStrumenti(ganci, aPezzi) -> l'elenco per il servizio: gli strumenti di lettura, la ricerca, i comandi sempre presenti e, con defer_loading,
+// tutti gli altri comandi ammessi del registro. Il servizio riceve anche questi, ma al modello arrivano solo quando la ricerca li nomina.
 function assStrumenti(ganci = {}, aPezzi = true) {
   const comandi = comandiElenco().filter(assComandoAmmesso).map(def => {
     const d = comandoDescrizione(def), a = def.aiuto;
     return { name: d.strumento, input_schema: d.schema,
       description: `${def.titolo} (${d.esteso}${def.sigla ? ', sigla ' + def.sigla : ''}): ${a.breve} ${def.solaLettura ? 'Non modifica il disegno.' : 'Modifica: entra nella proposta.'}${a.attenzione ? ' ' + a.attenzione : ''}` };
   });
-  return [...ASS_LETTURA.filter(s => s.name !== 'guarda' || ganci.guarda), ...(ganci.sottofondo ? [ASS_SOTTO] : []), ...assLeggeri(comandi)].map(s => aPezzi ? { ...s, eager_input_streaming: true } : s);
+  // chi si carica a richiesta ha i testi per intero: "Come in" potrebbe rimandare a uno strumento che il modello non ha
+  return [...ASS_LETTURA.filter(s => s.name !== 'guarda' || ganci.guarda), ...(ganci.sottofondo ? [ASS_SOTTO] : []), assCercaStrumento(), ...assLeggeri(comandi.filter(s => ASS_SEMPRE.has(s.name))),
+    ...comandi.filter(s => !ASS_SEMPRE.has(s.name)).map(s => ({ ...s, defer_loading: true }))].map(s => aPezzi ? { ...s, eager_input_streaming: true } : s);
 }
 
-// assLeggeri(comandi) -> gli stessi strumenti senza ripetizioni. Il primo resta per intero; negli altri ciò che vale per tutti sta nelle istruzioni (punto 6):
+// ---------- la ricerca degli strumenti ----------
+const ASS_TROVATI = 6;   // quanti comandi dà al massimo una ricerca a parole
+const assARichiesta = () => comandiElenco().filter(def => assComandoAmmesso(def) && !ASS_SEMPRE.has(comandoDescrizione(def).strumento));
+// assCercaStrumento() -> lo strumento che carica gli altri. L'elenco dei nomi, per gruppo, viene dal registro: un comando nuovo ci entra da solo
+function assCercaStrumento() {
+  const gruppi = new Map();
+  for (const def of assARichiesta()) gruppi.set(def.gruppo, [...(gruppi.get(def.gruppo) || []), comandoDescrizione(def).strumento.slice(def.gruppo.length + 1)]);
+  return { name: 'cerca_strumenti', description: 'Carica altri comandi del programma, che poi si chiamano come quelli già presenti. Con "nomi" li carichi per nome, anche più di uno; con "cerca" li trovi a parole, quando dal nome non si capisce quale serve. Non modifica nulla. '
+    + 'I nomi, gruppo per gruppo, da scrivere gruppo_comando: ' + [...gruppi].map(([g, nomi]) => g + ': ' + nomi.join(', ')).join('; ') + '.',
+    input_schema: assForma({ nomi: { type: 'array', items: { type: 'string' }, description: 'I comandi da caricare, per esempio ["edilizia_tetto", "edilizia_solaio"]' }, cerca: { type: 'string', description: 'Che cosa deve fare il comando, in poche parole italiane' } }) };
+}
+// assPesa(parole, def) -> quanto un comando risponde alle parole cercate, 0 per niente: più di tutto sigla, nome e altre parole del comando, poi titolo, poi il resto della Guida
+// assRadici('tagliare le quote') -> ['TAGL', 'QUOT']: senza desinenze, perché "quote" trovi QUOTA e "tagliare" trovi TAGLIA, e senza le parole che non dicono nulla
+const ASS_VUOTE = new Set('A AD AL ALLA AI ALLE CHE CON DA DAL DEI DEL DELLA DELLE DI DUE E ED FRA GLI I IL IN L LA LE LO NEL NELLA O PER SU SUL SULLA TRA UN UNA UNO'.split(' '));
+const assRadici = testo => { const p = libChiave(testo).split('-').filter(Boolean), piene = p.length > 1 ? p.filter(x => !ASS_VUOTE.has(x)) : p; return piene.map(x => x.length > 3 ? x.replace(/^(..+?)[AEI]R(?:E|SI|TI)$/, '$1').replace(/^(..+?)[AEIOU]+$/, '$1') : x); };
+function assPesa(radici, def) {
+  const a = def.aiuto, d = comandoDescrizione(def), inizia = (testo, r) => assRadici(testo).some(p => p.startsWith(r));
+  const nomi = [def.nome, ...def.alias].map(n => assRadici(n).join('')), resto = [a.breve, a.opzioni, a.attenzione, ...a.passi, ...Object.entries(def.parametri).flatMap(([k, p]) => [k, p.descrizione])].filter(Boolean).join(' ');
+  return radici.reduce((somma, r) => somma + (def.sigla && assRadici(def.sigla).join('') === r || nomi.includes(r) ? 100 : r.length < 3 ? 0 : inizia([def.nome, ...def.alias].join(' '), r) ? 50 : inizia(def.titolo, r) ? 40 : inizia(a.breve, r) ? 15 : inizia(d.gruppoTitolo, r) ? 8 : inizia(resto, r) ? 4 : 0), 0);
+}
+// assCaricati(messaggi) -> i nomi degli strumenti già dati al modello in questa conversazione
+const assCaricati = messaggi => new Set(messaggi.flatMap(m => Array.isArray(m.content) ? m.content : []).flatMap(b => b.type === 'tool_result' && Array.isArray(b.content) ? b.content : []).filter(b => b.type === 'tool_reference').map(b => b.tool_name));
+// assCerca(conv, { nomi, cerca }) -> il contenuto della risposta: solo riferimenti agli strumenti trovati (li espande il servizio), oppure una frase
+function assCerca(conv, { nomi, cerca } = {}) {
+  const voluti = Array.isArray(nomi) ? nomi.map(String) : [], parole = typeof cerca === 'string' ? cerca.trim() : '', trovati = new Set(), ignoti = [];
+  if (!voluti.length && !parole) throw erroreUtente('scrivi "nomi" oppure "cerca"', 'argomento');
+  for (const n of voluti) { const def = comandoDaStrumento(n) || comandoTrova(n); if (def && assComandoAmmesso(def)) trovati.add(comandoDescrizione(def).strumento); else ignoti.push(n); }
+  if (parole || ignoti.length) {
+    const radici = assRadici([parole, ...ignoti].join(' ')), pesati = comandiElenco().filter(assComandoAmmesso).map((def, i) => ({ nome: comandoDescrizione(def).strumento, peso: assPesa(radici, def), i })).filter(v => v.peso > 0).sort((a, b) => b.peso - a.peso || a.i - b.i);
+    for (const v of pesati.slice(0, ASS_TROVATI)) if (v.peso * 4 >= pesati[0].peso) trovati.add(v.nome);
+  }
+  const gia = assCaricati(conv.messaggi), nuovi = [...trovati].filter(n => !ASS_SEMPRE.has(n) && !gia.has(n));
+  if (nuovi.length) return nuovi.map(n => ({ type: 'tool_reference', tool_name: n }));
+  return trovati.size ? 'Li hai già, chiamali: ' + [...trovati].join(', ') + '.' : 'Nessun comando risponde a questa ricerca. Prova con altre parole, o per nome con "nomi".';
+}
+
+// assLeggeri(comandi) -> gli stessi strumenti senza ripetizioni, per quelli sempre presenti. Il primo resta per intero; negli altri ciò che vale per tutti sta nelle istruzioni (punto 6):
 // la coda sulla proposta, l'unità fra parentesi, additionalProperties, quanti numeri ha un punto; una descrizione già data rimanda allo strumento che la dà.
 function assLeggeri(comandi) {
   const detti = new Map(), corta = (chiave, testo, nome) => { const k = chiave + '|' + testo, primo = detti.get(k); if (!primo) { detti.set(k, nome); return testo.replace(ASS_UNITA, ''); } const rimando = 'Come in ' + primo; return rimando.length < testo.replace(ASS_UNITA, '').length ? rimando : testo.replace(ASS_UNITA, ''); };
@@ -247,7 +291,7 @@ const ASS_UNITA = / \((?:metri(?:, \[.*\])?|gradi|id dell'oggetto|id degli ogget
 
 // ---------- conversazione ----------
 // assConversazione(lavoro) -> lo stato di una conversazione: i messaggi così come vanno al servizio (si aggiunge soltanto, non si riscrive),
-// gli allegati dati finora, le verifiche annotate sulla proposta in attesa.
+// gli allegati dati finora, le verifiche annotate sulla proposta in attesa. impronta: istruzioni e strumenti con cui è andata avanti (assAggiorna).
 function assConversazione(lavoro) { return { lavoro, messaggi: [], allegati: [], verifiche: [], titolo: 'Proposta dell\'assistente', sotto: [] }; }
 const assDocVivo = conv => (conv.lavoro.registro.proposta || conv.lavoro.registro).doc;
 const assTitolo = testo => { const t = String(testo).replace(/\s+/g, ' ').trim(); return 'Assistente: ' + (t.length > 56 ? t.slice(0, 55).trimEnd() + '...' : t || 'allegati'); };
@@ -278,10 +322,29 @@ function assAccoda(conv, blocchi) {
   const ultimo = conv.messaggi[conv.messaggi.length - 1];
   if (ultimo && ultimo.role === 'user') ultimo.content.push(...blocchi); else conv.messaggi.push({ role: 'user', content: blocchi });
 }
+// assAggiorna(conv, strumenti): una conversazione ripresa dopo un aggiornamento dell'app. Il servizio lega i blocchi di ragionamento a istruzioni e strumenti
+// con cui sono nati, e rifiuta un riferimento a uno strumento che non c'è più: se istruzioni o strumenti sono cambiati si tolgono gli uni e gli altri.
+function assAggiorna(conv, strumenti) {
+  const impronta = assImpronta(ASS_ISTRUZIONI + JSON.stringify(strumenti)), nomi = new Set(strumenti.map(s => s.name));
+  if (conv.impronta === impronta) return;
+  conv.impronta = impronta;
+  for (const m of conv.messaggi) {
+    if (!Array.isArray(m.content)) continue;
+    if (m.role === 'assistant') { m.content = m.content.filter(b => b.type !== 'thinking' && b.type !== 'redacted_thinking'); if (!m.content.length) m.content = [{ type: 'text', text: '...' }]; }
+    for (const b of m.content) if (b.type === 'tool_result' && Array.isArray(b.content) && b.content.some(c => c.type === 'tool_reference' && !nomi.has(c.tool_name))) {
+      const restano = b.content.filter(c => c.type !== 'tool_reference' || nomi.has(c.tool_name));
+      b.content = restano.length ? restano : 'Questi comandi non ci sono più.';
+    }
+  }
+}
+function assImpronta(testo) { let h = 5381; for (let i = 0; i < testo.length; i++) h = (h * 33 ^ testo.charCodeAt(i)) >>> 0; return testo.length + '-' + h.toString(36); }
+
 // assCorpo(conv, modello, ganci) -> il corpo della richiesta. Niente parametri di campionamento: questa versione dell'interfaccia li rifiuta.
 // Il ragionamento del modello resta com'è (adattivo); l'impegno è dichiarato. cache_control fa tenere in memoria al servizio la parte che non cambia.
 function assCorpo(conv, modello, ganci = {}) {
-  return { model: modello, max_tokens: ASS_LIMITI.gettoni, stream: true, system: ASS_ISTRUZIONI, tools: assStrumenti(ganci), messages: conv.messaggi,
+  const tools = assStrumenti(ganci);
+  assAggiorna(conv, tools);
+  return { model: modello, max_tokens: ASS_LIMITI.gettoni, stream: true, system: ASS_ISTRUZIONI, tools, messages: conv.messaggi,
     output_config: { effort: 'medium' }, cache_control: { type: 'ephemeral' } };
 }
 
@@ -376,6 +439,7 @@ async function assEseguiStrumento(conv, nome, dati, ganci = {}) {
       if (!ganci.sottofondo) return no('Qui i sottofondi non sono disponibili.');
       return { content: stretto(await ganci.sottofondo(conv, dati || {})) };
     }
+    if (nome === 'cerca_strumenti') return { content: assCerca(conv, dati || {}) };
     if (ASS_LETTURE[nome]) return { content: stretto(ASS_LETTURE[nome](conv, dati || {})) };
     const def = comandoDaStrumento(nome) || comandoTrova(nome);
     if (!def || !assComandoAmmesso(def)) return no('Strumento sconosciuto: ' + nome);

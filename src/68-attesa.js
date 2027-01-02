@@ -8,7 +8,7 @@ const ATTESA = { orologio: 0, ferma: null, impronte: new WeakMap(), aMeta: false
 // e il servizio non la riprenderebbe: si tiene quella dell'ultimo momento in cui era intera.
 async function attesaVoce() {
   const lavoro = W, p = lavoro.registro.proposta, conv = assConv && assConv.lavoro === lavoro ? assConv : null;
-  if (!assLavora) ATTESA.ferma = conv && conv.messaggi.length ? { lavoro, dati: { messaggi: [...conv.messaggi], allegati: [...conv.allegati], verifiche: [...conv.verifiche], titolo: conv.titolo } } : null;
+  if (!assLavora) ATTESA.ferma = conv && conv.messaggi.length ? { lavoro, dati: { messaggi: [...conv.messaggi], allegati: [...conv.allegati], verifiche: [...conv.verifiche], titolo: conv.titolo, impronta: conv.impronta } } : null;
   const conversazione = ATTESA.ferma && ATTESA.ferma.lavoro === lavoro ? ATTESA.ferma.dati : null;
   if (!p && !conversazione && !assVoci.length) return null;
   const voci = assVoci.map(v => (v.tipo === 'proposta' ? { ...v, proposta: null, immagine: '', viva: !!p && v.proposta === p } : v));

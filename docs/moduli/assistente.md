@@ -17,7 +17,7 @@ Facoltativo e spento in partenza. Motore in `src/38-assistente.js`, pagina in `s
 
 | Che cosa | Come |
 |---|---|
-| far arrivare un comando al modello | nulla: gli strumenti si generano da `comandiElenco()` a ogni richiesta (`assStrumenti`) |
+| far arrivare un comando al modello | nulla: gli strumenti si generano da `comandiElenco()` a ogni richiesta (`assStrumenti`): il comando entra fra quelli a richiesta. Per tenerlo sempre presente: `ASS_SEMPRE` |
 | tenere un comando fuori dagli strumenti | `assistente: false` nella registrazione (contratti, D1); i comandi del gruppo `file` (IMPORTA, ESPORTA, STAMPA) sono già esclusi |
 | sapere se l'assistente è usabile | `assAttivo()`: vero solo con chiave salvata e interruttore acceso |
 | aprire il pannello, mandare una richiesta | `assApriPannello()`, `assManda(testo)`; oppure `comandoEsegui(W, 'assistente', { richiesta })` |
@@ -41,7 +41,9 @@ Nomi degli strumenti: `gruppo_comando` (`disegna_linea`), cioè `comandoDescrizi
 4. **Risposta a pezzi**: `assLeggiFlusso` legge gli eventi, `assMontaggio` ricompone il messaggio. Gli argomenti degli strumenti arrivano a frammenti (`eager_input_streaming`): si leggono come JSON solo a blocco finito; se non si leggono lo strumento non viene eseguito e al modello torna un risultato d'errore con `INVALID_JSON`. Una risposta arrivata tutta insieme (JSON) viene letta lo stesso.
 5. **Ciclo** (`assChiedi`): al massimo 12 giri per richiesta. I blocchi del modello si rimandano così come sono, compresi quelli di ragionamento; tutti i risultati di un giro vanno in un solo messaggio; la conversazione si allunga soltanto, non si riscrive. `stop_reason`: `tool_use` esegue e continua; `end_turn` finisce; `max_tokens` con uno strumento dentro, `refusal`, finestra piena: errore a parole e nessuno strumento eseguito.
 6. **Errori**: per stato HTTP, tipo dichiarato e `error.details.error_code` (`assCodice`), mai dal testo del messaggio. Se un giro fallisce prima che ne sia finito uno, la conversazione torna com'era e la richiesta torna nel campo; se fallisce dopo, ciò che era pronto resta nella proposta e il pannello lo dice.
-7. **Spesa**: `assSpesa` stima dai gettoni che la risposta dichiara (letti, scritti, letti e scritti in memoria). È una stima: la spesa vera è nella Console.
+7. **Strumenti a richiesta**: sempre presenti la lettura, `cerca_strumenti` e i comandi di `ASS_SEMPRE`; gli altri hanno `defer_loading: true`. `cerca_strumenti` (`assCerca`) li trova per nome o a parole e risponde con blocchi `tool_reference`, che il servizio espande. L'elenco dei nomi, per gruppo, sta nella sua descrizione. Ciò che è già caricato non si ricarica. Una ricerca costa un giro dei 12.
+8. **Conversazione ripresa dopo un aggiornamento** (`assAggiorna`): il servizio lega il ragionamento a istruzioni e strumenti con cui è nato. Se sono cambiati (`impronta`), prima di mandare si tolgono i blocchi di ragionamento e i riferimenti a comandi che non ci sono più.
+9. **Spesa**: `assSpesa` stima dai gettoni che la risposta dichiara (letti, scritti, letti e scritti in memoria). È una stima: la spesa vera è nella Console.
 
 ## E. File comuni toccati
 
