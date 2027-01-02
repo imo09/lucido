@@ -407,3 +407,31 @@ Versione 0.15.0. Documento: `moduli/viste.md`, C9-C14; contratto: O6.
 
 1. **Ok dell'autore sugli esempi**, poi le altre categorie: verde, mezzi, persone, serramenti, sport, pubblici, urbano, esterni, scale, accessibilità. Per ognuna servono prima le altezze con la fonte.
 2. **Accessibilità**: le misure della norma italiana al posto di quelle di Neufert.
+
+## Blocco Y, seconda parte: tutti gli altri oggetti in tre dimensioni
+
+Versione 0.16.0. Documento: `moduli/viste.md`, C9-C18; contratto: O6.
+
+### Fatto
+
+1. [fatto] **Forme** per altre 229 voci: verde, mezzi, persone, serramenti, sport, luoghi pubblici, arredo urbano, esterni, scale e ascensori, accessibilità. In tutto 340.
+2. [fatto] **Altezze** con la loro fonte in `misure/altezze.csv`: 345 righe, 92 tipiche.
+3. [fatto] **Altezza regolabile** in Proprietà per alberi, lampioni, cancelli, porte speciali e portoni.
+4. [fatto] **Lucernari e finestre da tetto** sul manto, con la sua pendenza.
+5. [fatto] **IFC**: verde, ascensori e scale mobili hanno la loro classe; mezzi, persone e serramenti messi come simbolo sono elementi generici con il loro nome.
+6. [fatto] **Prove** estese a tutte le categorie: ogni voce ha un'altezza, oppure è piana o disegnata in alzato per una ragione scritta.
+
+### Scelte
+
+1. **Aperto in pianta, chiuso in 3D**: porte, cancelli, portoni. Per queste voci la prova chiede che la forma stia dentro il simbolo, non che sia uguale.
+2. **Linee contate come si leggono**: i tratti in fila di una curva sono una linea sola. Una fila di biciclette o un'aiuola sono più pezzi, e il massimo cresce con loro.
+3. **Alberi a forma semplice**: chioma tonda o a cono, senza foglie.
+4. **Persone stilizzate**: servono a dare la misura.
+5. **Ascensori**: cabina e porte, il vano sono i muri.
+6. **File di altri moduli toccati**: `67-viste-3d.js` (tinte delle materie nuove), `37-viste-ifc.js` (un'altezza data a mano non è presunta), `47-aiuto-viste.js`.
+
+### Da dove riprendere
+
+1. **Lato da muro**: oggi un pezzo da parete si appoggia al muro solo quando il cursore gli è vicino. Proposta all'autore: che ci stia sempre, e che ci torni quando si sposta.
+2. **Accessibilità**: le misure della norma italiana al posto di quelle di Neufert.
+3. **IFC** da aprire in un programma BIM.

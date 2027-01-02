@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-sj8dlzOvX+9CyjtJS4qEiWP2lJ180BT2DvsMPB0udUQ=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-CJ3Ftlz7ur8MG6QYtwxuIqASjXVDpEnRX3+yKxaHU4U='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-3DbXqXDvhQCVPjaAtcZy/JhBzRTmbmkY65RUv6I1Sak=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-CJ3Ftlz7ur8MG6QYtwxuIqASjXVDpEnRX3+yKxaHU4U='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -1283,7 +1283,7 @@ function applicaTema(nuovo) {
   <svg viewBox="0 0 64 64" width="128" height="128" aria-hidden="true"><path class="tratto elle" d="M12 8V52H56" pathLength="100"/><path class="tratto quarto" d="M20 26A18 18 0 0 1 38 44" pathLength="100"/></svg>
   <span class="nome-app">lucido</span>
   <button type="button" class="avvio-entra">Tocca per continuare</button>
-  <p class="avvio-piede"><span class="mono">versione 0.15.0</span><b>nautargo</b></p>
+  <p class="avvio-piede"><span class="mono">versione 0.16.0</span><b>nautargo</b></p>
 </div>
 <script>
 // ---- 20-formati.js ----
@@ -3462,7 +3462,7 @@ function datiDaParte() { try { return localStorage.getItem(CHIAVE_DA_PARTE); } c
 //   dati          le preferenze;   disegni   tutti i documenti;   illeggibili   [{ id, testo }] dei disegni che l'archivio non riesce a leggere, così come sono
 //   libreria      i blocchi personali (37-libreria-unione.js), se ce ne sono;   texture   le texture personali (37-texture-personale.js), se ce ne sono
 function pacchetto(dati, disegni = [], illeggibili = [], quando = new Date(), libreria = undefined, texture = undefined) {
-  return JSON.stringify({ app: 'lucido', versione: '0.15.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(texture ? { texture } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
+  return JSON.stringify({ app: 'lucido', versione: '0.16.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(texture ? { texture } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
 }
 
 // apriPacchetto(testo) -> { dati, disegni, libreria?, texture? }: preferenze (null se il file non le porta), documenti, controllati, blocchi e texture personali se ci sono. Se il file non va bene
@@ -6290,7 +6290,7 @@ function dwgChiedi(fai, dati) {
     }
     const n = ++dwgConto;
     dwgAttese.set(n, { ok, no });
-    dwgLavoratore.postMessage({ n, fai, dati, memoria: 'lucido-0.15.0-' });
+    dwgLavoratore.postMessage({ n, fai, dati, memoria: 'lucido-0.16.0-' });
   })).then(esito => {
     // la libreria occupa decine di MB: un minuto dopo l'ultimo uso il lavoratore si chiude, e alla prossima richiesta riparte
     if (dwgLavoratore) { clearTimeout(dwgRiposo); dwgRiposo = setTimeout(() => { if (dwgLavoratore && !dwgAttese.size) { dwgLavoratore.terminate(); dwgLavoratore = null; } }, 60000); }
@@ -19628,7 +19628,7 @@ function vstIfc(doc) {
     elementi.piani.push(livello);
     const fatti = new Map(), qui = () => scrivi('IFCLOCALPLACEMENT', dove, assi([0, 0, 0]));
     for (const o of oggetti) {
-      const b = o.tipo === 'inserimento' && arrHaForma(doc, o) && arrSiVede(doc, o) ? libDi(doc, o.blocco) : null, arredo = b && arrIfc(b), tipo = arredo ? arredo[0] : IFC_TIPI[o.tipo], z = arredo ? { presunte: (arrAlta(b) || {}).tipica ? ['altezza'] : [] } : tipo && mdlAlzato(doc, o, piano);
+      const b = o.tipo === 'inserimento' && arrHaForma(doc, o) && arrSiVede(doc, o) ? libDi(doc, o.blocco) : null, arredo = b && arrIfc(b), tipo = arredo ? arredo[0] : IFC_TIPI[o.tipo], z = arredo ? { presunte: (arrAlta(b) || {}).tipica && !arrSua(b, o) ? ['altezza'] : [] } : tipo && mdlAlzato(doc, o, piano);
       if (!tipo || (o.tipo === 'scala' && o.piano === 'arrivo')) continue;
       const celle = o.tipo === 'muro' ? vstMuro(o, x, true)[0]?.celle || [] : o.tipo === 'solaio' ? [] : VST_FORME[o.tipo](o, x).flatMap(c => c.celle).filter(Boolean);
       if (!celle.length && o.tipo !== 'solaio') continue;
@@ -19661,7 +19661,7 @@ function vstIfc(doc) {
   lega('IFCRELAGGREGATES', 'r-edificio', edificio, gruppo(elementi.piani));
   for (const { t, di } of strati.values()) lega('IFCRELASSOCIATESMATERIAL', 'r-strati-' + t.id, gruppo(di), scrivi('IFCMATERIALLAYERSET', gruppo(t.strati.map(s => scrivi('IFCMATERIALLAYER', una('IFCMATERIAL', ifcTesto(s.titolo || mtrDi(s.materiale).titolo), '$', '$'), ifcNumero(s.spessore), '$', '$', '$', '$', '$'))), ifcTesto(t.codice + ' ' + t.titolo), '$'));
   const quando = new Date().toISOString().slice(0, 19);
-  return ['ISO-10303-21;', 'HEADER;', "FILE_DESCRIPTION(('ViewDefinition [DesignTransferView]'),'2;1');", 'FILE_NAME(' + ifcTesto(doc.nome + '.ifc') + ",'" + quando + "',(''),(''),'lucido 0.15.0','lucido 0.15.0','');", "FILE_SCHEMA(('IFC4'));", 'ENDSEC;', 'DATA;', ...righe, 'ENDSEC;', 'END-ISO-10303-21;', ''].join('\n');
+  return ['ISO-10303-21;', 'HEADER;', "FILE_DESCRIPTION(('ViewDefinition [DesignTransferView]'),'2;1');", 'FILE_NAME(' + ifcTesto(doc.nome + '.ifc') + ",'" + quando + "',(''),(''),'lucido 0.16.0','lucido 0.16.0','');", "FILE_SCHEMA(('IFC4'));", 'ENDSEC;', 'DATA;', ...righe, 'ENDSEC;', 'END-ISO-10303-21;', ''].join('\n');
 }
 convertitore({ nome: 'ifc', titolo: 'IFC', estensioni: ['.ifc'], mime: 'application/x-step', scrivi: async doc => vstIfc(doc) });
 
@@ -20277,35 +20277,111 @@ function vstCatena(bordi) {
 // Nasce da docs/misure/altezze.csv, dove c'è la fonte di ogni numero; una prova controlla che siano uguali (prove/arredi.test.mjs).
 // nome: [altezza, quota da terra, provenienza]. "tipica" vuol dire senza una fonte: nelle proprietà e nell'IFC si dice.
 const ARR_ALTEZZE = {
+  // sanitari
   'WC': [0.79, 0, 'web'], 'WC-SOSPESO': [0.33, 0.1, 'web'], 'WC-ACCESSIBILE': [0.85, 0, 'tipica'], 'BIDET': [0.42, 0, 'web'],
   'BIDET-SOSPESO': [0.27, 0.16, 'web'], 'LAVAMANI': [0.17, 0.65, 'neufert 161'], 'LAVABO': [0.17, 0.65, 'neufert 161'], 'LAVABO-80': [0.17, 0.65, 'neufert 161'],
   'LAVABO-DOPPIO': [0.17, 0.65, 'neufert 161'], 'DOCCIA-80X80': [2.1, 0, 'neufert 364'], 'DOCCIA-90X90': [2.1, 0, 'neufert 364'], 'DOCCIA-70X90': [2.1, 0, 'neufert 364'],
   'DOCCIA-80X100': [2.1, 0, 'neufert 364'], 'DOCCIA-70X120': [2.1, 0, 'neufert 364'], 'DOCCIA-80X120': [2.1, 0, 'neufert 364'], 'DOCCIA-ANGOLO-80': [2.1, 0, 'neufert 364'],
   'DOCCIA-ANGOLO-90': [2.1, 0, 'neufert 364'], 'VASCA-150X70': [0.53, 0, 'neufert 161'], 'VASCA-160X70': [0.53, 0, 'neufert 161'], 'VASCA-170X70': [0.53, 0, 'neufert 161'],
-  'VASCA-180X80': [0.53, 0, 'neufert 161'], 'LAVATRICE': [0.85, 0, 'web'], 'LAVATRICE-STRETTA': [0.85, 0, 'web'], 'LAVELLO-1-VASCA': [0.85, 0, 'regola CUCINA-03'],
-  'LAVELLO-2-VASCHE': [0.85, 0, 'regola CUCINA-03'], 'LAVELLO-GOCCIOLATOIO': [0.85, 0, 'regola CUCINA-03'], 'PIANO-COTTURA': [0.85, 0, 'regola CUCINA-03'], 'PIANO-COTTURA-75': [0.85, 0, 'regola CUCINA-03'],
-  'FRIGORIFERO': [1.85, 0, 'web'], 'FRIGORIFERO-90': [1.78, 0, 'web'], 'BASE-30': [0.85, 0, 'libreria'], 'BASE-45': [0.85, 0, 'libreria'],
-  'BASE-60': [0.85, 0, 'libreria'], 'BASE-90': [0.85, 0, 'libreria'], 'BASE-ANGOLO': [0.85, 0, 'libreria'], 'PENSILE-60': [0.65, 1.45, 'libreria'],
-  'COLONNA-60': [2.1, 0, 'libreria'], 'LAVASTOVIGLIE': [0.85, 0, 'regola CUCINA-03'], 'LAVASTOVIGLIE-45': [0.85, 0, 'regola CUCINA-03'], 'ARMADIO-A-MURO': [2.5, 0, 'neufert 159'],
-  'CONGELATORE-POZZETTO': [0.85, 0, 'web'], 'FORNO-60': [0.6, 0.75, 'libreria'], 'CAPPA-60': [0.6, 1.5, 'libreria'], 'CAPPA-90': [0.6, 1.5, 'libreria'],
-  'CUCINA-MONOBLOCCO': [0.85, 0, 'neufert 151'], 'BASE-60-FRONTE': [0.85, 0, 'libreria'], 'BASE-CASSETTI-FRONTE': [0.85, 0, 'libreria'], 'BASE-FORNO-FRONTE': [0.85, 0, 'libreria'],
-  'COLONNA-FORNO-FRONTE': [2.1, 0, 'libreria'], 'CUCINA-300-FRONTE': [2.1, 0, 'libreria'], 'LETTO-80': [0.9, 0, 'neufert 158'], 'LETTO-SINGOLO': [0.9, 0, 'neufert 158'],
-  'LETTO-PIAZZA-E-MEZZA': [0.9, 0, 'neufert 158'], 'LETTO-140': [0.9, 0, 'neufert 158'], 'LETTO-MATRIMONIALE': [0.9, 0, 'neufert 158'], 'LETTO-180': [0.9, 0, 'neufert 158'],
-  'CULLA': [0.84, 0, 'web'], 'COMODINO': [0.45, 0, 'web'], 'ARMADIO-2-ANTE': [2, 0, 'neufert 159'], 'ARMADIO-3-ANTE': [2, 0, 'neufert 159'],
-  'ARMADIO-4-ANTE': [2, 0, 'neufert 159'], 'ARMADIO-SCORREVOLE': [2, 0, 'neufert 159'], 'TAVOLO-2-POSTI': [0.9, 0, 'neufert 174'], 'TAVOLO-4-POSTI': [0.9, 0, 'neufert 174'],
-  'TAVOLO-6-POSTI': [0.9, 0, 'neufert 174'], 'TAVOLO-8-POSTI': [0.9, 0, 'neufert 174'], 'TAVOLO-TONDO': [0.9, 0, 'neufert 174'], 'TAVOLO-TONDO-6': [0.9, 0, 'neufert 174'],
-  'SEDIA': [0.9, 0, 'neufert 174'], 'SEDIA-UFFICIO': [1, 0, 'tipica'], 'POLTRONA': [0.85, 0, 'web'], 'DIVANO-2-POSTI': [0.85, 0, 'web'],
-  'DIVANO-3-POSTI': [0.85, 0, 'web'], 'DIVANO-ANGOLARE': [0.85, 0, 'web'], 'SCRIVANIA': [0.9, 0, 'neufert 174'], 'SCRIVANIA-160': [0.9, 0, 'neufert 174'],
-  'TAVOLINO': [0.45, 0, 'tipica'], 'TAVOLINO-TONDO': [0.45, 0, 'tipica'], 'SCAFFALE': [2.02, 0, 'web'], 'SCAFFALE-120': [2.02, 0, 'web'],
-  'MOBILE-TV': [1.07, 0, 'tipica'], 'ARMADIO-SCORREVOLE-180': [2, 0, 'neufert 159'], 'ARMADIO-SCORREVOLE-270': [2, 0, 'neufert 159'], 'CABINA-ARMADIO-DUE-LATI': [2.5, 0, 'neufert 159'],
-  'CABINA-ARMADIO-STRETTA': [2.5, 0, 'neufert 159'], 'CABINA-ARMADIO-ANGOLO': [2.5, 0, 'neufert 159'], 'CABINA-ARMADIO-U': [2.5, 0, 'neufert 159'], 'GUARDAROBA': [1.8, 0, 'neufert 159'],
-  'APPENDIABITI-100': [0.2, 1.6, 'regola INGRESSO-04'], 'APPENDIABITI-RELLA': [1.6, 0, 'tipica'], 'APPENDIABITI-FILE': [1.8, 0, 'regola INGRESSO-04'], 'PIANOFORTE-VERTICALE': [1.21, 0, 'web'],
-  'PIANOFORTE-CODA-155': [1.01, 0, 'web'], 'PIANOFORTE-CODA-200': [1.01, 0, 'web'], 'PIANOFORTE-CODA-275': [1.01, 0, 'web'], 'CASSETTIERA': [0.92, 0, 'web'],
-  'SGABELLO': [0.45, 0, 'tipica'], 'FASCIATOIO': [0.87, 0, 'web'], 'LETTINO-BAMBINO': [0.84, 0, 'web'], 'TAVOLO-ALLUNGABILE': [0.75, 0, 'neufert 28'],
-  'RISTORANTE-2': [0.9, 0, 'neufert 174'], 'RISTORANTE-4': [0.9, 0, 'neufert 174'], 'RISTORANTE-4-LUNGO': [0.9, 0, 'neufert 174'], 'RISTORANTE-6': [0.9, 0, 'neufert 174'],
-  'RISTORANTE-8': [0.9, 0, 'neufert 174'], 'RISTORANTE-TONDO-4': [0.9, 0, 'neufert 174'], 'RISTORANTE-TONDO-6': [0.9, 0, 'neufert 174'], 'RISTORANTE-TONDO-8': [0.9, 0, 'neufert 174'],
-  'RISTORANTE-TONDO-10': [0.9, 0, 'neufert 174'], 'BANCONE-SGABELLI': [1.1, 0, 'neufert 153'], 'LETTO-A-CASTELLO': [1.61, 0, 'web'], 'LETTO-ESTRAIBILE': [0.9, 0, 'neufert 158'],
-  'LETTO-A-SCOMPARSA-90': [2, 0, 'neufert 158'], 'LETTO-A-SCOMPARSA-160': [2, 0, 'neufert 158'], 'LETTO-A-SCOMPARSA-ORIZZONTALE': [1.1, 0, 'neufert 158'], 'DIVANO-LETTO': [0.85, 0, 'web']
+  'VASCA-180X80': [0.53, 0, 'neufert 161'], 'LAVATRICE': [0.85, 0, 'web'], 'LAVATRICE-STRETTA': [0.85, 0, 'web'],
+  // cucina
+  'LAVELLO-1-VASCA': [0.85, 0, 'regola CUCINA-03'], 'LAVELLO-2-VASCHE': [0.85, 0, 'regola CUCINA-03'], 'LAVELLO-GOCCIOLATOIO': [0.85, 0, 'regola CUCINA-03'], 'PIANO-COTTURA': [0.85, 0, 'regola CUCINA-03'],
+  'PIANO-COTTURA-75': [0.85, 0, 'regola CUCINA-03'], 'FRIGORIFERO': [1.85, 0, 'web'], 'FRIGORIFERO-90': [1.78, 0, 'web'], 'BASE-30': [0.85, 0, 'libreria'],
+  'BASE-45': [0.85, 0, 'libreria'], 'BASE-60': [0.85, 0, 'libreria'], 'BASE-90': [0.85, 0, 'libreria'], 'BASE-ANGOLO': [0.85, 0, 'libreria'],
+  'PENSILE-60': [0.65, 1.45, 'libreria'], 'COLONNA-60': [2.1, 0, 'libreria'], 'LAVASTOVIGLIE': [0.85, 0, 'regola CUCINA-03'], 'LAVASTOVIGLIE-45': [0.85, 0, 'regola CUCINA-03'],
+  'ARMADIO-A-MURO': [2.5, 0, 'neufert 159'], 'CONGELATORE-POZZETTO': [0.85, 0, 'web'], 'FORNO-60': [0.6, 0.75, 'libreria'], 'CAPPA-60': [0.6, 1.5, 'libreria'],
+  'CAPPA-90': [0.6, 1.5, 'libreria'], 'CUCINA-MONOBLOCCO': [0.85, 0, 'neufert 151'], 'BASE-60-FRONTE': [0.85, 0, 'libreria'], 'BASE-CASSETTI-FRONTE': [0.85, 0, 'libreria'],
+  'BASE-FORNO-FRONTE': [0.85, 0, 'libreria'], 'COLONNA-FORNO-FRONTE': [2.1, 0, 'libreria'], 'CUCINA-300-FRONTE': [2.1, 0, 'libreria'],
+  // arredi
+  'LETTO-80': [0.9, 0, 'neufert 158'], 'LETTO-SINGOLO': [0.9, 0, 'neufert 158'], 'LETTO-PIAZZA-E-MEZZA': [0.9, 0, 'neufert 158'], 'LETTO-140': [0.9, 0, 'neufert 158'],
+  'LETTO-MATRIMONIALE': [0.9, 0, 'neufert 158'], 'LETTO-180': [0.9, 0, 'neufert 158'], 'CULLA': [0.84, 0, 'web'], 'COMODINO': [0.45, 0, 'web'],
+  'ARMADIO-2-ANTE': [2, 0, 'neufert 159'], 'ARMADIO-3-ANTE': [2, 0, 'neufert 159'], 'ARMADIO-4-ANTE': [2, 0, 'neufert 159'], 'ARMADIO-SCORREVOLE': [2, 0, 'neufert 159'],
+  'TAVOLO-2-POSTI': [0.9, 0, 'neufert 174'], 'TAVOLO-4-POSTI': [0.9, 0, 'neufert 174'], 'TAVOLO-6-POSTI': [0.9, 0, 'neufert 174'], 'TAVOLO-8-POSTI': [0.9, 0, 'neufert 174'],
+  'TAVOLO-TONDO': [0.9, 0, 'neufert 174'], 'TAVOLO-TONDO-6': [0.9, 0, 'neufert 174'], 'SEDIA': [0.9, 0, 'neufert 174'], 'SEDIA-UFFICIO': [1, 0, 'tipica'],
+  'POLTRONA': [0.85, 0, 'web'], 'DIVANO-2-POSTI': [0.85, 0, 'web'], 'DIVANO-3-POSTI': [0.85, 0, 'web'], 'DIVANO-ANGOLARE': [0.85, 0, 'web'],
+  'SCRIVANIA': [0.9, 0, 'neufert 174'], 'SCRIVANIA-160': [0.9, 0, 'neufert 174'], 'TAVOLINO': [0.45, 0, 'tipica'], 'TAVOLINO-TONDO': [0.45, 0, 'tipica'],
+  'SCAFFALE': [2.02, 0, 'web'], 'SCAFFALE-120': [2.02, 0, 'web'], 'MOBILE-TV': [1.07, 0, 'tipica'], 'ARMADIO-SCORREVOLE-180': [2, 0, 'neufert 159'],
+  'ARMADIO-SCORREVOLE-270': [2, 0, 'neufert 159'], 'CABINA-ARMADIO-DUE-LATI': [2.5, 0, 'neufert 159'], 'CABINA-ARMADIO-STRETTA': [2.5, 0, 'neufert 159'], 'CABINA-ARMADIO-ANGOLO': [2.5, 0, 'neufert 159'],
+  'CABINA-ARMADIO-U': [2.5, 0, 'neufert 159'], 'GUARDAROBA': [1.8, 0, 'neufert 159'], 'APPENDIABITI-100': [0.2, 1.6, 'regola INGRESSO-04'], 'APPENDIABITI-RELLA': [1.6, 0, 'tipica'],
+  'APPENDIABITI-FILE': [1.8, 0, 'regola INGRESSO-04'], 'PIANOFORTE-VERTICALE': [1.21, 0, 'web'], 'PIANOFORTE-CODA-155': [1.01, 0, 'web'], 'PIANOFORTE-CODA-200': [1.01, 0, 'web'],
+  'PIANOFORTE-CODA-275': [1.01, 0, 'web'], 'CASSETTIERA': [0.92, 0, 'web'], 'SGABELLO': [0.45, 0, 'tipica'], 'FASCIATOIO': [0.87, 0, 'web'],
+  'LETTINO-BAMBINO': [0.84, 0, 'web'], 'TAVOLO-ALLUNGABILE': [0.75, 0, 'neufert 28'], 'RISTORANTE-2': [0.9, 0, 'neufert 174'], 'RISTORANTE-4': [0.9, 0, 'neufert 174'],
+  'RISTORANTE-4-LUNGO': [0.9, 0, 'neufert 174'], 'RISTORANTE-6': [0.9, 0, 'neufert 174'], 'RISTORANTE-8': [0.9, 0, 'neufert 174'], 'RISTORANTE-TONDO-4': [0.9, 0, 'neufert 174'],
+  'RISTORANTE-TONDO-6': [0.9, 0, 'neufert 174'], 'RISTORANTE-TONDO-8': [0.9, 0, 'neufert 174'], 'RISTORANTE-TONDO-10': [0.9, 0, 'neufert 174'], 'BANCONE-SGABELLI': [1.1, 0, 'neufert 153'],
+  'LETTO-A-CASTELLO': [1.61, 0, 'web'], 'LETTO-ESTRAIBILE': [0.9, 0, 'neufert 158'], 'LETTO-A-SCOMPARSA-90': [2, 0, 'neufert 158'], 'LETTO-A-SCOMPARSA-160': [2, 0, 'neufert 158'],
+  'LETTO-A-SCOMPARSA-ORIZZONTALE': [1.1, 0, 'neufert 158'], 'DIVANO-LETTO': [0.85, 0, 'web'],
+  // verde
+  'ALBERO-4': [5, 0, 'tipica'], 'ALBERO-6': [7.5, 0, 'tipica'], 'ALBERO-8': [10, 0, 'tipica'], 'ALBERO-10': [12.5, 0, 'tipica'],
+  'CONIFERA-4': [8, 0, 'tipica'], 'CONIFERA-6': [12, 0, 'tipica'], 'PALMA': [6, 0, 'tipica'], 'ARBUSTO-100': [1, 0, 'tipica'],
+  'ARBUSTO-150': [1.5, 0, 'tipica'], 'ARBUSTO-200': [2, 0, 'tipica'], 'AIUOLA-TONDA': [0.45, 0, 'tipica'], 'AIUOLA-RETTANGOLARE': [0.45, 0, 'tipica'],
+  'FIORIERA': [0.7, 0, 'tipica'],
+  // mezzi
+  'STALLO-BICI': [1.04, 0, 'libreria'], 'AUTO-PICCOLA': [1.42, 0, 'neufert 387'], 'AUTO': [1.45, 0, 'neufert 387'], 'AUTO-GRANDE': [1.45, 0, 'neufert 387'],
+  'FURGONE': [2.11, 0, 'neufert 397'], 'AUTOCARRO': [3.02, 0, 'neufert 397'], 'AUTOBUS': [2.95, 0, 'neufert 406'], 'AUTOBUS-SNODATO': [2.95, 0, 'neufert 406'],
+  'MOTO': [1.1, 0, 'tipica'], 'BICI': [1.04, 0, 'libreria'], 'PORTABICI-80': [1.04, 0, 'libreria'], 'PORTABICI-ALTERNATO': [1.04, 0, 'libreria'],
+  'PORTABICI-45': [1.04, 0, 'libreria'], 'PORTABICI-ARCHI': [1.04, 0, 'libreria'], 'PORTABICI-DOPPIO': [1.04, 0, 'libreria'], 'PORTABICI-CORSIA': [1.04, 0, 'libreria'],
+  'TETTOIA-BICI': [2.33, 0, 'libreria'], 'AUTOCARRO-LEGGERO': [2.11, 0, 'neufert 397'], 'AUTOCARRO-3-ASSI': [2.93, 0, 'neufert 397'], 'AUTOARTICOLATO': [4, 0, 'neufert 397'],
+  'AUTOTRENO': [4, 0, 'neufert 397'], 'AUTOCARRO-RIFIUTI': [3.55, 0, 'neufert 397'], 'AUTOSCALA': [3.4, 0, 'neufert 397'], 'AUTOPOMPA-CALCESTRUZZO': [3.92, 0, 'neufert 397'],
+  'AUTOBUS-TURISMO': [3.55, 0, 'neufert 397'], 'AUTO-PORTE-APERTE': [1.45, 0, 'neufert 387'], 'CONTENITORE-20': [2.59, 0, 'neufert 413'], 'CONTENITORE-40': [2.59, 0, 'neufert 413'],
+  'ROULOTTE': [2.6, 0, 'tipica'], 'CAMPER': [2.9, 0, 'tipica'], 'PASSEGGINO': [1.05, 0, 'tipica'], 'RIBALTA-DI-CARICO': [4.1, 0, 'neufert 462'],
+  'RIBALTA-CON-AUTOCARRO': [4.1, 0, 'neufert 462'], 'PIATTAFORMA-DI-CARICO': [0.8, 0, 'neufert 462'],
+  // urbano
+  'PANCHINA': [0.85, 0, 'web'], 'PANCA': [0.46, 0, 'web'], 'TAVOLO-PICNIC': [0.77, 0, 'web'], 'LAMPIONE': [4, 0, 'web'],
+  'LAMPIONE-DOPPIO': [4, 0, 'web'], 'CESTINO': [0.75, 0, 'web'], 'CASSONETTO': [1.4, 0, 'tipica'], 'DISSUASORE': [0.77, 0, 'web'],
+  'FONTANELLA': [1, 0, 'web'], 'FONTANA': [1.5, 0, 'tipica'], 'PENSILINA': [2.4, 0, 'web'], 'ALTALENA': [3, 0, 'neufert 190'],
+  'SCIVOLO': [2.2, 0, 'neufert 190'], 'GIOSTRINA': [0.8, 0, 'web'], 'GIOCO-A-MOLLA': [0.82, 0, 'web'], 'SABBIERA': [0.4, 0, 'neufert 190'],
+  'CASETTA-GIOCO': [1.85, 0, 'neufert 190'], 'CASETTE-CON-PONTE': [2.55, 0, 'neufert 190'], 'TORRE-GIOCO': [3.4, 0, 'neufert 190'], 'DONDOLO': [0.75, 0, 'tipica'],
+  'SBARRE-GIOCO': [1.44, 0, 'neufert 190'], 'SABBIERA-GRANDE': [0.4, 0, 'neufert 190'], 'BIDONE-RIFIUTI-120': [0.95, 0, 'neufert 464'], 'BIDONE-RIFIUTI-240': [1.1, 0, 'neufert 464'],
+  'CASSONETTO-660': [1.25, 0, 'neufert 464'], 'ISOLA-PER-RIFIUTI': [1.8, 0, 'neufert 464'], 'TOMBA': [1, 0, 'neufert 425'], 'TOMBE-IN-FILA': [1, 0, 'neufert 425'],
+  'TOMBA-DOPPIA': [1.2, 0, 'neufert 425'], 'TOMBA-DI-FAMIGLIA': [1.2, 0, 'neufert 425'],
+  // esterni
+  'PISCINA-8X4': [0.05, 0, 'tipica'], 'PISCINA-10X5': [0.05, 0, 'tipica'], 'PISCINA-12X6': [0.05, 0, 'tipica'], 'IDROMASSAGGIO': [0.88, 0, 'web'],
+  'PERGOLA-4X3': [2.5, 0, 'web'], 'PERGOLA-5X3': [2.5, 0, 'web'], 'PERGOLA-6X4': [2.5, 0, 'web'], 'GAZEBO': [2.79, 0, 'web'],
+  'OMBRELLONE': [2.5, 0, 'tipica'], 'LETTINO': [0.8, 0, 'tipica'], 'BARBECUE': [0.9, 0, 'tipica'], 'CANCELLO-PEDONALE': [1.8, 0, 'tipica'],
+  'CANCELLO-CARRAIO-3': [1.8, 0, 'tipica'], 'CANCELLO-CARRAIO-4': [1.8, 0, 'tipica'], 'CANCELLO-SCORREVOLE-4': [1.8, 0, 'tipica'], 'PORTONE-BASCULANTE-250': [2, 0, 'neufert 116'],
+  'PORTONE-SEZIONALE-250': [2.25, 0, 'neufert 116'], 'PORTONE-SEZIONALE-500': [2.25, 0, 'neufert 116'], 'PORTONE-AVVOLGIBILE-300': [3.35, 0, 'libreria'], 'PORTONE-SCORREVOLE-300': [3, 0, 'tipica'],
+  'PORTONE-LATERALE-250': [2.25, 0, 'tipica'], 'PORTONE-A-LIBRO-300': [3, 0, 'tipica'], 'TENDA-2-POSTI': [1.2, 0, 'neufert 187'], 'TENDA-3-POSTI': [1.8, 0, 'neufert 187'],
+  'TENDA-CASA': [2.1, 0, 'neufert 187'],
+  // persone
+  'PERSONA-IN-PIEDI': [1.75, 0, 'neufert 28'], 'PERSONA-CHE-CAMMINA': [1.75, 0, 'neufert 28'], 'PERSONE-AFFIANCATE': [1.75, 0, 'neufert 28'], 'PERSONA-SEDUTA': [1.39, 0, 'libreria'],
+  'PERSONA-AL-TAVOLO': [1.39, 0, 'libreria'], 'PERSONA-SDRAIATA': [0.3, 0, 'libreria'],
+  // accessibilita
+  'CARROZZINA': [0.95, 0, 'libreria'], 'CARROZZINA-OCCUPATA': [1.41, 0, 'libreria'], 'SCRIVANIA-ACCESSIBILE': [1.41, 0, 'libreria'], 'DOCCIA-ACCESSIBILE-150X150': [2.1, 0, 'neufert 364'],
+  'DOCCIA-ACCESSIBILE-120X90': [2.1, 0, 'neufert 364'], 'MANIGLIONE-60': [0.05, 0.8, 'tipica'], 'MANIGLIONE-RIBALTABILE': [0.18, 0.66, 'tipica'],
+  // serramenti
+  'PORTA-A-VENTO-90': [2.1, 0, 'regola PORTE-07'], 'PORTA-A-VENTO-160': [2.1, 0, 'regola PORTE-07'], 'PORTA-A-BILICO-100': [2.1, 0, 'regola PORTE-07'], 'PORTA-A-LIBRO-80': [2.1, 0, 'regola PORTE-07'],
+  'PORTA-A-LIBRO-160': [2.1, 0, 'regola PORTE-07'], 'PORTA-GIREVOLE-2': [2.3, 0, 'tipica'], 'PORTA-GIREVOLE-3': [2.3, 0, 'tipica'], 'PORTA-GIREVOLE-4': [2.3, 0, 'tipica'],
+  'PARETE-PIEGHEVOLE-300': [2.1, 0, 'regola PORTE-07'], 'FINESTRA-TETTO-55X80': [0.1, 0, 'tipica'], 'FINESTRA-TETTO-80X100': [0.1, 0, 'tipica'], 'FINESTRA-TETTO-80X120': [0.1, 0, 'tipica'],
+  'FINESTRA-TETTO-115X120': [0.1, 0, 'tipica'], 'PERSIANA-BATTENTE-120': [1.4, 0.9, 'libreria'], 'PERSIANA-SCORREVOLE-120': [1.48, 0.9, 'libreria'], 'AVVOLGIBILE-120': [1.65, 0.9, 'libreria'],
+  'LUCERNARIO-CUPOLA-100': [0.55, 0, 'tipica'], 'LUCERNARIO-CUPOLA-100X200': [0.55, 0, 'tipica'], 'LUCERNARIO-CUPOLA-150': [0.55, 0, 'tipica'], 'LUCERNARIO-TONDO-120': [0.55, 0, 'tipica'],
+  'LUCERNARIO-PIRAMIDE-150': [0.9, 0, 'tipica'], 'LUCERNARIO-A-BOTTE': [0.8, 0, 'tipica'], 'LUCERNARIO-A-FALDE': [1.75, 0, 'tipica'], 'FINESTRA-SALISCENDI-100': [1.4, 0.9, 'tipica'],
+  'FINESTRA-SCORREVOLE-180': [1.4, 0.9, 'tipica'], 'ALZANTE-SCORREVOLE-300': [2.3, 0, 'libreria'], 'PORTA-AUTOMATICA-200': [2.3, 0, 'tipica'], 'PORTA-TELESCOPICA-300': [2.1, 0, 'regola PORTE-07'],
+  'PARETE-MOBILE-600': [2.7, 0, 'tipica'], 'PORTA-GIREVOLE-USCITE': [2.3, 0, 'tipica'],
+  // sport
+  'TATAMI-JUDO': [0.95, 0, 'neufert 356'], 'RING-PUGILATO': [2.3, 0, 'neufert 356'], 'TAVOLO-PING-PONG': [0.91, 0, 'neufert 357'], 'BILIARDO-310': [0.86, 0, 'neufert 357'],
+  'BILIARDO-245': [0.86, 0, 'neufert 357'], 'PALESTRA-VOGATORE': [0.9, 0, 'tipica'], 'PALESTRA-CYCLETTE': [1.35, 0, 'tipica'], 'PALESTRA-TAPIS-ROULANT': [1.47, 0, 'web'],
+  'PALESTRA-PANCA': [0.45, 0, 'tipica'], 'PALESTRA-PANCA-BILANCIERE': [1.25, 0, 'tipica'], 'PALESTRA-LEG-PRESS': [1.6, 0, 'tipica'], 'PALESTRA-CAVI': [2.2, 0, 'tipica'],
+  'PALESTRA-MULTISTAZIONE': [2.2, 0, 'tipica'], 'PALESTRA-PEDANA-PESI': [0.45, 0, 'tipica'], 'PALESTRA-RASTRELLIERA': [0.9, 0, 'tipica'], 'PALESTRA-SPALLIERA': [2.4, 0, 'tipica'],
+  'BARCA-DERIVA': [6.7, 0, 'neufert 333'], 'BARCA-CATAMARANO': [9, 0, 'tipica'], 'BARCA-VELA-9': [12, 0, 'tipica'], 'BARCA-GOMMONE': [1.2, 0, 'tipica'],
+  'BARCA-MOTORE-7': [1.9, 0, 'tipica'], 'BARCA-MOTORE-12': [4.2, 0, 'tipica'],
+  // pubblici
+  'BANCO-SCUOLA-2': [0.9, 0, 'web'], 'BANCO-SCUOLA-1': [0.9, 0, 'web'], 'LAVAGNA-A-PARETE': [1.2, 0.85, 'tipica'], 'CATTEDRA-MULTIMEDIALE': [0.82, 0, 'neufert 201'],
+  'POLTRONA-DA-SALA': [0.88, 0, 'neufert 201'], 'POLTRONE-IN-FILA': [0.88, 0, 'neufert 201'], 'BANCO-AULA-MAGNA': [0.88, 0, 'neufert 201'], 'LETTO-DEGENZA': [0.93, 0, 'web'],
+  'LETTINO-DA-VISITA': [0.7, 0, 'web'], 'CASSA-BANCO': [0.9, 0, 'neufert 257'], 'CASSA-AD-ANGOLO': [0.9, 0, 'neufert 257'], 'CASSA-AD-ISOLA': [0.9, 0, 'neufert 257'],
+  'CASSA-SUPERMERCATO': [0.9, 0, 'neufert 257'], 'CASSA-SUPERMERCATO-LUNGA': [0.9, 0, 'neufert 257'], 'CARRELLO-SPESA': [0.97, 0, 'neufert 260'], 'CARRELLI-SPESA-FILA': [0.97, 0, 'neufert 260'],
+  'GONDOLA-PARETE-125': [1.8, 0, 'neufert 260'], 'GONDOLA-PARETE-375': [1.8, 0, 'neufert 260'], 'GONDOLA-ISOLA-125': [1.4, 0, 'neufert 260'], 'GONDOLA-ISOLA-620': [1.4, 0, 'neufert 260'],
+  'BANCO-FRIGO-ISOLA': [0.86, 0, 'neufert 260'], 'BANCO-FRIGO-PARETE': [1.98, 0, 'neufert 260'], 'ARMADIO-FRIGO': [2.01, 0, 'neufert 260'], 'BANCO-FRIGO-SERVITO': [1.25, 0, 'tipica'],
+  'SEPARE-4-POSTI': [1.1, 0, 'tipica'], 'PANCA-CON-TAVOLINI': [0.9, 0, 'tipica'], 'BANCO-FERRO-DI-CAVALLO': [1.1, 0, 'neufert 153'], 'MENSOLA-CON-SGABELLI': [1.1, 0, 'neufert 153'],
+  'LINEA-SELF-SERVICE': [1.35, 0, 'tipica'], 'ARMADIO-ARCHIVIO': [1.95, 0, 'neufert 237'], 'SCAFFALI-ARCHIVIO-CORSIA': [1.98, 0, 'neufert 237'], 'CLASSIFICATORE': [1.32, 0, 'tipica'],
+  'ARCHIVIO-COMPATTO': [2.2, 0, 'tipica'], 'BANCALE': [0.144, 0, 'neufert 269'], 'SCAFFALE-MAGAZZINO': [2.5, 0, 'neufert 269'], 'PORTA-BANCALI': [5.8, 0, 'libreria'],
+  'PORTA-BANCALI-DOPPIA': [5.8, 0, 'libreria'], 'MULETTO': [2.15, 0, 'libreria'], 'TRANSPALLET': [1.2, 0, 'tipica'],
+  // scale
+  'ASCENSORE-UFFICI-800': [2.2, 0, 'tipica'], 'ASCENSORE-UFFICI-1000': [2.2, 0, 'tipica'], 'ASCENSORE-UFFICI-1600': [2.2, 0, 'tipica'], 'MONTALETTIGHE-1600': [2.2, 0, 'tipica'],
+  'MONTALETTIGHE-2000': [2.2, 0, 'tipica'], 'MONTALETTIGHE-2500': [2.2, 0, 'tipica'], 'ASCENSORE-PANORAMICO': [2.2, 0, 'tipica'], 'ASCENSORE-400-C': [2.2, 0, 'neufert 130'],
+  'ASCENSORE-400-SX': [2.2, 0, 'neufert 130'], 'ASCENSORE-400-DX': [2.2, 0, 'neufert 130'], 'ASCENSORE-630-C': [2.2, 0, 'neufert 130'], 'ASCENSORE-630-SX': [2.2, 0, 'neufert 130'],
+  'ASCENSORE-630-DX': [2.2, 0, 'neufert 130'], 'ASCENSORE-1000-C': [2.2, 0, 'neufert 130'], 'ASCENSORE-1000-SX': [2.2, 0, 'neufert 130'], 'ASCENSORE-1000-DX': [2.2, 0, 'neufert 130'],
+  'MONTACARICHI-1000': [2.2, 0, 'neufert 132'], 'MONTAVIVANDE-60': [0.8, 0.6, 'neufert 132'], 'PIATTAFORMA-ELEVATRICE': [1.1, 0, 'tipica'], 'SCALA-PASSI-ALTERNI': [2.6, 0, 'libreria'],
+  'SCALA-A-PIOLI-PIANTA': [4.1, 0, 'libreria'], 'SCALA-MOBILE-80': [5.41, 0, 'neufert 126'], 'SCALA-MOBILE-100': [5.41, 0, 'neufert 126']
 };
 
 // ---- 38-arredi-forme.js ----
@@ -20332,6 +20408,7 @@ const arrOvale = (x, y, rx, ry, n = 28) => Array.from({ length: n }, (_, i) => {
 function arrMappa(cella, f, ribalta = false) { const facce = cella.facce.map(x => vstFaccia(ribalta ? x.punti.map(f).reverse() : x.punti.map(f))).filter(Boolean); return { ...cella, facce }; }
 // arrTronco: da un rettangolo in basso a uno in alto, con i lati paralleli (la cappa)
 function arrTronco(P, z0, Q, z1) {
+  if (mdlConvesso(P) < 0) { P = P.slice().reverse(); Q = Q.slice().reverse(); }   // le facce guardano in fuori anche se il contorno gira al contrario
   const giu = P.map(p => [...p, z0]), su = Q.map(p => [...p, z1]);
   return { facce: [vstFaccia(su), vstFaccia(giu.slice().reverse()), ...P.map((_, i) => { const j = (i + 1) % P.length; return vstFaccia([giu[i], giu[j], su[j], su[i]]); })].filter(Boolean) };
 }
@@ -20531,6 +20608,402 @@ arrForma('pianoforte', v => {
     arrParte('nero', 'gambe', arrBox(-w / 2 + 0.06, k + 0.03, 0.1, 0.1, 0, 0.65), arrBox(w / 2 - 0.16, k + 0.03, 0.1, 0.1, 0, 0.65), arrBox(-w / 2 + 0.2, rq.y2 - 0.35, 0.1, 0.1, 0, 0.65)), ...sgabello(sgab.x1, sgab.y1, sgab.x2 - sgab.x1, sgab.y2 - sgab.y1)];
 });
 
+// ---- 38-arredi-fuori.js ----
+// ARREDI, LE FORME DI FUORI: verde, mezzi, persone, arredo urbano, esterni. Motore, senza pagina (prove/arredi.test.mjs).
+// Molte voci sono fatte di pezzi dritti che in pianta ci sono già: ARR_PEZZI dice solo da che altezza a che altezza sta ognuno.
+
+// ---------- aiuti ----------
+// arrProfilo: una sagoma vista di fianco, [profondità, altezza], tirata da x0 a x1; arrProfiloX: vista di fronte, [x, altezza], tirata da y0 a y1
+const arrProfilo = (P, x0, x1, tonda = false) => vstEstrusi(P, [], x0, x1).map(c => ({ ...arrMappa(c, ([a, b, c]) => [c, a, b]), ...(tonda ? { tonda } : {}) }));
+const arrProfiloX = (P, y0, y1) => vstEstrusi(P, [], y0, y1).map(c => arrMappa(c, ([a, b, c]) => [a, c, b], true));
+const arrRuota = (x0, x1, y, z, r) => ({ ...arrMappa(arrTondo(y, z, r, x0, x1), ([a, b, c]) => [c, a, b]), tonda: true });
+// una lama in piedi lungo il tratto da p a q, spessa s
+const arrLama = (p, q, s, z0, z1) => { const L = pDist(p, q), n = pPer([p[1] - q[1], q[0] - p[0]], s / 2 / L); return vstPrisma([pMeno(p, n), pMeno(q, n), pSomma(q, n), pSomma(p, n)], z0, z1); };
+// arrCupola: un ellissoide, o la sua parte da "da" a "a" gradi (-90 in basso, 90 in cima), a fette. I passi sotto i 20 gradi non danno spigoli
+function arrCupola(x, y, rx, ry, zc, rz, da = -90, a = 90) {
+  const n = Math.max(1, Math.ceil((a - da) / (rz > rx * 1.2 ? 10 : 18))), giro = g => { const k = Math.max(0.02, Math.cos(g * Math.PI / 180)); return arrOvale(x, y, rx * k, ry * k, 24); }, z = g => zc + rz * Math.sin(g * Math.PI / 180);
+  return Array.from({ length: n }, (_, i) => { const g = da + (a - da) * i / n, h = da + (a - da) * (i + 1) / n; return { ...arrTronco(giro(g), z(g), giro(h), z(h)), tonda: true }; });
+}
+const arrScala = (P, k, c) => { const q = c || rqCentro(rqDaPunti(P)); return P.map(p => [q[0] + (p[0] - q[0]) * k, q[1] + (p[1] - q[1]) * k]); };
+// arrSegno(v, i): il segno numero i della pianta come poligono. Un cerchio diventa un poligono, una linea una lama
+function arrSegno(v, i, z0, z1, s = 0.04) {
+  const o = v.oggetti[i];
+  if (o.tipo === 'cerchio') return [arrTondo(o.centro[0], o.centro[1], o.raggio, z0, z1)];
+  const P = o.punti || [o.da, o.a];
+  return o.chiusa ? (P.length > 12 ? arrGiro(P, z0, z1) : vstEstrusi(P, [], z0, z1)) : P.slice(1).map((q, k) => arrLama(P[k], q, s, z0, z1));
+}
+const arrRq = (v, i) => { const o = v.oggetti[i]; return o.tipo === 'cerchio' ? { x1: o.centro[0] - o.raggio, x2: o.centro[0] + o.raggio, y1: o.centro[1] - o.raggio, y2: o.centro[1] + o.raggio } : rqDaPunti(o.punti || [o.da, o.a]); };
+// ARR_PEZZI.NOME = [[segno della pianta, da, a, materia], ...]. Al posto del segno si può scrivere [x, y, larghezza, profondità]. a: null vuol dire fino in cima
+const ARR_PEZZI = {};
+function arrPezzi(voci) {
+  for (const [nome, pezzi] of Object.entries(voci)) {
+    ARR_PEZZI[nome] = pezzi;
+    arrForma(nome, v => pezzi.map(([che, z0, z1, materia], i) => arrParte(materia, 'p' + i, Array.isArray(che) ? arrBox(...che, z0, z1 ?? v.z1) : arrSegno(v, che, z0, z1 ?? v.z1))));
+  }
+}
+
+// ---------- verde ----------
+// la chioma sta dove la disegna la pianta
+const arrChioma = (v, fai) => { const r = arrRq(v, 0); return fai(rqCentro(r), (r.x2 - r.x1) / 2, (r.y2 - r.y1) / 2); };
+arrForma('albero', ({ w, z1, ...v }) => [arrParte('tronco', 'tronco', arrTondo(0, 0, w * 0.022 + 0.02, 0, z1 * 0.35, 20)), arrParte('foglia', 'chioma', arrChioma(v, (c, rx, ry) => arrCupola(...c, rx, ry, z1 * 0.64, z1 * 0.36)))]);
+arrForma('conifera', ({ w, z1, ...v }) => [arrParte('tronco', 'tronco', arrTondo(0, 0, w * 0.02, 0, z1 * 0.12, 20)), arrParte('foglia', 'chioma', arrChioma(v, (c, rx, ry) => ({ ...arrTronco(arrOvale(...c, rx, ry, 24), z1 * 0.12, arrOvale(...c, rx * 0.015, ry * 0.015, 24), z1), tonda: true })))]);
+arrForma('PALMA', v => [arrParte('tronco', 'tronco', arrTondo(0, 0, 0.16, 0, v.z1 - 0.3, 20)), ...Array.from({ length: 9 }, (_, i) => { const P = v.oggetti[i + 1].punti, c = rqCentro(rqDaPunti(P)), u = pPer(c, 1 / pDist(c, [0, 0])), z = p => v.z1 - 0.35 * (edilScalare(p, u) - 0.16); return arrParte('foglia', 'foglia' + i, vstPrisma(P, p => z(p) - 0.05, z)); })]);
+arrForma('arbusto', ({ w, z1 }) => [arrParte('foglia', 'chioma', arrCupola(0, 0, w * 0.47, w * 0.47, z1 * 0.45, z1 * 0.55, -54, 90).filter(Boolean), arrTondo(0, 0, w * 0.27, 0, z1 * 0.02))]);
+const arrCespi = (v, da, z0) => v.oggetti.slice(da).map((_, i) => { const r = arrRq(v, i + da), c = rqCentro(r), k = (r.x2 - r.x1) / 2; return arrParte('foglia', 'cespo' + i, arrCupola(c[0], c[1], k, k, z0, v.z1 - z0, 0, 90)); });
+arrForma('aiuola', v => [arrParte('pietra', 'bordo', arrSegno(v, 0, 0, 0.12)), ...arrCespi(v, 1, 0.12)]);
+arrForma('FIORIERA', v => [arrParte('pietra', 'vaso', arrSegno(v, 0, 0, v.z1 - 0.25)), ...arrCespi(v, 1, v.z1 - 0.25)]);
+
+// ---------- mezzi ----------
+// le ruote a coppie: y dei due assi, raggio; x: la faccia di fuori
+const arrRuote = (x, r, assi, s = 0.2) => arrParte('nero', 'ruote', ...assi.flatMap(y => [arrRuota(-x, -x + s, y, r, r), arrRuota(x - s, x, y, r, r)]));
+function arrAuto(v) {
+  const P = v.oggetti[0].punti, H = v.z1, lungo = arrRq(v, 0), davanti = arrRq(v, 1), dietro = arrRq(v, 2), cinta = H * 0.62, x = lungo.x2, y0 = dietro.y1, y1 = davanti.y2, corto = lungo.y2 - lungo.y1;
+  return [arrParte('laccato', 'corpo', arrGiro(P, 0.2, cinta)), arrParte('vetro-scuro', 'vetri', arrTronco(arrRett(-x + 0.08, y0, 2 * x - 0.16, y1 - y0), cinta, arrRett(-x + 0.22, dietro.y2, 2 * x - 0.44, davanti.y1 - dietro.y2), H - 0.04)), arrParte('laccato', 'tetto', arrBox(-x + 0.22, dietro.y2, 2 * x - 0.44, davanti.y1 - dietro.y2, H - 0.04, H)),
+    arrRuote(x - 0.02, 0.31, [lungo.y2 - corto * 0.19, lungo.y1 + corto * 0.19])];
+}
+arrForma('automobile', arrAuto);
+arrForma('AUTO-PORTE-APERTE', v => [...arrAuto(v), ...[3, 5].map(i => arrParte('laccato', 'porta' + i, arrSegno(v, i, 0.3, v.z1 * 0.62, 0.04)))]);
+// un autocarro: cabina, cassoni sopra il telaio, specchi, ruote. I segni della pianta: cabina c, cassoni, specchi
+const arrCamion = (v, c, cassoni, { specchi = [], basso = 1.1, cabina = Math.min(v.z1, 2.95), sopra = v.z1 } = {}) => {
+  const r = arrRq(v, c), x = r.x2, lungo = r.y2 - r.y1, assi = [r.y2 - lungo * 0.45];
+  for (const i of cassoni) { const q = arrRq(v, i), L = q.y2 - q.y1; assi.push(q.y1 + L * 0.18); if (L > 5) assi.push(q.y1 + L * 0.18 + 1.15); }
+  return [arrParte('laccato', 'cabina', arrSegno(v, c, 0.45, cabina)), arrParte('vetro-scuro', 'parabrezza', arrBox(-x + 0.12, r.y2 - 0.02, 2 * x - 0.24, 0.03, cabina * 0.55, cabina * 0.85)), ...cassoni.flatMap((i, k) => { const q = arrRq(v, i); return [arrParte('acciaio', 'cassone' + k, arrSegno(v, i, basso, sopra)), arrParte('nero', 'telaio' + k, arrBox(-0.45, q.y1 + 0.1, 0.9, q.y2 - q.y1 + 0.1, 0.6, basso))]; }),
+    ...specchi.map(i => arrParte('nero', 'specchio' + i, arrSegno(v, i, 1.7, Math.min(2.1, cabina - 0.1)))), arrRuote(x - 0.03, 0.48, assi, 0.28)];
+};
+arrForma('mezzo-pesante', v => {
+  const s = { specchi: [2, 3] };
+  switch (v.nome) {
+    case 'FURGONE': return [arrParte('laccato', 'corpo', arrGiro(v.oggetti[0].punti, 0.25, v.z1)), arrParte('vetro-scuro', 'parabrezza', arrBox(-0.72, 2.74, 1.44, 0.02, 1.2, 1.75)), arrRuote(1, 0.34, [1.75, -1.65])];
+    case 'AUTOCARRO': return arrCamion(v, 1, [0], { sopra: v.z1 });
+    case 'AUTOCARRO-LEGGERO': return arrCamion(v, 0, [4], { ...s, basso: 0.8, cabina: v.z1 });
+    case 'AUTOCARRO-3-ASSI': case 'AUTOARTICOLATO': return arrCamion(v, 0, [4], s);
+    case 'AUTOTRENO': return [...arrCamion(v, 0, [4, 5], s), arrParte('nero', 'timone', arrSegno(v, 8, 0.65, 0.75, 0.1))];
+    case 'AUTOCARRO-RIFIUTI': return [...arrCamion(v, 0, [4], s), arrParte('acciaio', 'bocca', arrSegno(v, 5, 0.9, v.z1 - 0.25))];
+    case 'AUTOPOMPA-CALCESTRUZZO': return [...arrCamion(v, 0, [4], { ...s, sopra: 1.9 }), arrParte('acciaio', 'tramoggia', arrSegno(v, 5, 0.7, 1.5)), ...[8, 9].map(i => arrParte('laccato', 'braccio' + i, arrSegno(v, i, v.z1 - 0.45, v.z1))), arrParte('laccato', 'torretta', arrBox(-0.3, 2.1, 0.6, 0.6, 1.9, v.z1 - 0.45))];
+    case 'AUTOSCALA': return [arrParte('laccato', 'cabina', arrBox(-1.22, 2.45, 2.44, 2.3, 0.45, 2.7)), arrParte('vetro-scuro', 'parabrezza', arrBox(-1.1, 4.74, 2.2, 0.02, 1.5, 2.3)), arrParte('laccato', 'corpo', arrBox(-1.25, -5.75, 2.5, 8.1, 0.6, 2.2)), ...[5, 6].map(i => arrParte('nero', 'specchio' + i, arrSegno(v, i, 1.9, 2.3))),
+      arrParte('acciaio', 'torretta', arrTondo(0, -3.4, 0.9, 2.2, v.z1 - 0.4)), arrParte('acciaio', 'scala', arrBox(-0.45, -5.2, 0.9, 10.95, v.z1 - 0.4, v.z1)), arrRuote(1.2, 0.48, [3.6, -2.6, -3.75], 0.28)];
+    default: {   // autobus: fianchi, finestre, tetto
+      const casse = v.nome === 'AUTOBUS-SNODATO' ? [0, 3] : [0], r = arrRq(v, 0), fine = arrRq(v, casse[casse.length - 1]);
+      return [...casse.flatMap((i, k) => { const P = v.oggetti[i].punti; return [arrParte('laccato', 'fianco' + k, arrGiro(P, 0.3, v.z1 * 0.4)), arrParte('vetro-scuro', 'vetri' + k, arrGiro(arrScala(P, 0.995), v.z1 * 0.4, v.z1 * 0.82)), arrParte('laccato', 'tetto' + k, arrGiro(P, v.z1 * 0.82, v.z1))]; }), ...(casse.length > 1 ? [arrParte('nero', 'soffietto', arrSegno(v, 4, 0.35, v.z1 - 0.1))] : []), arrRuote(1.25, 0.48, casse.length > 1 ? [r.y2 - 2.7, r.y1 + 2, fine.y1 + 3] : [r.y2 - 2.7, r.y1 + 3.4], 0.28)];
+    }
+  }
+});
+// una bicicletta con il centro in c, rivolta dove guarda l'angolo g (0: verso le Y positive)
+function arrBici(l, c, g, segno, H = 1.04) {
+  const r = 0.33, lama = (y0, z0, y1, z1, s = 0.035) => { const L = Math.hypot(y1 - y0, z1 - z0), n = [(z0 - z1) / L * s / 2, (y1 - y0) / L * s / 2]; return arrProfilo([[y0 - n[0], z0 - n[1]], [y1 - n[0], z1 - n[1]], [y1 + n[0], z1 + n[1]], [y0 + n[0], z0 + n[1]]], -0.015, 0.015); };
+  return arrMossi([arrParte('nero', 'ruote', arrRuota(-0.02, 0.02, 0.57, r, r), arrRuota(-0.02, 0.02, -0.57, r, r)), arrParte('laccato', 'telaio', ...(l > 100 ? lama(-0.57, r, 0.4, 0.78) : [...lama(-0.57, r, -0.12, 0.3), ...lama(-0.12, 0.3, 0.4, 0.78), ...lama(-0.24, 0.74, 0.4, 0.78), ...lama(-0.12, 0.3, -0.27, 0.86)]), ...lama(0.57, r, 0.38, H - 0.03)), ...(l > 100 ? [] : [arrParte('nero', 'sella', arrBox(-0.06, -0.4, 0.12, 0.25, 0.86, 0.91))]), arrParte('nero', 'manubrio', arrBox(-0.3, 0.41, 0.6, 0.03, H - 0.04, H))], g, c[0], c[1], segno);
+}
+// le biciclette di un portabici sono già in pianta: due ruote, il telaio, il manubrio. Il resto è ciò che le regge
+function arrBiciDi(v) {
+  const parti = [], resto = [], O = v.oggetti, eRuota = o => o && o.chiusa && o.punti.length === 4 && Math.abs(Math.min(pDist(o.punti[0], o.punti[1]), pDist(o.punti[1], o.punti[2])) - 0.05) < 0.02 && Math.abs(Math.max(pDist(o.punti[0], o.punti[1]), pDist(o.punti[1], o.punti[2])) - 0.66) < 0.02;
+  for (let i = 0; i < O.length; i++) {
+    if (!(eRuota(O[i]) && eRuota(O[i + 1]))) { resto.push(i); continue; }
+    const q = O[i + 2].punti || [O[i + 2].da, O[i + 2].a], c = pMedio(q[0], q[q.length - 1]), manubrio = rqCentro(arrRq(v, i + 3)), ruote = [rqCentro(arrRq(v, i)), rqCentro(arrRq(v, i + 1))].sort((a, b) => pDist(a, manubrio) - pDist(b, manubrio));
+    parti.push(...arrBici(v.l, c, pAngolo(ruote[1], ruote[0]) - 90, 'b' + i));
+    i += 3;
+  }
+  return { parti, resto };
+}
+arrForma('due-ruote', v => v.nome === 'BICI' ? arrBici(v.l, [0, 0], 0, '', v.z1) : [arrParte('nero', 'ruote', arrRuota(-0.06, 0.06, 0.755, 0.295, 0.295), arrRuota(-0.08, 0.08, -0.755, 0.295, 0.295)), arrParte('laccato', 'corpo', arrSegno(v, 2, 0.35, v.z1 * 0.78)), arrParte('nero', 'forcella', ...arrProfilo([[0.5, 0.8], [0.62, 0.8], [0.8, 0.3], [0.72, 0.3]], -0.04, 0.04)), arrParte('nero', 'manubrio', arrBox(-0.4, 0.36, 0.8, 0.05, v.z1 - 0.05, v.z1), arrBox(-0.03, 0.38, 0.06, 0.1, v.z1 * 0.78, v.z1 - 0.05))]);
+arrForma(['portabici', 'STALLO-BICI', 'tettoia-bici'], v => {
+  const { parti, resto } = arrBiciDi(v), tettoia = v.nome === 'TETTOIA-BICI';
+  const regge = resto.filter(i => v.oggetti[i].tipoLinea !== 'tratteggiata').map(i => { const o = v.oggetti[i], montante = tettoia && o.chiusa; return arrParte('acciaio', 'regge' + i, montante ? arrSegno(v, i, 0, v.z1 - 0.08) : o.chiusa || o.tipo === 'cerchio' ? arrSegno(v, i, 0, 0.8) : arrSegno(v, i, 0.3, 0.36, 0.02)); });
+  return [...parti, ...regge, ...(tettoia ? [arrParte('acciaio', 'tetto', arrSegno(v, 0, v.z1 - 0.08, v.z1))] : [])];
+});
+arrForma('contenitore', ({ w, h, z1 }) => [arrParte('laccato', 'corpo', arrBox(-w / 2 + 0.05, -h / 2, w - 0.05, h, 0, z1)), ...[0, 1].map(i => arrParte('laccato', 'anta' + i, arrBox(-w / 2, -h / 2 + h / 2 * i, 0.05, h / 2, 0.15, z1 - 0.1)))]);
+arrForma('casa-mobile', v => v.nome === 'ROULOTTE'
+  ? [arrParte('laccato', 'corpo', arrSegno(v, 0, 0.45, v.z1)), arrParte('vetro-scuro', 'finestra', arrBox(0.99, -2.4, 0.02, 1, 1.3, 1.9), arrBox(-1.01, -2.4, 0.02, 1, 1.3, 1.9)), arrParte('nero', 'timone', arrSegno(v, 1, 0.45, 0.53, 0.07), ...arrSegno(v, 2, 0.45, 0.58)), arrRuote(0.98, 0.32, [-0.6])]
+  : [arrParte('laccato', 'corpo', arrSegno(v, 0, 0.4, v.z1)), arrParte('vetro-scuro', 'parabrezza', arrBox(-0.75, 3.29, 1.5, 0.02, 1.3, 2)), arrRuote(1.05, 0.34, [2.3, -1.9])]);
+arrForma('PASSEGGINO', v => [arrParte('tessuto', 'seduta', arrSegno(v, 0, 0.45, 0.62)), ...[1, 2].map(i => arrParte('nero', 'ruota' + i, arrRuota(arrRq(v, i).x1, arrRq(v, i).x2, -0.35, 0.15, 0.15))), arrParte('nero', 'ruota3', arrRuota(-0.03, 0.03, 0.5, 0.1, 0.1)), arrParte('metallo', 'telaio', ...[-0.22, 0.19].flatMap(x => arrProfilo([[-0.6, v.z1 - 0.04], [-0.57, v.z1], [0.45, 0.14], [0.42, 0.1]], x, x + 0.03)), arrBox(-0.25, -0.6, 0.5, 0.03, v.z1 - 0.03, v.z1)), arrParte('tessuto', 'capottina', arrBox(-0.22, -0.4, 0.44, 0.25, 0.62, 0.95))]);
+arrForma('carico-merci', v => {
+  if (v.nome === 'PIATTAFORMA-DI-CARICO') return [arrParte('acciaio', 'piano', arrSegno(v, 0, v.z1 - 0.08, v.z1)), arrParte('acciaio', 'base', arrSegno(v, 1, 0, 0.08)), arrParte('metallo', 'forbici', ...[-0.5, 0.42].flatMap(y => [[-1.3, 1.3], [1.3, -1.3]].flatMap(([a, b]) => arrProfiloX([[a, 0.08], [a, 0.18], [b, v.z1 - 0.08], [b, v.z1 - 0.18]], y, y + 0.08))))];
+  return [arrParte('pietra', 'piano', arrSegno(v, 0, 0, 1.1)), ...[1, 2].map(i => arrParte('nero', 'spalla' + i, arrSegno(v, i, 0, v.z1))), arrParte('nero', 'architrave', arrBox(-1.03, -0.6, 2.06, 0.6, 3.1, v.z1)), arrParte('acciaio', 'labbro', arrSegno(v, 6, 1.02, 1.1))];
+});
+
+// ---------- persone ----------
+// una persona rivolta verso le Y positive, con il centro in [x, y]: forme tonde e poche linee, per dare la misura a un disegno
+function arrTesta(x, y, z1) { return arrParte('pelle', 'testa', arrCupola(x, y, 0.08, 0.105, z1 - 0.12, 0.12), arrTondo(x, y - 0.01, 0.05, z1 - 0.3, z1 - 0.2, 20)); }
+// un braccio, una gamba, il busto: dall'ovale in basso, stretto di k, a quello in alto; su: dove sta quello in alto, se non sopra l'altro
+const arrArto = (x, y, rx, ry, z0, z1, k = 0.75, su = [x, y]) => ({ ...arrTronco(arrOvale(x, y, rx * k, ry * k, 20), z0, arrOvale(...su, rx, ry, 20), z1), tonda: true });
+function arrPersona(x, y, H, segno = '', passo = 0) {
+  const avanti = s => (s > 0 ? passo : -passo * 1.45);   // il piede dietro resta più lontano di quello davanti
+  return arrMossi([arrTesta(0, 0, H), arrParte('tessuto', 'busto', arrArto(0, 0, 0.19, 0.12, H * 0.5, H * 0.82, 0.85)), ...[-1, 1].flatMap(s => [arrParte('tessuto', 'braccio' + s, arrArto(s * (passo ? 0.235 : 0.215), -s * passo * 0.5, 0.045, 0.05, H * 0.44, H * 0.8, 0.77, [s * 0.165, 0])), arrParte('tessuto', 'gamba' + s, arrArto(s * 0.09, avanti(s), 0.085, 0.095, 0.03, H * 0.52, 0.6, [s * 0.08, 0])), arrParte('nero', 'piede' + s, arrBox(s * 0.09 - 0.045, avanti(s) - 0.08, 0.09, 0.26, 0, 0.06))])], 0, x, y, segno);
+}
+// seduta su un piano a 0,45, con le gambe verso le Y positive. gomito: fin dove si aprono le braccia; piede: la punta
+const arrSeduto = (x, y, H, segno = '', { gomito = 0.27, piede = 0.65 } = {}) => arrMossi([arrTesta(0, 0, H), arrParte('tessuto', 'busto', arrArto(0, 0, 0.19, 0.11, 0.47, H - 0.3, 0.9)), ...[-1, 1].flatMap(s => { const mano = s > 0 ? gomito - 0.07 : -gomito, spalla = s > 0 ? 0.17 : -0.24; return [arrParte('tessuto', 'coscia' + s, arrBox(s * 0.1 - 0.07, 0.02, 0.14, piede - 0.17, 0.46, 0.6)), arrParte('tessuto', 'gamba' + s, arrBox(s * 0.1 - 0.05, piede - 0.27, 0.1, 0.12, 0.06, 0.46)), arrParte('nero', 'piede' + s, arrBox(s * 0.1 - 0.045, piede - 0.27, 0.09, 0.27, 0, 0.06)),
+  arrParte('tessuto', 'braccio' + s, arrTronco(arrRett(mano, -0.06, 0.07, 0.12), 0.68, arrRett(spalla, -0.06, 0.07, 0.12), H - 0.32), arrBox(mano, 0.06, 0.07, 0.28, 0.68, 0.76))]; })], 0, x, y, segno);
+arrForma('persona-pianta', v => {
+  const H = v.z1;
+  switch (v.nome) {
+    case 'PERSONA-CHE-CAMMINA': return arrPersona(0, 0, H, '', 0.2);
+    case 'PERSONE-AFFIANCATE': return [...arrPersona(-0.31, 0, H, 'a'), ...arrPersona(0.31, 0, H, 'b')];
+    case 'PERSONA-SEDUTA': return [...arrSeduto(0, 0, H), ...arrSedia(v.l, 0, 0.04, 180, 's')];
+    case 'PERSONA-AL-TAVOLO': return [...arrSeduto(0, 0, H), ...arrSedia(v.l, 0, 0.04, 180, 's'), ...arrPiano(-0.4, 0.22, 0.8, 0.8, 0.75)];
+    case 'PERSONA-SDRAIATA': return [arrParte('pelle', 'testa', arrCupola(0, 0.84, 0.08, 0.105, 0.12, 0.1)), arrParte('tessuto', 'busto', arrGiro(arrOvale(0, 0.4, 0.21, 0.36), 0.02, v.z1)), ...[-1, 1].flatMap(s => [arrParte('tessuto', 'gamba' + s, arrBox(s * 0.1 - 0.08, -0.85, 0.16, 0.98, 0.02, 0.18)), arrParte('nero', 'piede' + s, arrBox(s * 0.1 - 0.05, -0.93, 0.1, 0.08, 0.02, 0.26)), arrParte('tessuto', 'braccio' + s, arrBox(s * 0.26 - 0.04, 0, 0.08, 0.65, 0.02, 0.12))]), arrParte('tessuto', 'sotto', arrBox(-0.2, -0.1, 0.4, 0.8, 0, 0.02))];
+    default: return arrPersona(0, 0, H);
+  }
+});
+
+// ---------- arredo urbano ----------
+arrPezzi({
+  PANCHINA: [[[-0.9, 0.1, 1.8, 0.45], 0.4, 0.45, 'legno'], [[-0.9, 0, 1.8, 0.1], 0.45, null, 'legno'], [[-0.72, 0.02, 0.08, 0.5], 0, 0.4, 'metallo'], [[0.64, 0.02, 0.08, 0.5], 0, 0.4, 'metallo']],
+  PANCA: [[0, 0.4, null, 'legno'], [[-0.72, -0.2, 0.08, 0.4], 0, 0.4, 'metallo'], [[0.64, -0.2, 0.08, 0.4], 0, 0.4, 'metallo']],
+  'TAVOLO-PICNIC': [[0, 0.73, null, 'legno'], [1, 0.41, 0.46, 'legno'], [2, 0.41, 0.46, 'legno'], ...[-0.65, 0.57].flatMap(x => [[[x, -0.75, 0.08, 1.5], 0.33, 0.41, 'legno'], [[x, -0.28, 0.08, 0.1], 0, 0.73, 'legno'], [[x, 0.18, 0.08, 0.1], 0, 0.73, 'legno']])],
+  CASSONETTO: [[0, 0.15, 1.2, 'laccato'], [[-0.675, 0.03, 1.35, 1], 1.2, null, 'laccato'], [[-0.6, 0.15, 0.12, 0.12], 0, 0.15, 'nero'], [[0.48, 0.15, 0.12, 0.12], 0, 0.15, 'nero'], [[-0.6, 0.8, 0.12, 0.12], 0, 0.15, 'nero'], [[0.48, 0.8, 0.12, 0.12], 0, 0.15, 'nero']],
+  DISSUASORE: [[0, 0, null, 'metallo']],
+  LETTINO: [[[-0.35, -0.975, 0.7, 1.325], 0.28, 0.35, 'tessuto'], ...[[-0.33, -0.9], [0.27, -0.9], [-0.33, 0.25], [0.27, 0.25]].map(p => [[...p, 0.06, 0.06], 0, 0.28, 'legno'])],
+  BARBECUE: [[0, 0, 0.8, 'pietra'], [1, 0.8, null, 'nero']]
+});
+const arrLettino = ARR_FORME.LETTINO;
+arrForma('LETTINO', v => [...arrLettino(v), arrParte('tessuto', 'schienale', ...arrProfilo([[0.35, 0.28], [0.35, 0.35], [0.94, v.z1], [0.975, v.z1 - 0.06]], -0.35, 0.35))]);
+arrForma('lampione', v => [arrParte('pietra', 'piede', arrTondo(0, 0, 0.1, 0, 0.2)), arrParte('metallo', 'palo', arrTondo(0, 0, 0.05, 0.2, v.z1 - 0.05, 20)), ...v.oggetti.map((o, i) => o.tipo === 'cerchio' ? null : o.chiusa ? arrParte('acciaio', 'lampada' + i, arrSegno(v, i, v.z1 - 0.12, v.z1)) : arrParte('metallo', 'braccio' + i, arrSegno(v, i, v.z1 - 0.1, v.z1 - 0.05, 0.05))).filter(Boolean)]);
+arrForma('CESTINO', ({ w, l, z1 }) => [arrParte('acciaio', 'cesto', l <= 50 ? arrConca(arrOvale(0, 0, w / 2, w / 2), arrOvale(0, 0, w / 2 - 0.05, w / 2 - 0.05), 0.05, z1 - 0.3, z1) : arrTondo(0, 0, w / 2, 0.05, z1)), arrParte('nero', 'base', arrTondo(0, 0, w / 2 - 0.04, 0, 0.05))]);
+arrForma('fontana', v => v.nome === 'FONTANELLA' ? [arrParte('metallo', 'colonna', arrSegno(v, 1, 0, v.z1)), arrParte('pietra', 'vasca', arrSvasa(v.oggetti[0].punti, 0, 0.6, 0.6), ...arrGiro(v.oggetti[0].punti, 0.6, 0.72, [arrOvale(0, 0.46, 0.15, 0.15)]))]
+  : [arrParte('pietra', 'vasca', arrConca(arrOvale(0, 0, 2, 2, 32), arrOvale(0, 0, 1.75, 1.75, 32), 0, 0.1, 0.45)), arrParte('acqua', 'acqua', arrTondo(0, 0, 1.75, 0.1, 0.35)), arrParte('pietra', 'colonna', arrTondo(0, 0, 0.18, 0.35, v.z1 - 0.15)), arrParte('pietra', 'coppa', { ...arrTronco(arrOvale(0, 0, 0.2, 0.2), v.z1 - 0.15, arrOvale(0, 0, 0.5, 0.5), v.z1), tonda: true })]);
+arrForma('PENSILINA', v => [arrParte('acciaio', 'tetto', arrSegno(v, 0, v.z1 - 0.08, v.z1)), arrParte('metallo', 'montanti', ...[3, 4, 5].flatMap(i => arrSegno(v, i, 0, v.z1 - 0.08))), arrParte('vetro-scuro', 'fondo', arrBox(-1.85, 0.07, 3.7, 0.02, 0.25, v.z1 - 0.25)), arrParte('vetro-scuro', 'fianchi', arrBox(-1.91, 0.13, 0.02, 0.97, 0.25, v.z1 - 0.25), arrBox(1.89, 0.13, 0.02, 0.97, 0.25, v.z1 - 0.25)), arrParte('legno', 'panca', arrSegno(v, 2, 0.4, 0.45)), arrParte('metallo', 'piedi', arrBox(-1.2, 0.3, 0.06, 0.1, 0, 0.4), arrBox(0.34, 0.3, 0.06, 0.1, 0, 0.4))]);
+// un tetto a due falde sopra un rettangolo, con il colmo lungo la X
+const arrFalde = (r, z0, z1) => arrProfilo([[r.y1, z0], [r.y2, z0], [(r.y1 + r.y2) / 2, z1]], r.x1, r.x2);
+const arrCasetta = (v, i, segno, z0, gronda, colmo) => { const r = arrRq(v, i); return [arrParte('legno', segno + 'pareti', arrBox(r.x1 + 0.08, r.y1 + 0.08, r.x2 - r.x1 - 0.16, r.y2 - r.y1 - 0.16, z0, gronda)), arrParte('legno', segno + 'tetto', arrFalde(r, gronda, colmo)), ...(z0 > 0 ? [arrParte('legno', segno + 'pali', ...arrGambe(r.x1 + 0.1, r.y1 + 0.1, r.x2 - r.x1 - 0.2, r.y2 - r.y1 - 0.2, 0, z0, 0.1))] : [])]; };
+arrForma('gioco', v => {
+  const H = v.z1, rampa = (x0, x1, y0, z0, y1, z1, s = 0.08) => arrProfilo([[y0, z0 - s], [y0, z0], [y1, z1], [y1, z1 - s]], x0, x1), rampaX = (x0, z0, x1, z1, y0, y1, s = 0.08) => arrProfiloX([[x0, z0 - s], [x0, z0], [x1, z1], [x1, z1 - s]], y0, y1);
+  switch (v.nome) {
+    case 'ALTALENA': return [arrParte('legno', 'trave', arrBox(-1.7, -0.06, 3.4, 0.12, H - 0.12, H)), arrParte('legno', 'gambe', ...[-1.7, 1.6].flatMap(x => [[-1, -0.9, -0.05, 0.05], [1, 0.9, 0.05, -0.05]].flatMap(([a, b, c, d]) => arrProfilo([[a, 0], [b, 0], [d, H - 0.12], [c, H - 0.12]], x, x + 0.1)))),
+      ...[-0.8, 0.8].flatMap((x, i) => [arrParte('nero', 'sedile' + i, arrBox(x - 0.25, -0.1, 0.5, 0.2, 0.45, 0.49)), arrParte('metallo', 'catene' + i, arrBox(x - 0.23, -0.015, 0.03, 0.03, 0.49, H - 0.12), arrBox(x + 0.2, -0.015, 0.03, 0.03, 0.49, H - 0.12))])];
+    case 'SCIVOLO': return [arrParte('acciaio', 'pista', ...rampa(-0.25, 0.25, 0.8, 1.5, -1.5, 0.35), arrBox(-0.25, -1.8, 0.5, 0.3, 0.27, 0.35)), arrParte('legno', 'piano', arrBox(-0.45, 0.8, 0.9, 0.4, 1.42, 1.5)), arrParte('legno', 'pali', ...arrGambe(-0.45, 0.8, 0.9, 0.4, 0, 1.42, 0.08)), arrParte('legno', 'sponde', arrBox(-0.45, 0.8, 0.04, 0.4, 1.5, H), arrBox(0.41, 0.8, 0.04, 0.4, 1.5, H)), arrParte('legno', 'scaletta', ...rampa(-0.3, -0.24, 1.2, 1.5, 1.8, 0.08), ...rampa(0.24, 0.3, 1.2, 1.5, 1.8, 0.08), ...[0.25, 0.5, 0.75, 1, 1.25].map(z => { const y = 1.2 + 0.6 * (1.5 - z) / 1.42; return arrBox(-0.24, y - 0.04, 0.48, 0.1, z - 0.04, z); }))];
+    case 'GIOSTRINA': return [arrParte('acciaio', 'pedana', arrTondo(0, 0, 1, 0.1, 0.18)), arrParte('metallo', 'perno', arrTondo(0, 0, 0.05, 0.18, H - 0.05, 20), arrTondo(0, 0, 0.2, 0, 0.1, 20)), arrParte('metallo', 'volante', arrTondo(0, 0, 0.25, H - 0.05, H)), arrParte('metallo', 'maniglie', ...Array.from({ length: 6 }, (_, i) => pPolare([0, 0], 0.9, 60 * i)).map(p => arrBox(p[0] - 0.02, p[1] - 0.02, 0.04, 0.04, 0.18, H - 0.05)))];
+    case 'GIOCO-A-MOLLA': return [arrParte('metallo', 'molla', arrTondo(0, -0.05, 0.1, 0, 0.38, 20)), arrParte('laccato', 'sella', arrSegno(v, 0, 0.38, 0.5)), arrParte('laccato', 'sagoma', ...arrProfilo([[0.1, 0.5], [0.42, 0.5], [0.4, H], [0.2, H]], -0.05, 0.05)), arrParte('nero', 'maniglia', arrBox(-0.17, 0.11, 0.34, 0.03, 0.62, 0.65))];
+    case 'SABBIERA': case 'SABBIERA-GRANDE': { const P = v.oggetti[1].punti; return [arrParte('legno', 'bordo', vstEstrusi(v.oggetti[0].punti, [P], 0, H)), arrParte('sabbia', 'sabbia', vstPrisma(P, 0, H - 0.15))]; }
+    case 'CASETTA-GIOCO': return arrCasetta(v, 0, '', 0, 1.15, H);
+    case 'CASETTE-CON-PONTE': return [...[0, 2, 4].flatMap((i, k) => arrCasetta(v, i, 'c' + k, 0.9, 1.75, H)), arrParte('legno', 'ponte', arrSegno(v, 6, 0.82, 0.9)), arrParte('legno', 'corrimano', arrBox(-1.35, 0.4, 2.7, 0.05, 1.5, 1.56), arrBox(-1.35, 1.25, 2.7, 0.05, 1.5, 1.56)), arrParte('legno', 'scaletta', ...rampa(-0.3, 0.3, 0.4, 0.9, -1.6, 0.08))];
+    case 'TORRE-GIOCO': { const t = arrRq(v, 2); return [...arrCasetta(v, 0, 'c', 1.4, 2.5, H), arrParte('legno', 'piano', arrSegno(v, 2, 1.42, 1.5)), arrParte('legno', 'pali', ...arrGambe(t.x1, t.y1, t.x2 - t.x1, t.y2 - t.y1, 0, 2.3, 0.1)), arrParte('acciaio', 'pista', ...rampaX(0.85, 1.5, 3.65, 0.3, 0.4, 1)), arrParte('legno', 'rampa', ...rampaX(-2.25, 1.4, -3.65, 0.1, 0.35, 1.05)), arrParte('legno', 'rete', ...rampa(-2.25, -0.95, -0.1, 1.4, -1.9, 0.08, 0.05)), arrParte('legno', 'scaletta', ...rampa(0.35, 0.85, 0.05, 1.5, -1.5, 0.08))]; }
+    case 'DONDOLO': return [arrParte('legno', 'asse', arrSegno(v, 0, 0.45, 0.55)), arrParte('legno', 'perno', arrSegno(v, 1, 0, 0.45)), arrParte('metallo', 'maniglie', ...[-1.57, 1.53].flatMap(x => [arrBox(x, -0.02, 0.04, 0.04, 0.55, H - 0.04), arrBox(x, -0.2, 0.04, 0.4, H - 0.04, H)]))];
+    default: { const alti = [H, H, H - 0.15, H - 0.34]; return [...alti.map((z, i) => arrParte('legno', 'palo' + i, arrSegno(v, i, 0, z))), arrParte('metallo', 'sbarre', ...[0, 1, 2].map(i => arrBox(-1.8 + 1.2 * i, -0.02, 1.2, 0.04, alti[i + 1] - 0.1, alti[i + 1] - 0.06)))]; }
+  }
+});
+const arrBidone = (P, H, segno = '') => [arrParte('laccato', segno + 'corpo', arrSvasa(P, 0, H - 0.1, 0.78)), arrParte('laccato', segno + 'coperchio', arrGiro(P, H - 0.1, H))];
+arrForma('contenitore-per-rifiuti', v => v.nome !== 'ISOLA-PER-RIFIUTI' ? arrBidone(v.oggetti[0].punti, v.z1)
+  : [...v.oggetti.flatMap((o, i) => { const r = o.chiusa && o.punti.length > 12 && arrRq(v, i), area = r && (r.x2 - r.x1) * (r.y2 - r.y1); return area > 0.42 && v.oggetti[i - 1] && !(v.oggetti[i - 1].chiusa && arrRq(v, i - 1).x1 < r.x1 && v.oggetti[i - 1].punti.length > 12) ? arrBidone(o.punti, area > 0.8 ? 1.25 : 1.1, 'b' + i) : []; }),
+    ...[-1.7, 0.75].flatMap((x, i) => [arrParte('acciaio', 'tetto' + i, arrBox(x, -1.6, 0.95, 3.2, v.z1 - 0.06, v.z1)), arrParte('legno', 'fianchi' + i, arrBox(x, -1.54, 0.95, 0.05, 0, v.z1 - 0.06), arrBox(x, 1.49, 0.95, 0.05, 0, v.z1 - 0.06), arrBox(i ? 1.65 : -1.7, -1.49, 0.05, 2.98, 0, v.z1 - 0.06))])]);
+arrForma('tomba', v => v.oggetti.flatMap((_, i) => i % 3 ? [] : [arrParte('pietra', 'bordo' + i, arrSegno(v, i, 0, 0.1)), arrParte('foglia', 'terra' + i, arrSegno(v, i + 2, 0.1, 0.17)), arrParte('pietra', 'lapide' + i, arrSegno(v, i + 1, 0.1, v.z1))]));
+
+// ---------- esterni ----------
+arrForma('piscina', v => [arrParte('pietra', 'bordo', vstEstrusi(v.oggetti[1].punti, [v.oggetti[0].punti], 0, v.z1)), arrParte('acqua', 'acqua', vstPrisma(v.oggetti[0].punti, 0, v.z1 * 0.4))]);
+arrForma('IDROMASSAGGIO', v => [arrParte('legno', 'vasca', arrConca(v.oggetti[0].punti, arrOvale(0, 0, 0.75, 0.75), 0, 0.3, v.z1)), arrParte('acqua', 'acqua', arrTondo(0, 0, 0.75, 0.3, v.z1 - 0.12))]);
+arrForma('pergola', v => { const { w, h, z1 } = v; return [arrParte('legno', 'pali', ...[1, 2, 3, 4].flatMap(i => arrSegno(v, i, 0, z1 - 0.22))), arrParte('legno', 'travi', arrBox(-w / 2, -h / 2 + 0.03, w, 0.12, z1 - 0.22, z1 - 0.08), arrBox(-w / 2, h / 2 - 0.15, w, 0.12, z1 - 0.22, z1 - 0.08)), arrParte('legno', 'travetti', ...v.oggetti.slice(5).flatMap((_, i) => arrSegno(v, i + 5, z1 - 0.08, z1, 0.07)))]; });
+arrForma('GAZEBO', v => [arrParte('metallo', 'pali', ...[3, 4, 5, 6].flatMap(i => arrSegno(v, i, 0, 1.95))), arrParte('tessuto', 'telo', arrTronco(arrRett(-1.5, -1.5, 3, 3), 2.05, arrRett(-0.25, -0.25, 0.5, 0.5), v.z1 - 0.18), arrBox(-1.5, -1.5, 3, 3, 1.95, 2.05)), arrParte('tessuto', 'cappello', arrTronco(arrRett(-0.28, -0.28, 0.56, 0.56), v.z1 - 0.18, arrRett(-0.03, -0.03, 0.06, 0.06), v.z1))]);
+arrForma('OMBRELLONE', v => [arrParte('legno', 'palo', arrTondo(0, 0, 0.03, 0.08, v.z1 - 0.1, 20)), arrParte('tessuto', 'telo', arrTronco(v.oggetti[0].punti, v.z1 - 0.55, arrScala(v.oggetti[0].punti, 0.03, [0, 0]), v.z1)), arrParte('pietra', 'base', arrTondo(0, 0, 0.28, 0, 0.08))]);
+// un'anta di cancello: telaio e, da vicino, le sue stecche
+const arrStecche = (l, x0, x1, y, z0, z1, segno) => [arrParte('metallo', segno, arrBox(x0, y - 0.02, x1 - x0, 0.04, z0, z0 + 0.06), arrBox(x0, y - 0.02, x1 - x0, 0.04, z1 - 0.06, z1), arrBox(x0, y - 0.02, 0.06, 0.04, z0 + 0.06, z1 - 0.06), arrBox(x1 - 0.06, y - 0.02, 0.06, 0.04, z0 + 0.06, z1 - 0.06), ...(l <= 100 ? Array.from({ length: Math.round((x1 - x0) / 0.25) - 1 }, (_, i, n = Math.round((x1 - x0) / 0.25)) => arrBox(x0 + (x1 - x0) / n * (i + 1) - 0.015, y - 0.015, 0.03, 0.03, z0 + 0.06, z1 - 0.06)) : []))];
+arrForma('cancello', v => { const a = arrRq(v, 0).x2, b = arrRq(v, 1).x1, z = v.z1 - 0.1, pezzi = /CARRAIO/.test(v.nome) ? [[a, 0], [0, b]] : [[a, b]]; return [arrParte('pietra', 'pilastri', ...[0, 1].flatMap(i => arrSegno(v, i, 0, v.z1))), ...pezzi.flatMap(([p, q], i) => arrStecche(v.l, p, q, 0, 0.06, z, 'anta' + i))]; });
+// un portone chiuso. righe o colonne: in quanti pannelli si divide
+arrForma('portone', v => {
+  const k = { 'PORTONE-BASCULANTE-250': [-1.33, 1.33, 0.1, 1, 1], 'PORTONE-SEZIONALE-250': [-1.33, 1.33, 0.15, 1, 4], 'PORTONE-SEZIONALE-500': [-2.58, 2.58, 0.15, 1, 4], 'PORTONE-AVVOLGIBILE-300': [-1.58, 1.58, 0.15, 1, 1], 'PORTONE-SCORREVOLE-300': [-1.55, 1.55, 0.18, 1, 1], 'PORTONE-LATERALE-250': [-1.3, 1.3, 0.18, 4, 1], 'PORTONE-A-LIBRO-300': [-1.5, 1.5, 0.15, 4, 1] }[v.nome], [x0, x1, y, colonne, righe] = k, H = v.nome === 'PORTONE-AVVOLGIBILE-300' ? v.z1 - 0.35 : v.z1;
+  return [...arrFila(righe, r => arrAnte('p' + r + '/', 'acciaio', x0, x1 - x0, colonne, y, y + 0.05, H / righe * r, H / righe * (r + 1))), ...(H < v.z1 ? [arrParte('acciaio', 'cassonetto', arrBox(-1.62, 0.15, 3.24, 0.38, H, v.z1))] : [])];
+});
+// una tenda: due falde che scendono dal colmo, lungo la X, fino a una gronda
+arrForma('tenda', v => {
+  const casa = v.nome === 'TENDA-CASA', P = v.oggetti[0].punti, r = rqDaPunti(P), c = (r.y1 + r.y2) / 2, b = r.y2 - c, basso = casa ? 1.2 : 0, tetto = s => p => basso + (v.z1 - basso) * (1 - s * (p[1] - c) / b);
+  const meta = s => { const Q = []; P.forEach((p, i) => { const q = P[(i + 1) % P.length], a = s * (p[1] - c), d = s * (q[1] - c); if (a >= -1e-9) Q.push(p); if (a * d < -1e-12) Q.push(pSomma(p, pPer(pMeno(q, p), a / (a - d)))); }); return Q; };
+  return [arrParte('tessuto', 'telo', ...[1, -1].map(s => vstPrisma(meta(s), 0, tetto(s))))];
+});
+
+// ---- 38-arredi-luoghi.js ----
+// ARREDI, LE FORME DEI LUOGHI: pubblici, sport, serramenti, scale e ascensori, accessibilità. Motore, senza pagina (prove/arredi.test.mjs).
+// Gli aiuti sono in 38-arredi-forme.js e 38-arredi-fuori.js.
+
+// ---------- pubblici ----------
+const arrSgab = (x, y, r, z, segno) => [arrParte('tessuto', 'seduta' + segno, arrTondo(x, y, r, z - 0.05, z)), arrParte('metallo', 'stelo' + segno, arrTondo(x, y, 0.03, 0.03, z - 0.05, 20)), arrParte('metallo', 'base' + segno, arrTondo(x, y, r * 0.85, 0, 0.03))];
+const arrPoltrona = (x, y, segno, H, l) => [arrParte('tessuto', 'seduta' + segno, arrBox(x - 0.22, y - 0.24, 0.44, 0.35, 0.36, 0.45)), arrParte('tessuto', 'schienale' + segno, arrBox(x - 0.24, y + 0.12, 0.48, 0.12, 0.3, H)), ...(l > 100 ? [] : [arrParte('metallo', 'piede' + segno, arrBox(x - 0.04, y - 0.12, 0.08, 0.24, 0, 0.36))])];
+arrForma('banco-di-scuola', v => [...arrPiano(-v.w / 2, -0.525, v.w, 0.6, 0.76), ...(v.nome === 'BANCO-SCUOLA-2' ? [-0.3, 0.3] : [0]).flatMap((x, i) => arrSedia(v.l, x, 0.28, 0, 's' + i))]);
+arrForma('posto-in-sala', v => {
+  if (v.nome === 'BANCO-AULA-MAGNA') return [arrParte('legno', 'piano', arrBox(-1.5, -0.45, 3, 0.32, 0.7, 0.73)), arrParte('legno', 'fronte', arrBox(-1.5, -0.45, 3, 0.03, 0.1, 0.7)), arrParte('metallo', 'gambe', ...[-1.48, -0.02, 1.44].map(x => arrBox(x, -0.42, 0.04, 0.22, 0, 0.7))), ...[-1.2, -0.6, 0, 0.6, 1.2].flatMap((x, i) => arrPoltrona(x, 0.2, i, v.z1, v.l))];
+  const n = v.nome === 'POLTRONE-IN-FILA' ? 5 : 1, x = i => (i - (n - 1) / 2) * 0.55;
+  return [...arrFila(n, i => arrPoltrona(x(i), 0, i, v.z1, v.l)), ...arrFila(n + 1, i => { const c = x(i) - 0.275; return arrParte('legno', 'bracciolo' + i, arrBox(c - 0.03, -0.18, 0.06, 0.32, v.l > 100 ? 0 : 0.3, 0.62)); })];
+});
+arrForma('letto-di-cura', v => v.nome === 'LETTINO-DA-VISITA'
+  ? [arrParte('tessuto', 'piano', arrSegno(v, 0, v.z1 - 0.1, v.z1)), arrParte('metallo', 'gambe', ...arrGambe(-0.28, 0.1, 0.56, 1.75, 0, v.z1 - 0.1, 0.05))]
+  : [arrParte('legno', 'testata', arrSegno(v, 1, 0.3, v.z1)), arrParte('legno', 'pediera', arrSegno(v, 2, 0.3, v.z1 - 0.12)), arrParte('acciaio', 'rete', arrBox(-0.46, 0.05, 0.92, 2.1, 0.36, 0.46)), arrParte('tessuto', 'materasso', arrBox(-0.45, 0.05, 0.9, 2.1, 0.46, 0.6)), arrParte('cuscino', 'cuscino', arrSegno(v, 3, 0.6, 0.7)), arrParte('metallo', 'sponde', ...[5, 6].flatMap(i => arrSegno(v, i, 0.72, 0.8))), arrParte('metallo', 'ruote', ...arrGambe(-0.48, 0.08, 0.96, 2.04, 0, 0.36, 0.08))]);
+arrForma('cassa', v => {
+  const banco = (i, k, z = v.z1) => [arrParte('legno', 'banco' + k, arrSegno(v, i, 0, z - 0.04)), arrParte('pietra', 'piano' + k, arrSegno(v, i, z - 0.04, z))], parete = i => arrParte('legno', 'parete' + i, arrSegno(v, i, 0, v.z1, 0.02));
+  const sgabello = i => { const c = v.oggetti[i]; return arrSgab(c.centro[0], c.centro[1], c.raggio, 0.6, 'c'); };
+  switch (v.nome) {
+    case 'CASSA-BANCO': case 'CASSA-AD-ANGOLO': return [...banco(0, 0), arrParte('legno', 'mensola', arrSegno(v, 1, 0.74, 0.78))];
+    case 'CASSA-AD-ISOLA': return [...banco(0, 0), ...arrSedia(v.l, -0.1, 0.9, -90, 's')];
+    case 'CASSA-SUPERMERCATO': return [...[3, 4, 5].flatMap((i, k) => banco(i, k)), arrParte('nero', 'nastro', arrSegno(v, 0, v.z1, v.z1 + 0.005)), parete(6), parete(7), ...sgabello(8)];
+    default: return [...[3, 4, 8].flatMap((i, k) => banco(i, k)), ...[0, 5].map(i => arrParte('nero', 'nastro' + i, arrSegno(v, i, v.z1, v.z1 + 0.005))), parete(9), ...sgabello(10)];
+  }
+});
+arrForma('carrello', v => {
+  const uno = (y, segno, lungo) => [arrParte('metallo', segno + 'cesto', arrTronco(arrRett(-0.2, y - lungo + 0.18, 0.4, lungo - 0.2), 0.5, arrRett(-0.29, y - lungo, 0.58, lungo), v.z1 - 0.05)), arrParte('metallo', segno + 'maniglia', arrBox(-0.295, y - lungo - 0.03, 0.59, 0.03, v.z1 - 0.04, v.z1))];
+  if (v.nome === 'CARRELLO-SPESA') return [...uno(0.485, '', 0.93), arrParte('metallo', 'base', arrBox(-0.24, -0.4, 0.48, 0.85, 0.12, 0.17)), arrParte('metallo', 'montanti', arrBox(-0.24, -0.4, 0.04, 0.04, 0.17, 0.55), arrBox(0.2, -0.4, 0.04, 0.04, 0.17, 0.55)), arrParte('nero', 'ruote', ...[[-0.23, -0.37], [0.2, -0.37], [-0.23, 0.4], [0.2, 0.4]].map(([x, y]) => arrRuota(x, x + 0.03, y, 0.06, 0.06)))];
+  return [...uno(1.345, 'a', 0.93), ...arrFila(7, i => arrParte('metallo', 'cesto' + i, arrBox(-0.29, -1.34 + 0.25 * i, 0.58, 0.25, 0.5, v.z1 - 0.05))), arrParte('metallo', 'maniglia', arrBox(-0.295, -1.375, 0.59, 0.03, v.z1 - 0.04, v.z1)), arrParte('metallo', 'base', arrBox(-0.24, -1.3, 0.48, 2.6, 0, 0.17))];
+});
+// uno scaffale da negozio: schiena, base e ripiani da una parte o da due
+function arrGondola(x0, x1, y0, y1, schiena, H, segno, campi) {
+  const parti = [arrParte('laccato', segno + 'schiena', arrBox(x0, schiena[0], x1 - x0, schiena[1] - schiena[0], 0, H))], n = H > 1.5 ? 5 : 4;
+  for (const [k, a, b] of [['a', y0, schiena[0]], ['b', schiena[1], y1]]) if (b - a > 0.05) { parti.push(arrParte('laccato', segno + k + 'base', arrBox(x0, a, x1 - x0, b - a, 0, 0.2))); for (let i = 1; i < n; i++) { const z = 0.2 + (H - 0.2) / n * i, d = (b - a) * 0.75; parti.push(...arrFila(campi, c => arrParte('laccato', segno + k + 'r' + i + c, arrBox(x0 + (x1 - x0) / campi * c, k === 'a' ? b - d : a, (x1 - x0) / campi, d, z, z + 0.03)))); } }
+  return parti;
+}
+arrForma('scaffale-da-negozio', v => {
+  const x = v.w / 2;
+  if (/PARETE/.test(v.nome)) return arrGondola(-x, x, 0, 0.7, [0, 0.1], v.z1, '', Math.round(v.w / 1.25));
+  if (v.nome === 'GONDOLA-ISOLA-125') return arrGondola(-x, x, -0.65, 0.65, [-0.05, 0.05], v.z1, '', 1);
+  const testata = (s, segno) => arrMossi(arrGondola(-0.65, 0.65, 0, 0.6, [0, 0.05], v.z1, '', 1), s < 0 ? 90 : -90, s * 2.5, 0, segno);
+  return [...arrGondola(-2.5, 2.5, -0.65, 0.65, [-0.05, 0.05], v.z1, 'c', 1), ...testata(-1, 's'), ...testata(1, 'd')];
+});
+arrForma('banco-frigo', v => {
+  const { w, h, l, z1 } = v, x = w / 2;
+  switch (v.nome) {
+    case 'BANCO-FRIGO-ISOLA': return [arrParte('laccato', 'vasca', l <= 100 ? arrConca(v.oggetti[0].punti, v.oggetti[1].punti, 0.1, 0.45, z1) : arrGiro(v.oggetti[0].punti, 0.1, z1)), arrParte('nero', 'base', arrBox(-x + 0.15, -h / 2 + 0.15, w - 0.3, h - 0.3, 0, 0.1))];
+    case 'BANCO-FRIGO-PARETE': return [arrParte('laccato', 'schiena', arrBox(-x, 0, w, 0.15, 0, z1)), arrParte('laccato', 'vasca', ...arrProfilo([[0.15, 0], [1.17, 0], [1.17, 0.86], [1.1, 0.86], [1.02, 0.45], [0.15, 0.45]], -x, x)), arrParte('laccato', 'tetto', arrBox(-x, 0.15, w, 0.95, z1 - 0.13, z1)), ...[0.95, 1.25, 1.55].map((z, i) => arrParte('acciaio', 'ripiano' + i, arrBox(-x + 0.03, 0.15, w - 0.06, 0.42, z, z + 0.03))), arrParte('vetro-scuro', 'fianchi', ...[-x, x - 0.03].flatMap(a => arrProfilo([[0.15, 0.45], [1, 0.45], [0.75, z1 - 0.13], [0.15, z1 - 0.13]], a, a + 0.03)))];
+    case 'ARMADIO-FRIGO': return [arrParte('laccato', 'corpo', arrBox(-x, 0, w, h - 0.08, 0, z1)), ...arrAnte('anta', 'vetro-scuro', -x, w, 2, h - 0.08, h, 0.12, z1 - 0.15)];
+    default: return [arrParte('laccato', 'banco', arrBox(-x, -h / 2, w, h, 0.08, 0.86)), arrParte('nero', 'base', arrBox(-x + 0.05, -h / 2 + 0.05, w - 0.1, h - 0.1, 0, 0.08)), arrParte('vetro-scuro', 'vetrina', ...arrProfilo([[-h / 2 + 0.15, 0.86], [0.13, 0.86], [0.13, z1], [-h / 2 + 0.42, z1]], -x, x))];
+  }
+});
+arrForma('ristoro-veloce', v => {
+  const H = v.z1, cerchi = z => v.oggetti.map((o, i) => o.tipo === 'cerchio' ? arrSgab(o.centro[0], o.centro[1], o.raggio, z, i) : []).flat();
+  switch (v.nome) {
+    case 'SEPARE-4-POSTI': return [...[-1, 1].flatMap(s => [arrParte('tessuto', 'schienale' + s, arrBox(s < 0 ? -1.03 : 0.9, -0.575, 0.13, 1.15, 0, H)), arrParte('tessuto', 'seduta' + s, arrBox(s < 0 ? -0.9 : 0.4, -0.575, 0.5, 1.15, 0.12, 0.45))]), arrParte('legno', 'piano', arrSegno(v, 4, 0.72, 0.75)), arrParte('metallo', 'gamba', arrBox(-0.05, -0.3, 0.1, 0.6, 0, 0.72))];
+    case 'PANCA-CON-TAVOLINI': return [arrParte('tessuto', 'schienale', arrBox(-1.3, 0, 2.6, 0.13, 0, H)), arrParte('tessuto', 'seduta', arrBox(-1.3, 0.13, 2.6, 0.42, 0.1, 0.45)), ...[-0.975, -0.325, 0.325, 0.975].flatMap((x, i) => [arrParte('legno', 'piano' + i, arrBox(x - 0.25, 0.55, 0.5, 0.7, 0.72, 0.75)), arrParte('metallo', 'gamba' + i, arrBox(x - 0.03, 0.87, 0.06, 0.06, 0.03, 0.72), arrBox(x - 0.2, 0.7, 0.4, 0.4, 0, 0.03)), ...arrSedia(v.l, x, 1.46, 0, 's' + i, { alta: H })])];
+    case 'BANCO-FERRO-DI-CAVALLO': return [arrParte('legno', 'banco', arrGiro(v.oggetti[0].punti, 0, H - 0.05)), arrParte('pietra', 'piano', arrGiro(v.oggetti[0].punti, H - 0.05, H)), ...cerchi(0.8)];
+    case 'MENSOLA-CON-SGABELLI': return [arrParte('legno', 'mensola', arrSegno(v, 0, H - 0.05, H)), arrParte('metallo', 'staffe', ...[-1.1, -0.02, 1.06].map(x => arrBox(x, 0, 0.04, 0.3, H - 0.2, H - 0.05))), ...cerchi(0.8)];
+    default: return [arrParte('acciaio', 'banco', arrBox(-2.5, 0.35, 5, 0.75, 0, 0.9)), arrParte('acciaio', 'guida', arrBox(-2.5, 0, 5, 0.3, 0.83, 0.87)), arrParte('metallo', 'staffe', ...[-2.4, -0.02, 2.36].map(x => arrBox(x, 0.05, 0.04, 0.3, 0.75, 0.83))), arrParte('vetro-scuro', 'vetrina', arrBox(-1.9, 0.6, 2.4, 0.45, 0.9, H))];
+  }
+});
+arrForma('archivio', v => {
+  switch (v.nome) {
+    case 'ARMADIO-ARCHIVIO': return arrMobile(v, { ante: 2, zoccolo: 0.06, materia: 'acciaio', anta: 0.04 });
+    case 'SCAFFALI-ARCHIVIO-CORSIA': return [-0.85, 0.45].flatMap((y, k) => arrFila(3, i => arrMossi(v.l > 100 ? [arrParte('acciaio', 'corpo', arrBox(0, 0, 1, 0.4, 0, v.z1))] : arrRipiani(0, 1, 0.4, 0, v.z1, 0.33), 0, -1.5 + i, y, k + '.' + i)).concat(v.l > 100 ? [] : [arrParte('acciaio', 'schiena' + k, arrBox(-1.47, k ? 0.84 : -0.85, 2.94, 0.01, 0.02, v.z1 - 0.02))]));
+    case 'CLASSIFICATORE': return arrMobile({ ...v, h: 0.65 }, { ante: 1, zoccolo: 0.05, file: [1, 2, 3].map(i => 0.05 + (v.z1 - 0.05) / 4 * i), materia: 'acciaio', anta: 0.03 });
+    default: return [...v.oggetti.flatMap((o, i) => { if (o.tipo === 'cerchio') return [arrParte('nero', 'volante' + i, arrRuota(1.5, 1.56, o.centro[1], 1.05, 0.16), arrBox(1.56, o.centro[1] - 0.02, o.centro[0] + o.raggio - 1.56, 0.04, 1.03, 1.07))]; const r = o.chiusa && arrRq(v, i); return r && r.x2 - r.x1 > 2.5 ? [arrParte('acciaio', 'armadio' + i, arrSegno(v, i, 0.05, v.z1))] : []; }), arrParte('metallo', 'rotaie', arrBox(-1, -v.h / 2, 0.06, v.h, 0, 0.05), arrBox(0.94, -v.h / 2, 0.06, v.h, 0, 0.05))];
+  }
+});
+// un bancale: piano, tre travetti, tre tavole sotto
+const arrBancale = (x, y, w, h, z, segno) => [arrParte('legno', segno + 'piano', arrBox(x, y, w, h, z + 0.122, z + 0.144)), arrParte('legno', segno + 'sotto', ...[0, 0.5, 1].flatMap(k => [arrBox(x, y + (h - 0.1) * k, w, 0.1, z, z + 0.022), arrBox(x, y + (h - 0.1) * k, w, 0.1, z + 0.022, z + 0.122)]))];
+arrForma('bancale', v => arrBancale(-0.6, -0.4, 1.2, 0.8, 0, ''));
+arrForma('scaffalatura-da-magazzino', v => {
+  const H = v.z1;
+  if (v.nome === 'SCAFFALE-MAGAZZINO') return v.l > 100 ? [arrParte('acciaio', 'corpo', arrBox(-v.w / 2, 0, v.w, v.h, 0, H))] : arrRipiani(-v.w / 2, v.w, v.h, 0, H, 0.5);
+  const piani = [0, 1, 2, 3].map(i => 1.5 * i + (i ? 0.1 : 0)), file = v.nome === 'PORTA-BANCALI' ? [0] : [-0.65, 0.65];
+  return file.flatMap((y, k) => [arrParte('acciaio', 'montanti' + k, ...[-2.8, 0, 2.8].flatMap(x => [-0.4, 0.4].map(d => arrBox(x - 0.05, y + d - 0.05, 0.1, 0.1, 0, H)))), arrParte('laccato', 'correnti' + k, ...piani.slice(1).flatMap(z => [-0.4, 0.4].flatMap(d => [arrBox(-2.75, y + d - 0.025, 2.7, 0.05, z - 0.1, z), arrBox(0.05, y + d - 0.025, 2.7, 0.05, z - 0.1, z)]))),
+    ...v.oggetti.filter(o => o.chiusa && o.tipo === 'polilinea').map(o => rqDaPunti(o.punti)).filter(r => Math.abs((r.y1 + r.y2) / 2 - y) < 0.1 && r.x2 - r.x1 > 0.5).filter((r, i) => v.l <= 100 || i % 3 === 0).map(r => (v.l <= 100 ? r : { ...r, x2: r.x1 + 2.48 })).flatMap((r, i) => piani.map((z, p) => arrParte('sabbia', 'carico' + k + '.' + i + '.' + p, arrBox(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1, z, Math.min(H, z + 1.2)))))]);
+});
+arrForma('carrello-da-magazzino', v => {
+  const H = v.z1;
+  if (v.nome === 'TRANSPALLET') return [...[0, 1].map(i => arrParte('laccato', 'forca' + i, arrSegno(v, i, 0.08, 0.2))), arrParte('laccato', 'corpo', arrSegno(v, 2, 0.05, 0.65)), arrParte('nero', 'timone', ...arrProfilo([[-0.5, 0.6], [-0.55, 0.65], [-0.79, H], [-0.75, H]], -0.02, 0.02), arrBox(-0.15, -0.8, 0.3, 0.04, H - 0.05, H)), arrParte('nero', 'ruote', arrRuota(-0.06, 0.06, -0.47, 0.09, 0.09))];
+  return [arrParte('laccato', 'corpo', arrSegno(v, 0, 0.15, 0.85)), arrParte('nero', 'sedile', arrBox(-0.24, -0.85, 0.48, 0.45, 0.85, 1), arrBox(-0.24, -0.95, 0.48, 0.1, 0.85, 1.4)), arrParte('nero', 'tetto', arrSegno(v, 4, H - 0.08, H)), arrParte('nero', 'montanti', ...arrGambe(-0.42, -0.95, 0.84, 1, 0.85, H - 0.08, 0.05)), arrParte('metallo', 'colonna', arrBox(-0.4, 0.5, 0.1, 0.12, 0.08, H), arrBox(0.3, 0.5, 0.1, 0.12, 0.08, H), arrBox(-0.48, 0.62, 0.96, 0.08, 0.1, 0.6)), ...[1, 2].map(i => arrParte('metallo', 'forca' + i, arrSegno(v, i, 0.06, 0.11))), arrRuote(0.5, 0.3, [0.25, -1.3], 0.15)];
+});
+arrPezzi({
+  'LAVAGNA-A-PARETE': [[0, 0.85, null, 'laccato'], [1, 0.85, 0.88, 'acciaio']],
+  'CATTEDRA-MULTIMEDIALE': [[1, 0, 0.77, 'legno'], [0, 0.77, null, 'legno']]
+});
+
+// ---------- sport ----------
+arrPezzi({
+  'TAVOLO-PING-PONG': [[0, 0.735, 0.76, 'laccato'], [[-0.01, -0.915, 0.02, 1.83], 0.76, null, 'nero'], ...[[-1.1, -0.6], [1.04, -0.6], [-1.1, 0.54], [1.04, 0.54]].map(p => [[...p, 0.06, 0.06], 0, 0.735, 'metallo'])],
+  'TATAMI-JUDO': [[0, 0, 0.8, 'legno'], [1, 0.8, null, 'tessuto']],
+  'PALESTRA-VOGATORE': [[0, 0.15, 0.2, 'metallo'], [1, 0.15, 0.2, 'metallo'], [2, 0.25, 0.32, 'nero'], [3, 0.6, 0.64, 'metallo'], [4, 0.6, 0.64, 'metallo'], [5, 0.2, null, 'nero'], [[-0.2, -0.7, 0.4, 0.05], 0, 0.15, 'metallo'], [[-0.2, 0.5, 0.4, 0.05], 0, 0.15, 'metallo']],
+  'PALESTRA-CYCLETTE': [[0, 0, 0.08, 'metallo'], [1, 0, 0.08, 'metallo'], [[-0.04, -0.39, 0.08, 0.78], 0.08, 0.14, 'metallo'], [[-0.06, 0.1, 0.12, 0.3], 0.14, 0.65, 'laccato'], [[-0.03, -0.25, 0.06, 0.06], 0.14, 0.9, 'metallo'], [3, 0.9, 1, 'nero'], [[-0.03, 0.18, 0.06, 0.06], 0.65, 1.2, 'metallo'], [[-0.225, 0.1, 0.45, 0.05], 1.15, 1.2, 'nero'], [[-0.12, 0.2, 0.24, 0.05], 1.2, null, 'nero']],
+  'PALESTRA-TAPIS-ROULANT': [[0, 0, 0.16, 'nero'], [1, 0.16, 0.2, 'metallo'], [[-0.36, 0.64, 0.06, 0.1], 0.16, 1.15, 'metallo'], [[0.3, 0.64, 0.06, 0.1], 0.16, 1.15, 'metallo'], [3, 0.95, 1, 'nero'], [4, 0.95, 1, 'nero'], [2, 1.15, null, 'nero']],
+  'PALESTRA-PANCA': [[0, 0.37, null, 'nero'], ...[2, 3, 4, 5].map(i => [i, 0, 0.37, 'metallo']), [[-0.15, -0.5, 0.3, 0.06], 0.3, 0.37, 'metallo'], [[-0.15, 0.44, 0.3, 0.06], 0.3, 0.37, 'metallo']],
+  'PALESTRA-PANCA-BILANCIERE': [[0, 0.37, 0.45, 'nero'], [[-0.12, -0.5, 0.24, 0.06], 0, 0.37, 'metallo'], [[-0.12, 0.4, 0.24, 0.06], 0, 0.37, 'metallo'], [4, 0, null, 'metallo'], [5, 0, null, 'metallo'], [[-1, 0.36, 2, 0.03], 1, 1.03, 'metallo']],
+  'PALESTRA-LEG-PRESS': [[3, 0, 0.3, 'metallo'], [4, 0, 0.3, 'metallo'], [0, 0.3, 0.45, 'nero'], [1, 0.35, 1, 'nero'], [2, 0.4, 1.1, 'metallo'], [5, 0, null, 'laccato'], [6, 0.75, 0.8, 'metallo'], [7, 0.75, 0.8, 'metallo']],
+  'PALESTRA-CAVI': [[1, 0, null, 'laccato'], [2, 0, null, 'laccato'], [[-0.46, 0.32, 0.92, 0.08], 2.08, null, 'metallo'], [3, 1, 1.02, 'nero'], [5, 1, 1.02, 'nero'], [4, 0.97, 1.05, 'nero'], [6, 0.97, 1.05, 'nero']],
+  'PALESTRA-MULTISTAZIONE': [[0, 0, null, 'laccato'], ...[1, 2, 3, 4, 5, 6, 7, 8].map(i => [i, 0.37, 0.47, 'nero']), ...[[0.55, -0.04], [-0.63, -0.04], [-0.04, 0.55], [-0.04, -0.63]].map(p => [[...p, 0.08, 0.08], 0, 0.37, 'metallo'])],
+  'PALESTRA-PEDANA-PESI': [[0, 0, 0.05, 'nero'], [[-1, -0.015, 2, 0.03], 0.235, 0.265, 'metallo']],
+  'PALESTRA-SPALLIERA': [[0, 0, null, 'legno'], [1, 0, null, 'legno'], ...Array.from({ length: 12 }, (_, i) => [2, 0.18 + 0.18 * i, 0.22 + 0.18 * i, 'legno'])]
+});
+const arrPanca = ARR_FORME['PALESTRA-PANCA-BILANCIERE'], arrPedana = ARR_FORME['PALESTRA-PEDANA-PESI'], arrDischi = (x, y, z, r) => arrParte('nero', 'dischi', arrRuota(-x - 0.05, -x, y, z, r), arrRuota(x, x + 0.05, y, z, r));
+arrForma('PALESTRA-PANCA-BILANCIERE', v => [...arrPanca(v), arrDischi(0.81, 0.375, 1.015, 0.2)]);
+arrForma('PALESTRA-PEDANA-PESI', v => [...arrPedana(v), arrDischi(0.81, 0, 0.25, 0.2)]);
+arrForma('PALESTRA-RASTRELLIERA', v => [arrParte('metallo', 'fianchi', ...[-0.725, 0.685].flatMap(x => arrProfilo([[0, 0], [0.6, 0], [0.6, 0.1], [0.1, v.z1], [0, v.z1]], x, x + 0.04))), ...[[0.3, 0.4], [0.02, v.z1 - 0.15]].map(([y, z], k) => arrParte('metallo', 'ripiano' + k, arrBox(-0.685, y, 1.37, 0.24, z, z + 0.04))), ...arrFila(7, i => [[0.36, 0.44], [0.08, v.z1 - 0.11]].map(([y, z], k) => arrParte('nero', 'manubrio' + i + k, arrBox(-0.65 + 0.196 * i, y, 0.12, 0.1, z, z + 0.1))))]);
+arrForma('RING-PUGILATO', v => [arrParte('legno', 'podio', arrSegno(v, 0, 0, 1)), arrParte('tessuto', 'quadrato', arrSegno(v, 1, 1, 1.02)), arrParte('metallo', 'pali', ...[2, 3, 4, 5].flatMap(i => arrSegno(v, i, 1, v.z1))), ...[0.4, 0.8, 1.3].map((z, k) => arrParte('laccato', 'corda' + k, ...[[-2.75, -2.75, 5.5, 0.04], [-2.75, 2.71, 5.5, 0.04], [-2.75, -2.71, 0.04, 5.42], [2.71, -2.71, 0.04, 5.42]].map(r => arrBox(...r, 1 + z - 0.04, 1 + z)), ...[6, 8, 10, 12].flatMap(i => arrSegno(v, i, 1 + z - 0.04, 1 + z))))]);
+arrForma('tavolo-da-gioco', v => v.nome === 'TAVOLO-PING-PONG' ? null : (() => { const r = arrRq(v, 0), P = v.oggetti[1].punti; return [arrParte('legno', 'sponde', arrGiro(v.oggetti[0].punti, v.z1 - 0.2, v.z1 - 0.05), arrGiro(v.oggetti[0].punti, v.z1 - 0.05, v.z1, [P])), arrParte('foglia', 'panno', vstPrisma(P, v.z1 - 0.05, v.z1 - 0.04)), arrParte('legno', 'gambe', ...arrGambe(r.x1 + 0.12, r.y1 + 0.12, r.x2 - r.x1 - 0.24, r.y2 - r.y1 - 0.24, 0, v.z1 - 0.2, 0.15))]; })());
+// le barche: scafo che si stringe verso il basso, coperta, tuga, albero. Poggiate sulla chiglia
+const arrScafo = (P, z0, z1, segno = '') => { const k = 0.72, r = rqDaPunti(P), c = rqCentro(r); return arrParte('laccato', segno + 'scafo', { ...arrTronco(arrScala(P, k, c), z0, P, z1), tonda: true }); };
+arrForma('barca', v => {
+  const P = v.oggetti[0].punti, H = v.z1, albero = (c, r, z) => arrParte('metallo', 'albero', arrTondo(c[0], c[1], r, z, H, 20)), boma = (i, z) => arrParte('metallo', 'boma', arrSegno(v, i, z, z + 0.06, 0.06));
+  switch (v.nome) {
+    case 'BARCA-DERIVA': return [arrScafo(P, 0, 0.5), arrParte('legno', 'pozzetto', arrSegno(v, 3, 0.5, 0.52)), albero([0, 0.75], 0.03, 0.5), boma(2, 1.05)];
+    case 'BARCA-CATAMARANO': return [arrScafo(P, 0, 0.55, 'a'), arrScafo(v.oggetti[1].punti, 0, 0.55, 'b'), arrParte('nero', 'rete', arrSegno(v, 2, 0.5, 0.52)), arrParte('metallo', 'traverse', ...[3, 4].flatMap(i => arrSegno(v, i, 0.55, 0.63, 0.08))), albero([0, 0.8], 0.04, 0.63), boma(6, 1.3)];
+    case 'BARCA-VELA-9': return [arrScafo(P, 0, 1.1), arrParte('laccato', 'tuga', arrSegno(v, 4, 1.1, 1.5)), arrParte('legno', 'pozzetto', arrSegno(v, 3, 1.1, 1.13)), albero([0, 0.9], 0.06, 1.5), boma(2, 2.1), arrParte('metallo', 'timone', arrBox(-0.35, -3.32, 0.7, 0.04, 1.3, 1.9))];
+    case 'BARCA-GOMMONE': return [arrParte('nero', 'tubolari', arrGiro(P, 0.1, 0.55)), arrParte('laccato', 'chiglia', arrTronco(arrScala(P, 0.5), 0, arrScala(P, 0.8), 0.1)), arrParte('laccato', 'consolle', arrSegno(v, 4, 0.55, H)), arrParte('tessuto', 'sedile', arrSegno(v, 5, 0.55, 0.85)), arrParte('nero', 'motore', arrSegno(v, 2, 0.2, 0.95))];
+    case 'BARCA-MOTORE-7': return [arrScafo(P, 0, 1.1), arrParte('legno', 'pozzetto', arrSegno(v, 2, 1.1, 1.12)), arrParte('vetro-scuro', 'parabrezza', arrTronco(arrRett(-1, 0.5, 2, 0.8), 1.1, arrRett(-0.85, 0.5, 1.7, 0.25), H)), arrParte('tessuto', 'divano', arrSegno(v, 4, 1.12, 1.5)), arrParte('nero', 'motore', arrSegno(v, 1, 0.5, 1.45))];
+    default: return [arrScafo(P, 0, 1.7), arrParte('vetro-scuro', 'salone', arrSegno(v, 1, 1.7, 2.6)), arrParte('laccato', 'ponte', arrScalaSegno(v, 1, 1.02, 2.6, 2.75)), arrParte('laccato', 'flying', arrBox(-1.2, -1.8, 2.4, 2.6, 2.75, 3.1)), arrParte('metallo', 'arco', arrBox(-1.3, -1.9, 0.1, 0.3, 2.75, H), arrBox(1.2, -1.9, 0.1, 0.3, 2.75, H), arrBox(-1.2, -1.9, 2.4, 0.3, H - 0.1, H)), arrParte('tessuto', 'divano', arrSegno(v, 4, 1.7, 2.1))];
+  }
+});
+const arrScalaSegno = (v, i, k, z0, z1) => vstEstrusi(arrScala(v.oggetti[i].punti, k), [], z0, z1);
+
+// ---------- serramenti ----------
+// Le porte si vedono chiuse, come le altre dell'edificio: in pianta c'è anche il loro movimento
+function arrInfisso(x0, x1, y, z0, z1, n, { piena = false, telaio = 0.05, spesso = 0.1, sotto = true } = {}) {
+  const t = telaio, parti = [arrParte('acciaio', 'telaio', arrBox(x0, y - spesso / 2, t, spesso, z0, z1), arrBox(x1 - t, y - spesso / 2, t, spesso, z0, z1), arrBox(x0 + t, y - spesso / 2, x1 - x0 - 2 * t, spesso, z1 - t, z1), ...(sotto ? [arrBox(x0 + t, y - spesso / 2, x1 - x0 - 2 * t, spesso, z0, z0 + t)] : []))], a = x0 + t, L = (x1 - x0 - 2 * t) / n, basso = sotto ? z0 + t : z0;
+  return [...parti, ...arrFila(n, i => piena ? arrParte('legno', 'anta' + i, arrBox(a + L * i, y - 0.02, L, 0.04, basso, z1 - t)) : [arrParte('acciaio', 'anta' + i, arrBox(a + L * i, y - 0.02, 0.05, 0.04, basso, z1 - t), arrBox(a + L * (i + 1) - 0.05, y - 0.02, 0.05, 0.04, basso, z1 - t), arrBox(a + L * i + 0.05, y - 0.02, L - 0.1, 0.04, z1 - t - 0.05, z1 - t), arrBox(a + L * i + 0.05, y - 0.02, L - 0.1, 0.04, basso, basso + 0.05)), arrParte('vetro', 'vetro' + i, arrBox(a + L * i + 0.05, y - 0.01, L - 0.1, 0.02, basso + 0.05, z1 - t - 0.05))])];
+}
+arrForma('porta-speciale', v => {
+  const x = v.w / 2, porta = (n, piena = true) => arrInfisso(-x, x, 0, 0, v.z1, n, { piena, sotto: false });
+  switch (v.nome) {
+    case 'PORTA-A-LIBRO-80': return porta(2);
+    case 'PORTA-A-LIBRO-160': return porta(4);
+    case 'PORTA-A-VENTO-160': return porta(2);
+    case 'PORTA-AUTOMATICA-200': return [arrParte('acciaio', 'telaio', ...[0, 1].flatMap(i => arrSegno(v, i, 0, v.z1)), arrBox(-1.95, -0.07, 3.9, 0.14, v.z1 - 0.2, v.z1)), ...[2, 3, 4, 5].map(i => arrParte('vetro', 'anta' + i, arrSegno(v, i, 0, v.z1 - 0.2)))];
+    case 'PORTA-TELESCOPICA-300': return [arrParte('acciaio', 'telaio', ...[0, 1].flatMap(i => arrSegno(v, i, 0, v.z1)), arrBox(-1.45, -0.11, 2.9, 0.22, v.z1 - 0.08, v.z1)), ...[2, 3, 4].map(i => arrParte('legno', 'anta' + i, arrSegno(v, i, 0, v.z1 - 0.08)))];
+    case 'PARETE-MOBILE-600': return v.oggetti.map((o, i) => { const r = o.chiusa && o.tipoLinea !== 'tratteggiata' && arrRq(v, i); return r && Math.max(r.x2 - r.x1, r.y2 - r.y1) > 0.9 ? arrParte('legno', 'pannello' + i, arrSegno(v, i, 0, v.z1)) : null; }).filter(Boolean);
+    default: return porta(1);
+  }
+});
+arrForma('PARETE-PIEGHEVOLE-300', v => arrInfisso(-1.5, 1.5, 0, 0, v.z1, 13, { piena: true, sotto: false }));
+arrForma('porta-girevole', v => {
+  const archi = v.oggetti.filter(o => o.tipo === 'arco').slice(0, 2), R = archi[0].raggio, H = v.z1, tamburo = H - 0.2;
+  const parete = a => { const largo = aNorma(a.a - a.da), n = Math.ceil(largo / 15); return Array.from({ length: n }, (_, i) => { const g = a.da + largo * i / n, h = a.da + largo * (i + 1) / n, p = (r, k) => pPolare([0, 0], r, k); return { ...vstPrisma([p(R - 0.04, g), p(R, g), p(R, h), p(R - 0.04, h)], 0, tamburo), tonda: true }; }); };
+  const ante = v.oggetti.map((o, i) => [o, i]).filter(([o]) => (o.tipo === 'linea' || (o.tipo === 'polilinea' && !o.chiusa)) && (o.punti || [o.da, o.a]).some(p => pDist(p, [0, 0]) < 0.01));
+  return [...archi.map((a, i) => arrParte('vetro-scuro', 'parete' + i, parete(a))), arrParte('acciaio', 'cielo', arrTondo(0, 0, R, tamburo, H)), arrParte('acciaio', 'perno', arrTondo(0, 0, 0.05, 0, tamburo, 20)), ...ante.map(([, i]) => arrParte('vetro', 'anta' + i, arrSegno(v, i, 0.02, tamburo))),
+    ...(v.nome === 'PORTA-GIREVOLE-USCITE' ? [-1, 1].flatMap(s => arrInfisso(s < 0 ? -2.3 : R, s < 0 ? -R : 2.3, 0, 0, tamburo, 1, { sotto: false }).map(p => ({ ...p, gruppo: 'u' + s + p.gruppo }))) : [])];
+});
+arrForma('finestra-in-pianta', v => arrInfisso(-v.w / 2, v.w / 2, 0, v.z0, v.z1, v.nome === 'FINESTRA-SALISCENDI-100' ? 1 : 2, { spesso: v.nome === 'ALZANTE-SCORREVOLE-300' ? 0.16 : 0.1 }));
+arrForma('persiana', v => {
+  const giu = v.z0, su = giu + 1.4, finestra = arrInfisso(-0.6, 0.6, 0.035, giu, su, 2, { spesso: 0.07 });
+  if (v.nome === 'AVVOLGIBILE-120') return [...finestra, arrParte('laccato', 'telo', arrBox(-0.6, -0.1, 1.2, 0.02, giu + 0.9, su)), arrParte('laccato', 'guide', ...[4, 5].flatMap(i => arrSegno(v, i, giu, su))), arrParte('laccato', 'cassonetto', arrBox(-0.6, -0.14, 1.2, 0.24, su, v.z1))];
+  const ante = v.nome === 'PERSIANA-BATTENTE-120' ? [2, 4] : [2, 5];
+  return [...finestra, ...ante.map(i => { const r = arrRq(v, i), t = 0.06; return arrParte('foglia', 'persiana' + i, arrBox(r.x1, r.y1, t, 0.04, giu, su), arrBox(r.x2 - t, r.y1, t, 0.04, giu, su), ...[giu, giu + 0.67, su - t].map(z => arrBox(r.x1 + t, r.y1, r.x2 - r.x1 - 2 * t, 0.04, z, z + t)), arrBox(r.x1 + t, r.y1 + 0.01, r.x2 - r.x1 - 2 * t, 0.02, giu + t, su - t)); }), ...(ante[1] === 5 ? [arrParte('metallo', 'binario', arrBox(-1.23, -0.22, 2.46, 0.04, su + 0.03, v.z1))] : [])];
+});
+// ciò che sta sul tetto: la quota zero è l'estradosso sotto il pezzo (38-arredi.js)
+const ARR_SUL_TETTO = /^(LUCERNARIO|FINESTRA-TETTO)/;
+arrForma('finestra-da-tetto', v => [arrParte('metallo', 'telaio', vstEstrusi(v.oggetti[0].punti, [v.oggetti[1].punti], 0, v.z1)), arrParte('vetro', 'vetro', vstPrisma(v.oggetti[1].punti, 0, v.z1 - 0.03))]);
+arrForma('lucernario', v => {
+  const r = arrRq(v, 0), tondo = v.oggetti[0].tipo === 'cerchio', bordo = tondo ? arrOvale(0, 0, 0.75, 0.75, 24) : v.oggetti[0].punti, luce = tondo ? arrOvale(0, 0, 0.6, 0.6, 24) : v.oggetti[1].punti, B = 0.3, q = arrRq(v, 1), c = [0, 0];
+  const cordolo = arrParte('metallo', 'cordolo', tondo ? { ...arrTronco(bordo, 0, arrScala(bordo, 0.84, c), B), tonda: true } : arrTronco(arrRett(r.x1, r.y1, r.x2 - r.x1, r.y2 - r.y1), 0, arrRett(q.x1 - 0.02, q.y1 - 0.02, q.x2 - q.x1 + 0.04, q.y2 - q.y1 + 0.04), B));
+  if (v.nome === 'LUCERNARIO-A-BOTTE') return [cordolo, ...arrFila(6, i => arrParte('vetro', 'campo' + i, arrProfilo(Array.from({ length: 13 }, (_, k) => [-Math.cos(Math.PI * k / 12) * 1, B + Math.sin(Math.PI * k / 12) * (v.z1 - B)]).reverse(), -3 + i, -2 + i, true)))];
+  if (v.nome === 'LUCERNARIO-A-FALDE') return [cordolo, ...arrFila(6, i => arrParte('vetro', 'campo' + i, arrProfilo([[-2.5, B], [2.5, B], [0, v.z1]], -3 + i, -2 + i)))];
+  if (v.nome === 'LUCERNARIO-PIRAMIDE-150') return [cordolo, arrParte('vetro', 'piramide', arrTronco(luce, B, arrScala(luce, 0.02, c), v.z1))];
+  const k = g => Math.max(0.05, Math.cos(g * Math.PI / 180)), z = g => B + (v.z1 - B) * Math.sin(g * Math.PI / 180);
+  return [cordolo, arrParte('vetro', 'cupola', Array.from({ length: 9 }, (_, i) => ({ ...arrTronco(arrScala(luce, k(10 * i), c), z(10 * i), arrScala(luce, k(10 * i + 10), c), z(10 * i + 10)), tonda: true })))];
+});
+
+// ---------- scale e ascensori ----------
+// di un ascensore c'è la cabina con la sua porta: il vano sono i muri dell'edificio
+arrForma(['ascensore', 'ascensore-pubblico', 'MONTACARICHI-1000', 'MONTAVIVANDE-60'], v => {
+  const vetro = v.nome === 'ASCENSORE-PANORAMICO', cabina = vetro ? 3 : 1, porte = v.nome === 'MONTACARICHI-1000' ? [4, 5] : [4], alta = v.nome === 'MONTAVIVANDE-60' ? v.z1 : 2;
+  return [arrParte(vetro ? 'vetro-scuro' : 'acciaio', 'cabina', arrSegno(v, cabina, v.z0, v.z1)), ...porte.flatMap(i => { const r = arrRq(v, i), m = (r.x1 + r.x2) / 2; return [[r.x1, m], [m, r.x2]].map(([a, b], k) => arrParte('metallo', 'porta' + i + k, arrBox(a, r.y1, b - a, r.y2 - r.y1, v.z0, alta))); })];
+});
+arrForma('PIATTAFORMA-ELEVATRICE', v => [arrParte('acciaio', 'piano', arrSegno(v, 1, 0, 0.1)), arrParte('vetro-scuro', 'parapetti', arrBox(-0.4, -0.7, 0.03, 1.4, 0.1, v.z1), arrBox(0.67, -0.7, 0.03, 1.4, 0.1, v.z1), arrBox(-0.37, 0.67, 1.04, 0.03, 0.1, v.z1)), arrParte('vetro-scuro', 'porta', arrSegno(v, 2, 0, v.z1)), arrParte('metallo', 'colonna', arrBox(-0.75, -0.2, 0.3, 0.4, 0, v.z1))]);
+arrForma('SCALA-PASSI-ALTERNI', v => { const n = 12, a = v.z1 / n, passo = 0.158, x = i => -0.95 + passo * i; return [arrParte('legno', 'cosciali', ...[-0.4, -0.02, 0.36].flatMap(y => arrProfiloX([[-0.95, 0], [-0.72, 0], [0.95, v.z1 - 0.18], [0.95, v.z1]], y, y + 0.04))), ...arrFila(n - 1, i => arrParte('legno', 'pedata' + i, arrBox(x(i), i % 2 ? -0.36 : 0.02, 0.28, 0.34, a * (i + 1) - 0.04, a * (i + 1))))]; });
+arrForma('SCALA-A-PIOLI-PIANTA', v => { const R = v.oggetti[0], giro = z => Array.from({ length: 18 }, (_, i) => { const g = -45 + 270 * i / 18, h = g + 15, p = (r, k) => pPolare(R.centro, r, k); return { ...vstPrisma([p(R.raggio - 0.02, g), p(R.raggio, g), p(R.raggio, h), p(R.raggio - 0.02, h)], z, z + 0.05), tonda: true }; }); return [arrParte('metallo', 'montanti', ...[1, 2].flatMap(i => arrSegno(v, i, 0, v.z1))), arrParte('metallo', 'pioli', ...Array.from({ length: Math.floor((v.z1 - 0.1) / 0.3) }, (_, i) => arrBox(-0.18, 0.185, 0.36, 0.03, 0.3 * (i + 1) - 0.03, 0.3 * (i + 1)))), ...[2.3, 3.1, 3.9].filter(z => z < v.z1).map((z, k) => arrParte('metallo', 'gabbia' + k, giro(z))), arrParte('metallo', 'staffe', ...[0.6, 2.1, 3.6].flatMap(z => [arrBox(-0.22, 0, 0.04, 0.17, z, z + 0.04), arrBox(0.18, 0, 0.04, 0.17, z, z + 0.04)]))]; });
+// una scala mobile sale di ciò che resta tolti i due pianerottoli, a 30 gradi; sopra i gradini le balaustre
+arrForma('scala-mobile', v => {
+  const X = v.w / 2, b = v.h / 2, sale = v.z1 - 0.91, a = -X + 2.32, c = a + sale * 1.732, filo = k => [[-X, k], [a, k], [c, sale + k], [X, sale + k]], sotto = [[X, sale - 1.05], [c + 0.3, sale - 1.05], [a + 0.3 + 1.05 * 1.732, 0], [-X, 0]];
+  return [arrParte('acciaio', 'gradini', ...arrProfiloX([...sotto.slice().reverse(), ...filo(0.02).reverse()], -b + 0.2, b - 0.2)), ...[-b, b - 0.2].map((y, i) => arrParte('acciaio', 'fianco' + i, ...arrProfiloX([...sotto.slice().reverse(), ...filo(0.15).reverse()], y, y + 0.2))), ...[-b + 0.08, b - 0.12].map((y, i) => arrParte('vetro-scuro', 'balaustra' + i, ...arrProfiloX([...filo(0.15), ...filo(0.85).reverse()], y, y + 0.04))), ...[-b + 0.05, b - 0.15].map((y, i) => arrParte('nero', 'corrimano' + i, ...arrProfiloX([...filo(0.85), ...filo(0.91).reverse()], y, y + 0.1)))];
+});
+
+// ---------- accessibilità ----------
+// una carrozzina rivolta verso le Y positive, con il centro in [x, y]
+const arrCarrozzina = (x, y, gradi, segno, persona) => arrMossi([arrParte('nero', 'seduta', arrBox(-0.21, -0.28, 0.42, 0.44, 0.45, 0.5)), arrParte('nero', 'schienale', arrBox(-0.22, -0.33, 0.44, 0.05, 0.5, 0.92)), arrParte('metallo', 'maniglie', arrBox(-0.215, -0.44, 0.03, 0.11, 0.92, 0.95), arrBox(0.185, -0.44, 0.03, 0.11, 0.92, 0.95)), arrParte('nero', 'ruote', arrRuota(-0.33, -0.3, -0.235, 0.305, 0.305), arrRuota(0.3, 0.33, -0.235, 0.305, 0.305), arrRuota(-0.26, -0.23, 0.22, 0.09, 0.09), arrRuota(0.23, 0.26, 0.22, 0.09, 0.09)),
+  arrParte('metallo', 'telaio', arrBox(-0.24, -0.28, 0.03, 0.5, 0.42, 0.45), arrBox(0.21, -0.28, 0.03, 0.5, 0.42, 0.45), arrBox(-0.24, 0.19, 0.03, 0.03, 0.18, 0.42), arrBox(0.21, 0.19, 0.03, 0.03, 0.18, 0.42), ...[-0.17, 0.14].flatMap(x => arrProfilo([[0.38, 0.13], [0.42, 0.13], [0.2, 0.45], [0.16, 0.45]], x, x + 0.03))), arrParte('metallo', 'pedane', arrBox(-0.17, 0.4, 0.14, 0.14, 0.1, 0.13), arrBox(0.03, 0.4, 0.14, 0.14, 0.1, 0.13)), ...(persona ? arrSeduto(0, -0.17, 1.38, 'p', { gomito: 0.395, piede: 0.848 }).map(p => ({ ...p, celle: p.celle.map(c => vstMossa(c, q => [q[0], q[1], q[2] + 0.03])) })) : [])], gradi, x, y, segno);
+arrForma(['carrozzina', 'carrozzina-occupata'], v => arrCarrozzina(0, 0, 0, '', v.nome === 'CARROZZINA-OCCUPATA'));
+arrForma('SCRIVANIA-ACCESSIBILE', v => [...arrPiano(-0.8, 0, 1.6, 0.8, 0.75, { gamba: 0.05 }), ...arrCarrozzina(0, 1, 180, 'c', true)]);
+arrForma('doccia-accessibile', v => [arrParte('metallo', 'canalina', arrSegno(v, 1, 0, 0.01)), arrParte('laccato', 'sedile', arrSegno(v, 2, 0.44, 0.48)), arrParte('metallo', 'asta', arrBox(-0.015, 0, 0.03, 0.03, 1, v.z1 - 0.03), arrBox(-0.015, 0.03, 0.03, 0.09, v.z1 - 0.06, v.z1 - 0.03)), arrParte('metallo', 'soffione', arrTondo(0, 0.12, 0.1, v.z1 - 0.03, v.z1)), arrParte('metallo', 'comando', arrBox(-0.13, 0, 0.26, 0.05, 0.97, 1.03))]);
+arrForma('maniglione', v => v.nome === 'MANIGLIONE-60' ? [arrParte('metallo', 'barra', arrSegno(v, 0, v.z0, v.z1)), arrParte('metallo', 'attacchi', ...[1, 2].flatMap(i => arrSegno(v, i, v.z0, v.z1)))] : [arrParte('metallo', 'barra', arrSegno(v, 0, v.z1 - 0.04, v.z1), arrSegno(v, 0, v.z0 + 0.02, v.z0 + 0.06)), arrParte('metallo', 'piastra', arrSegno(v, 1, v.z0, v.z1))]);
+
 // ---- 38-arredi.js ----
 // ARREDI, SECONDA PARTE: dai pezzi inseriti in pianta ai solidi di viste, 3D e IFC. Motore, senza pagina (prove/arredi.test.mjs). Contratti, O7.
 //   arrParti(doc, inserimento, livello) -> [{ materia, gruppo, celle }] nelle coordinate del disegno, z dal pavimento; vuoto se il blocco non ha una forma
@@ -20543,25 +21016,31 @@ function arrAlta(b) {
   const [altezza, quota, fonte] = ARR_ALTEZZE[k];
   return { altezza, quota, fonte, tipica: fonte === 'tipica' };
 }
-// di fronte: la voce è già un disegno in prospetto, non un oggetto da mettere in pianta
-const arrFormaDi = b => (b && !/-FRONTE$/.test(b.nome) && arrAlta(b) && (ARR_FORME[b.nome] || ARR_FORME[(b.origine || {}).nome] || ARR_FORME[b.famiglia])) || null;
-const ARR_PRONTE = new WeakMap();   // blocco -> livello -> parti nelle coordinate del blocco
-function arrDelBlocco(b, l) {
+// di fronte, di fianco, in sezione: la voce è già un disegno in alzato, non un oggetto da mettere in pianta
+const ARR_ALZATI = /-(FRONTE|FIANCO|SEZIONE)(-|$)/;
+const arrFormaDi = b => (b && !ARR_ALZATI.test(b.nome) && arrAlta(b) && (ARR_FORME[b.nome] || ARR_FORME[(b.origine || {}).nome] || ARR_FORME[b.famiglia])) || null;
+// Di certe cose l'altezza cambia da una all'altra: un albero, un lampione, un cancello, una porta. Il pezzo porta la sua, in Proprietà; gli altri hanno quella della tabella
+const ARR_REGOLA = ['albero', 'conifera', 'arbusto', 'PALMA', 'lampione', 'cancello', 'PORTONE-SCORREVOLE-300', 'PORTONE-A-LIBRO-300', 'PORTONE-LATERALE-250', 'porta-speciale', 'porta-girevole', 'PARETE-PIEGHEVOLE-300'];
+const arrRegola = b => !!b && !!arrFormaDi(b) && (ARR_REGOLA.includes(b.nome) || ARR_REGOLA.includes(b.famiglia));
+const arrSua = (b, o) => (o.altezza && arrRegola(b) ? o.altezza / (o.scala || 1) : null);
+const ARR_PRONTE = new WeakMap();   // blocco -> livello e altezza -> parti nelle coordinate del blocco
+function arrDelBlocco(b, l, sua = null) {
   let pronte = ARR_PRONTE.get(b);
   if (!pronte) ARR_PRONTE.set(b, pronte = {});
-  if (!pronte[l]) {
+  const k = l + '/' + (sua || '');
+  if (!pronte[k]) {
     const a = arrAlta(b), [w, h] = b.misure, tondo = x => Math.round(x * 1e6) / 1e6;
-    pronte[l] = arrFormaDi(b)({ nome: ARR_ALTEZZE[b.nome] ? b.nome : b.origine.nome, w, h, l, z0: a.quota, z1: tondo(a.quota + a.altezza), oggetti: b.oggetti }).filter(p => p.celle.length)
+    pronte[k] = arrFormaDi(b)({ nome: ARR_ALTEZZE[b.nome] ? b.nome : b.origine.nome, w, h, l, z0: a.quota, z1: tondo(a.quota + (sua || a.altezza)), oggetti: b.oggetti }).filter(p => p.celle.length)
       .map(p => ({ ...p, spigoli: vstSpigoli([{ ...p, famiglia: p.gruppo }]) }));   // gli spigoli di un mobile sono sempre quelli: si cercano una volta, poi si spostano con lui
   }
-  return pronte[l];
+  return pronte[k];
 }
 const arrMatrice = (b, o) => { const base = b.base || [0, 0]; return matComponi(matTrasla(-base[0], -base[1]), matScala(o.scala || 1), o.specchio ? [-1, 0, 0, 1, 0, 0] : matIdentita(), matRuota(o.angolo || 0), matTrasla(o.pos[0], o.pos[1])); };
 const arrSposta = (spigoli, f, n) => spigoli.map(s => ({ ...s, a: f(s.a), b: f(s.b), ...(n && s.liscio ? { liscio: s.liscio.map(n) } : {}) }));
 function arrParti(doc, o, l = 50, fondo = 0) {
   const b = libDi(doc, o.blocco);
   if (!b || fondo > 4) return [];
-  const suoi = arrFormaDi(b) ? arrDelBlocco(b, l) : b.oggetti.filter(x => x.tipo === 'inserimento').flatMap((x, i) => arrParti(doc, x, l, fondo + 1).map(p => ({ ...p, gruppo: i + '.' + p.gruppo })));
+  const suoi = arrFormaDi(b) ? arrDelBlocco(b, l, arrSua(b, o)) : b.oggetti.filter(x => x.tipo === 'inserimento').flatMap((x, i) => arrParti(doc, x, l, fondo + 1).map(p => ({ ...p, gruppo: i + '.' + p.gruppo })));
   if (!suoi.length) return suoi;
   const m = arrMatrice(b, o), k = o.scala || 1, zero = matPunto(m, [0, 0]), f = p => [...matPunto(m, [p[0], p[1]]), p[2] * k], n = p => { const q = matPunto(m, [p[0], p[1]]); return [(q[0] - zero[0]) / k, (q[1] - zero[1]) / k, p[2]]; };
   return suoi.map(p => ({ ...p, celle: p.celle.map(c => arrMappa(c, f, !!o.specchio)), spigoli: arrSposta(p.spigoli, f, n) }));
@@ -20571,7 +21050,16 @@ const arrHaForma = (doc, o, fondo = 0) => { const b = o.tipo === 'inserimento' &
 // Chi spegne il lucido degli arredi li toglie anche da viste e 3D: sono ciò che riempie l'edificio, non l'edificio
 const arrSiVede = (doc, o) => { const l = doc.lucidi.find(x => x.id === o.lucido); return !l || l.visibile !== false; };
 const arrSuoi = doc => doc.oggetti.filter(o => o.tipo === 'inserimento' && arrSiVede(doc, o) && arrHaForma(doc, o));
+// arrTetto(x, punto) -> [z, dz/dx, dz/dy]: il piano su cui poggia un lucernario. Il manto del tetto che ha sotto, con la sua pendenza; senza un tetto, la cima del piano
+function arrTetto(x, punto) {
+  const t = x.tetti.find(t => poligonoContiene(t.t.contorno, punto));
+  if (!t) return [x.piano.quota + x.piano.altezza, 0, 0];
+  const z = p => t.imposta + t.t.z(p) + mdlTettoSpesso(t.o), q = z(punto), e = 0.001;
+  return [q, (z([punto[0] + e, punto[1]]) - q) / e, (z([punto[0], punto[1] + e]) - q) / e];
+}
 vstForma('inserimento', (o, x) => {
+  const b = libDi(x.doc, o.blocco), sopra = b && ARR_SUL_TETTO.test(b.nome) && arrTetto(x, o.pos);
+  if (sopra) return (arrSiVede(x.doc, o) ? arrParti(x.doc, o, x.livello) : []).map(p => ({ ruolo: 'arredo', materia: p.materia, famiglia: o.id + '/' + p.gruppo, celle: p.celle.map(c => arrMappa(c, q => [q[0], q[1], q[2] + sopra[0] + (q[0] - o.pos[0]) * sopra[1] + (q[1] - o.pos[1]) * sopra[2]])) }));
   const su = q => [q[0], q[1], q[2] + x.piano.quota];
   return (arrSiVede(x.doc, o) ? arrParti(x.doc, o, x.livello) : []).map(p => ({ ruolo: 'arredo', materia: p.materia, famiglia: o.id + '/' + p.gruppo, celle: p.celle.map(c => vstMossa(c, su)), spigoli: arrSposta(p.spigoli, su) }));
 });
@@ -20581,12 +21069,19 @@ vstForma('inserimento', (o, x) => {
 const ARR_IFC = { vaso: ['IFCSANITARYTERMINAL', 'TOILETPAN'], bidet: ['IFCSANITARYTERMINAL', 'BIDET'], lavabo: ['IFCSANITARYTERMINAL', 'WASHHANDBASIN'], doccia: ['IFCSANITARYTERMINAL', 'SHOWER'], vasca: ['IFCSANITARYTERMINAL', 'BATH'], lavello: ['IFCSANITARYTERMINAL', 'SINK'],
   lavatrice: ['IFCELECTRICAPPLIANCE', 'WASHINGMACHINE'], lavastoviglie: ['IFCELECTRICAPPLIANCE', 'DISHWASHER'], frigorifero: ['IFCELECTRICAPPLIANCE', 'FRIDGE_FREEZER'], 'CONGELATORE-POZZETTO': ['IFCELECTRICAPPLIANCE', 'FREEZER'], 'piano-cottura': ['IFCELECTRICAPPLIANCE', 'ELECTRICCOOKER'], elettrodomestico: ['IFCELECTRICAPPLIANCE', 'NOTDEFINED'],
   letto: ['IFCFURNITURE', 'BED'], 'letto-salvaspazio': ['IFCFURNITURE', 'BED'], CULLA: ['IFCFURNITURE', 'BED'], 'LETTINO-BAMBINO': ['IFCFURNITURE', 'BED'], tavolo: ['IFCFURNITURE', 'TABLE'], 'tavolo-da-ristorante': ['IFCFURNITURE', 'TABLE'], tavolino: ['IFCFURNITURE', 'TABLE'], 'TAVOLO-ALLUNGABILE': ['IFCFURNITURE', 'TABLE'],
-  sedia: ['IFCFURNITURE', 'CHAIR'], SGABELLO: ['IFCFURNITURE', 'CHAIR'], divano: ['IFCFURNITURE', 'SOFA'], scrivania: ['IFCFURNITURE', 'DESK'], scaffale: ['IFCFURNITURE', 'SHELF'] };
+  sedia: ['IFCFURNITURE', 'CHAIR'], SGABELLO: ['IFCFURNITURE', 'CHAIR'], divano: ['IFCFURNITURE', 'SOFA'], scrivania: ['IFCFURNITURE', 'DESK'], scaffale: ['IFCFURNITURE', 'SHELF'],
+  ...Object.fromEntries(['albero', 'conifera', 'arbusto', 'aiuola', 'PALMA', 'FIORIERA'].map(k => [k, ['IFCGEOGRAPHICELEMENT', 'NOTDEFINED']])),
+  ...Object.fromEntries(['ascensore', 'ascensore-pubblico', 'MONTACARICHI-1000', 'MONTAVIVANDE-60'].map(k => [k, ['IFCTRANSPORTELEMENT', 'ELEVATOR']])), 'scala-mobile': ['IFCTRANSPORTELEMENT', 'ESCALATOR'], 'PIATTAFORMA-ELEVATRICE': ['IFCTRANSPORTELEMENT', 'LIFTINGGEAR'],
+  'banco-di-scuola': ['IFCFURNITURE', 'DESK'], 'posto-in-sala': ['IFCFURNITURE', 'CHAIR'], 'letto-di-cura': ['IFCFURNITURE', 'BED'], 'scaffale-da-negozio': ['IFCFURNITURE', 'SHELF'], 'scaffalatura-da-magazzino': ['IFCFURNITURE', 'SHELF'], archivio: ['IFCFURNITURE', 'FILECABINET'],
+  'doccia-accessibile': ['IFCSANITARYTERMINAL', 'SHOWER'], FONTANELLA: ['IFCSANITARYTERMINAL', 'SANITARYFOUNTAIN'], 'banco-frigo': ['IFCELECTRICAPPLIANCE', 'FRIDGE_FREEZER'],
+  // ciò che non ha una classe sua resta un elemento generico con il suo nome: persone, mezzi, porte e finestre messe come simbolo
+  ...Object.fromEntries(['automobile', 'mezzo-pesante', 'due-ruote', 'casa-mobile', 'contenitore', 'barca', 'persona-pianta', 'carrozzina', 'carrozzina-occupata', 'PASSEGGINO', 'AUTO-PORTE-APERTE', 'porta-speciale', 'porta-girevole', 'finestra-in-pianta', 'persiana', 'finestra-da-tetto', 'lucernario', 'PARETE-PIEGHEVOLE-300', 'cancello', 'portone', 'pergola', 'piscina', 'GAZEBO', 'PENSILINA', 'tettoia-bici', 'SCALA-PASSI-ALTERNI', 'SCALA-A-PIOLI-PIANTA', 'carico-merci', 'maniglione'].map(k => [k, ['IFCBUILDINGELEMENTPROXY', 'NOTDEFINED']])) };
 const arrIfc = b => ARR_IFC[b.nome] || ARR_IFC[b.famiglia] || ['IFCFURNITURE', 'NOTDEFINED'];
 
 // ---------- proprietà ----------
 // quanto è alto il pezzo scelto; un'altezza senza una fonte lo dice
-tipoOggetto({ ...TIPI.inserimento, tocca: 'arredi', misure: (o, doc) => { const b = doc && libDi(doc, o.blocco), a = b && arrFormaDi(b) && arrAlta(b), k = o.scala || 1; return a ? [{ titolo: a.tipica ? 'Altezza tipica' : 'Altezza', valore: a.altezza * k, unita: 'm' }, ...(a.quota ? [{ titolo: 'Da terra', valore: a.quota * k, unita: 'm' }] : [])] : []; } });
+const ARR_NOMI = new Set(LIB_CATALOGO.filter(v => ARR_REGOLA.includes(v[0]) || ARR_REGOLA.includes((v[8] || {}).famiglia)).map(v => v[0]));
+tipoOggetto({ ...TIPI.inserimento, tocca: 'arredi', campi: { ...TIPI.inserimento.campi, altezza: { tipo: 'verticale', titolo: 'Altezza', facoltativo: true, se: o => ARR_NOMI.has(o.blocco) } }, misure: (o, doc) => { const b = doc && libDi(doc, o.blocco), a = b && arrFormaDi(b) && arrAlta(b), k = o.scala || 1; return a ? [...(arrSua(b, o) ? [] : [{ titolo: a.tipica ? 'Altezza tipica' : 'Altezza', valore: a.altezza * k, unita: 'm' }]), ...(a.quota ? [{ titolo: 'Da terra', valore: a.quota * k, unita: 'm' }] : [])] : []; } });
 
 // ---- 38-assistente.js ----
 // ASSISTENTE, IL MOTORE: la chiave di chi usa l'app, la richiesta al servizio, gli strumenti dati al modello, il ciclo a più passi,
@@ -22776,13 +23271,13 @@ Object.assign(AIUTO, {
     come: 'SZ: due punti per la linea di taglio, uno per dire da che parte si guarda, e il posto del disegno. VS: i quattro prospetti, uno solo, un\'assonometria, o una sezione già tracciata. Senza un posto indicato le viste vanno in fila sotto al disegno.',
     opzioni: 'Da Proprietà si cambiano titolo, quote dei piani, direzione e quota del terreno. Spostare la linea di sezione cambia la sezione. Fino a 1:200 si vedono telai e ante.',
     esempio: 'VS P Invio',
-    attenzione: 'Il dettaglio è quello del modello: muri, solai, tetti, travi, pilastri, scale, porte e finestre. Sanitari, cucina e arredi della libreria compaiono con la loro altezza, finché il loro lucido è acceso. Parapetti e strati ancora no. La linea di taglio è dritta: una sezione sfalsata non c\'è.'
+    attenzione: 'Il dettaglio è quello del modello: muri, solai, tetti, travi, pilastri, scale, porte e finestre. Gli oggetti della libreria, dai sanitari agli alberi, compaiono con la loro altezza, finché il loro lucido è acceso e stanno dentro il riquadro di un piano. Stalli, campi e spazi di manovra restano segni a terra. Parapetti e strati ancora no. La linea di taglio è dritta: una sezione sfalsata non c\'è.'
   },
   'vst-tredi': {
     titolo: 'Vista 3D e cubo di navigazione',
     breve: 'Il cubo in alto a destra dice da che parte si guarda l\'edificio. In pianta mostra Alto; ogni altra faccia apre la vista 3D.',
     come: 'Un clic su una faccia, uno spigolo o un vertice del cubo porta a quella vista; trascinandolo si gira intorno. Nella vista 3D: trascina per girare, tasto destro o due dita per spostare, rotella o pizzico per ingrandire, un clic per scegliere. Il comando 3D apre e chiude.',
-    opzioni: 'Il pulsante accanto al cubo elenca le stesse viste e mostra l\'edificio fino a un piano, senza copertura, per guardarci dentro. Si vedono anche sanitari, cucina e arredi: per toglierli spegni il loro lucido. Con la tastiera: frecce per girare, + e - per ingrandire.',
+    opzioni: 'Il pulsante accanto al cubo elenca le stesse viste e mostra l\'edificio fino a un piano, senza copertura, per guardarci dentro. Si vedono anche arredi, alberi, automobili e persone: per toglierli spegni il loro lucido. L\'altezza di un albero, di un lampione, di un cancello si cambia in Proprietà. Con la tastiera: frecce per girare, + e - per ingrandire.',
     esempio: '3D Invio',
     attenzione: 'Il nord è quello del disegno, in alto sulla pianta; Fronte è il lato sud. In 3D si sceglie e si cambiano le proprietà; si disegna in pianta. La prima volta serve la rete.'
   },
@@ -34232,7 +34727,8 @@ function trediMisura() {
 // quanto inchiostro in ogni pezzo, sul fondo chiaro e sul fondo scuro: un plastico, non un render
 const TREDI_TINTE = { muro: [0.05, 0.62], pilastro: [0.3, 0.45], trave: [0.22, 0.5], solaio: [0.16, 0.5], scala: [0.12, 0.56], tetto: [0.34, 0.5, '--ink-marrone'], telaio: [0.02, 0.78], anta: [0.4, 0.6, '--ink-marrone'], vetro: [0.45, 0.5, '--ink-azzurro'],
   // gli arredi, secondo la materia
-  ceramica: [0.02, 0.85], laccato: [0.06, 0.75], legno: [0.28, 0.36, '--ink-marrone'], tessuto: [0.22, 0.34, '--ink-acqua'], cuscino: [0.04, 0.8], pietra: [0.3, 0.45], acciaio: [0.22, 0.62], metallo: [0.45, 0.6], zoccolo: [0.5, 0.35], 'vetro-scuro': [0.72, 0.3], fuoco: [0.8, 0.2], nero: [0.85, 0.15] };
+  ceramica: [0.02, 0.85], laccato: [0.06, 0.75], legno: [0.28, 0.36, '--ink-marrone'], tessuto: [0.22, 0.34, '--ink-acqua'], cuscino: [0.04, 0.8], pietra: [0.3, 0.45], acciaio: [0.22, 0.62], metallo: [0.45, 0.6], zoccolo: [0.5, 0.35], 'vetro-scuro': [0.72, 0.3], fuoco: [0.8, 0.2], nero: [0.85, 0.15],
+  foglia: [0.3, 0.4, '--ink-verde'], tronco: [0.5, 0.3, '--ink-marrone'], acqua: [0.3, 0.45, '--ink-azzurro'], sabbia: [0.16, 0.5, '--ink-marrone'], pelle: [0.12, 0.6, '--ink-marrone'] };
 function trediTinta(ruolo) {
   const T = TREDI.T, scuro = document.documentElement.dataset.tema === 'scuro', [chiara, scura, ruoloTinta = '--ink-nero'] = TREDI_TINTE[ruolo] || TREDI_TINTE.muro;
   return new T.Color(colore('--tavolo')).lerp(new T.Color(colore(ruoloTinta)), scuro ? scura : chiara);
@@ -36342,7 +36838,7 @@ function vistaImpostazioni() {
 
     // versione e firma in fondo (R2, R7): lo stesso numero della schermata di avvio, perché arriva dalla stessa fonte (R11).
     // Se una versione nuova aspetta, qui resta il pulsante per passarci anche dopo che l'avviso è andato via (R9).
-    el('footer.piede', {}, el('span', { testo: 'lucido' }), el('span.mono', { id: 'versione', testo: 'versione 0.15.0' }), el('b', { testo: 'nautargo' }),
+    el('footer.piede', {}, el('span', { testo: 'lucido' }), el('span.mono', { id: 'versione', testo: 'versione 0.16.0' }), el('b', { testo: 'nautargo' }),
       aggiorna && el('button.btn', { type: 'button', id: 'aggiorna', testo: 'Aggiorna alla versione nuova', onclick: aggiorna }))
   ];
 }
@@ -37371,7 +37867,7 @@ let aggiorna = null;   // quando una versione nuova è pronta: la funzione che c
 function servizio() {
   // dopo un aggiornamento chiesto da qui, la pagina ricaricata lo conferma
   try {
-    if (sessionStorage.getItem('lucido-aggiornata')) { sessionStorage.removeItem('lucido-aggiornata'); avviso('Aggiornata alla versione 0.15.0'); }
+    if (sessionStorage.getItem('lucido-aggiornata')) { sessionStorage.removeItem('lucido-aggiornata'); avviso('Aggiornata alla versione 0.16.0'); }
   } catch (e) {}
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   const sw = navigator.serviceWorker;

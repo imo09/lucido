@@ -43,7 +43,7 @@ function vstIfc(doc) {
     elementi.piani.push(livello);
     const fatti = new Map(), qui = () => scrivi('IFCLOCALPLACEMENT', dove, assi([0, 0, 0]));
     for (const o of oggetti) {
-      const b = o.tipo === 'inserimento' && arrHaForma(doc, o) && arrSiVede(doc, o) ? libDi(doc, o.blocco) : null, arredo = b && arrIfc(b), tipo = arredo ? arredo[0] : IFC_TIPI[o.tipo], z = arredo ? { presunte: (arrAlta(b) || {}).tipica ? ['altezza'] : [] } : tipo && mdlAlzato(doc, o, piano);
+      const b = o.tipo === 'inserimento' && arrHaForma(doc, o) && arrSiVede(doc, o) ? libDi(doc, o.blocco) : null, arredo = b && arrIfc(b), tipo = arredo ? arredo[0] : IFC_TIPI[o.tipo], z = arredo ? { presunte: (arrAlta(b) || {}).tipica && !arrSua(b, o) ? ['altezza'] : [] } : tipo && mdlAlzato(doc, o, piano);
       if (!tipo || (o.tipo === 'scala' && o.piano === 'arrivo')) continue;
       const celle = o.tipo === 'muro' ? vstMuro(o, x, true)[0]?.celle || [] : o.tipo === 'solaio' ? [] : VST_FORME[o.tipo](o, x).flatMap(c => c.celle).filter(Boolean);
       if (!celle.length && o.tipo !== 'solaio') continue;

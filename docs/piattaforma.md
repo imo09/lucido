@@ -91,7 +91,7 @@ Fatta come scritto qui [fatto]: `moduli/viste.md`.
 4. **Pianta**: resta il simbolo convenzionale di oggi. Una prova controlla che il suo ingombro coincida con quello della forma 3D.
 5. **Tre livelli** [fatto]: volume, forma riconoscibile, dettaglio, legati alle scale già in uso.
 6. **Altezze**: oggi ogni voce ha due misure. Si aggiungono altezza e, per ciò che è appeso, quota da terra. **[deciso]** Si cercano in autonomia, nell'ordine: le 64 voci già viste di fronte, di fianco o in sezione; le 30 regole che danno altezze; i due manuali; misure tipiche. Ogni altezza dice la sua provenienza, e se è tipica lo dichiara.
-7. **Casi particolari**: stalli, campi sportivi e spazi di manovra restano piani; l'altezza di un albero è regolabile.
+7. **Casi particolari**: stalli, campi sportivi e spazi di manovra restano piani; l'altezza di un albero è regolabile [fatto].
 8. **[deciso] Materiali predefiniti** su tutta la libreria. Le 147 texture di oggi sono tratteggi da disegno tecnico: per il 3D servono anche colore e finitura. Le immagini di materiali veri vengono con il render.
 
 | Categoria | Voci | Categoria | Voci |
@@ -104,7 +104,7 @@ Fatta come scritto qui [fatto]: `moduli/viste.md`.
 | persone | 18 | accessibilità | 23 |
 | serramenti | 47 | **totale** | **484** |
 
-Si comincia da sanitari, cucina e arredi (116 voci): servono anche al design di interni, che è un uso previsto **[deciso]**.
+Si comincia da sanitari, cucina e arredi (116 voci): servono anche al design di interni, che è un uso previsto **[deciso]**. [fatto] Hanno una forma 340 voci: le altre sono piane per decisione o già disegnate in alzato.
 
 ## F. Regole di progetto
 
@@ -160,7 +160,7 @@ Un blocco è una sessione, come in `piano.md`. L'ordine è **[deciso]**, tranne 
 | 3 | V [fatto] | modello dell'edificio: piani, solai, tetti, vani; descrizione nei contratti | - |
 | 4 | W [fatto] | sezioni, prospetti, IFC; vista 3D con three.js e cubo di navigazione | V |
 | 5 | X [fatto] | regole come controlli, provate sugli ambienti tipo | V, `consegna-manuali.md` |
-| 6 | Y [in corso] | oggetti in 3D: sanitari, cucina e arredi [fatto], poi tutte le altre categorie, dopo l'ok dell'autore | W |
+| 6 | Y [fatto] | oggetti in 3D: tutte le categorie, 340 voci (`moduli/viste.md`, C9-C18) | W |
 | 7 | Z | strutture e impianti di massima | W, X |
 | 8 | N | computo e costi | V, Y |
 | 9 | N2 | Gantt, fasi, cantiere in 3D | N |

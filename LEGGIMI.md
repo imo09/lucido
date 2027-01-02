@@ -82,7 +82,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 | `src/37-libreria-*.js` `37-tipologie.js` `37-dettagli.js` `37-scale.js` | modulo 6, libreria arricchita: fonti, materiali, stratigrafie, nodi, ambienti tipo, persone, simboli, regole; strati dei muri; scale e rampe (`docs/moduli/libreria.md`, sezione G) |
 | `src/67-tipologie-comandi.js` `67-scale-comandi.js` `67-libreria-consulta.js` | TIPOLOGIA, SCALAGRADINI, RAMPA, LIBRERIA, REGOLE |
 | `src/67-edilizia-comandi.js` `67-libreria-pannello.js` | modulo 6: MURO, PORTA, FINESTRA, APRIMURO, VANI, INSERISCI, BLOCCO; pannello Libreria |
-| `src/38-arredi*.js` | sanitari, cucina e arredi in tre dimensioni: altezze, forme per famiglia, solidi per viste, 3D e IFC (`docs/moduli/viste.md`) |
+| `src/38-arredi*.js` | oggetti della libreria in tre dimensioni: altezze, forme per famiglia, solidi per viste, 3D e IFC (`docs/moduli/viste.md`) |
 | `src/37-controlli-*.js` `67-controlli-*.js` | regole di progetto come controlli sulla pianta: comando CT e pannello (`docs/moduli/controlli.md`) |
 | `src/37-modello-*.js` `67-modello-*.js` | modello dell'edificio: piani, solai, tetti, travi, vani, descrizione (`docs/moduli/modello.md`) |
 | `src/37-viste-*.js` `67-viste-*.js` | sezioni, prospetti, assonometrie, cubo di navigazione, vista 3D, IFC (`docs/moduli/viste.md`) |
@@ -156,7 +156,7 @@ Ogni modulo elenca i suoi nel proprio file in `docs/moduli/`. I principali:
 4. **DXF e DWG**: un DWG si apre sempre in copia e si scrive solo nel formato 2000; alla prima apertura o scrittura di un DWG serve la rete, per caricare il convertitore (11,5 MB); muri, porte e finestre escono come il loro disegno; i sottofondi non si scrivono.
 5. **Tavole e stampa**: la stampa è quella del browser, con foglio, scala e colori scelti nell'app. I sottofondi si stampano, ma non entrano nella tavola esportata in SVG.
 6. **Edilizia**: un muro curvo è un arco solo; dove parte tangente a un muro dritto la superficie del vano può sbagliare di qualche dm²; la superficie scritta nei vani è un testo e non si aggiorna da sola.
-7. **Viste e 3D**: arredi, parapetti e strati non compaiono; l'IFC si scrive e non si legge; la prima vista 3D chiede la rete, per caricare la sua libreria (2,1 MB).
+7. **Viste e 3D**: parapetti e strati non compaiono; lucernari e porte messe come blocco non bucano tetti e muri; l'IFC si scrive e non si legge; la prima vista 3D chiede la rete, per caricare la sua libreria (2,1 MB).
 8. **Sottofondi**: un PDF fatto da una scansione non ha tracciati da estrarre; ritaglio solo rettangolare; il primo PDF chiede la rete, per caricare il lettore (2,9 MB).
 9. **Assistente**: la spesa mostrata è una stima.
 10. **Tablet e telefono**: si guarda, si misura, si annota e si accettano le proposte; non si disegna. Mai provato su un dispositivo vero.
