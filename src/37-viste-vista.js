@@ -63,7 +63,12 @@ function vstDentro(cella, a, b) {
 }
 function vstSpigoli(corpi) {
   const famiglie = new Map(), fuori = [];
-  for (const c of corpi) { if (!famiglie.has(c.famiglia)) famiglie.set(c.famiglia, []); for (const cella of c.celle) famiglie.get(c.famiglia).push({ cella, c }); }
+  for (const c of corpi) {
+    // un corpo può portare con sé i suoi spigoli, già cercati: un mobile è una famiglia da solo (38-arredi.js)
+    if (c.spigoli) { for (const s of c.spigoli) fuori.push({ ...s, ruolo: c.ruolo, id: c.id }); continue; }
+    if (!famiglie.has(c.famiglia)) famiglie.set(c.famiglia, []);
+    for (const cella of c.celle) famiglie.get(c.famiglia).push({ cella, c });
+  }
   for (const celle of famiglie.values()) {
     const cerca = vstScatole(celle, x => vstLimiti(x.cella.facce.flatMap(f => f.punti), 3, VST_TOLL));
     celle.forEach(({ cella, c }, n) => {
@@ -117,7 +122,7 @@ function vstNelPoligono(lati, a, b) {
   return [t0, t1];
 }
 function vstVista(corpi, { verso, alto, taglio, terra, spigoli } = {}) {
-  const { v, destra, su } = vstAssi(verso, alto), piano = p => [v3Scalare(p, destra), v3Scalare(p, su)], taglia = (c, n, d) => ({ ...c, celle: c.celle.map(x => vstTaglia(x, n, d)).filter(Boolean) });
+  const { v, destra, su } = vstAssi(verso, alto), piano = p => [v3Scalare(p, destra), v3Scalare(p, su)], taglia = (c, n, d) => { const celle = c.celle.map(x => vstTaglia(x, n, d)); return celle.every((x, i) => x === c.celle[i]) ? c : { ...c, celle: celle.filter(Boolean), spigoli: undefined }; };   // ciò che il taglio tocca cerca di nuovo i suoi spigoli
   let qui = corpi;
   if (taglio !== undefined) qui = qui.map(c => taglia(c, v3Per(v, -1), -taglio));
   qui = qui.filter(c => c.celle.length);

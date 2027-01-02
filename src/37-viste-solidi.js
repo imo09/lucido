@@ -1,5 +1,5 @@
 // VISTE, PRIMA PARTE: dai piani ai solidi. Motore, senza pagina: si prova con node (prove/viste.test.mjs). Contratti, O.
-//   vstSolidi(doc) -> { corpi, avvisi }     corpo: { id, tipo, piano, ruolo, famiglia, lucido, celle }     cella: { facce: [{ n, punti }] }
+//   vstSolidi(doc, livello) -> { corpi, avvisi }     corpo: { id, tipo, piano, ruolo, materia, famiglia, lucido, celle }     cella: { facce: [{ n, punti }] }
 // Una cella è un poliedro convesso chiuso, con i punti [x, y, z] nelle coordinate dell'edificio e le facce viste da fuori in senso antiorario.
 // Un muro con una finestra è fatto di quattro celle: convesse, perché tagliarle con un piano e sapere che cosa coprono sono conti brevi ed esatti.
 // Le linee fra una cella e l'altra non si vedono: le toglie vstSpigoli (37-viste-spigoli.js).
@@ -36,6 +36,8 @@ function vstPrisma(poligono, sotto, sopra) {
   const facce = [vstFaccia(su), vstFaccia(giu.slice().reverse()), ...P.map((_, i) => { const j = (i + 1) % n; return vstFaccia([giu[i], giu[j], su[j], su[i]]); })].filter(Boolean);
   return facce.length >= 4 ? { facce } : null;
 }
+// vstMossa(cella, f): la stessa cella spostata senza girarla: le normali restano quelle
+const vstMossa = (c, f) => ({ ...c, facce: c.facce.map(x => ({ ...x, punti: x.punti.map(f) })) });
 // vstTaglia(cella, n, d) -> la parte dove n per p <= d, con la faccia del taglio segnata "taglio"; la cella stessa se non si tocca, null se non resta nulla
 function vstTaglia(cella, n, d) {
   let tocca = false, resta = false;
@@ -186,31 +188,44 @@ vstForma('rampa', (o, x) => {
 });
 
 // ---------- tutto l'edificio ----------
-// vstSolidi(doc) -> { corpi, avvisi }. Si rifà solo quando cambiano muri, aperture, piani, solai, tetti o scale
+// vstSolidi(doc, livello) -> { corpi, avvisi }. Si rifà solo quando cambiano muri, aperture, piani, solai, tetti, scale o arredi.
+// livello: quanto sono precisi gli arredi, 50, 100 o 200 (38-arredi-forme.js); l'edificio è sempre lo stesso
 const VST_FATTI = new WeakMap(), VST_FAMIGLIA = 'opera';   // muri, solai, pilastri, travi: la stessa famiglia, perché su una facciata piana non c'è una linea a ogni solaio
 // ciò che una forma può guardare: il piano e i tetti che ha sopra
-const vstContesto = (doc, piano, oggetti) => ({ doc, piano, tetti: oggetti.filter(o => o.tipo === 'tetto').map(o => ({ o, t: mdlTetto(o), imposta: piano.quota + (o.quota ?? piano.altezza) })).filter(t => t.t) });
+const vstContesto = (doc, piano, oggetti, livello = 50) => ({ doc, piano, livello, tetti: oggetti.filter(o => o.tipo === 'tetto').map(o => ({ o, t: mdlTetto(o), imposta: piano.quota + (o.quota ?? piano.altezza) })).filter(t => t.t) });
 const vstChiave = doc => docVolte(doc, 'muri') + '/' + docVolte(doc, 'modello');
-function vstSolidi(doc) {
-  const chiave = vstChiave(doc), fatto = VST_FATTI.get(doc.oggetti);
-  if (fatto && fatto.chiave === chiave && fatto.piani === doc.piani) return fatto.dati;
+// gli arredi che hanno una forma, tenuti finché non cambia nulla che li riguardi: se sono gli stessi oggetti, i solidi non si rifanno
+const VST_ARREDI = new WeakMap();
+function vstArredi(doc) {
+  const k = ['arredi', 'blocchi', 'lucidi'].map(c => docVolte(doc, c)).join(), prima = VST_ARREDI.get(doc.oggetti);
+  if (prima && prima.k === k) return prima.suoi;
+  const blocchi = doc.blocchi, trovati = arrSuoi(doc), uguali = prima && prima.suoi.length === trovati.length && trovati.every((o, i) => o === prima.suoi[i] && blocchi[o.blocco] === prima.di[i]), suoi = uguali ? prima.suoi : trovati;
+  VST_ARREDI.set(doc.oggetti, { k, suoi, di: suoi.map(o => blocchi[o.blocco]) });
+  return suoi;
+}
+function vstSolidi(doc, livello = 50) {
+  const chiave = vstChiave(doc), arredi = vstArredi(doc);
+  let fatto = VST_FATTI.get(doc.oggetti);
+  if (!(fatto && fatto.chiave === chiave && fatto.piani === doc.piani && fatto.arredi === arredi)) VST_FATTI.set(doc.oggetti, fatto = { chiave, piani: doc.piani, arredi, livelli: {} });
+  const quale = arredi.length ? livello : 50;   // senza arredi i livelli sono uguali
+  return fatto.livelli[quale] || (fatto.livelli[quale] = vstSolidiNuovi(doc, quale));
+}
+function vstSolidiNuovi(doc, livello) {
   const quadro = mdlQuadro(doc), corpi = [], mancano = [];
   for (const { piano, oggetti } of quadro.piani) {
-    const contesto = vstContesto(doc, piano, oggetti), O = piano.origine;
+    const contesto = vstContesto(doc, piano, oggetti, livello), O = piano.origine;
     for (const o of oggetti) {
       const fai = VST_FORME[o.tipo];
       if (!fai) continue;
       let pezzi = [];
       try { pezzi = fai(o, contesto); } catch (e) { mancano.push(o.id); }   // una misura impossibile lascia fuori quel pezzo, non tutto l'edificio
-      for (const { ruolo, famiglia = VST_FAMIGLIA, celle } of pezzi) {
-        const vere = celle.filter(Boolean).map(c => ({ ...c, facce: c.facce.map(f => ({ ...f, punti: f.punti.map(p => [p[0] - O[0], p[1] - O[1], p[2]]) })) }));
-        if (vere.length) corpi.push({ id: o.id, tipo: o.tipo, piano: piano.id, ruolo, famiglia, lucido: o.lucido, celle: vere });
+      for (const { ruolo, materia, famiglia = VST_FAMIGLIA, celle, spigoli } of pezzi) {
+        const qui = p => [p[0] - O[0], p[1] - O[1], p[2]], vere = celle.filter(Boolean).map(c => vstMossa(c, qui));
+        if (vere.length) corpi.push({ id: o.id, tipo: o.tipo, piano: piano.id, ruolo, ...(materia ? { materia } : {}), famiglia, lucido: o.lucido, celle: vere, ...(spigoli ? { spigoli: spigoli.map(s => ({ ...s, a: qui(s.a), b: qui(s.b) })) } : {}) });
       }
     }
   }
-  const dati = { corpi, avvisi: [...mdlAvvisi(doc), ...(mancano.length ? [conta(mancano.length, 'elemento senza', 'elementi senza') + ' forma: le misure non vanno'] : [])] };
-  VST_FATTI.set(doc.oggetti, { chiave, piani: doc.piani, dati });
-  return dati;
+  return { corpi, avvisi: [...mdlAvvisi(doc), ...(mancano.length ? [conta(mancano.length, 'elemento senza', 'elementi senza') + ' forma: le misure non vanno'] : [])] };
 }
 // vstScatola(corpi) -> [[x, y, z] minimo, massimo], null se non c'è nulla
 function vstScatola(corpi) {

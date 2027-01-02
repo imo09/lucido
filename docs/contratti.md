@@ -67,6 +67,7 @@ Dopo i primi sette moduli un numero può essere di più moduli: conta il nome ch
 | nodi che seguono gli strati (blocco R) | - | `37-nodi` | `47-aiuto-nodi` | `67-nodi-comandi` | `nos` | `nodi` |
 | modello dell'edificio: piani, solai, tetti, travi, vani, descrizione (blocco V) | `17-modello*` | `37-modello*` | `47-aiuto-modello*` | `67-modello*` | `mdl` | `modello*` |
 | viste e tre dimensioni: solidi, sezioni, prospetti, assonometrie, IFC, vista 3D (blocco W) | `17-viste*` | `37-viste*` | `47-aiuto-viste*` | `67-viste*` | `vst` | `viste*` |
+| oggetti in tre dimensioni (blocco Y) | - | `38-arredi*` (dopo le viste, prima dell'assistente) | - | - | `arr` | `arredi*` |
 | regole come controlli sul modello (blocco X) | `17-controlli` | `37-controlli*` | `47-aiuto-controlli` | `67-controlli*` | `ctl` | `controlli*` |
 | file corte di scelte (G9) | `13-file-corte` | - | - | `53-file-corte` | `fila` | `libreria-schermo`, `texture-schermo` |
 | texture: menu, scala, editor (richiesta del 31/12/2026) | `17-texture*` | `37-texture*` | `47-aiuto-texture*` | `67-texture*` | `tex` | `texture*` |
@@ -824,7 +825,8 @@ Sezioni, prospetti, assonometrie, IFC e vista 3D vengono dagli stessi solidi, ug
 3. **Giunti**: fra due celle della stessa famiglia che continuano sullo stesso piano non c'è linea. `vstSpigoli(corpi)` dà gli spigoli veri; li usano le viste e il 3D.
 4. **Viste**: `vstVista(corpi, { verso, alto, taglio, terra })` dà `{ linee: [{ a, b, ruolo }], anelli: [{ punti, isole }], tagliate }` in metri, sul piano di chi guarda. Ciò che è nascosto non c'è. L'oggetto `vista` le disegna; segue il modello e non si modifica a mano, si scompone.
 5. **IFC**: `vstIfc(doc)` dà il testo di un file IFC4. L'identificativo di ogni elemento si calcola da `doc.id` e dal suo id: rifare il file non lo cambia. Convertitore `ifc`, di sola scrittura.
-6. **Vista 3D** (`67-viste-3d.js`): mostra lo stesso disegno, con la stessa selezione. Si guarda, si sceglie e si cambiano le proprietà; si disegna in pianta. Un comando guidato che chiede un punto riporta alla pianta.
+6. **Arredi** (`38-arredi*`): un pezzo della libreria inserito in pianta ha una sola forma, da cui vengono prospetto, sezione, 3D e IFC. `arrForma('famiglia', v => [{ materia, gruppo, celle }])` la descrive nelle coordinate del blocco, con z da terra; vale per tutte le misure della famiglia. Le altezze stanno in `ARR_ALTEZZE`, uguali a `misure/altezze.csv`. L'ingombro in pianta è quello del simbolo. `vstSolidi(doc, livello)`: 50, 100 o 200, secondo la scala; 3D e IFC usano 50. Un corpo di arredo ha `ruolo: 'arredo'`, la sua `materia` e i suoi `spigoli` già pronti. Nelle viste due linee di arredo più vicine di 0,30 mm sulla carta diventano una (`vstSfoltisci`). Un arredo su un lucido spento non c'è.
+7. **Vista 3D** (`67-viste-3d.js`): mostra lo stesso disegno, con la stessa selezione. Si guarda, si sceglie e si cambiano le proprietà; si disegna in pianta. Un comando guidato che chiede un punto riporta alla pianta.
 
 ## P. Controlli
 

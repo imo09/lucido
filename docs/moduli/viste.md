@@ -10,12 +10,13 @@ Sezioni, prospetti, assonometrie, file IFC e vista 3D, tutti dagli stessi solidi
 | `src/37-viste-vista.js` | spigoli veri, linee nascoste, taglio, contorni del tagliato: `vstSpigoli`, `vstVista` |
 | `src/37-viste-tipi.js` | tipi `sezione` (la linea in pianta) e `vista` (il disegno), quote dei piani |
 | `src/37-viste-ifc.js` | `vstIfc` e il formato IFC4, di sola scrittura |
+| `src/38-arredi-altezze.js`, `src/38-arredi-forme.js`, `src/38-arredi.js` | sanitari, cucina e arredi: altezze, forme per famiglia, dal pezzo in pianta ai solidi |
 | `src/67-viste-comandi.js` | comandi SZ e VS, provati con node |
 | `src/67-viste-cubo.js`, `src/17-viste.css` | cubo di navigazione, su una tela sua, senza librerie |
 | `src/67-viste-3d.js` | vista 3D con three.js, comando 3D, voci dei menu |
 | `src/47-aiuto-viste.js` | voci della Guida, capitolo Modello dell'edificio |
 | `lib/three/` | three.js 0.188.0, non modificata, con licenza e provenienza |
-| `prove/viste.test.mjs`, `prove/viste-schermo.test.mjs` | prove senza browser e a schermo |
+| `prove/viste*.test.mjs`, `prove/arredi*.test.mjs` | prove senza browser e a schermo |
 
 ## B. Comandi
 
@@ -38,6 +39,13 @@ Nella descrizione dell'edificio: `"viste": ["prospetti"]` e `"sezioni": [{ "da":
 7. **Vista 3D**: di fronte a una faccia si guarda senza prospettiva, altrimenti con la prospettiva. I colori vengono dai ruoli dei temi: un plastico, non un render. "Fino a un piano" toglie ciò che sta sopra, copertura compresa. Dove due pezzi si toccano le facce non si disegnano (`trediScoperte`): affiorerebbero come fili chiari sulla facciata.
 8. **IFC**: piani, muri con aperture e infissi, solai, tetti, travi, pilastri, scale, vani con superficie, tipologie. Una misura presunta è scritta come tale fra i dati dell'elemento.
 
+9. **Arredi**: 111 voci della libreria hanno una forma sola, per famiglia e regolata sulle misure della voce. Le cinque voci disegnate di fronte restano disegni. Le forme seguono posto, angolo, specchio e scala del pezzo; un blocco fatto di altri blocchi porta le forme di ciò che ha dentro.
+10. **Livelli**: fino a 1:50 il dettaglio (conche, fuochi), fino a 1:100 la forma, oltre il volume. 3D e IFC usano il dettaglio.
+11. **Poche linee**: in una vista due linee di arredo più vicine di 0,30 mm sulla carta diventano una; vincono l'edificio e le linee più lunghe. Un arredo tagliato ha il contorno, senza fondo.
+12. **Ciò che in pianta è tratteggiato non ha forma**: abiti, prolunghe, letti aperti, spazio per le sedie. Un letto a scomparsa è chiuso.
+13. **Materie**: ceramica, laccato, legno, tessuto, pietra, acciaio, metallo, vetro scuro. Nel 3D sono tinte tenui prese dai ruoli dei temi.
+14. **Per toglierli** si spegne il loro lucido: vale per viste, 3D e IFC.
+
 ## D. Tempi
 
 Misurati con node su un computer solo.
@@ -46,16 +54,18 @@ Misurati con node su un computer solo.
 |---|---|---|---|---|
 | due piani, 30 elementi | 0,02 s | 0,08 s | da 0,03 a 0,10 s | - |
 | sei piani, 30 x 15 m, 511 corpi | 0,07 s | 0,61 s | da 0,28 a 0,66 s | 0,19 s |
+| dodici alloggi arredati, 1380 corpi | 0,13 s | 0,12 s | da 0,22 a 0,25 s | - |
 
 ## E. Che cosa devono sapere gli altri moduli
 
-1. Un tipo nuovo entra in tutte le viste, nel 3D e nell'IFC con una sola funzione: `vstForma(tipo, fai)`.
-2. Un tipo che cambia la forma dell'edificio dichiara `tocca: 'modello'`.
-3. Nella vista 3D la selezione è `W.selezione`: niente di proprio.
+1. Una voce nuova della libreria entra nel 3D con la sua altezza in `misure/altezze.csv` e in `ARR_ALTEZZE`, e con una forma: `arrForma('famiglia', v => [...])`.
+2. Un tipo nuovo entra in tutte le viste, nel 3D e nell'IFC con una sola funzione: `vstForma(tipo, fai)`.
+3. Un tipo che cambia la forma dell'edificio dichiara `tocca: 'modello'`.
+4. Nella vista 3D la selezione è `W.selezione`: niente di proprio.
 
 ## F. Limiti
 
-1. **Dettaglio**: arredi, parapetti e strati dei muri non compaiono. Gli arredi arrivano con il blocco Y.
+1. **Dettaglio**: parapetti e strati dei muri non compaiono. Delle categorie della libreria hanno una forma sanitari, cucina e arredi; le altre dopo l'ok dell'autore. Rubinetti e maniglie non ci sono.
 2. Una sezione è su un piano solo: niente linee sfalsate.
 3. Il tagliato ha un fondo unico, non il tratteggio dei materiali.
 4. Muri, pilastri e scale curvi sono spezzati in facce piane.

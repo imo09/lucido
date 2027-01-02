@@ -7,19 +7,19 @@ Object.assign(AIUTO, {
     come: 'SZ: due punti per la linea di taglio, uno per dire da che parte si guarda, e il posto del disegno. VS: i quattro prospetti, uno solo, un\'assonometria, o una sezione già tracciata. Senza un posto indicato le viste vanno in fila sotto al disegno.',
     opzioni: 'Da Proprietà si cambiano titolo, quote dei piani, direzione e quota del terreno. Spostare la linea di sezione cambia la sezione. Fino a 1:200 si vedono telai e ante.',
     esempio: 'VS P Invio',
-    attenzione: 'Il dettaglio è quello del modello: muri, solai, tetti, travi, pilastri, scale, porte e finestre. Arredi, parapetti e strati ancora no. La linea di taglio è dritta: una sezione sfalsata non c\'è.'
+    attenzione: 'Il dettaglio è quello del modello: muri, solai, tetti, travi, pilastri, scale, porte e finestre. Sanitari, cucina e arredi della libreria compaiono con la loro altezza, finché il loro lucido è acceso. Parapetti e strati ancora no. La linea di taglio è dritta: una sezione sfalsata non c\'è.'
   },
   'vst-tredi': {
     titolo: 'Vista 3D e cubo di navigazione',
     breve: 'Il cubo in alto a destra dice da che parte si guarda l\'edificio. In pianta mostra Alto; ogni altra faccia apre la vista 3D.',
     come: 'Un clic su una faccia, uno spigolo o un vertice del cubo porta a quella vista; trascinandolo si gira intorno. Nella vista 3D: trascina per girare, tasto destro o due dita per spostare, rotella o pizzico per ingrandire, un clic per scegliere. Il comando 3D apre e chiude.',
-    opzioni: 'Il pulsante accanto al cubo elenca le stesse viste e mostra l\'edificio fino a un piano, senza copertura, per guardarci dentro. Con la tastiera: frecce per girare, + e - per ingrandire.',
+    opzioni: 'Il pulsante accanto al cubo elenca le stesse viste e mostra l\'edificio fino a un piano, senza copertura, per guardarci dentro. Si vedono anche sanitari, cucina e arredi: per toglierli spegni il loro lucido. Con la tastiera: frecce per girare, + e - per ingrandire.',
     esempio: '3D Invio',
     attenzione: 'Il nord è quello del disegno, in alto sulla pianta; Fronte è il lato sud. In 3D si sceglie e si cambiano le proprietà; si disegna in pianta. La prima volta serve la rete.'
   },
   'vst-ifc': {
     titolo: 'Esportare in IFC',
-    breve: 'Il file IFC contiene l\'edificio in tre dimensioni: piani, muri con le aperture, solai, tetti, scale, vani, tipologie.',
+    breve: 'Il file IFC contiene l\'edificio in tre dimensioni: piani, muri con le aperture, solai, tetti, scale, vani, arredi, tipologie.',
     come: 'Menu File, Esporta in IFC. Il formato è IFC4, misure in metri.',
     attenzione: 'Un\'altezza che nessuno ha scritto esce con la misura comune, e l\'elemento lo dice fra i suoi dati: conviene scriverle prima. lucido non legge i file IFC.'
   }

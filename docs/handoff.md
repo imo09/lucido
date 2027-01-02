@@ -382,3 +382,28 @@ Versione 0.14.0. Documento: `moduli/controlli.md`; contratto: P. Tabelle: `misur
 
 1. **Blocco Y**: sanitari, cucina e arredi in tre dimensioni, con le altezze di `misure/altezze.csv`. Le altre categorie dopo l'ok dell'autore.
 2. Regole che ancora non si provano: `moduli/controlli.md`, C.
+
+## Blocco Y, prima parte: sanitari, cucina e arredi in tre dimensioni
+
+Versione 0.15.0. Documento: `moduli/viste.md`, C9-C14; contratto: O6.
+
+### Fatto
+
+1. [fatto] **Forme** per 111 voci, una funzione per famiglia, con le altezze di `misure/altezze.csv`. Doccia: piatto, asta e soffione a 2,10, niente cabina.
+2. [fatto] **Ovunque dalla stessa forma**: sezioni, prospetti, assonometrie, vista 3D, IFC (apparecchi sanitari, elettrodomestici, mobili). In Proprietà compare l'altezza; se non ha una fonte si chiama "Altezza tipica".
+3. [fatto] **Prove**: ingombro uguale al simbolo in pianta, altezza uguale alla tabella, solidi chiusi, massimo di linee, distanza minima sulla carta.
+
+### Scelte
+
+1. **Tre livelli**: 1:50 dettaglio, 1:100 forma, oltre volume.
+2. **Due linee di arredo a meno di 0,30 mm sulla carta diventano una**: il conto si fa nella vista, così vale a ogni scala e per ogni pezzo accanto a un altro.
+3. **Lucido spento, arredo tolto** da viste, 3D e IFC. Per muri e tetti resta com'era: un prospetto non li perde.
+4. **Niente rubinetti e maniglie**: nessuna misura trovata, e sulla carta si impastano.
+5. **Ciò che in pianta è tratteggiato non ha forma**: letti a scomparsa chiusi, tavolo allungabile chiuso.
+6. **Le voci di fronte** (BASE-60-FRONTE e le altre quattro) restano disegni.
+7. **File di altri moduli toccati**: `22-documento.js` (un contatore in più, `arredi`), `37-viste-*.js` e `67-viste-3d.js` (livelli, sfoltimento, materie, spigoli pronti, classi IFC), `47-aiuto-viste.js`.
+
+### Da dove riprendere
+
+1. **Ok dell'autore sugli esempi**, poi le altre categorie: verde, mezzi, persone, serramenti, sport, pubblici, urbano, esterni, scale, accessibilità. Per ognuna servono prima le altezze con la fonte.
+2. **Accessibilità**: le misure della norma italiana al posto di quelle di Neufert.
