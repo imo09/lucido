@@ -87,9 +87,9 @@ Fatta come scritto qui [fatto]: `moduli/viste.md`.
 
 1. **[deciso] Una sola forma 3D per oggetto**, da cui si ricavano prospetto, fianco e sezione. Niente viste disegnate a mano una per una.
 2. **[deciso] Tutti gli oggetti fisici**: 484 voci su 1407, in 145 famiglie. Le altre sono soprattutto simboli, nodi, stratigrafie e ambienti composti. Conviene una forma regolabile per famiglia.
-3. **[deciso] Poche linee, a ogni livello di dettaglio**: contorno e poche linee caratteristiche. Il dettaglio rende più precisa la forma, non più fitto il disegno. Una prova controlla il massimo di linee per oggetto e la distanza minima sulla carta [proposto].
+3. **[deciso] Poche linee, a ogni livello di dettaglio**: contorno e poche linee caratteristiche. Il dettaglio rende più precisa la forma, non più fitto il disegno. Una prova controlla il massimo di linee per oggetto e la distanza minima sulla carta, 0,30 mm [fatto].
 4. **Pianta**: resta il simbolo convenzionale di oggi. Una prova controlla che il suo ingombro coincida con quello della forma 3D.
-5. **Tre livelli [proposto]**: volume, forma riconoscibile, dettaglio, legati alle scale già in uso.
+5. **Tre livelli** [fatto]: volume, forma riconoscibile, dettaglio, legati alle scale già in uso.
 6. **Altezze**: oggi ogni voce ha due misure. Si aggiungono altezza e, per ciò che è appeso, quota da terra. **[deciso]** Si cercano in autonomia, nell'ordine: le 64 voci già viste di fronte, di fianco o in sezione; le 30 regole che danno altezze; i due manuali; misure tipiche. Ogni altezza dice la sua provenienza, e se è tipica lo dichiara.
 7. **Casi particolari**: stalli, campi sportivi e spazi di manovra restano piani; l'altezza di un albero è regolabile.
 8. **[deciso] Materiali predefiniti** su tutta la libreria. Le 147 texture di oggi sono tratteggi da disegno tecnico: per il 3D servono anche colore e finitura. Le immagini di materiali veri vengono con il render.
@@ -160,7 +160,7 @@ Un blocco è una sessione, come in `piano.md`. L'ordine è **[deciso]**, tranne 
 | 3 | V [fatto] | modello dell'edificio: piani, solai, tetti, vani; descrizione nei contratti | - |
 | 4 | W [fatto] | sezioni, prospetti, IFC; vista 3D con three.js e cubo di navigazione | V |
 | 5 | X [fatto] | regole come controlli, provate sugli ambienti tipo | V, `consegna-manuali.md` |
-| 6 | Y | oggetti in 3D: prima sanitari, cucina e arredi, poi tutte le altre categorie | W |
+| 6 | Y [in corso] | oggetti in 3D: sanitari, cucina e arredi [fatto], poi tutte le altre categorie, dopo l'ok dell'autore | W |
 | 7 | Z | strutture e impianti di massima | W, X |
 | 8 | N | computo e costi | V, Y |
 | 9 | N2 | Gantt, fasi, cantiere in 3D | N |

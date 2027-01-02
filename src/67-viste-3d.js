@@ -1,4 +1,4 @@
-// VISTA 3D: lo stesso disegno, con la stessa selezione, guardato intorno. Usa three.js, in lib/three, caricata al primo uso (contratti, H7 e O6).
+// VISTA 3D: lo stesso disegno, con la stessa selezione, guardato intorno. Usa three.js, in lib/three, caricata al primo uso (contratti, H7 e O7).
 // Qui si guarda, si sceglie e si cambiano le proprietà; si disegna in pianta. I solidi sono quelli di vstSolidi: gli stessi di sezioni e prospetti.
 //   sinistro trascina: gira      destro, centrale o due dita: sposta      rotella o pizzico: ingrandisce      clic: sceglie
 
@@ -92,7 +92,9 @@ function trediMisura() {
 
 // ---------- dai solidi alla scena ----------
 // quanto inchiostro in ogni pezzo, sul fondo chiaro e sul fondo scuro: un plastico, non un render
-const TREDI_TINTE = { muro: [0.05, 0.62], pilastro: [0.3, 0.45], trave: [0.22, 0.5], solaio: [0.16, 0.5], scala: [0.12, 0.56], tetto: [0.34, 0.5, '--ink-marrone'], telaio: [0.02, 0.78], anta: [0.4, 0.6, '--ink-marrone'], vetro: [0.45, 0.5, '--ink-azzurro'] };
+const TREDI_TINTE = { muro: [0.05, 0.62], pilastro: [0.3, 0.45], trave: [0.22, 0.5], solaio: [0.16, 0.5], scala: [0.12, 0.56], tetto: [0.34, 0.5, '--ink-marrone'], telaio: [0.02, 0.78], anta: [0.4, 0.6, '--ink-marrone'], vetro: [0.45, 0.5, '--ink-azzurro'],
+  // gli arredi, secondo la materia
+  ceramica: [0.02, 0.85], laccato: [0.06, 0.75], legno: [0.28, 0.36, '--ink-marrone'], tessuto: [0.22, 0.34, '--ink-acqua'], cuscino: [0.04, 0.8], pietra: [0.3, 0.45], acciaio: [0.22, 0.62], metallo: [0.45, 0.6], zoccolo: [0.5, 0.35], 'vetro-scuro': [0.72, 0.3], fuoco: [0.8, 0.2], nero: [0.85, 0.15] };
 function trediTinta(ruolo) {
   const T = TREDI.T, scuro = document.documentElement.dataset.tema === 'scuro', [chiara, scura, ruoloTinta = '--ink-nero'] = TREDI_TINTE[ruolo] || TREDI_TINTE.muro;
   return new T.Color(colore('--tavolo')).lerp(new T.Color(colore(ruoloTinta)), scuro ? scura : chiara);
@@ -160,7 +162,7 @@ function trediRifai() {
     for (const c of suoi) for (const bordo of c.ruolo === 'solaio' ? [false, true] : [null]) {
       const da = P.length / 3;
       for (const x of c.celle) for (const f of x.facce) if (bordo === null || bordo === (Math.abs(f.n[2]) < 0.5)) for (const Q of scoperte.get(f)) for (let i = 1; i + 1 < Q.length; i++) for (const p of [Q[0], Q[i], Q[i + 1]]) { P.push(...p); N.push(...f.n); }
-      tratti.push({ id: c.id, ruolo: bordo ? 'muro' : c.ruolo, da, a: P.length / 3 });
+      tratti.push({ id: c.id, ruolo: bordo ? 'muro' : c.materia || c.ruolo, da, a: P.length / 3 });
     }
     if (!P.length) continue;
     const g = new T.BufferGeometry();

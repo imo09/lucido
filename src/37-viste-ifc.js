@@ -43,12 +43,12 @@ function vstIfc(doc) {
     elementi.piani.push(livello);
     const fatti = new Map(), qui = () => scrivi('IFCLOCALPLACEMENT', dove, assi([0, 0, 0]));
     for (const o of oggetti) {
-      const tipo = IFC_TIPI[o.tipo], z = tipo && mdlAlzato(doc, o, piano);
+      const b = o.tipo === 'inserimento' && arrHaForma(doc, o) && arrSiVede(doc, o) ? libDi(doc, o.blocco) : null, arredo = b && arrIfc(b), tipo = arredo ? arredo[0] : IFC_TIPI[o.tipo], z = arredo ? { presunte: (arrAlta(b) || {}).tipica ? ['altezza'] : [] } : tipo && mdlAlzato(doc, o, piano);
       if (!tipo || (o.tipo === 'scala' && o.piano === 'arrivo')) continue;
       const celle = o.tipo === 'muro' ? vstMuro(o, x, true)[0]?.celle || [] : o.tipo === 'solaio' ? [] : VST_FORME[o.tipo](o, x).flatMap(c => c.celle).filter(Boolean);
       if (!celle.length && o.tipo !== 'solaio') continue;
-      const t = tplDi(doc, o.tipologia), nome = ifcTesto((t ? t.codice + ' ' : '') + (TIPI[o.tipo].titolo || o.tipo)), figura = o.tipo === 'solaio' ? estruso(o.contorno, (o.fori || []).map(f => f.punti), O, z.da, z.a) : brep(celle, O3);
-      const testa = [id(o.id), '$', nome, '$', '$', qui(), figura, ifcTesto(o.id)], apertura = EDIL_APERTURE.includes(o.tipo) ? [ifcNumero(z.a - z.da), ifcNumero(o.larghezza), '.NOTDEFINED.', '.NOTDEFINED.', '$'] : ['.' + ({ solaio: 'FLOOR', tetto: o.forma === 'falde' ? 'NOTDEFINED' : 'FLAT_ROOF' }[o.tipo] || 'NOTDEFINED') + '.'];
+      const t = tplDi(doc, o.tipologia), nome = ifcTesto((t ? t.codice + ' ' : '') + (arredo ? b.titolo || b.nome : TIPI[o.tipo].titolo || o.tipo)), figura = o.tipo === 'solaio' ? estruso(o.contorno, (o.fori || []).map(f => f.punti), O, z.da, z.a) : brep(celle, O3);
+      const testa = [id(o.id), '$', nome, '$', '$', qui(), figura, ifcTesto(o.id)], apertura = arredo ? ['.' + arredo[1] + '.'] : EDIL_APERTURE.includes(o.tipo) ? [ifcNumero(z.a - z.da), ifcNumero(o.larghezza), '.NOTDEFINED.', '.NOTDEFINED.', '$'] : ['.' + ({ solaio: 'FLOOR', tetto: o.forma === 'falde' ? 'NOTDEFINED' : 'FLAT_ROOF' }[o.tipo] || 'NOTDEFINED') + '.'];
       const e = scrivi(tipo, ...testa, ...apertura);
       fatti.set(o.id, e); suoi.push(e);
       dati(o, e, { Tipologia: t ? t.codice + ' ' + t.titolo : '', Spessore: o.spessore, Pendenza: o.tipo === 'tetto' && o.forma === 'falde' ? o.pendenza : undefined, 'Misure presunte, da confermare': z.presunte.join(', ') });

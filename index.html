@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-4yJse6Zdex1EOBFxUOKSKG/ybEsLfRvB2eAM+qj9qxY=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-CJ3Ftlz7ur8MG6QYtwxuIqASjXVDpEnRX3+yKxaHU4U='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-sj8dlzOvX+9CyjtJS4qEiWP2lJ180BT2DvsMPB0udUQ=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-CJ3Ftlz7ur8MG6QYtwxuIqASjXVDpEnRX3+yKxaHU4U='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -1283,7 +1283,7 @@ function applicaTema(nuovo) {
   <svg viewBox="0 0 64 64" width="128" height="128" aria-hidden="true"><path class="tratto elle" d="M12 8V52H56" pathLength="100"/><path class="tratto quarto" d="M20 26A18 18 0 0 1 38 44" pathLength="100"/></svg>
   <span class="nome-app">lucido</span>
   <button type="button" class="avvio-entra">Tocca per continuare</button>
-  <p class="avvio-piede"><span class="mono">versione 0.14.0</span><b>nautargo</b></p>
+  <p class="avvio-piede"><span class="mono">versione 0.15.0</span><b>nautargo</b></p>
 </div>
 <script>
 // ---- 20-formati.js ----
@@ -1840,7 +1840,7 @@ const copia = valore => JSON.parse(JSON.stringify(valore));   // il documento è
 //   dopoSpecchio  (oggetto) -> campi da correggere dopo uno specchio (per l'arco: gli estremi si scambiano)
 //   dipende       da che cosa dipendono le primitive, oltre che dall'oggetto: un elenco (o una funzione (oggetto, doc) che lo dà) di
 //                 'scala' | 'blocchi' | 'lucidi' | 'muri' | 'modello' | 'sezioni'. [] = da nient'altro. Se manca: da tutto il disegno, e si rifanno a ogni passo
-//   tocca         'muri' o 'modello' se un cambiamento di un oggetto di questo tipo si vede anche in altri oggetti (chi ha 'muri' fra le dipendenze)
+//   tocca         'muri', 'modello' o 'arredi' se un cambiamento di un oggetto di questo tipo si vede anche in altri oggetti (chi ha 'muri' fra le dipendenze)
 const TIPI = {};
 function tipoOggetto(def) {
   if (!def.nome || !def.campi || typeof def.primitive !== 'function') throw new Error('tipoOggetto: servono nome, campi e primitive');
@@ -2043,14 +2043,14 @@ function docControlla(d) {
 // Che cosa è cambiato, e quando. Ogni operazione alza la revisione del documento (23-transazioni.js) e i contatori di ciò che tocca: chi tiene
 // dei conti in memoria rifà solo quelli che dipendono da ciò che è cambiato. Lo stato di un documento:
 //   rev         la revisione: sale a ogni operazione
-//   volte       { scala, blocchi, lucidi, muri, modello, sezioni, stili (di quota), texture }: quante volte è cambiata ognuna di queste cose
+//   volte       { scala, blocchi, lucidi, muri, modello, arredi, sezioni, stili (di quota), texture }: quante volte è cambiata ognuna di queste cose
 //   voci        id -> { o, n }: l'oggetto e il suo posto nell'ordine di disegno (n cresce, con salti). Si costruisce quando serve
 //   giornale    gli id toccati, in fila: da qui l'indice delle posizioni (22-indice.js) sa che cosa rifare. epoca: sale quando ricomincia
 const NESSUNO = [], STATI_DOC = new WeakMap(), CONTI = new WeakMap();
 function docStato(doc) {
   let s = STATI_DOC.get(doc);
   const elenco = doc.oggetti || NESSUNO;
-  if (!s) STATI_DOC.set(doc, s = { rev: 0, volte: { scala: 0, blocchi: 0, lucidi: 0, muri: 0, modello: 0, sezioni: 0, stili: 0, texture: 0 }, elenco, quanti: elenco.length, voci: null, giornale: [], epoca: 0, daBlocchi: null });
+  if (!s) STATI_DOC.set(doc, s = { rev: 0, volte: { scala: 0, blocchi: 0, lucidi: 0, muri: 0, modello: 0, arredi: 0, sezioni: 0, stili: 0, texture: 0 }, elenco, quanti: elenco.length, voci: null, giornale: [], epoca: 0, daBlocchi: null });
   else if (s.elenco !== elenco || s.quanti !== elenco.length) docStatoNuovo(s, doc);   // l'elenco è cambiato senza passare da un'operazione
   return s;
 }
@@ -3462,7 +3462,7 @@ function datiDaParte() { try { return localStorage.getItem(CHIAVE_DA_PARTE); } c
 //   dati          le preferenze;   disegni   tutti i documenti;   illeggibili   [{ id, testo }] dei disegni che l'archivio non riesce a leggere, così come sono
 //   libreria      i blocchi personali (37-libreria-unione.js), se ce ne sono;   texture   le texture personali (37-texture-personale.js), se ce ne sono
 function pacchetto(dati, disegni = [], illeggibili = [], quando = new Date(), libreria = undefined, texture = undefined) {
-  return JSON.stringify({ app: 'lucido', versione: '0.14.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(texture ? { texture } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
+  return JSON.stringify({ app: 'lucido', versione: '0.15.0', esportato: quando.toISOString(), dati, disegni, ...(libreria ? { libreria } : {}), ...(texture ? { texture } : {}), ...(illeggibili.length ? { illeggibili } : {}) }, null, 1);
 }
 
 // apriPacchetto(testo) -> { dati, disegni, libreria?, texture? }: preferenze (null se il file non le porta), documenti, controllati, blocchi e texture personali se ci sono. Se il file non va bene
@@ -6290,7 +6290,7 @@ function dwgChiedi(fai, dati) {
     }
     const n = ++dwgConto;
     dwgAttese.set(n, { ok, no });
-    dwgLavoratore.postMessage({ n, fai, dati, memoria: 'lucido-0.14.0-' });
+    dwgLavoratore.postMessage({ n, fai, dati, memoria: 'lucido-0.15.0-' });
   })).then(esito => {
     // la libreria occupa decine di MB: un minuto dopo l'ultimo uso il lavoratore si chiude, e alla prossima richiesta riparte
     if (dwgLavoratore) { clearTimeout(dwgRiposo); dwgRiposo = setTimeout(() => { if (dwgLavoratore && !dwgAttese.size) { dwgLavoratore.terminate(); dwgLavoratore = null; } }, 60000); }
@@ -19628,12 +19628,12 @@ function vstIfc(doc) {
     elementi.piani.push(livello);
     const fatti = new Map(), qui = () => scrivi('IFCLOCALPLACEMENT', dove, assi([0, 0, 0]));
     for (const o of oggetti) {
-      const tipo = IFC_TIPI[o.tipo], z = tipo && mdlAlzato(doc, o, piano);
+      const b = o.tipo === 'inserimento' && arrHaForma(doc, o) && arrSiVede(doc, o) ? libDi(doc, o.blocco) : null, arredo = b && arrIfc(b), tipo = arredo ? arredo[0] : IFC_TIPI[o.tipo], z = arredo ? { presunte: (arrAlta(b) || {}).tipica ? ['altezza'] : [] } : tipo && mdlAlzato(doc, o, piano);
       if (!tipo || (o.tipo === 'scala' && o.piano === 'arrivo')) continue;
       const celle = o.tipo === 'muro' ? vstMuro(o, x, true)[0]?.celle || [] : o.tipo === 'solaio' ? [] : VST_FORME[o.tipo](o, x).flatMap(c => c.celle).filter(Boolean);
       if (!celle.length && o.tipo !== 'solaio') continue;
-      const t = tplDi(doc, o.tipologia), nome = ifcTesto((t ? t.codice + ' ' : '') + (TIPI[o.tipo].titolo || o.tipo)), figura = o.tipo === 'solaio' ? estruso(o.contorno, (o.fori || []).map(f => f.punti), O, z.da, z.a) : brep(celle, O3);
-      const testa = [id(o.id), '$', nome, '$', '$', qui(), figura, ifcTesto(o.id)], apertura = EDIL_APERTURE.includes(o.tipo) ? [ifcNumero(z.a - z.da), ifcNumero(o.larghezza), '.NOTDEFINED.', '.NOTDEFINED.', '$'] : ['.' + ({ solaio: 'FLOOR', tetto: o.forma === 'falde' ? 'NOTDEFINED' : 'FLAT_ROOF' }[o.tipo] || 'NOTDEFINED') + '.'];
+      const t = tplDi(doc, o.tipologia), nome = ifcTesto((t ? t.codice + ' ' : '') + (arredo ? b.titolo || b.nome : TIPI[o.tipo].titolo || o.tipo)), figura = o.tipo === 'solaio' ? estruso(o.contorno, (o.fori || []).map(f => f.punti), O, z.da, z.a) : brep(celle, O3);
+      const testa = [id(o.id), '$', nome, '$', '$', qui(), figura, ifcTesto(o.id)], apertura = arredo ? ['.' + arredo[1] + '.'] : EDIL_APERTURE.includes(o.tipo) ? [ifcNumero(z.a - z.da), ifcNumero(o.larghezza), '.NOTDEFINED.', '.NOTDEFINED.', '$'] : ['.' + ({ solaio: 'FLOOR', tetto: o.forma === 'falde' ? 'NOTDEFINED' : 'FLAT_ROOF' }[o.tipo] || 'NOTDEFINED') + '.'];
       const e = scrivi(tipo, ...testa, ...apertura);
       fatti.set(o.id, e); suoi.push(e);
       dati(o, e, { Tipologia: t ? t.codice + ' ' + t.titolo : '', Spessore: o.spessore, Pendenza: o.tipo === 'tetto' && o.forma === 'falde' ? o.pendenza : undefined, 'Misure presunte, da confermare': z.presunte.join(', ') });
@@ -19661,13 +19661,13 @@ function vstIfc(doc) {
   lega('IFCRELAGGREGATES', 'r-edificio', edificio, gruppo(elementi.piani));
   for (const { t, di } of strati.values()) lega('IFCRELASSOCIATESMATERIAL', 'r-strati-' + t.id, gruppo(di), scrivi('IFCMATERIALLAYERSET', gruppo(t.strati.map(s => scrivi('IFCMATERIALLAYER', una('IFCMATERIAL', ifcTesto(s.titolo || mtrDi(s.materiale).titolo), '$', '$'), ifcNumero(s.spessore), '$', '$', '$', '$', '$'))), ifcTesto(t.codice + ' ' + t.titolo), '$'));
   const quando = new Date().toISOString().slice(0, 19);
-  return ['ISO-10303-21;', 'HEADER;', "FILE_DESCRIPTION(('ViewDefinition [DesignTransferView]'),'2;1');", 'FILE_NAME(' + ifcTesto(doc.nome + '.ifc') + ",'" + quando + "',(''),(''),'lucido 0.14.0','lucido 0.14.0','');", "FILE_SCHEMA(('IFC4'));", 'ENDSEC;', 'DATA;', ...righe, 'ENDSEC;', 'END-ISO-10303-21;', ''].join('\n');
+  return ['ISO-10303-21;', 'HEADER;', "FILE_DESCRIPTION(('ViewDefinition [DesignTransferView]'),'2;1');", 'FILE_NAME(' + ifcTesto(doc.nome + '.ifc') + ",'" + quando + "',(''),(''),'lucido 0.15.0','lucido 0.15.0','');", "FILE_SCHEMA(('IFC4'));", 'ENDSEC;', 'DATA;', ...righe, 'ENDSEC;', 'END-ISO-10303-21;', ''].join('\n');
 }
 convertitore({ nome: 'ifc', titolo: 'IFC', estensioni: ['.ifc'], mime: 'application/x-step', scrivi: async doc => vstIfc(doc) });
 
 // ---- 37-viste-solidi.js ----
 // VISTE, PRIMA PARTE: dai piani ai solidi. Motore, senza pagina: si prova con node (prove/viste.test.mjs). Contratti, O.
-//   vstSolidi(doc) -> { corpi, avvisi }     corpo: { id, tipo, piano, ruolo, famiglia, lucido, celle }     cella: { facce: [{ n, punti }] }
+//   vstSolidi(doc, livello) -> { corpi, avvisi }     corpo: { id, tipo, piano, ruolo, materia, famiglia, lucido, celle }     cella: { facce: [{ n, punti }] }
 // Una cella è un poliedro convesso chiuso, con i punti [x, y, z] nelle coordinate dell'edificio e le facce viste da fuori in senso antiorario.
 // Un muro con una finestra è fatto di quattro celle: convesse, perché tagliarle con un piano e sapere che cosa coprono sono conti brevi ed esatti.
 // Le linee fra una cella e l'altra non si vedono: le toglie vstSpigoli (37-viste-spigoli.js).
@@ -19704,6 +19704,8 @@ function vstPrisma(poligono, sotto, sopra) {
   const facce = [vstFaccia(su), vstFaccia(giu.slice().reverse()), ...P.map((_, i) => { const j = (i + 1) % n; return vstFaccia([giu[i], giu[j], su[j], su[i]]); })].filter(Boolean);
   return facce.length >= 4 ? { facce } : null;
 }
+// vstMossa(cella, f): la stessa cella spostata senza girarla: le normali restano quelle
+const vstMossa = (c, f) => ({ ...c, facce: c.facce.map(x => ({ ...x, punti: x.punti.map(f) })) });
 // vstTaglia(cella, n, d) -> la parte dove n per p <= d, con la faccia del taglio segnata "taglio"; la cella stessa se non si tocca, null se non resta nulla
 function vstTaglia(cella, n, d) {
   let tocca = false, resta = false;
@@ -19854,31 +19856,44 @@ vstForma('rampa', (o, x) => {
 });
 
 // ---------- tutto l'edificio ----------
-// vstSolidi(doc) -> { corpi, avvisi }. Si rifà solo quando cambiano muri, aperture, piani, solai, tetti o scale
+// vstSolidi(doc, livello) -> { corpi, avvisi }. Si rifà solo quando cambiano muri, aperture, piani, solai, tetti, scale o arredi.
+// livello: quanto sono precisi gli arredi, 50, 100 o 200 (38-arredi-forme.js); l'edificio è sempre lo stesso
 const VST_FATTI = new WeakMap(), VST_FAMIGLIA = 'opera';   // muri, solai, pilastri, travi: la stessa famiglia, perché su una facciata piana non c'è una linea a ogni solaio
 // ciò che una forma può guardare: il piano e i tetti che ha sopra
-const vstContesto = (doc, piano, oggetti) => ({ doc, piano, tetti: oggetti.filter(o => o.tipo === 'tetto').map(o => ({ o, t: mdlTetto(o), imposta: piano.quota + (o.quota ?? piano.altezza) })).filter(t => t.t) });
+const vstContesto = (doc, piano, oggetti, livello = 50) => ({ doc, piano, livello, tetti: oggetti.filter(o => o.tipo === 'tetto').map(o => ({ o, t: mdlTetto(o), imposta: piano.quota + (o.quota ?? piano.altezza) })).filter(t => t.t) });
 const vstChiave = doc => docVolte(doc, 'muri') + '/' + docVolte(doc, 'modello');
-function vstSolidi(doc) {
-  const chiave = vstChiave(doc), fatto = VST_FATTI.get(doc.oggetti);
-  if (fatto && fatto.chiave === chiave && fatto.piani === doc.piani) return fatto.dati;
+// gli arredi che hanno una forma, tenuti finché non cambia nulla che li riguardi: se sono gli stessi oggetti, i solidi non si rifanno
+const VST_ARREDI = new WeakMap();
+function vstArredi(doc) {
+  const k = ['arredi', 'blocchi', 'lucidi'].map(c => docVolte(doc, c)).join(), prima = VST_ARREDI.get(doc.oggetti);
+  if (prima && prima.k === k) return prima.suoi;
+  const blocchi = doc.blocchi, trovati = arrSuoi(doc), uguali = prima && prima.suoi.length === trovati.length && trovati.every((o, i) => o === prima.suoi[i] && blocchi[o.blocco] === prima.di[i]), suoi = uguali ? prima.suoi : trovati;
+  VST_ARREDI.set(doc.oggetti, { k, suoi, di: suoi.map(o => blocchi[o.blocco]) });
+  return suoi;
+}
+function vstSolidi(doc, livello = 50) {
+  const chiave = vstChiave(doc), arredi = vstArredi(doc);
+  let fatto = VST_FATTI.get(doc.oggetti);
+  if (!(fatto && fatto.chiave === chiave && fatto.piani === doc.piani && fatto.arredi === arredi)) VST_FATTI.set(doc.oggetti, fatto = { chiave, piani: doc.piani, arredi, livelli: {} });
+  const quale = arredi.length ? livello : 50;   // senza arredi i livelli sono uguali
+  return fatto.livelli[quale] || (fatto.livelli[quale] = vstSolidiNuovi(doc, quale));
+}
+function vstSolidiNuovi(doc, livello) {
   const quadro = mdlQuadro(doc), corpi = [], mancano = [];
   for (const { piano, oggetti } of quadro.piani) {
-    const contesto = vstContesto(doc, piano, oggetti), O = piano.origine;
+    const contesto = vstContesto(doc, piano, oggetti, livello), O = piano.origine;
     for (const o of oggetti) {
       const fai = VST_FORME[o.tipo];
       if (!fai) continue;
       let pezzi = [];
       try { pezzi = fai(o, contesto); } catch (e) { mancano.push(o.id); }   // una misura impossibile lascia fuori quel pezzo, non tutto l'edificio
-      for (const { ruolo, famiglia = VST_FAMIGLIA, celle } of pezzi) {
-        const vere = celle.filter(Boolean).map(c => ({ ...c, facce: c.facce.map(f => ({ ...f, punti: f.punti.map(p => [p[0] - O[0], p[1] - O[1], p[2]]) })) }));
-        if (vere.length) corpi.push({ id: o.id, tipo: o.tipo, piano: piano.id, ruolo, famiglia, lucido: o.lucido, celle: vere });
+      for (const { ruolo, materia, famiglia = VST_FAMIGLIA, celle, spigoli } of pezzi) {
+        const qui = p => [p[0] - O[0], p[1] - O[1], p[2]], vere = celle.filter(Boolean).map(c => vstMossa(c, qui));
+        if (vere.length) corpi.push({ id: o.id, tipo: o.tipo, piano: piano.id, ruolo, ...(materia ? { materia } : {}), famiglia, lucido: o.lucido, celle: vere, ...(spigoli ? { spigoli: spigoli.map(s => ({ ...s, a: qui(s.a), b: qui(s.b) })) } : {}) });
       }
     }
   }
-  const dati = { corpi, avvisi: [...mdlAvvisi(doc), ...(mancano.length ? [conta(mancano.length, 'elemento senza', 'elementi senza') + ' forma: le misure non vanno'] : [])] };
-  VST_FATTI.set(doc.oggetti, { chiave, piani: doc.piani, dati });
-  return dati;
+  return { corpi, avvisi: [...mdlAvvisi(doc), ...(mancano.length ? [conta(mancano.length, 'elemento senza', 'elementi senza') + ' forma: le misure non vanno'] : [])] };
 }
 // vstScatola(corpi) -> [[x, y, z] minimo, massimo], null se non c'è nulla
 function vstScatola(corpi) {
@@ -19918,7 +19933,7 @@ const VST_VISTE = new WeakMap();
 const VST_PIGRO = { fa: null, ultime: new Map(), tempo: 0 };
 function vstSpigoliDi(solidi) { return solidi.spigoli || (solidi.spigoli = vstSpigoli(solidi.corpi)); }
 function vstCalcola(doc, o) {
-  const solidi = vstSolidi(doc);
+  const solidi = vstSolidi(doc, arrLivello(doc.scala));
   let dette = VST_VISTE.get(solidi);
   if (!dette) VST_VISTE.set(solidi, dette = new Map());
   const s = o.genere === 'sezione' ? docOggetto(doc, o.sezione) : null, p = s && s.tipo === 'sezione' ? vstPianoSezione(doc, s) : null;
@@ -19934,14 +19949,40 @@ function vstCalcola(doc, o) {
   if (v && o.id && VST_PIGRO.fa) VST_PIGRO.ultime.set(o.id, v);
   return v;
 }
-const VST_MINUTI = ['telaio', 'anta', 'vetro'];
+const VST_ARIA = 0.3;   // millimetri sulla carta: due linee di un arredo più vicine di così sono una linea sola
+// vstSfoltisci(linee, fisse, passo) -> le linee, senza quelle degli arredi che stanno a meno di un passo da un'altra che corre accanto. Vincono
+// l'edificio e le linee più lunghe: a ogni scala un mobile resta fatto di poche linee, e nessuna si impasta
+function vstSfoltisci(linee, fisse, passo) {
+  const arredi = linee.filter(l => l.ruolo === 'arredo'), altre = linee.filter(l => l.ruolo !== 'arredo'), fasci = new Map(), fuori = altre.slice();
+  if (!arredi.length) return linee;
+  const dir = l => { const L = pDist(l.a, l.b); let u = pPer(pMeno(l.b, l.a), 1 / L); if (u[0] < -1e-9 || (Math.abs(u[0]) <= 1e-9 && u[1] < 0)) u = pPer(u, -1); return { u, L, g: Math.round(Math.atan2(u[1], u[0]) * 180 / Math.PI) }; };
+  const metti = (l, d) => { const k = d.g, v = fasci.get(k); if (v) v.push(l); else fasci.set(k, [l]); };
+  for (const l of [...altre, ...fisse]) if (pDist(l.a, l.b) > 1e-6) metti(l, dir(l));
+  for (const { l, d } of arredi.map(l => ({ l, d: dir(l) })).sort((a, b) => b.d.L - a.d.L)) {
+    if (d.L < passo / 3) continue;   // un puntino
+    const { u, L, g } = d, o = edilVettore(u, l.a), a = edilScalare(l.a, u), b = edilScalare(l.b, u), da = Math.min(a, b), via = [];
+    for (const k of [g - 1, g, g + 1, g - 180, g + 180]) for (const x of fasci.get(k) || []) {
+      const p = edilVettore(u, x.a) - o, q = edilVettore(u, x.b) - o;
+      if (Math.min(Math.abs(p), Math.abs(q)) >= passo - 1e-6 && p * q > 0) continue;
+      const s = [edilScalare(x.a, u), edilScalare(x.b, u)].sort((m, n) => m - n), t = [(s[0] - da) / L, (s[1] - da) / L];
+      if (t[1] > 0 && t[0] < 1) via.push([Math.max(0, t[0]), Math.min(1, t[1])]);
+    }
+    for (const [x, y] of vstMeno([0, 1], via)) {
+      if ((y - x) * L < passo && (x > 0 || y < 1)) continue;   // un pezzo breve di una curva resta: toglierlo la aprirebbe
+      const punto = s => [u[0] * s - u[1] * o, u[1] * s + u[0] * o], resto = { a: punto(da + x * L), b: punto(da + y * L), ruolo: 'arredo' };
+      fuori.push(resto); metti(resto, d);
+    }
+  }
+  return fuori;
+}
+const VST_MINUTI = ['telaio', 'anta', 'vetro', 'arredo'];   // linea fine
 function vstPrimitive(o, doc) {
   if (!doc || !doc.oggetti) return [];
   const v = vstCalcola(doc, o), mm = doc.scala / 1000, [X, Y] = o.pos, q = p => [p[0] + X, p[1] + Y], liv = libLivello(doc.scala);
   if (!v) return [{ p: 'testo', pos: o.pos, testo: vstTitolo(doc, o) + ': ' + (o.genere === 'sezione' ? 'la linea di sezione non taglia nessun piano' : 'nessun elemento da mostrare'), h: 2.5 * mm, angolo: 0, all: 'sx' }];
   const { x1, x2, y1, y2 } = v.rq, prim = [], riga = (a, b, penna, altro) => ({ p: 'linea', punti: [q(a), q(b)], penna, tipoLinea: 'continua', ...altro });
-  for (const a of v.anelli) prim.push({ p: 'linea', chiusa: true, riempi: 'campitura', tipoLinea: 'nessuna', punti: a.punti.map(q), ...(a.isole.length ? { isole: a.isole.map(i => ({ punti: i.punti.map(q) })) } : {}) });
-  for (const l of v.linee) { const minuto = VST_MINUTI.includes(l.ruolo); if (!minuto || liv <= 200) prim.push(riga(l.a, l.b, minuto ? VST_PENNE.fine : VST_PENNE.vista)); }
+  for (const a of v.anelli) if (a.ruolo !== 'arredo') prim.push({ p: 'linea', chiusa: true, riempi: 'campitura', tipoLinea: 'nessuna', punti: a.punti.map(q), ...(a.isole.length ? { isole: a.isole.map(i => ({ punti: i.punti.map(q) })) } : {}) });
+  for (const l of vstSfoltisci(v.linee, v.tagliate, VST_ARIA * mm)) { const minuto = VST_MINUTI.includes(l.ruolo); if (!minuto || l.ruolo === 'arredo' || liv <= 200) prim.push(riga(l.a, l.b, minuto ? VST_PENNE.fine : VST_PENNE.vista)); }
   for (const l of v.tagliate) prim.push(riga(l.a, l.b, VST_MINUTI.includes(l.ruolo) ? VST_PENNE.vista : VST_PENNE.taglio));
   if (o.genere === 'prospetto') prim.push(riga([x1 - 8 * mm, o.terra || 0], [x2 + 8 * mm, o.terra || 0], VST_PENNE.terra));
   if (o.quote && o.genere !== 'assonometria') prim.push(...vstQuote(doc, o, v, mm).map(x => (x.punti ? { ...x, punti: x.punti.map(q) } : { ...x, pos: q(x.pos) })));
@@ -19987,7 +20028,7 @@ tipoOggetto({
     direzione: { tipo: 'numero', titolo: 'Si guarda verso, gradi', predefinito: 90, se: o => o.genere !== 'sezione' }, alzata: { tipo: 'numero', titolo: 'Dall\'alto, gradi', predefinito: 30, se: o => o.genere === 'assonometria' },
     sezione: { tipo: 'rif', titolo: 'Linea di sezione', facoltativo: true, se: o => o.genere === 'sezione' }, terra: { tipo: 'numero', titolo: 'Quota del terreno', facoltativo: true, se: o => o.genere === 'prospetto' },
     titolo: { tipo: 'testo', titolo: 'Titolo', facoltativo: true, mostra: (o, doc) => vstTitolo(doc, o) }, quote: { tipo: 'booleano', titolo: 'Quote dei piani', predefinito: true, se: o => o.genere !== 'assonometria' } },
-  dipende: ['scala', 'muri', 'modello', 'sezioni'], primitive: vstPrimitive,
+  dipende: ['scala', 'muri', 'modello', 'arredi', 'blocchi', 'lucidi', 'sezioni'], primitive: vstPrimitive,
   agganci: (o, doc) => (doc ? oggettoPrimitive(doc, o) : []).filter(x => x.p === 'linea' && !x.riempi && x.punti.length === 2).flatMap(x => x.punti.map(p => ({ tipo: 'estremo', p })))
 });
 if (typeof DIS_NON_CONTORNO !== 'undefined') { DIS_NON_CONTORNO.push('vista', 'sezione'); MOD_NON_LIMITI.push('vista', 'sezione'); }   // senza il modulo del disegno non servono
@@ -20065,7 +20106,12 @@ function vstDentro(cella, a, b) {
 }
 function vstSpigoli(corpi) {
   const famiglie = new Map(), fuori = [];
-  for (const c of corpi) { if (!famiglie.has(c.famiglia)) famiglie.set(c.famiglia, []); for (const cella of c.celle) famiglie.get(c.famiglia).push({ cella, c }); }
+  for (const c of corpi) {
+    // un corpo può portare con sé i suoi spigoli, già cercati: un mobile è una famiglia da solo (38-arredi.js)
+    if (c.spigoli) { for (const s of c.spigoli) fuori.push({ ...s, ruolo: c.ruolo, id: c.id }); continue; }
+    if (!famiglie.has(c.famiglia)) famiglie.set(c.famiglia, []);
+    for (const cella of c.celle) famiglie.get(c.famiglia).push({ cella, c });
+  }
   for (const celle of famiglie.values()) {
     const cerca = vstScatole(celle, x => vstLimiti(x.cella.facce.flatMap(f => f.punti), 3, VST_TOLL));
     celle.forEach(({ cella, c }, n) => {
@@ -20119,7 +20165,7 @@ function vstNelPoligono(lati, a, b) {
   return [t0, t1];
 }
 function vstVista(corpi, { verso, alto, taglio, terra, spigoli } = {}) {
-  const { v, destra, su } = vstAssi(verso, alto), piano = p => [v3Scalare(p, destra), v3Scalare(p, su)], taglia = (c, n, d) => ({ ...c, celle: c.celle.map(x => vstTaglia(x, n, d)).filter(Boolean) });
+  const { v, destra, su } = vstAssi(verso, alto), piano = p => [v3Scalare(p, destra), v3Scalare(p, su)], taglia = (c, n, d) => { const celle = c.celle.map(x => vstTaglia(x, n, d)); return celle.every((x, i) => x === c.celle[i]) ? c : { ...c, celle: celle.filter(Boolean), spigoli: undefined }; };   // ciò che il taglio tocca cerca di nuovo i suoi spigoli
   let qui = corpi;
   if (taglio !== undefined) qui = qui.map(c => taglia(c, v3Per(v, -1), -taglio));
   qui = qui.filter(c => c.celle.length);
@@ -20225,6 +20271,322 @@ function vstCatena(bordi) {
   const area = g => g.reduce((t, p, i) => t + edilVettore(p, g[(i + 1) % g.length]), 0), pieni = giri.filter(g => area(g) > 0), vuoti = giri.filter(g => area(g) < 0);
   return pieni.map(punti => ({ punti, isole: vuoti.filter(v => poligonoContiene(punti, pMedio(v[0], v[1]))).map(v => ({ punti: v })) }));
 }
+
+// ---- 38-arredi-altezze.js ----
+// ARREDI, LE ALTEZZE: quanto sono alti i pezzi della libreria e a che altezza da terra stanno quelli appesi. Motore, senza pagina.
+// Nasce da docs/misure/altezze.csv, dove c'è la fonte di ogni numero; una prova controlla che siano uguali (prove/arredi.test.mjs).
+// nome: [altezza, quota da terra, provenienza]. "tipica" vuol dire senza una fonte: nelle proprietà e nell'IFC si dice.
+const ARR_ALTEZZE = {
+  'WC': [0.79, 0, 'web'], 'WC-SOSPESO': [0.33, 0.1, 'web'], 'WC-ACCESSIBILE': [0.85, 0, 'tipica'], 'BIDET': [0.42, 0, 'web'],
+  'BIDET-SOSPESO': [0.27, 0.16, 'web'], 'LAVAMANI': [0.17, 0.65, 'neufert 161'], 'LAVABO': [0.17, 0.65, 'neufert 161'], 'LAVABO-80': [0.17, 0.65, 'neufert 161'],
+  'LAVABO-DOPPIO': [0.17, 0.65, 'neufert 161'], 'DOCCIA-80X80': [2.1, 0, 'neufert 364'], 'DOCCIA-90X90': [2.1, 0, 'neufert 364'], 'DOCCIA-70X90': [2.1, 0, 'neufert 364'],
+  'DOCCIA-80X100': [2.1, 0, 'neufert 364'], 'DOCCIA-70X120': [2.1, 0, 'neufert 364'], 'DOCCIA-80X120': [2.1, 0, 'neufert 364'], 'DOCCIA-ANGOLO-80': [2.1, 0, 'neufert 364'],
+  'DOCCIA-ANGOLO-90': [2.1, 0, 'neufert 364'], 'VASCA-150X70': [0.53, 0, 'neufert 161'], 'VASCA-160X70': [0.53, 0, 'neufert 161'], 'VASCA-170X70': [0.53, 0, 'neufert 161'],
+  'VASCA-180X80': [0.53, 0, 'neufert 161'], 'LAVATRICE': [0.85, 0, 'web'], 'LAVATRICE-STRETTA': [0.85, 0, 'web'], 'LAVELLO-1-VASCA': [0.85, 0, 'regola CUCINA-03'],
+  'LAVELLO-2-VASCHE': [0.85, 0, 'regola CUCINA-03'], 'LAVELLO-GOCCIOLATOIO': [0.85, 0, 'regola CUCINA-03'], 'PIANO-COTTURA': [0.85, 0, 'regola CUCINA-03'], 'PIANO-COTTURA-75': [0.85, 0, 'regola CUCINA-03'],
+  'FRIGORIFERO': [1.85, 0, 'web'], 'FRIGORIFERO-90': [1.78, 0, 'web'], 'BASE-30': [0.85, 0, 'libreria'], 'BASE-45': [0.85, 0, 'libreria'],
+  'BASE-60': [0.85, 0, 'libreria'], 'BASE-90': [0.85, 0, 'libreria'], 'BASE-ANGOLO': [0.85, 0, 'libreria'], 'PENSILE-60': [0.65, 1.45, 'libreria'],
+  'COLONNA-60': [2.1, 0, 'libreria'], 'LAVASTOVIGLIE': [0.85, 0, 'regola CUCINA-03'], 'LAVASTOVIGLIE-45': [0.85, 0, 'regola CUCINA-03'], 'ARMADIO-A-MURO': [2.5, 0, 'neufert 159'],
+  'CONGELATORE-POZZETTO': [0.85, 0, 'web'], 'FORNO-60': [0.6, 0.75, 'libreria'], 'CAPPA-60': [0.6, 1.5, 'libreria'], 'CAPPA-90': [0.6, 1.5, 'libreria'],
+  'CUCINA-MONOBLOCCO': [0.85, 0, 'neufert 151'], 'BASE-60-FRONTE': [0.85, 0, 'libreria'], 'BASE-CASSETTI-FRONTE': [0.85, 0, 'libreria'], 'BASE-FORNO-FRONTE': [0.85, 0, 'libreria'],
+  'COLONNA-FORNO-FRONTE': [2.1, 0, 'libreria'], 'CUCINA-300-FRONTE': [2.1, 0, 'libreria'], 'LETTO-80': [0.9, 0, 'neufert 158'], 'LETTO-SINGOLO': [0.9, 0, 'neufert 158'],
+  'LETTO-PIAZZA-E-MEZZA': [0.9, 0, 'neufert 158'], 'LETTO-140': [0.9, 0, 'neufert 158'], 'LETTO-MATRIMONIALE': [0.9, 0, 'neufert 158'], 'LETTO-180': [0.9, 0, 'neufert 158'],
+  'CULLA': [0.84, 0, 'web'], 'COMODINO': [0.45, 0, 'web'], 'ARMADIO-2-ANTE': [2, 0, 'neufert 159'], 'ARMADIO-3-ANTE': [2, 0, 'neufert 159'],
+  'ARMADIO-4-ANTE': [2, 0, 'neufert 159'], 'ARMADIO-SCORREVOLE': [2, 0, 'neufert 159'], 'TAVOLO-2-POSTI': [0.9, 0, 'neufert 174'], 'TAVOLO-4-POSTI': [0.9, 0, 'neufert 174'],
+  'TAVOLO-6-POSTI': [0.9, 0, 'neufert 174'], 'TAVOLO-8-POSTI': [0.9, 0, 'neufert 174'], 'TAVOLO-TONDO': [0.9, 0, 'neufert 174'], 'TAVOLO-TONDO-6': [0.9, 0, 'neufert 174'],
+  'SEDIA': [0.9, 0, 'neufert 174'], 'SEDIA-UFFICIO': [1, 0, 'tipica'], 'POLTRONA': [0.85, 0, 'web'], 'DIVANO-2-POSTI': [0.85, 0, 'web'],
+  'DIVANO-3-POSTI': [0.85, 0, 'web'], 'DIVANO-ANGOLARE': [0.85, 0, 'web'], 'SCRIVANIA': [0.9, 0, 'neufert 174'], 'SCRIVANIA-160': [0.9, 0, 'neufert 174'],
+  'TAVOLINO': [0.45, 0, 'tipica'], 'TAVOLINO-TONDO': [0.45, 0, 'tipica'], 'SCAFFALE': [2.02, 0, 'web'], 'SCAFFALE-120': [2.02, 0, 'web'],
+  'MOBILE-TV': [1.07, 0, 'tipica'], 'ARMADIO-SCORREVOLE-180': [2, 0, 'neufert 159'], 'ARMADIO-SCORREVOLE-270': [2, 0, 'neufert 159'], 'CABINA-ARMADIO-DUE-LATI': [2.5, 0, 'neufert 159'],
+  'CABINA-ARMADIO-STRETTA': [2.5, 0, 'neufert 159'], 'CABINA-ARMADIO-ANGOLO': [2.5, 0, 'neufert 159'], 'CABINA-ARMADIO-U': [2.5, 0, 'neufert 159'], 'GUARDAROBA': [1.8, 0, 'neufert 159'],
+  'APPENDIABITI-100': [0.2, 1.6, 'regola INGRESSO-04'], 'APPENDIABITI-RELLA': [1.6, 0, 'tipica'], 'APPENDIABITI-FILE': [1.8, 0, 'regola INGRESSO-04'], 'PIANOFORTE-VERTICALE': [1.21, 0, 'web'],
+  'PIANOFORTE-CODA-155': [1.01, 0, 'web'], 'PIANOFORTE-CODA-200': [1.01, 0, 'web'], 'PIANOFORTE-CODA-275': [1.01, 0, 'web'], 'CASSETTIERA': [0.92, 0, 'web'],
+  'SGABELLO': [0.45, 0, 'tipica'], 'FASCIATOIO': [0.87, 0, 'web'], 'LETTINO-BAMBINO': [0.84, 0, 'web'], 'TAVOLO-ALLUNGABILE': [0.75, 0, 'neufert 28'],
+  'RISTORANTE-2': [0.9, 0, 'neufert 174'], 'RISTORANTE-4': [0.9, 0, 'neufert 174'], 'RISTORANTE-4-LUNGO': [0.9, 0, 'neufert 174'], 'RISTORANTE-6': [0.9, 0, 'neufert 174'],
+  'RISTORANTE-8': [0.9, 0, 'neufert 174'], 'RISTORANTE-TONDO-4': [0.9, 0, 'neufert 174'], 'RISTORANTE-TONDO-6': [0.9, 0, 'neufert 174'], 'RISTORANTE-TONDO-8': [0.9, 0, 'neufert 174'],
+  'RISTORANTE-TONDO-10': [0.9, 0, 'neufert 174'], 'BANCONE-SGABELLI': [1.1, 0, 'neufert 153'], 'LETTO-A-CASTELLO': [1.61, 0, 'web'], 'LETTO-ESTRAIBILE': [0.9, 0, 'neufert 158'],
+  'LETTO-A-SCOMPARSA-90': [2, 0, 'neufert 158'], 'LETTO-A-SCOMPARSA-160': [2, 0, 'neufert 158'], 'LETTO-A-SCOMPARSA-ORIZZONTALE': [1.1, 0, 'neufert 158'], 'DIVANO-LETTO': [0.85, 0, 'web']
+};
+
+// ---- 38-arredi-forme.js ----
+// ARREDI, PRIMA PARTE: le forme in tre dimensioni di sanitari, cucina e arredi, regolabili per famiglia. Motore, senza pagina (prove/arredi.test.mjs).
+//   arrForma('letto', v => [parti])      v: { nome, w, h, l, z0, z1, oggetti }: misure in pianta, livello, da che altezza a che altezza, i segni della pianta
+//   parte: { materia, gruppo, celle }    dentro un gruppo i pezzi che continuano sullo stesso piano non hanno linea; fra due gruppi sì
+// Le coordinate sono quelle del blocco in pianta, con z da terra. I livelli: 200 il volume, 100 la forma, 50 il dettaglio.
+// Il dettaglio rende più precisa la forma, non più fitto il disegno: due linee non stanno mai a meno di 0,30 mm sulla carta.
+
+const ARR_FORME = {}, ARR_LIVELLI = [50, 100, 200];
+const arrForma = (chiavi, fai) => { for (const k of [].concat(chiavi)) ARR_FORME[k] = fai; };
+const arrLivello = scala => ARR_LIVELLI.find(l => scala <= l) || 200;
+
+// ---------- pezzi ----------
+const arrBox = (x, y, w, h, z0, z1) => vstPrisma([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], z0, z1);
+const arrTondo = (x, y, r, z0, z1, n = 24) => ({ ...vstPrisma(Array.from({ length: n }, (_, i) => pPolare([x, y], r, 360 / n * i)), z0, z1), tonda: true });
+const arrGiro = (punti, z0, z1, fori) => vstEstrusi(punti, fori, z0, z1).map(c => ({ ...c, tonda: true }));
+// arrConca: un pieno con un incavo aperto in alto, fino alla quota "fondo"
+const arrConca = (punti, foro, z0, fondo, z1) => [...arrGiro(punti, z0, fondo), ...arrGiro(punti, fondo, z1, [foro])];
+const arrRett = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+const arrSmusso = (x, y, w, h, r, n = 6) => [[x + w - r, y + r, -90], [x + w - r, y + h - r, 0], [x + r, y + h - r, 90], [x + r, y + r, 180]].flatMap(([a, b, g]) => libCurva(a, b, r, r, g, g + 90, n));   // un rettangolo con gli angoli tondi: passi di 15 gradi, che non danno spigoli
+const arrOvale = (x, y, rx, ry, n = 28) => Array.from({ length: n }, (_, i) => { const a = 2 * Math.PI * i / n; return [x + rx * Math.cos(a), y + ry * Math.sin(a)]; });
+// arrMappa(cella, f): la stessa cella con i punti spostati da f; se f ribalta, le facce si girano
+function arrMappa(cella, f, ribalta = false) { const facce = cella.facce.map(x => vstFaccia(ribalta ? x.punti.map(f).reverse() : x.punti.map(f))).filter(Boolean); return { ...cella, facce }; }
+// arrTronco: da un rettangolo in basso a uno in alto, con i lati paralleli (la cappa)
+function arrTronco(P, z0, Q, z1) {
+  const giu = P.map(p => [...p, z0]), su = Q.map(p => [...p, z1]);
+  return { facce: [vstFaccia(su), vstFaccia(giu.slice().reverse()), ...P.map((_, i) => { const j = (i + 1) % P.length; return vstFaccia([giu[i], giu[j], su[j], su[i]]); })].filter(Boolean) };
+}
+// arrSvasa: un pieno che verso il basso si stringe, con la schiena che resta contro il muro: di fronte una tazza si riconosce da qui
+const arrSvasa = (giro, z0, z1, k = 0.66) => { const rq = rqDaPunti(giro), c = [(rq.x1 + rq.x2) / 2, rq.y1]; return { ...arrTronco(giro.map(p => [c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k]), z0, giro, z1), tonda: true }; };
+// un disco in piedi, con l'asse lungo la profondità (l'oblò)
+const arrDisco = (x, z, r, y0, y1) => arrMappa(arrTondo(x, z, r, y0, y1), ([a, b, c]) => [a, c, b], true);
+const arrParte = (materia, gruppo, ...celle) => ({ materia, gruppo, celle: celle.flat().filter(Boolean) });
+const arrMossi = (parti, gradi, dx, dy, segno = '') => { const m = matComponi(matRuota(gradi), matTrasla(dx, dy)), f = p => [...matPunto(m, [p[0], p[1]]), p[2]]; return parti.map(x => ({ ...x, gruppo: segno + x.gruppo, celle: x.celle.map(c => arrMappa(c, f)) })); };
+const arrFila = (n, fai) => Array.from({ length: n }, (_, i) => fai(i)).flat();
+const arrGambe = (x, y, w, h, z0, z1, s) => [[x, y], [x + w - s, y], [x + w - s, y + h - s], [x, y + h - s]].map(([a, b]) => arrBox(a, b, s, s, z0, z1));
+// le ante: n pannelli uno accanto all'altro, ognuno un gruppo, perché fra un'anta e l'altra c'è la linea
+const arrAnte = (segno, materia, x, w, n, y0, y1, z0, z1) => arrFila(n, i => arrParte(materia, segno + i, arrBox(x + w / n * i, y0, w / n, y1 - y0, z0, z1)));
+
+// ---------- sanitari ----------
+const arrD = (w, dritto, h, y = 0) => libD(w, dritto, h).punti.map(p => [p[0], p[1] + y]);
+// la conca del vaso, del bidet: il bordo in alto è un gruppo a sé
+const arrTazza = (v, giro, z0, z1, foro) => [arrParte('ceramica', 'tazza', arrSvasa(giro, z0, z1 - 0.12)), arrParte('ceramica', 'bordo', v.l <= 50 ? arrGiro(giro, z1 - 0.12, z1, [foro]) : arrGiro(giro, z1 - 0.12, z1))];
+arrForma('vaso', v => {
+  if (v.nome === 'WC-SOSPESO') return arrTazza(v, arrD(0.36, 0.3, 0.54), v.z0, v.z1, arrOvale(0, 0.31, 0.12, 0.15));
+  if (v.nome === 'WC-ACCESSIBILE') { const giro = arrD(0.38, 0.24, 0.58, 0.22).map(([x, y]) => [x + 0.235, y]); return [...arrTazza(v, giro, 0, 0.48, arrOvale(0.235, 0.57, 0.12, 0.15)), arrParte('ceramica', 'cassetta', arrBox(0.045, 0, 0.38, 0.22, 0, v.z1)), arrParte('metallo', 'maniglione', arrBox(-0.425, 0, 0.035, 0.8, 0.765, 0.8))]; }
+  return [...arrTazza(v, arrD(0.36, 0.2, 0.4, 0.17), 0, 0.39, arrOvale(0, 0.37, 0.12, 0.14)), arrParte('ceramica', 'cassetta', arrBox(-0.19, 0, 0.38, 0.17, 0.39, v.z1)), arrParte('ceramica', 'retro', arrBox(-0.12, 0, 0.24, 0.17, 0, 0.39))];
+});
+arrForma('bidet', v => arrTazza(v, arrD(v.w, v.h - 0.26, v.h), v.z0, v.z1, arrOvale(0, v.h - 0.23, 0.11, 0.15)));
+arrForma('lavabo', v => {
+  const giro = arrSmusso(-v.w / 2, 0, v.w, v.h, Math.min(0.08, v.h / 5)), vasche = v.nome === 'LAVABO-DOPPIO' ? 2 : 1, passo = v.w / vasche, r = Math.min(0.22, passo / 2 - 0.08);
+  const conca = i => arrOvale(-v.w / 2 + passo * (i + 0.5), v.h * 0.58, r, v.h * 0.31), fondo = v.z1 - 0.12;
+  return [arrParte('ceramica', 'lavabo', v.l <= 50 ? [arrSvasa(giro, v.z0, fondo, 0.8), ...arrGiro(giro, fondo, v.z1, Array.from({ length: vasche }, (_, i) => conca(i)))] : [arrSvasa(giro, v.z0, fondo, 0.8), ...arrGiro(giro, fondo, v.z1)])];
+});
+arrForma('doccia', v => {
+  const { w, h, l, z1 } = v, angolo = /ANGOLO/.test(v.nome), x = angolo ? -w / 2 + 0.3 : 0, r = w - 0.35, giro = k => (angolo ? [[-w / 2 + k, k], [w / 2 - k, k], ...libCurva(-w / 2 + 0.35, 0.35, r - k, r - k, 0, 90, 10), [-w / 2 + k, w - k]] : arrRett(-w / 2 + k, k, w - 2 * k, h - 2 * k));
+  return [arrParte('ceramica', 'piatto', l <= 50 ? arrConca(giro(0), giro(0.05), 0, 0.06, 0.1) : arrGiro(giro(0), 0, 0.1)),
+    arrParte('metallo', 'asta', arrBox(x - 0.015, 0, 0.03, 0.03, 1.1, z1 - 0.03), ...(l <= 100 ? [arrBox(x - 0.015, 0.03, 0.03, 0.09, z1 - 0.06, z1 - 0.03)] : [])), arrParte('metallo', 'soffione', arrTondo(x, 0.12, 0.1, z1 - 0.03, z1)), ...(l <= 100 ? [arrParte('metallo', 'comando', arrBox(x - 0.13, 0, 0.26, 0.05, 1.07, 1.13))] : [])];
+});
+const arrBordo = (w, h) => arrSmusso(-w / 2 + 0.07, 0.07, w - 0.14, h - 0.14, 0.18);
+arrForma('vasca', ({ w, h, l, z1 }) => (l > 100 ? [arrParte('ceramica', 'vasca', arrBox(-w / 2, 0, w, h, 0, z1))]
+  : [arrParte('laccato', 'pannello', arrBox(-w / 2, 0, w, h, 0, z1 - 0.42), ...arrGiro(arrRett(-w / 2, 0, w, h), z1 - 0.42, z1 - 0.05, [arrBordo(w, h)])), arrParte('ceramica', 'bordo', arrGiro(arrRett(-w / 2, 0, w, h), z1 - 0.05, z1, [arrBordo(w, h)]))]));
+arrForma('lavatrice', ({ w, h, l, z1 }) => l > 100 ? [arrParte('laccato', 'corpo', arrBox(-w / 2, 0, w, h, 0, z1))]
+  : [arrParte('laccato', 'corpo', arrBox(-w / 2, 0, w, h - 0.02, 0, 0.73)), arrParte('laccato', 'comandi', arrBox(-w / 2, 0, w, h, 0.73, z1)), arrParte('vetro-scuro', 'oblo', arrDisco(0, 0.42, 0.17, h - 0.02, h)), ...(l <= 50 ? [arrParte('metallo', 'cornice', arrDisco(0, 0.42, 0.21, h - 0.02, h - 0.01))] : [])]);
+
+// ---------- cucina ----------
+// una base: zoccolo rientrato, corpo, ante, piano. "sopra" mette ciò che sta nel piano
+const ARR_ZOCCOLO = 0.1, ARR_PIANO = 0.04;
+function arrBase({ w, h, l, z1 }, { ante = w > 0.65 ? 2 : 1, foro = null, fronte = 'laccato', file = [1], piano = ARR_PIANO } = {}) {
+  if (l > 100) return [arrParte('laccato', 'corpo', arrBox(-w / 2, 0, w, h, 0, z1))];
+  const alto = z1 - piano, d = alto - ARR_ZOCCOLO, parti = [arrParte('zoccolo', 'zoccolo', arrBox(-w / 2, 0, w, h - 0.06, 0, ARR_ZOCCOLO)), arrParte('laccato', 'corpo', arrBox(-w / 2, 0, w, h - 0.04, ARR_ZOCCOLO, alto))];
+  let z = ARR_ZOCCOLO;
+  file.forEach((k, i) => { parti.push(...arrAnte('anta' + i + '/', fronte, -w / 2, w, ante, h - 0.04, h - 0.02, z, z + d * k)); z += d * k; });
+  parti.push(arrParte('pietra', 'piano', foro && l <= 50 ? arrGiro(arrRett(-w / 2, 0, w, h), alto, z1, foro) : arrBox(-w / 2, 0, w, h, alto, z1)));
+  return parti;
+}
+const arrFuochi = (fuochi, z) => fuochi.map(([x, y, r], i) => arrParte('fuoco', 'fuoco' + i, arrTondo(x, y, r, z - 0.005, z, 20)));
+arrForma('base-cucina', v => {
+  if (v.nome !== 'BASE-ANGOLO') return arrBase(v);
+  const giro = k => [[-0.45, 0], [0.45, 0], [0.45, 0.6 - k], [0.15 - k, 0.6 - k], [0.15 - k, 0.9], [-0.45, 0.9]], z = v.z1 - ARR_PIANO;
+  if (v.l > 100) return [arrParte('laccato', 'corpo', arrGiro(giro(0), 0, v.z1))];
+  return [arrParte('zoccolo', 'zoccolo', arrGiro(giro(0.06), 0, ARR_ZOCCOLO)), arrParte('laccato', 'corpo', arrGiro(giro(0.02), ARR_ZOCCOLO, z)), arrParte('pietra', 'piano', arrGiro(giro(0), z, v.z1))];
+});
+arrForma('lavello', v => {
+  const conca = (x, w) => arrSmusso(x, 0.13, w, 0.38, 0.05), vasche = v.nome === 'LAVELLO-2-VASCHE' ? [[-0.4, 0.37], [0.03, 0.37]] : v.nome === 'LAVELLO-GOCCIOLATOIO' ? [[-0.55, 0.45]] : [[-0.22, 0.44]];
+  return arrBase(v, { foro: vasche.map(c => conca(...c)) });
+});
+arrForma('piano-cottura', v => {
+  const grande = v.w > 0.7, fuochi = grande ? [[-0.24, 0.17, 0.07], [0.24, 0.17, 0.07], [-0.24, 0.4, 0.07], [0.24, 0.4, 0.07], [0, 0.28, 0.1]] : [[-0.13, 0.18, 0.08], [0.13, 0.18, 0.08], [-0.13, 0.4, 0.08], [0.13, 0.4, 0.08]];
+  return [...arrBase(v, { ante: 1, fronte: 'vetro-scuro' }), ...(v.l <= 50 ? arrFuochi(fuochi, v.z1 + 0.005) : [])];
+});
+arrForma('CUCINA-MONOBLOCCO', v => [...arrBase(v, { ante: 3, foro: [arrSmusso(-0.85, 0.12, 0.42, 0.38, 0.05)] }), ...(v.l <= 50 ? arrFuochi([[0.35, 0.17, 0.08], [0.65, 0.17, 0.1], [0.35, 0.42, 0.1], [0.65, 0.42, 0.08]], v.z1 + 0.005) : [])]);
+arrForma('lavastoviglie', v => arrBase(v, { ante: 1, piano: 0.03, file: [0.82, 0.18] }));
+arrForma('frigorifero', ({ w, h, l, z1 }) => l > 100 ? [arrParte('laccato', 'corpo', arrBox(-w / 2, 0, w, h, 0, z1))]
+  : [arrParte('laccato', 'corpo', arrBox(-w / 2, 0, w, h - 0.05, 0, z1)), ...(w > 0.7 ? arrAnte('anta', 'acciaio', -w / 2, w, 2, h - 0.05, h, 0.06, z1) : [arrParte('acciaio', 'anta0', arrBox(-w / 2, h - 0.05, w, 0.05, 0.06, 0.7)), arrParte('acciaio', 'anta1', arrBox(-w / 2, h - 0.05, w, 0.05, 0.7, z1))])]);
+// un mobile chiuso: corpo, zoccolo e file di ante una sopra l'altra. file: dove si dividono, da terra
+function arrMobile({ w, h, l, z0, z1 }, { ante, zoccolo = 0, file = [], materia = 'legno', anta = 0.04 }) {
+  if (l > 100) return [arrParte(materia, 'corpo', arrBox(-w / 2, 0, w, h, z0, z1))];
+  const quote = [z0 + zoccolo, ...file, z1];
+  return [arrParte(materia, 'corpo', arrBox(-w / 2, 0, w, h - anta, z0, z1)), ...quote.slice(1).flatMap((z, i) => arrAnte('anta' + i + '/', materia, -w / 2, w, ante, h - anta, h, quote[i], z))];
+}
+arrForma('PENSILE-60', v => arrMobile(v, { ante: 1, materia: 'laccato', anta: 0.02 }));
+arrForma('COLONNA-60', v => arrMobile(v, { ante: 1, zoccolo: ARR_ZOCCOLO, file: [1.35], materia: 'laccato', anta: 0.02 }));
+arrForma('ARMADIO-A-MURO', v => arrMobile(v, { ante: 2, file: [1.6] }));
+arrForma('CONGELATORE-POZZETTO', ({ w, h, l, z1 }) => l > 100 ? [arrParte('laccato', 'corpo', arrBox(-w / 2, 0, w, h, 0, z1))] : [arrParte('laccato', 'corpo', arrBox(-w / 2, 0, w, h - 0.02, 0, z1 - 0.07)), arrParte('laccato', 'coperchio', arrBox(-w / 2, 0, w, h, z1 - 0.07, z1))]);
+arrForma('elettrodomestico', v => {
+  const { w, h, l, z0, z1 } = v;
+  if (/^FORNO/.test(v.nome)) return [arrParte('acciaio', 'corpo', arrBox(-w / 2, 0, w, h - 0.03, z0, z1)), arrParte('vetro-scuro', 'porta', arrBox(-w / 2, h - 0.03, w, 0.03, z0, z1 - 0.12)), arrParte('acciaio', 'comandi', arrBox(-w / 2, h - 0.03, w, 0.03, z1 - 0.12, z1))];
+  const giu = arrRett(-w / 2, 0, w, h), su = arrRett(-0.15, 0, 0.3, 0.28);   // la cappa: labbro, tronco, camino
+  return [arrParte('acciaio', 'cappa', vstPrisma(giu, z0, z0 + 0.06)), arrParte('acciaio', 'tronco', arrTronco(giu, z0 + 0.06, su, z0 + 0.25)), ...(l <= 200 ? [arrParte('acciaio', 'camino', vstPrisma(su, z0 + 0.25, z1))] : [])];
+});
+
+// ---------- sedute e tavoli ----------
+// una sedia con il centro in [x, y] e lo schienale verso le Y positive, come libSedia
+function arrSedia(l, x, y, gradi, segno, { seduta = 0.45, alta = 0.9 } = {}) {
+  if (l > 100) return arrMossi([arrParte('legno', 'seduta', arrBox(-0.21, -0.21, 0.42, 0.45, 0, seduta)), arrParte('legno', 'schienale', arrBox(-0.21, 0.17, 0.42, 0.07, seduta, alta))], gradi, x, y, segno);
+  return arrMossi([arrParte('legno', 'seduta', arrBox(-0.21, -0.21, 0.42, 0.41, seduta - 0.04, seduta)), arrParte('legno', 'gambe', ...arrGambe(-0.21, -0.21, 0.42, 0.41, 0, seduta - 0.04, 0.04)), arrParte('legno', 'schienale', arrBox(-0.21, 0.2, 0.42, 0.04, seduta - 0.04, alta))], gradi, x, y, segno);
+}
+// un piano con quattro gambe
+const arrPiano = (x, y, w, h, z, { spesso = 0.03, gamba = 0.06, materia = 'legno' } = {}) => [arrParte(materia, 'piano', arrBox(x, y, w, h, z - spesso, z)), arrParte(materia, 'gambe', ...arrGambe(x + 0.03, y + 0.03, w - 0.06, h - 0.06, 0, z - spesso, gamba))];
+const arrPianoTondo = (x, y, r, z) => [arrParte('legno', 'piano', arrTondo(x, y, r, z - 0.03, z)), arrParte('legno', 'colonna', arrTondo(x, y, 0.05, 0.03, z - 0.03, 20)), arrParte('legno', 'base', arrTondo(x, y, r * 0.5, 0, 0.03))];
+const arrPosti = (l, w, h, lato, testa) => [...arrFila(lato, i => { const x = -w / 2 + w / lato * (i + 0.5); return [...arrSedia(l, x, h / 2 + 0.18, 0, 's' + i), ...arrSedia(l, x, -h / 2 - 0.18, 180, 'g' + i)]; }), ...(testa ? [...arrSedia(l, -w / 2 - 0.18, 0, 90, 't0'), ...arrSedia(l, w / 2 + 0.18, 0, -90, 't1')] : [])];
+const arrTondoPosti = (l, r, posti) => arrFila(posti, i => { const a = 360 / posti * i, [x, y] = pPolare([0, 0], r + 0.18, a + 90); return arrSedia(l, x, y, a, 's' + i); });
+const ARR_TAVOLI = { 'TAVOLO-2-POSTI': [0.7, 0.7, 1], 'TAVOLO-4-POSTI': [1.2, 0.8, 2], 'TAVOLO-6-POSTI': [1.6, 0.9, 2, true], 'TAVOLO-8-POSTI': [2, 0.9, 3, true], 'RISTORANTE-2': [0.63, 0.8, 1], 'RISTORANTE-4': [0.85, 0.85, 1, true], 'RISTORANTE-4-LUNGO': [1.25, 0.8, 2], 'RISTORANTE-6': [1.88, 0.8, 3], 'RISTORANTE-8': [2.5, 0.8, 4] };
+const ARR_TAVOLI_TONDI = { 'TAVOLO-TONDO': [0.55, 4], 'TAVOLO-TONDO-6': [0.7, 6], 'RISTORANTE-TONDO-4': [0.45, 4], 'RISTORANTE-TONDO-6': [0.625, 6], 'RISTORANTE-TONDO-8': [0.7, 8], 'RISTORANTE-TONDO-10': [0.775, 10] };
+arrForma(['tavolo', 'tavolo-da-ristorante'], v => {
+  const z = /^RISTORANTE/.test(v.nome) ? 0.78 : 0.75, d = ARR_TAVOLI[v.nome], t = ARR_TAVOLI_TONDI[v.nome];
+  if (t) return [...arrPianoTondo(0, 0, t[0], z), ...arrTondoPosti(v.l, ...t)];
+  return d ? [...arrPiano(-d[0] / 2, -d[1] / 2, d[0], d[1], z), ...arrPosti(v.l, ...d)] : arrPiano(-v.w / 2, -v.h / 2, v.w, v.h, z);
+});
+arrForma('TAVOLO-ALLUNGABILE', v => arrPiano(-0.6, -0.45, 1.2, 0.9, v.z1));   // chiuso: le prolunghe in pianta sono tratteggiate
+arrForma('sedia', v => {
+  if (v.nome !== 'SEDIA-UFFICIO') return arrSedia(v.l, 0, 0, 0, '', { alta: v.z1 });
+  const braccio = (x, s) => arrParte('tessuto', 'braccio' + s, arrBox(x, -0.15, 0.06, 0.28, 0.48, 0.68));
+  return [arrParte('tessuto', 'seduta', arrBox(-0.24, -0.25, 0.48, 0.45, 0.4, 0.48)), arrParte('tessuto', 'schienale', arrBox(-0.22, 0.2, 0.44, 0.08, 0.48, v.z1)), braccio(-0.3, 0), braccio(0.24, 1), arrParte('metallo', 'stelo', arrTondo(0, -0.03, 0.03, 0.06, 0.4, 20)), arrParte('metallo', 'base', arrTondo(0, -0.03, 0.22, 0, 0.06))];
+});
+arrForma('SGABELLO', ({ w, z1 }) => [arrParte('legno', 'seduta', arrTondo(0, 0, w / 2, z1 - 0.04, z1)), arrParte('metallo', 'stelo', arrTondo(0, 0, 0.03, 0.03, z1 - 0.04, 20)), arrParte('metallo', 'base', arrTondo(0, 0, w * 0.4, 0, 0.03))]);
+arrForma('scrivania', ({ w, h, l, z1 }) => { const p = h < 1.25 ? 0.7 : 0.8; return [...arrPiano(-w / 2, 0, w, p, 0.72), ...arrSedia(l, 0, h - 0.24, 0, 's', { alta: z1 }), ...(l <= 100 ? [arrParte('legno', 'cassetti', arrBox(w / 2 - 0.5, 0.1, 0.4, p - 0.15, 0.1, 0.69))] : [])]; });
+arrForma('tavolino', ({ nome, w, h, z1 }) => nome === 'TAVOLINO-TONDO' ? arrPianoTondo(0, 0, w / 2, z1) : arrPiano(-w / 2, -h / 2, w, h, z1, { gamba: 0.04 }));
+arrForma('BANCONE-SGABELLI', ({ w, l, z1 }) => [arrParte('legno', 'corpo', arrBox(-w / 2, 0, w, 0.55, 0, z1 - 0.04)), arrParte('pietra', 'piano', arrBox(-w / 2, 0, w, 0.75, z1 - 0.04, z1)),
+  ...[-0.975, -0.325, 0.325, 0.975].flatMap((x, i) => [arrParte('legno', 'seduta' + i, arrTondo(x, 1.05, 0.2, 0.76, 0.8)), ...(l <= 200 ? [arrParte('metallo', 'stelo' + i, arrTondo(x, 1.05, 0.03, 0.03, 0.76, 20)), arrParte('metallo', 'base' + i, arrTondo(x, 1.05, 0.17, 0, 0.03))] : [])])]);
+// divani: schienale lungo il muro, braccioli ai lati, un cuscino per posto
+function arrDivano({ w, l, z1 }, cuscini, { seduta = 0.43, bracciolo = 0.62 } = {}) {
+  const d = w - 0.36, parti = [arrParte('tessuto', 'schienale', arrBox(-w / 2, 0, w, 0.22, 0, z1)), arrParte('tessuto', 'braccio0', arrBox(-w / 2, 0.22, 0.18, 0.68, 0, bracciolo)), arrParte('tessuto', 'braccio1', arrBox(w / 2 - 0.18, 0.22, 0.18, 0.68, 0, bracciolo))];
+  if (l > 100) return [...parti, arrParte('tessuto', 'seduta', arrBox(-d / 2, 0.22, d, 0.68, 0, seduta))];
+  return [...parti, arrParte('tessuto', 'base', arrBox(-d / 2, 0.22, d, 0.66, 0, seduta - 0.16)), ...arrAnte('cuscino', 'tessuto', -d / 2, d, cuscini, 0.22, 0.9, seduta - 0.16, seduta)];
+}
+arrForma('divano', v => {
+  if (v.nome !== 'DIVANO-ANGOLARE') return arrDivano(v.nome === 'DIVANO-LETTO' ? { ...v, h: 0.9 } : v, v.w < 1.2 ? 1 : v.w < 2.05 ? 2 : 3, v.w < 1.2 ? { seduta: 0.38, bracciolo: 0.65 } : {});
+  const z = 0.43, posti = [[-1.12, 0.22, 0.735, 0.68], [-0.385, 0.22, 0.735, 0.68], [0.35, 0.22, 0.73, 1.78]], parti = [arrParte('tessuto', 'schienale', arrBox(-1.3, 0, 2.6, 0.22, 0, v.z1), arrBox(1.08, 0.22, 0.22, 1.78, 0, v.z1)), arrParte('tessuto', 'braccio', arrBox(-1.3, 0.22, 0.18, 0.68, 0, 0.62))];
+  if (v.l > 100) return [...parti, arrParte('tessuto', 'seduta', ...posti.map(([x, y, w, h]) => arrBox(x, y, w, h, 0, z)))];
+  return [...parti, arrParte('tessuto', 'base', ...posti.map(([x, y, w, h], i) => arrBox(x + (i === 2 ? 0.02 : 0), y, w - (i === 2 ? 0.02 : 0), h - 0.02, 0, z - 0.16))), ...posti.map(([x, y, w, h], i) => arrParte('tessuto', 'cuscino' + i, arrBox(x, y, w, h, z - 0.16, z)))];
+});
+
+// ---------- letti ----------
+function arrLetto(l, w, { testa = 0.9, piano = 0.5, sotto = 0.1, lungo = 2 } = {}) {
+  const parti = [arrParte('legno', 'testiera', arrBox(-w / 2, 0, w, 0.05, 0, testa))];
+  if (l > 100) return [...parti, arrParte('tessuto', 'letto', arrBox(-w / 2, 0.05, w, lungo - 0.05, 0, piano))];
+  const cuscini = w > 1.3 ? [[-w / 2 + 0.08, w / 2 - 0.12], [0.04, w / 2 - 0.12]] : [[-w / 2 + 0.1, w - 0.2]];
+  return [...parti, arrParte('legno', 'giro', arrBox(-w / 2, 0.05, w, lungo - 0.05, sotto, piano - 0.2)), ...(sotto ? [arrParte('legno', 'piedi', ...arrGambe(-w / 2, 0.05, w, lungo - 0.05, 0, sotto, 0.06))] : []), arrParte('tessuto', 'materasso', arrBox(-w / 2 + 0.02, 0.05, w - 0.04, lungo - 0.07, piano - 0.2, piano)),
+    ...cuscini.map(([x, lx], i) => arrParte('cuscino', 'cuscino' + i, arrBox(x, 0.08, lx, 0.42, piano, piano + 0.1)))];
+}
+arrForma('letto', v => arrLetto(v.l, v.w, { testa: v.z1, lungo: v.h }));
+// sponde tutt'intorno e materasso dentro: culla e lettino
+arrForma(['CULLA', 'LETTINO-BAMBINO'], ({ w, h, l, z1 }) => l > 100 ? [arrParte('legno', 'corpo', arrBox(-w / 2, 0, w, h, 0, z1))]
+  : [arrParte('legno', 'sponde', arrBox(-w / 2, 0, w, 0.03, 0.25, z1), arrBox(-w / 2, h - 0.03, w, 0.03, 0.25, z1), arrBox(-w / 2, 0.03, 0.03, h - 0.06, 0.25, z1), arrBox(w / 2 - 0.03, 0.03, 0.03, h - 0.06, 0.25, z1)), arrParte('legno', 'piedi', ...arrGambe(-w / 2, 0, w, h, 0, 0.25, 0.05)), arrParte('tessuto', 'materasso', arrBox(-w / 2 + 0.03, 0.03, w - 0.06, h - 0.06, 0.33, 0.45))]);
+arrForma('letto-salvaspazio', v => {
+  const { w, h, l, z1 } = v;
+  if (v.nome === 'LETTO-ESTRAIBILE') return arrMossi([...arrLetto(l, 0.9, { sotto: 0.27, testa: z1 }).filter(p => p.gruppo !== 'piedi'), ...(l <= 100 ? [arrParte('legno', 'estraibile', arrBox(-0.45, 0.05, 0.9, 1.95, 0.04, 0.25))] : [])], 90, w / 2, 0.45);
+  if (v.nome !== 'LETTO-A-CASTELLO') return arrMobile({ ...v, h: 0.35 }, { ante: w > 1.3 && z1 > 1.5 ? 2 : 1, anta: 0.04 });   // chiuso: il letto aperto in pianta è tratteggiato
+  const letto = (k, z) => [arrParte('legno', 'giro' + k, arrBox(-w / 2 + 0.02, 0.02, w - 0.04, 1.96, z - 0.25, z - 0.15)), arrParte('tessuto', 'materasso' + k, arrBox(-w / 2 + 0.06, 0.06, w - 0.12, 1.88, z - 0.15, z))];
+  return [arrParte('legno', 'montanti', ...[[-w / 2, 0], [w / 2 - 0.06, 0], [-w / 2, 1.94], [w / 2 - 0.06, 1.94]].map(([x, y]) => arrBox(x, y, 0.06, 0.06, 0, z1))), ...letto(0, 0.35), ...letto(1, 1.1), arrParte('legno', 'sponda', arrBox(-w / 2 + 0.01, 0.06, 0.03, 1.88, 1.32, 1.42), arrBox(w / 2 - 0.04, 0.06, 0.03, 1.88, 1.32, 1.42)),
+    arrParte('legno', 'scaletta', arrBox(0.05, 1.98, 0.04, 0.04, 0, 1.42), arrBox(0.34, 1.98, 0.04, 0.04, 0, 1.42), ...(l <= 100 ? [0.28, 0.56, 0.84, 1.12].map(z => arrBox(0.09, 1.98, 0.25, 0.04, z, z + 0.03)) : []))];
+});
+
+// ---------- contenitori ----------
+arrForma('armadio', v => {
+  if (v.nome !== 'ARMADIO-SCORREVOLE') return arrMobile(v, { ante: Math.max(1, Math.round(v.w / 0.6)), zoccolo: 0.06, anta: 0.045 });
+  return arrScorrevole(v, 2);
+});
+// ante scorrevoli su due binari: una davanti all'altra
+function arrScorrevole({ w, h, l, z1 }, ante) {
+  if (l > 100) return [arrParte('legno', 'corpo', arrBox(-w / 2, 0, w, h, 0, z1))];
+  return [arrParte('legno', 'corpo', arrBox(-w / 2, 0, w, h - 0.08, 0, z1)), ...arrFila(ante, i => arrParte('legno', 'anta' + i, arrBox(-w / 2 + w / ante * i, h - (i % 2 ? 0.04 : 0.08), w / ante, 0.04, 0.06, z1)))];
+}
+arrForma('armadio-scorrevole', v => arrScorrevole(v, v.w > 2 ? 3 : 2));
+arrForma('COMODINO', v => arrMobile(v, { ante: 1, file: [v.z1 / 2], anta: 0.02 }));
+arrForma('CASSETTIERA', v => arrMobile(v, { ante: 2, file: [1, 2].map(i => v.z1 * i / 3), anta: 0.03 }));
+arrForma('GUARDAROBA', ({ w, l, h, z1 }) => l > 100 ? [arrParte('legno', 'corpo', arrBox(-w / 2, 0, w, h, 0, z1))] : [arrParte('legno', 'corpo', arrBox(-w / 2, 0, w, h - 0.045, 0.09, z1)), arrParte('legno', 'anta0', arrBox(-w / 2, h - 0.045, 0.7, 0.045, 0.09, z1)), arrParte('legno', 'anta1', arrBox(-w / 2 + 0.7, h - 0.045, w - 0.7, 0.045, 0.09, z1)), arrParte('legno', 'piedi', ...arrGambe(-w / 2, 0, w, h - 0.045, 0, 0.09, 0.05))]);
+// una libreria aperta: fianchi, schiena e ripiani
+function arrRipiani(x, w, h, z0, z1, passo, segno = '') {
+  const n = Math.max(1, Math.round((z1 - z0) / passo)), s = 0.03;
+  return [arrParte('legno', segno + 'cassa', arrBox(x, 0, s, h, z0, z1), arrBox(x + w - s, 0, s, h, z0, z1), arrBox(x + s, 0, w - 2 * s, 0.015, z0, z1), ...Array.from({ length: n + 1 }, (_, i) => { const z = Math.min(z1 - s, z0 + (z1 - z0) / n * i); return arrBox(x + s, 0.015, w - 2 * s, h - 0.015, z, z + s); }))];
+}
+arrForma('scaffale', ({ w, h, l, z1 }) => l > 100 ? [arrParte('legno', 'corpo', arrBox(-w / 2, 0, w, h, 0, z1))] : [arrParte('legno', 'zoccolo', arrBox(-w / 2, 0, w, h - 0.02, 0, 0.06)), ...arrRipiani(-w / 2, w, h, 0.06, z1, 0.35)]);
+// un tratto di cabina armadio: bastone a 1,60 e ripiani per il resto, con la schiena sull'asse X
+function arrModulo(w, h, z1, appesi = 0.62) {
+  const k = w * appesi, s = 0.03, parti = [];
+  if (appesi) parti.push(arrParte('legno', 'cassa', arrBox(-w / 2, 0, s, h, 0, z1), arrBox(-w / 2 + k - s, 0, s, h, 0, z1), arrBox(-w / 2 + s, 0, k - 2 * s, h, z1 - s, z1), arrBox(-w / 2 + s, 0, k - 2 * s, h, 1.7, 1.73), arrBox(-w / 2 + s, 0, k - 2 * s, h, 0, 0.06)), arrParte('metallo', 'bastone', arrBox(-w / 2 + s, h / 2 - 0.015, k - 2 * s, 0.03, 1.585, 1.615)));
+  return appesi < 1 ? [...parti, ...arrRipiani(-w / 2 + k, w - k, h, 0, z1, 0.42, 'r')] : parti;
+}
+arrForma('cabina-armadio', ({ nome, w, h, l, z1 }) => {
+  const pezzo = (lungo, p, appesi, gradi, x, y, segno) => arrMossi(l > 100 ? [arrParte('legno', 'corpo', arrBox(-lungo / 2, 0, lungo, p, 0, z1))] : arrModulo(lungo, p, z1, appesi), gradi, x, y, segno);
+  if (/DUE-LATI/.test(nome)) return [...pezzo(w, 0.6, 0.62, 0, 0, 0, 'a'), ...pezzo(w, 0.6, 0.62, 180, 0, h, 'b')];
+  if (/STRETTA/.test(nome)) return [...pezzo(h, 0.55, 1, -90, -w / 2, h / 2, 'a'), ...pezzo(h, 0.3, 0, 90, w / 2, h / 2, 'b')];
+  return [...pezzo(w, 0.6, 0.62, 0, 0, 0, 'a'), ...pezzo(h - 0.6, 0.6, 1, -90, -w / 2, (h + 0.6) / 2, 'b'), ...(/-U$/.test(nome) ? pezzo(h - 0.6, 0.6, 1, 90, w / 2, (h + 0.6) / 2, 'c') : [])];
+});
+arrForma('appendiabiti', v => {
+  const { w, h, z0, z1 } = v;
+  if (v.nome === 'APPENDIABITI-100') return [arrParte('legno', 'asse', arrBox(-w / 2, 0, w, 0.025, z0, z1)), arrParte('metallo', 'ganci', ...Array.from({ length: Math.round(w / 0.2) }, (_, i) => arrBox(-w / 2 + 0.085 + 0.2 * i, 0.025, 0.03, 0.085, z0 + 0.06, z0 + 0.1)))];
+  const fila = (y, segno) => [arrParte('metallo', segno + 'telaio', ...[-w / 2, w / 2 - 0.04].flatMap(x => [arrBox(x, y - 0.275, 0.04, 0.55, 0, 0.04), arrBox(x, y - 0.02, 0.04, 0.04, 0.04, z1)]), arrBox(-w / 2 + 0.04, y - 0.02, w - 0.08, 0.04, z1 - 0.07, z1 - 0.03))];
+  return v.nome === 'APPENDIABITI-FILE' ? [-1.225, 0, 1.225].flatMap((y, i) => fila(y, 'f' + i)) : fila(0, '');
+});
+arrForma('MOBILE-TV', ({ w, h, l, z1 }) => [...arrMobile({ w, h, l, z0: 0, z1: 0.45 }, { ante: 3, zoccolo: 0.06, anta: 0.02 }), arrParte('vetro-scuro', 'schermo', arrBox(-0.5, 0.2, 1, 0.05, 0.51, z1)), arrParte('metallo', 'piede', arrBox(-0.12, 0.15, 0.24, 0.15, 0.45, 0.51))]);
+arrForma('FASCIATOIO', ({ w, h, l, z1 }) => [...arrMobile({ w, h, l, z0: 0, z1: z1 - 0.07 }, { ante: 1, file: [0.27, 0.54], anta: 0.03 }), arrParte('tessuto', 'materassino', arrBox(-0.25, 0.08, 0.5, 0.74, z1 - 0.07, z1))]);
+arrForma('pianoforte', v => {
+  const { w, l, z1, oggetti } = v, sgabello = (x, y, sw, sh) => [arrParte('tessuto', 'sgabello', arrBox(x, y, sw, sh, 0.42, 0.5)), arrParte('legno', 'sgabello-gambe', ...arrGambe(x, y, sw, sh, 0, 0.42, 0.04))];
+  if (v.nome === 'PIANOFORTE-VERTICALE') return [arrParte('nero', 'cassa', arrBox(-w / 2, 0, w, 0.35, 0, z1)), arrParte('nero', 'mensola', arrBox(-w / 2, 0.35, w, 0.25, 0.6, 0.72)), arrParte('nero', 'gambe', arrBox(-w / 2, 0.52, 0.08, 0.08, 0, 0.6), arrBox(w / 2 - 0.08, 0.52, 0.08, 0.08, 0, 0.6)), arrParte('laccato', 'tasti', arrBox(-0.615, 0.43, 1.23, 0.15, 0.72, 0.74)), ...sgabello(-0.3, 0.78, 0.6, 0.32)];
+  const giro = oggetti.find(o => o.tipo === 'polilinea' && o.chiusa && o.punti.length > 20).punti, rq = rqDaPunti(giro), y0 = rq.y1, k = y0 + 0.26, coda = giro.filter(p => p[1] > k + 1e-6);   // in pianta la cassa è già lì: si prende da quei segni
+  const sgab = rqDaPunti(oggetti.find(o => o.tipo === 'polilinea' && o.chiusa && o !== oggetti[0] && Math.min(...o.punti.map(p => p[1])) < y0 - 0.1).punti);
+  return [arrParte('nero', 'cassa', arrGiro([[-w / 2, k], [w / 2, k], ...coda], 0.65, z1)), arrParte('nero', 'mensola', arrBox(-w / 2, y0, w, 0.26, 0.6, 0.72)), ...(l <= 100 ? [arrParte('laccato', 'tasti', arrBox(-0.615, y0 + 0.05, 1.23, 0.15, 0.72, 0.74))] : []),
+    arrParte('nero', 'gambe', arrBox(-w / 2 + 0.06, k + 0.03, 0.1, 0.1, 0, 0.65), arrBox(w / 2 - 0.16, k + 0.03, 0.1, 0.1, 0, 0.65), arrBox(-w / 2 + 0.2, rq.y2 - 0.35, 0.1, 0.1, 0, 0.65)), ...sgabello(sgab.x1, sgab.y1, sgab.x2 - sgab.x1, sgab.y2 - sgab.y1)];
+});
+
+// ---- 38-arredi.js ----
+// ARREDI, SECONDA PARTE: dai pezzi inseriti in pianta ai solidi di viste, 3D e IFC. Motore, senza pagina (prove/arredi.test.mjs). Contratti, O7.
+//   arrParti(doc, inserimento, livello) -> [{ materia, gruppo, celle }] nelle coordinate del disegno, z dal pavimento; vuoto se il blocco non ha una forma
+//   arrAlta('LAVABO') -> { altezza, quota, fonte, tipica }, o null
+// Un blocco che contiene altri blocchi (un ambiente tipo) porta le forme di ciò che ha dentro.
+
+function arrAlta(b) {
+  const nome = typeof b === 'string' ? b : b.nome, k = [nome, b.origine && b.origine.nome].find(n => n && Object.hasOwn(ARR_ALTEZZE, n));
+  if (!k) return null;
+  const [altezza, quota, fonte] = ARR_ALTEZZE[k];
+  return { altezza, quota, fonte, tipica: fonte === 'tipica' };
+}
+// di fronte: la voce è già un disegno in prospetto, non un oggetto da mettere in pianta
+const arrFormaDi = b => (b && !/-FRONTE$/.test(b.nome) && arrAlta(b) && (ARR_FORME[b.nome] || ARR_FORME[(b.origine || {}).nome] || ARR_FORME[b.famiglia])) || null;
+const ARR_PRONTE = new WeakMap();   // blocco -> livello -> parti nelle coordinate del blocco
+function arrDelBlocco(b, l) {
+  let pronte = ARR_PRONTE.get(b);
+  if (!pronte) ARR_PRONTE.set(b, pronte = {});
+  if (!pronte[l]) {
+    const a = arrAlta(b), [w, h] = b.misure, tondo = x => Math.round(x * 1e6) / 1e6;
+    pronte[l] = arrFormaDi(b)({ nome: ARR_ALTEZZE[b.nome] ? b.nome : b.origine.nome, w, h, l, z0: a.quota, z1: tondo(a.quota + a.altezza), oggetti: b.oggetti }).filter(p => p.celle.length)
+      .map(p => ({ ...p, spigoli: vstSpigoli([{ ...p, famiglia: p.gruppo }]) }));   // gli spigoli di un mobile sono sempre quelli: si cercano una volta, poi si spostano con lui
+  }
+  return pronte[l];
+}
+const arrMatrice = (b, o) => { const base = b.base || [0, 0]; return matComponi(matTrasla(-base[0], -base[1]), matScala(o.scala || 1), o.specchio ? [-1, 0, 0, 1, 0, 0] : matIdentita(), matRuota(o.angolo || 0), matTrasla(o.pos[0], o.pos[1])); };
+const arrSposta = (spigoli, f, n) => spigoli.map(s => ({ ...s, a: f(s.a), b: f(s.b), ...(n && s.liscio ? { liscio: s.liscio.map(n) } : {}) }));
+function arrParti(doc, o, l = 50, fondo = 0) {
+  const b = libDi(doc, o.blocco);
+  if (!b || fondo > 4) return [];
+  const suoi = arrFormaDi(b) ? arrDelBlocco(b, l) : b.oggetti.filter(x => x.tipo === 'inserimento').flatMap((x, i) => arrParti(doc, x, l, fondo + 1).map(p => ({ ...p, gruppo: i + '.' + p.gruppo })));
+  if (!suoi.length) return suoi;
+  const m = arrMatrice(b, o), k = o.scala || 1, zero = matPunto(m, [0, 0]), f = p => [...matPunto(m, [p[0], p[1]]), p[2] * k], n = p => { const q = matPunto(m, [p[0], p[1]]); return [(q[0] - zero[0]) / k, (q[1] - zero[1]) / k, p[2]]; };
+  return suoi.map(p => ({ ...p, celle: p.celle.map(c => arrMappa(c, f, !!o.specchio)), spigoli: arrSposta(p.spigoli, f, n) }));
+}
+// arrHaForma(doc, inserimento) -> true se in 3D si vede qualcosa
+const arrHaForma = (doc, o, fondo = 0) => { const b = o.tipo === 'inserimento' && libDi(doc, o.blocco); return !!b && fondo <= 4 && (!!arrFormaDi(b) || b.oggetti.some(x => x.tipo === 'inserimento' && arrHaForma(doc, x, fondo + 1))); };
+// Chi spegne il lucido degli arredi li toglie anche da viste e 3D: sono ciò che riempie l'edificio, non l'edificio
+const arrSiVede = (doc, o) => { const l = doc.lucidi.find(x => x.id === o.lucido); return !l || l.visibile !== false; };
+const arrSuoi = doc => doc.oggetti.filter(o => o.tipo === 'inserimento' && arrSiVede(doc, o) && arrHaForma(doc, o));
+vstForma('inserimento', (o, x) => {
+  const su = q => [q[0], q[1], q[2] + x.piano.quota];
+  return (arrSiVede(x.doc, o) ? arrParti(x.doc, o, x.livello) : []).map(p => ({ ruolo: 'arredo', materia: p.materia, famiglia: o.id + '/' + p.gruppo, celle: p.celle.map(c => vstMossa(c, su)), spigoli: arrSposta(p.spigoli, su) }));
+});
+
+// ---------- IFC ----------
+// arrIfc(blocco) -> [entità, genere]: che cosa è, per un programma che legge l'IFC
+const ARR_IFC = { vaso: ['IFCSANITARYTERMINAL', 'TOILETPAN'], bidet: ['IFCSANITARYTERMINAL', 'BIDET'], lavabo: ['IFCSANITARYTERMINAL', 'WASHHANDBASIN'], doccia: ['IFCSANITARYTERMINAL', 'SHOWER'], vasca: ['IFCSANITARYTERMINAL', 'BATH'], lavello: ['IFCSANITARYTERMINAL', 'SINK'],
+  lavatrice: ['IFCELECTRICAPPLIANCE', 'WASHINGMACHINE'], lavastoviglie: ['IFCELECTRICAPPLIANCE', 'DISHWASHER'], frigorifero: ['IFCELECTRICAPPLIANCE', 'FRIDGE_FREEZER'], 'CONGELATORE-POZZETTO': ['IFCELECTRICAPPLIANCE', 'FREEZER'], 'piano-cottura': ['IFCELECTRICAPPLIANCE', 'ELECTRICCOOKER'], elettrodomestico: ['IFCELECTRICAPPLIANCE', 'NOTDEFINED'],
+  letto: ['IFCFURNITURE', 'BED'], 'letto-salvaspazio': ['IFCFURNITURE', 'BED'], CULLA: ['IFCFURNITURE', 'BED'], 'LETTINO-BAMBINO': ['IFCFURNITURE', 'BED'], tavolo: ['IFCFURNITURE', 'TABLE'], 'tavolo-da-ristorante': ['IFCFURNITURE', 'TABLE'], tavolino: ['IFCFURNITURE', 'TABLE'], 'TAVOLO-ALLUNGABILE': ['IFCFURNITURE', 'TABLE'],
+  sedia: ['IFCFURNITURE', 'CHAIR'], SGABELLO: ['IFCFURNITURE', 'CHAIR'], divano: ['IFCFURNITURE', 'SOFA'], scrivania: ['IFCFURNITURE', 'DESK'], scaffale: ['IFCFURNITURE', 'SHELF'] };
+const arrIfc = b => ARR_IFC[b.nome] || ARR_IFC[b.famiglia] || ['IFCFURNITURE', 'NOTDEFINED'];
+
+// ---------- proprietà ----------
+// quanto è alto il pezzo scelto; un'altezza senza una fonte lo dice
+tipoOggetto({ ...TIPI.inserimento, tocca: 'arredi', misure: (o, doc) => { const b = doc && libDi(doc, o.blocco), a = b && arrFormaDi(b) && arrAlta(b), k = o.scala || 1; return a ? [{ titolo: a.tipica ? 'Altezza tipica' : 'Altezza', valore: a.altezza * k, unita: 'm' }, ...(a.quota ? [{ titolo: 'Da terra', valore: a.quota * k, unita: 'm' }] : [])] : []; } });
 
 // ---- 38-assistente.js ----
 // ASSISTENTE, IL MOTORE: la chiave di chi usa l'app, la richiesta al servizio, gli strumenti dati al modello, il ciclo a più passi,
@@ -22414,19 +22776,19 @@ Object.assign(AIUTO, {
     come: 'SZ: due punti per la linea di taglio, uno per dire da che parte si guarda, e il posto del disegno. VS: i quattro prospetti, uno solo, un\'assonometria, o una sezione già tracciata. Senza un posto indicato le viste vanno in fila sotto al disegno.',
     opzioni: 'Da Proprietà si cambiano titolo, quote dei piani, direzione e quota del terreno. Spostare la linea di sezione cambia la sezione. Fino a 1:200 si vedono telai e ante.',
     esempio: 'VS P Invio',
-    attenzione: 'Il dettaglio è quello del modello: muri, solai, tetti, travi, pilastri, scale, porte e finestre. Arredi, parapetti e strati ancora no. La linea di taglio è dritta: una sezione sfalsata non c\'è.'
+    attenzione: 'Il dettaglio è quello del modello: muri, solai, tetti, travi, pilastri, scale, porte e finestre. Sanitari, cucina e arredi della libreria compaiono con la loro altezza, finché il loro lucido è acceso. Parapetti e strati ancora no. La linea di taglio è dritta: una sezione sfalsata non c\'è.'
   },
   'vst-tredi': {
     titolo: 'Vista 3D e cubo di navigazione',
     breve: 'Il cubo in alto a destra dice da che parte si guarda l\'edificio. In pianta mostra Alto; ogni altra faccia apre la vista 3D.',
     come: 'Un clic su una faccia, uno spigolo o un vertice del cubo porta a quella vista; trascinandolo si gira intorno. Nella vista 3D: trascina per girare, tasto destro o due dita per spostare, rotella o pizzico per ingrandire, un clic per scegliere. Il comando 3D apre e chiude.',
-    opzioni: 'Il pulsante accanto al cubo elenca le stesse viste e mostra l\'edificio fino a un piano, senza copertura, per guardarci dentro. Con la tastiera: frecce per girare, + e - per ingrandire.',
+    opzioni: 'Il pulsante accanto al cubo elenca le stesse viste e mostra l\'edificio fino a un piano, senza copertura, per guardarci dentro. Si vedono anche sanitari, cucina e arredi: per toglierli spegni il loro lucido. Con la tastiera: frecce per girare, + e - per ingrandire.',
     esempio: '3D Invio',
     attenzione: 'Il nord è quello del disegno, in alto sulla pianta; Fronte è il lato sud. In 3D si sceglie e si cambiano le proprietà; si disegna in pianta. La prima volta serve la rete.'
   },
   'vst-ifc': {
     titolo: 'Esportare in IFC',
-    breve: 'Il file IFC contiene l\'edificio in tre dimensioni: piani, muri con le aperture, solai, tetti, scale, vani, tipologie.',
+    breve: 'Il file IFC contiene l\'edificio in tre dimensioni: piani, muri con le aperture, solai, tetti, scale, vani, arredi, tipologie.',
     come: 'Menu File, Esporta in IFC. Il formato è IFC4, misure in metri.',
     attenzione: 'Un\'altezza che nessuno ha scritto esce con la misura comune, e l\'elemento lo dice fra i suoi dati: conviene scriverle prima. lucido non legge i file IFC.'
   }
@@ -33774,7 +34136,7 @@ comando({
 });
 
 // ---- 67-viste-3d.js ----
-// VISTA 3D: lo stesso disegno, con la stessa selezione, guardato intorno. Usa three.js, in lib/three, caricata al primo uso (contratti, H7 e O6).
+// VISTA 3D: lo stesso disegno, con la stessa selezione, guardato intorno. Usa three.js, in lib/three, caricata al primo uso (contratti, H7 e O7).
 // Qui si guarda, si sceglie e si cambiano le proprietà; si disegna in pianta. I solidi sono quelli di vstSolidi: gli stessi di sezioni e prospetti.
 //   sinistro trascina: gira      destro, centrale o due dita: sposta      rotella o pizzico: ingrandisce      clic: sceglie
 
@@ -33868,7 +34230,9 @@ function trediMisura() {
 
 // ---------- dai solidi alla scena ----------
 // quanto inchiostro in ogni pezzo, sul fondo chiaro e sul fondo scuro: un plastico, non un render
-const TREDI_TINTE = { muro: [0.05, 0.62], pilastro: [0.3, 0.45], trave: [0.22, 0.5], solaio: [0.16, 0.5], scala: [0.12, 0.56], tetto: [0.34, 0.5, '--ink-marrone'], telaio: [0.02, 0.78], anta: [0.4, 0.6, '--ink-marrone'], vetro: [0.45, 0.5, '--ink-azzurro'] };
+const TREDI_TINTE = { muro: [0.05, 0.62], pilastro: [0.3, 0.45], trave: [0.22, 0.5], solaio: [0.16, 0.5], scala: [0.12, 0.56], tetto: [0.34, 0.5, '--ink-marrone'], telaio: [0.02, 0.78], anta: [0.4, 0.6, '--ink-marrone'], vetro: [0.45, 0.5, '--ink-azzurro'],
+  // gli arredi, secondo la materia
+  ceramica: [0.02, 0.85], laccato: [0.06, 0.75], legno: [0.28, 0.36, '--ink-marrone'], tessuto: [0.22, 0.34, '--ink-acqua'], cuscino: [0.04, 0.8], pietra: [0.3, 0.45], acciaio: [0.22, 0.62], metallo: [0.45, 0.6], zoccolo: [0.5, 0.35], 'vetro-scuro': [0.72, 0.3], fuoco: [0.8, 0.2], nero: [0.85, 0.15] };
 function trediTinta(ruolo) {
   const T = TREDI.T, scuro = document.documentElement.dataset.tema === 'scuro', [chiara, scura, ruoloTinta = '--ink-nero'] = TREDI_TINTE[ruolo] || TREDI_TINTE.muro;
   return new T.Color(colore('--tavolo')).lerp(new T.Color(colore(ruoloTinta)), scuro ? scura : chiara);
@@ -33936,7 +34300,7 @@ function trediRifai() {
     for (const c of suoi) for (const bordo of c.ruolo === 'solaio' ? [false, true] : [null]) {
       const da = P.length / 3;
       for (const x of c.celle) for (const f of x.facce) if (bordo === null || bordo === (Math.abs(f.n[2]) < 0.5)) for (const Q of scoperte.get(f)) for (let i = 1; i + 1 < Q.length; i++) for (const p of [Q[0], Q[i], Q[i + 1]]) { P.push(...p); N.push(...f.n); }
-      tratti.push({ id: c.id, ruolo: bordo ? 'muro' : c.ruolo, da, a: P.length / 3 });
+      tratti.push({ id: c.id, ruolo: bordo ? 'muro' : c.materia || c.ruolo, da, a: P.length / 3 });
     }
     if (!P.length) continue;
     const g = new T.BufferGeometry();
@@ -35978,7 +36342,7 @@ function vistaImpostazioni() {
 
     // versione e firma in fondo (R2, R7): lo stesso numero della schermata di avvio, perché arriva dalla stessa fonte (R11).
     // Se una versione nuova aspetta, qui resta il pulsante per passarci anche dopo che l'avviso è andato via (R9).
-    el('footer.piede', {}, el('span', { testo: 'lucido' }), el('span.mono', { id: 'versione', testo: 'versione 0.14.0' }), el('b', { testo: 'nautargo' }),
+    el('footer.piede', {}, el('span', { testo: 'lucido' }), el('span.mono', { id: 'versione', testo: 'versione 0.15.0' }), el('b', { testo: 'nautargo' }),
       aggiorna && el('button.btn', { type: 'button', id: 'aggiorna', testo: 'Aggiorna alla versione nuova', onclick: aggiorna }))
   ];
 }
@@ -37007,7 +37371,7 @@ let aggiorna = null;   // quando una versione nuova è pronta: la funzione che c
 function servizio() {
   // dopo un aggiornamento chiesto da qui, la pagina ricaricata lo conferma
   try {
-    if (sessionStorage.getItem('lucido-aggiornata')) { sessionStorage.removeItem('lucido-aggiornata'); avviso('Aggiornata alla versione 0.14.0'); }
+    if (sessionStorage.getItem('lucido-aggiornata')) { sessionStorage.removeItem('lucido-aggiornata'); avviso('Aggiornata alla versione 0.15.0'); }
   } catch (e) {}
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   const sw = navigator.serviceWorker;

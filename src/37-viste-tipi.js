@@ -28,7 +28,7 @@ const VST_VISTE = new WeakMap();
 const VST_PIGRO = { fa: null, ultime: new Map(), tempo: 0 };
 function vstSpigoliDi(solidi) { return solidi.spigoli || (solidi.spigoli = vstSpigoli(solidi.corpi)); }
 function vstCalcola(doc, o) {
-  const solidi = vstSolidi(doc);
+  const solidi = vstSolidi(doc, arrLivello(doc.scala));
   let dette = VST_VISTE.get(solidi);
   if (!dette) VST_VISTE.set(solidi, dette = new Map());
   const s = o.genere === 'sezione' ? docOggetto(doc, o.sezione) : null, p = s && s.tipo === 'sezione' ? vstPianoSezione(doc, s) : null;
@@ -44,14 +44,40 @@ function vstCalcola(doc, o) {
   if (v && o.id && VST_PIGRO.fa) VST_PIGRO.ultime.set(o.id, v);
   return v;
 }
-const VST_MINUTI = ['telaio', 'anta', 'vetro'];
+const VST_ARIA = 0.3;   // millimetri sulla carta: due linee di un arredo più vicine di così sono una linea sola
+// vstSfoltisci(linee, fisse, passo) -> le linee, senza quelle degli arredi che stanno a meno di un passo da un'altra che corre accanto. Vincono
+// l'edificio e le linee più lunghe: a ogni scala un mobile resta fatto di poche linee, e nessuna si impasta
+function vstSfoltisci(linee, fisse, passo) {
+  const arredi = linee.filter(l => l.ruolo === 'arredo'), altre = linee.filter(l => l.ruolo !== 'arredo'), fasci = new Map(), fuori = altre.slice();
+  if (!arredi.length) return linee;
+  const dir = l => { const L = pDist(l.a, l.b); let u = pPer(pMeno(l.b, l.a), 1 / L); if (u[0] < -1e-9 || (Math.abs(u[0]) <= 1e-9 && u[1] < 0)) u = pPer(u, -1); return { u, L, g: Math.round(Math.atan2(u[1], u[0]) * 180 / Math.PI) }; };
+  const metti = (l, d) => { const k = d.g, v = fasci.get(k); if (v) v.push(l); else fasci.set(k, [l]); };
+  for (const l of [...altre, ...fisse]) if (pDist(l.a, l.b) > 1e-6) metti(l, dir(l));
+  for (const { l, d } of arredi.map(l => ({ l, d: dir(l) })).sort((a, b) => b.d.L - a.d.L)) {
+    if (d.L < passo / 3) continue;   // un puntino
+    const { u, L, g } = d, o = edilVettore(u, l.a), a = edilScalare(l.a, u), b = edilScalare(l.b, u), da = Math.min(a, b), via = [];
+    for (const k of [g - 1, g, g + 1, g - 180, g + 180]) for (const x of fasci.get(k) || []) {
+      const p = edilVettore(u, x.a) - o, q = edilVettore(u, x.b) - o;
+      if (Math.min(Math.abs(p), Math.abs(q)) >= passo - 1e-6 && p * q > 0) continue;
+      const s = [edilScalare(x.a, u), edilScalare(x.b, u)].sort((m, n) => m - n), t = [(s[0] - da) / L, (s[1] - da) / L];
+      if (t[1] > 0 && t[0] < 1) via.push([Math.max(0, t[0]), Math.min(1, t[1])]);
+    }
+    for (const [x, y] of vstMeno([0, 1], via)) {
+      if ((y - x) * L < passo && (x > 0 || y < 1)) continue;   // un pezzo breve di una curva resta: toglierlo la aprirebbe
+      const punto = s => [u[0] * s - u[1] * o, u[1] * s + u[0] * o], resto = { a: punto(da + x * L), b: punto(da + y * L), ruolo: 'arredo' };
+      fuori.push(resto); metti(resto, d);
+    }
+  }
+  return fuori;
+}
+const VST_MINUTI = ['telaio', 'anta', 'vetro', 'arredo'];   // linea fine
 function vstPrimitive(o, doc) {
   if (!doc || !doc.oggetti) return [];
   const v = vstCalcola(doc, o), mm = doc.scala / 1000, [X, Y] = o.pos, q = p => [p[0] + X, p[1] + Y], liv = libLivello(doc.scala);
   if (!v) return [{ p: 'testo', pos: o.pos, testo: vstTitolo(doc, o) + ': ' + (o.genere === 'sezione' ? 'la linea di sezione non taglia nessun piano' : 'nessun elemento da mostrare'), h: 2.5 * mm, angolo: 0, all: 'sx' }];
   const { x1, x2, y1, y2 } = v.rq, prim = [], riga = (a, b, penna, altro) => ({ p: 'linea', punti: [q(a), q(b)], penna, tipoLinea: 'continua', ...altro });
-  for (const a of v.anelli) prim.push({ p: 'linea', chiusa: true, riempi: 'campitura', tipoLinea: 'nessuna', punti: a.punti.map(q), ...(a.isole.length ? { isole: a.isole.map(i => ({ punti: i.punti.map(q) })) } : {}) });
-  for (const l of v.linee) { const minuto = VST_MINUTI.includes(l.ruolo); if (!minuto || liv <= 200) prim.push(riga(l.a, l.b, minuto ? VST_PENNE.fine : VST_PENNE.vista)); }
+  for (const a of v.anelli) if (a.ruolo !== 'arredo') prim.push({ p: 'linea', chiusa: true, riempi: 'campitura', tipoLinea: 'nessuna', punti: a.punti.map(q), ...(a.isole.length ? { isole: a.isole.map(i => ({ punti: i.punti.map(q) })) } : {}) });
+  for (const l of vstSfoltisci(v.linee, v.tagliate, VST_ARIA * mm)) { const minuto = VST_MINUTI.includes(l.ruolo); if (!minuto || l.ruolo === 'arredo' || liv <= 200) prim.push(riga(l.a, l.b, minuto ? VST_PENNE.fine : VST_PENNE.vista)); }
   for (const l of v.tagliate) prim.push(riga(l.a, l.b, VST_MINUTI.includes(l.ruolo) ? VST_PENNE.vista : VST_PENNE.taglio));
   if (o.genere === 'prospetto') prim.push(riga([x1 - 8 * mm, o.terra || 0], [x2 + 8 * mm, o.terra || 0], VST_PENNE.terra));
   if (o.quote && o.genere !== 'assonometria') prim.push(...vstQuote(doc, o, v, mm).map(x => (x.punti ? { ...x, punti: x.punti.map(q) } : { ...x, pos: q(x.pos) })));
@@ -97,7 +123,7 @@ tipoOggetto({
     direzione: { tipo: 'numero', titolo: 'Si guarda verso, gradi', predefinito: 90, se: o => o.genere !== 'sezione' }, alzata: { tipo: 'numero', titolo: 'Dall\'alto, gradi', predefinito: 30, se: o => o.genere === 'assonometria' },
     sezione: { tipo: 'rif', titolo: 'Linea di sezione', facoltativo: true, se: o => o.genere === 'sezione' }, terra: { tipo: 'numero', titolo: 'Quota del terreno', facoltativo: true, se: o => o.genere === 'prospetto' },
     titolo: { tipo: 'testo', titolo: 'Titolo', facoltativo: true, mostra: (o, doc) => vstTitolo(doc, o) }, quote: { tipo: 'booleano', titolo: 'Quote dei piani', predefinito: true, se: o => o.genere !== 'assonometria' } },
-  dipende: ['scala', 'muri', 'modello', 'sezioni'], primitive: vstPrimitive,
+  dipende: ['scala', 'muri', 'modello', 'arredi', 'blocchi', 'lucidi', 'sezioni'], primitive: vstPrimitive,
   agganci: (o, doc) => (doc ? oggettoPrimitive(doc, o) : []).filter(x => x.p === 'linea' && !x.riempi && x.punti.length === 2).flatMap(x => x.punti.map(p => ({ tipo: 'estremo', p })))
 });
 if (typeof DIS_NON_CONTORNO !== 'undefined') { DIS_NON_CONTORNO.push('vista', 'sezione'); MOD_NON_LIMITI.push('vista', 'sezione'); }   // senza il modulo del disegno non servono
