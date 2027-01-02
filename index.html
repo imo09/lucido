@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Niente dalla rete (Buona prassi B28): la pagina esegue solo il proprio codice, riconosciuto dall'impronta che la build scrive qui. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-R3ixZNpoZyCLyc6VAiMTRCpPCZcw1QGxEH2APGf98ow=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-CJ3Ftlz7ur8MG6QYtwxuIqASjXVDpEnRX3+yKxaHU4U='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HpgvsYmcTMCeQGHAqNfzsMU0scLhGyIPYc0RVnq5S5c=' 'sha256-u7gUrXd83E8md+JXn5GyL9O0NgRGehlghR4mYdugqvg=' 'self' 'wasm-unsafe-eval'; style-src 'sha256-CJ3Ftlz7ur8MG6QYtwxuIqASjXVDpEnRX3+yKxaHU4U='; font-src data:; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>lucido</title>
 <meta name="description" content="Disegno tecnico in due dimensioni per l'edilizia, a mano e con un assistente">
 <meta name="theme-color" content="#E9EDEC">
@@ -9311,38 +9311,60 @@ function edilMuroVicino(doc, p, tolleranza = 0.5) {
   }
   return scelto;
 }
-// edilAggancioMuro(doc, punto, tolleranza) -> { pos, angolo, muro }: il punto più vicino su una faccia di un muro e l'angolo
-// con cui un blocco "da parete" ci si appoggia (il suo asse Y esce dal muro); oppure null
-function edilAggancioMuro(doc, p, tolleranza = 0.5) {
+// edilAggancioMuro(doc, punto, tolleranza, sporge) -> { pos, angolo, muro }: il punto più vicino su una faccia di un muro e l'angolo
+// con cui un blocco "da parete" ci si appoggia (il suo asse Y esce dal muro); oppure null.
+// sporge: [a sinistra, a destra], quanto è largo ciò che si appoggia ai due lati del punto: così negli angoli si ferma a filo
+function edilAggancioMuro(doc, p, tolleranza = 0.5, sporge = null) {
   let scelto = null, minima = tolleranza;
-  for (const x of edilFacce(doc, p)) if (x.dista <= minima) { minima = x.dista; scelto = { pos: x.pos, angolo: x.angolo, muro: x.muro }; }
-  return scelto;
+  for (const x of edilFacce(doc, p)) if (x.dista <= minima) { minima = x.dista; scelto = x; }
+  return scelto && { pos: sporge ? edilAFilo(doc, scelto, sporge) : scelto.pos, angolo: scelto.angolo, muro: scelto.muro };
 }
-// edilFacce(doc, punto) -> per ogni muro che si vede, la faccia dalla parte del punto: { pos, angolo, muro, lato, dista }
+// edilFacce(doc, punto) -> per ogni muro che si vede, la faccia dalla parte del punto: { pos, angolo, muro, lato, dista, s }; s: dove cade il punto lungo il muro, anche oltre i suoi capi
 const edilFacce = (doc, p) => edilQuadro(doc).muri.filter(m => lucidoUsabile(doc, m.o, true)).map(m => {
   const [s, d] = edilLungo(m, p), lato = d >= m.c ? 'hi' : 'lo', lungo = Math.max(0, Math.min(m.L, s)), pos = edilPunto(m, lungo, m[lato]);
-  return { pos, angolo: aNorma(edilAngoloIn(m, lungo) + (lato === 'hi' ? 0 : 180)), muro: m.id, lato, dista: pDist(p, pos) };
+  return { pos, angolo: aNorma(edilAngoloIn(m, lungo) + (lato === 'hi' ? 0 : 180)), muro: m.id, lato, dista: pDist(p, pos), s };
 });
+// edilAFilo(doc, faccia, [sinistra, destra]) -> il punto sulla faccia spostato quanto basta perché il pezzo non entri nei muri e nei pilastri
+// che la interrompono: l'angolo della stanza, un tramezzo, un pilastro. Se fra due ostacoli non ci sta, il punto resta dov'era
+function edilAFilo(doc, { pos, muro, lato, s }, [sinistra, destra]) {
+  const quadro = edilQuadro(doc), m = quadro.perId.get(muro);
+  if (m.curva) return pos;
+  const alto = lato === 'hi', fuori = p => (edilLungo(m, p)[1] - m[lato]) * (alto ? 1 : -1), [prima, dopo] = alto ? [sinistra, destra] : [destra, sinistra];   // sulla faccia di sotto il pezzo guarda dall'altra parte
+  const ostacoli = quadro.presso(rqAllarga(m.rq, 0.1)).filter(x => x !== m && lucidoUsabile(doc, x.o, true)).map(x => mdlTaglia(mdlTaglia(x.poligono, p => fuori(p) - 0.01), p => 0.05 - fuori(p))).filter(P => P.length > 2).map(P => P.map(p => edilLungo(m, p)[0])).map(v => [Math.min(...v), Math.max(...v)]).sort((a, b) => a[0] - b[0]);
+  const liberi = []; let da = -Infinity;
+  for (const [a, b] of ostacoli) { if (a > da) liberi.push([da, a]); da = Math.max(da, b); }
+  liberi.push([da, Infinity]);
+  const lontano = ([a, b]) => Math.max(a - s, s - b, 0), [a, b] = liberi.reduce((x, y) => (lontano(y) < lontano(x) ? y : x)), qui = edilLungo(m, pos)[0];
+  return b - a < prima + dopo - 1e-6 ? pos : edilPunto(m, Math.max(a + prima, Math.min(b - dopo, qui)), m[lato]);
+}
 
 // ---------- pezzi da parete ----------
 // Il lato da muro di un pezzo è il suo asse X: chi lo ha (muro: true) in un edificio sta sempre contro una parete, a qualsiasi distanza
-// sia il cursore. Panchine, cassonetti e gli altri pezzi di fuori si appoggiano solo se il muro è vicino.
+// sia il cursore. Letti, divani e scrivanie, che stanno anche in mezzo a una stanza, e i pezzi di fuori si appoggiano solo se il muro è vicino.
 const EDIL_VICINO = 0.5;
-const edilEntro = b => (['urbano', 'esterni'].includes(b.categoria) ? EDIL_VICINO : Infinity);
+const EDIL_ANCHE_LIBERI = ['letto', 'letto-di-cura', 'divano', 'scrivania', 'CULLA', 'LETTINO-BAMBINO', 'LETTO-A-CASTELLO', 'LETTO-ESTRAIBILE', 'SCRIVANIA-ACCESSIBILE'];
+const edilEntro = b => (['urbano', 'esterni'].includes(b.categoria) || EDIL_ANCHE_LIBERI.includes(b.famiglia) || EDIL_ANCHE_LIBERI.includes(b.nome) ? EDIL_VICINO : Infinity);
+// edilSporge(pezzi, perno, verso) -> [a sinistra, a destra] del perno, lungo una parete con l'angolo "verso". pezzi: [{ b: blocco, pos, angolo, scala }].
+// I simboli hanno una misura sulla carta, non nell'edificio: contano come un punto
+function edilSporge(pezzi, perno, verso) {
+  const v = pezzi.flatMap(({ b, pos, angolo, scala = 1 }) => { const [w, h] = b.simbolo ? [0, 0] : b.misure.map(x => x * scala); return [[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]].map(([x, y]) => edilScalare(pMeno(pSomma(pos, pSomma(pPolare([0, 0], x, angolo), pPolare([0, 0], y, angolo + 90))), perno), pPolare([0, 0], 1, verso))); });
+  return [Math.max(0, -Math.min(...v)), Math.max(0, ...v)];
+}
 // edilAttacco(doc, oggetto) -> { muro, lato, giro } se è un pezzo da parete appoggiato a un muro, altrimenti null. giro: quanto è girato rispetto alla parete
 function edilAttacco(doc, o) {
   const b = o.tipo === 'inserimento' && libDi(doc, o.blocco);
   if (!b || !b.muro) return null;
   const storto = x => { const g = aNorma(o.angolo - x.angolo); return Math.min(g, 360 - g); };   // in un angolo della stanza il suo muro è quello a cui dà le spalle
   const suoi = edilFacce(doc, o.pos).filter(x => x.dista < 0.02).sort((x, y) => storto(x) - storto(y));
-  return suoi.length ? { muro: suoi[0].muro, lato: suoi[0].lato, giro: aNorma(o.angolo - suoi[0].angolo), entro: edilEntro(b) } : null;
+  return suoi.length ? { muro: suoi[0].muro, lato: suoi[0].lato, angolo: suoi[0].angolo, giro: aNorma(o.angolo - suoi[0].angolo), entro: edilEntro(b), b } : null;
 }
 // edilLungoParete(doc, oggetti, da, a) -> la matrice che porta i pezzi da un punto a un altro restando contro un muro, il più vicino all'arrivo;
 // null se non sono tutti sulla stessa parete, o se non c'è un muro. Una fila di pezzi resta in fila: conta quello preso, il più vicino a "da"
 function edilLungoParete(doc, oggetti, da, a) {
   const attacchi = oggetti.map(o => edilAttacco(doc, o)), primo = attacchi[0];
   if (!primo || attacchi.some(x => !x || x.muro !== primo.muro || x.lato !== primo.lato)) return null;
-  const i = oggetti.reduce((m, o, k) => (pDist(o.pos, da) < pDist(oggetti[m].pos, da) ? k : m), 0), o = oggetti[i], posto = edilAggancioMuro(doc, pSomma(o.pos, pMeno(a, da)), attacchi[i].entro);
+  const i = oggetti.reduce((m, o, k) => (pDist(o.pos, da) < pDist(oggetti[m].pos, da) ? k : m), 0), o = oggetti[i];
+  const sporge = edilSporge(oggetti.map((x, k) => ({ ...x, b: attacchi[k].b })), o.pos, attacchi[i].angolo), posto = edilAggancioMuro(doc, pSomma(o.pos, pMeno(a, da)), attacchi[i].entro, sporge);
   return posto && matComponi(matTrasla(-o.pos[0], -o.pos[1]), matRuota(posto.angolo + attacchi[i].giro - o.angolo), matTrasla(...posto.pos));
 }
 
@@ -23194,7 +23216,7 @@ Object.assign(AIUTO, {
     titolo: 'Libreria',
     breve: 'Ciò che serve a disegnare, già pronto: blocchi, simboli, linee, ambienti tipo, stratigrafie, nodi costruttivi, e le misure da consultare. Scegli una categoria, cerca, oppure usa i filtri; poi tocca una voce e fai clic sul disegno.',
     serve: 'Mettere nel disegno sanitari, cucina, arredi, simboli degli impianti, alberi, stalli, arredo urbano, piscine, strade e confini senza ridisegnarli ogni volta.',
-    come: 'Il pannello si apre e si chiude con il pulsante Libreria in barra, oppure dal menu Inserisci. Le categorie stanno su una riga: il più in fondo le apre tutte, divise in Interni, Impianti, Esterni, Costruzione e Altro; scelta una, la riga si richiude. Filtri apre le scelte per genere, fonte, vista, scala, ingombro e misure da verificare: si sommano fra loro e con la ricerca, e valgono per tutta la libreria. Disegno raccoglie i blocchi salvati in questo disegno, Personali i tuoi, pronti in ogni disegno, poi ci sono Preferiti e Recenti. Un numero sulla miniatura dice quante varianti ci sono. Un tocco avvia il comando con quella voce e apre in basso la sua scheda, con le altre misure e il disegno a ogni scala: muovendo il mouse se ne vede l\'anteprima, un clic lo posa. Prato, ghiaia, piastrelle e gli altri riempimenti stanno nel menu delle texture. Un blocco da parete, come un lavabo, un letto o una presa, sta già contro il muro più vicino al cursore, girato nel verso giusto: il clic sceglie solo la posizione lungo il muro. Resta contro un muro anche quando lo sposti. Il blocco finisce sul lucido consigliato: ARREDI per sanitari e arredi, IMPIANTI per gli impianti, VERDE, STRADE, ESTERNI e altri per il resto, creati quando servono.',
+    come: 'Il pannello si apre e si chiude con il pulsante Libreria in barra, oppure dal menu Inserisci. Le categorie stanno su una riga: il più in fondo le apre tutte, divise in Interni, Impianti, Esterni, Costruzione e Altro; scelta una, la riga si richiude. Filtri apre le scelte per genere, fonte, vista, scala, ingombro e misure da verificare: si sommano fra loro e con la ricerca, e valgono per tutta la libreria. Disegno raccoglie i blocchi salvati in questo disegno, Personali i tuoi, pronti in ogni disegno, poi ci sono Preferiti e Recenti. Un numero sulla miniatura dice quante varianti ci sono. Un tocco avvia il comando con quella voce e apre in basso la sua scheda, con le altre misure e il disegno a ogni scala: muovendo il mouse se ne vede l\'anteprima, un clic lo posa. Prato, ghiaia, piastrelle e gli altri riempimenti stanno nel menu delle texture. Un blocco da parete, come un lavabo, un armadio o una presa, sta già contro il muro più vicino al cursore, girato nel verso giusto: il clic sceglie solo la posizione lungo il muro. Resta contro un muro anche quando lo sposti, e negli angoli si ferma a filo. Letti, divani e scrivanie si appoggiano solo da vicino, entro 0,50 m. Il blocco finisce sul lucido consigliato: ARREDI per sanitari e arredi, IMPIANTI per gli impianti, VERDE, STRADE, ESTERNI e altri per il resto, creati quando servono.',
     opzioni: 'Durante l\'inserimento, nella riga di comando: Ruota gira di 90 gradi, Specchia ribalta da destra a sinistra, Angolo e Fattore chiedono un valore, Libero stacca il pezzo dal muro, Muro ce lo riattacca. Il pulsante con il più nella testata del pannello salva gli oggetti selezionati come blocco del disegno. La scheda dice la fonte della voce e, per stratigrafie e nodi, gli strati; Disegna muri così avvia il comando Muro con quella stratigrafia. La stella mette la voce fra i preferiti, e Al posto dei selezionati cambia i blocchi già inseriti.',
     esempio: 'Nella riga di comando: I LAVABO Invio, poi un clic vicino a un muro del bagno.',
     attenzione: 'Il disegno segue la scala (comando SD): più lontana è la scala e più è semplice, poi diventa un segno, poi sparisce; la scheda lo mostra. I segni di alberi, confini e simili sono convenzioni di questa app, non di una legenda ufficiale. Le misure sono indicative; quelle segnate da verificare dipendono da una norma e vanno confrontate con quella in uso. I nodi sono schemi adattati: non sostituiscono il progetto del dettaglio. Nodi e stratigrafie si vedono fino a 1:150, con le scritte da 1:20 in giù. I simboli degli impianti e i segni di disegno hanno una misura fissa sulla carta, quindi sul disegno cambiano grandezza con la scala.'
@@ -31502,9 +31524,10 @@ comando({
 });
 
 // ---------- INSERISCI: un blocco della libreria o del disegno ----------
-// libPosa(doc, punto, { angolo, muro, entro }) -> { pos, angolo }: dove va il blocco. Con muro: true si appoggia al muro più vicino, entro quella distanza.
-function libPosa(doc, punto, { angolo = 0, muro = false, entro = EDIL_VICINO } = {}) {
-  const preso = muro ? edilAggancioMuro(doc, punto, entro) : null;
+// libPosa(doc, blocco, punto, { angolo, scala, muro, entro }) -> { pos, angolo }: dove va il blocco. Con muro: true si appoggia al muro più vicino, entro
+// quella distanza, e negli angoli si ferma a filo.
+function libPosa(doc, b, punto, { angolo = 0, scala = 1, muro = false, entro = EDIL_VICINO } = {}) {
+  const preso = muro ? edilAggancioMuro(doc, punto, entro, edilSporge([{ b, pos: [0, 0], angolo, scala }], [0, 0], 0)) : null;
   return preso ? { pos: preso.pos, angolo: aNorma(preso.angolo + angolo), muro: preso.muro } : { pos: punto, angolo: aNorma(angolo), muro: null };
 }
 // libInVano(doc, blocco, nomeVano, parete) -> { pos, angolo }: al centro del vano, oppure a metà di una sua parete per i blocchi da parete
@@ -31532,7 +31555,7 @@ comando({
   aiuto: {
     breve: 'Inserisce nel disegno un blocco della libreria (sanitari, cucina, arredi, impianti, verde, strade, spazi esterni, simboli) o un blocco salvato nel disegno.',
     passi: ['Scrivi il nome del blocco, oppure sceglilo dal pannello Libreria.', 'Indica il punto d\'inserimento: un blocco da parete, come un wc o un armadio, sta già contro il muro più vicino al cursore, girato nel verso giusto: basta un clic.'],
-    opzioni: 'Ruota: gira il blocco di 90 gradi. Specchia: lo ribalta da destra a sinistra. Angolo: una rotazione qualsiasi. Fattore: un fattore di scala, 1 lascia le misure reali. Libero o Muro: stacca il blocco dal muro o ce lo riattacca. Panchine, cassonetti e gli altri pezzi di fuori si appoggiano solo entro 0,50 m da un muro; lo stesso vale per un punto scritto come coordinate.',
+    opzioni: 'Ruota: gira il blocco di 90 gradi. Specchia: lo ribalta da destra a sinistra. Angolo: una rotazione qualsiasi. Fattore: un fattore di scala, 1 lascia le misure reali. Libero o Muro: stacca il blocco dal muro o ce lo riattacca. Negli angoli il blocco si ferma a filo. Letti, divani, scrivanie e i pezzi di fuori, come le panchine, si appoggiano solo entro 0,50 m da un muro; lo stesso vale per un punto scritto come coordinate.',
     esempio: 'I LETTO-MATRIMONIALE 2;3 Invio',
     attenzione: 'Il dettaglio del blocco segue la scala del disegno (comando SD): più è lontana e più il blocco è semplice, fino a diventare un segno o a sparire. I simboli degli impianti hanno una misura fissa sulla carta.'
   },
@@ -31540,7 +31563,7 @@ comando({
     const b = libTrova(ctx.doc, blocco);
     if (!b) throw erroreUtente('Il blocco ' + blocco + ' non c\'è, oppure il nome ne indica più di uno. L\'elenco lo dà il comando LIBRERIA', 'argomento');
     if (!punto && !vano) throw erroreUtente('Serve il punto d\'inserimento, oppure il nome di un vano', 'argomento');
-    const posto = punto ? libPosa(ctx.doc, punto, { angolo, muro: aggancia && !!b.muro }) : libInVano(ctx.doc, b, vano, parete);
+    const posto = punto ? libPosa(ctx.doc, b, punto, { angolo, scala, muro: aggancia && !!b.muro }) : libInVano(ctx.doc, b, vano, parete);
     if (punto && aggancia && b.muro && !posto.muro) throw erroreUtente('Nessun muro entro ' + misura(EDIL_VICINO) + ' m da ' + coppia(punto) + ': avvicina il punto alla faccia del muro, oppure togli aggancia', 'argomento');
     if (!punto) posto.angolo = aNorma(posto.angolo + angolo);
     libMetti(ctx, b);
@@ -31555,7 +31578,7 @@ comando({
     let angolo = 0, specchio = false, scala = 1, muro = !!b.muro;
     for (;;) {
       // un punto scritto vale com'è, salvo che sia già vicino a un muro
-      const posa = (p, entro = edilEntro(b)) => libPosa(ctx.doc, p, { angolo, muro, entro });
+      const posa = (p, entro = edilEntro(b)) => libPosa(ctx.doc, b, p, { angolo, scala, muro, entro });
       const r = yield chiedi.punto('Punto d\'inserimento di ' + b.nome, { opzioni: ['Ruota', 'Specchia', 'Angolo', 'Fattore', ...(b.muro ? [muro ? 'Libero' : 'Muro'] : [])],
         anteprima: p => { const posto = posa(p); return [{ tipo: 'inserimento', blocco: b.nome, pos: posto.pos, angolo: posto.angolo, scala, specchio }]; } });
       if (r.opzione === 'Ruota') angolo = aNorma(angolo + 90);

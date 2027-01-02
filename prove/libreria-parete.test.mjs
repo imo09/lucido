@@ -59,3 +59,23 @@ test('maniglia: trascinare il quadratino tiene il pezzo al muro; con il muro spe
   const altro = b.metti('WC', [1, 0]), muri = b.doc.lucidi.find(l => l.id === b.doc.oggetti.find(o => o.tipo === 'muro').lucido).nome;
   b.fai('lucido', { azione: 'imposta', nome: muri, visibile: false }); assert.equal(b.m('edilAttacco')(b.doc, b.m('docOggetto')(b.doc, altro)), null);
 });
+
+test('negli angoli il pezzo si ferma a filo, da solo o in fila; anche contro un tramezzo e un pilastro, su tutte le pareti', () => {
+  const b = stanza(), w = b.m('libBlocco')('WC').misure[0] / 2, dove = (blocco, p) => { b.s.riga('I ' + blocco); const r = tondo(b.s.anteprima(p).map(x => [x.pos, x.angolo]))[0]; b.s.interrompi(); return r; };
+  assert.deepEqual([dove('WC', [0.1, 0.05]), dove('WC', [4.9, 0.05])], [[[w, 0], 0], [[5 - w, 0], 0]]);
+  assert.deepEqual([dove('WC', [0.1, 3.95]), dove('WC', [4.95, 3.9]), dove('WC', [0.05, 0.1])], [[[w, 4], 180], [[5, 4 - w], 90], [[0, w], 270]]);
+  assert.deepEqual(dove('BASE-60', [5.1, 0.02]), [[5, 0.3], 90], 'anche con il cursore già dentro l\'altro muro');
+  assert.deepEqual(dove('PRESA', [0.1, 0.05]), [[0.1, 0], 0], 'un simbolo conta come un punto');
+  b.fai('muro', { punti: [[2, 0], [2, 4]], spessore: 0.1 }); b.fai('pilastro', { punto: [3.5, 0.1], larghezza: 0.4, profondita: 0.4 });
+  assert.deepEqual([dove('WC', [1.9, 0.02]), dove('WC', [2.1, 0.02]), dove('WC', [3.25, 0.02]), dove('WC', [3.75, 0.02])].map(x => x[0][0]), [1.95 - w, 2.05 + w, 3.3 - w, 3.7 + w].map(x => tondo(x)));
+  assert.deepEqual(dove('ARMADIO-4-ANTE', [2.6, 0.02]), [[2.6, 0], 0], 'dove non ci sta resta sotto il cursore');
+  const fila = [2.5, 3.1].map(y => b.metti('BASE-60', [5, y], { angolo: 90 })); b.fai('sposta', { oggetti: fila, da: [5, 2.5], a: [4.9, 3.9], aggancia: true });
+  assert.deepEqual(fila.map(b.o), [[[5, 3.1], 90], [[5, 3.7], 90]]);
+});
+
+test('letti, divani e scrivanie si appoggiano solo da vicino, e si staccano senza Libero', () => {
+  const b = stanza();
+  for (const k of ['LETTO-MATRIMONIALE', 'DIVANO-3-POSTI', 'POLTRONA', 'SCRIVANIA', 'CULLA', 'LETTO-DEGENZA']) { b.s.riga('I ' + k); assert.deepEqual(tondo(b.s.anteprima([2.5, 1]).concat(b.s.anteprima([2.5, 0.4])).map(x => x.pos)), [[2.5, 1], [2.5, 0]], k); b.s.interrompi(); }
+  const letto = b.metti('LETTO-MATRIMONIALE', [2.5, 0]); b.scegli(letto); b.s.riga('M'); b.s.punto([2.5, 0]); b.s.punto([2.5, 1]); assert.deepEqual(b.o(letto), [[2.5, 1], 0]);
+  for (const k of ['LETTO-A-SCOMPARSA-160', 'COMODINO', 'ARMADIO-2-ANTE']) assert.equal(b.m('edilEntro')(b.m('libBlocco')(k)), Infinity, k);
+});

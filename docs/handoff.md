@@ -444,16 +444,16 @@ Versione 0.17.0. Documento: `moduli/libreria.md`, limiti 9 e 9b; contratti C (`c
 
 1. [fatto] **Inserimento**: un pezzo da parete sta contro il muro più vicino a qualsiasi distanza del cursore, non solo da vicino. Basta un clic.
 2. [fatto] **Spostamento**: con Sposta o con il quadratino il pezzo passa da una parete all'altra e si gira. Una fila sulla stessa parete resta in fila.
-3. [fatto] **Libero e Muro** fra le opzioni di Inserisci, Sposta e Maniglia. Un pezzo staccato resta libero: non c'è un dato in più, si guarda se tocca un muro.
+3. [fatto] **Angoli**: il pezzo, o la fila, si ferma a filo dell'angolo, di un tramezzo o di un pilastro.
+4. [fatto] **Libero e Muro** fra le opzioni di Inserisci, Sposta e Maniglia. Un pezzo staccato resta libero: non c'è un dato in più, si guarda se tocca un muro.
 
 ### Scelte
 
 1. [deciso] Sempre contro il muro, anche spostandolo; Libero lo stacca.
-2. **Pezzi di fuori** (categorie urbano ed esterni: panchina, cassonetto, pensilina, barbecue): solo entro 0,50 m, altrimenti una panchina in giardino salterebbe sulla casa.
+2. [deciso] **Letti, divani e scrivanie**, che stanno anche in mezzo a una stanza, e i pezzi di fuori (categorie urbano ed esterni): solo entro 0,50 m.
 3. **Coordinate scritte**: valgono come sono. Per l'assistente e il terminale lo spostamento resta esatto, salvo `aggancia: true`.
 4. **File di altri moduli toccati**: `25-comandi.js` (`ctx.esatto`), `33-maniglie.js`, `63-maniglie.js`, `63-modifica.js`, `42-aiuto-maniglie.js`, `37-edilizia-curve.js`.
 
 ### Da dove riprendere
 
-1. **Angoli della stanza**: un pezzo vicino a un angolo può entrare per metà nell'altro muro. Si potrebbe fermarlo al filo.
-2. **Copia e incolla** non tengono ancora il pezzo al muro.
+1. **Copia e incolla** non tengono ancora il pezzo al muro.
