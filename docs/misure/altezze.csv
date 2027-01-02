@@ -115,3 +115,232 @@ LETTO-A-SCOMPARSA-90;Letto a scomparsa verticale 0,90;arredi;letto-salvaspazio;1
 LETTO-A-SCOMPARSA-160;Letto a scomparsa matrimoniale 1,60;arredi;letto-salvaspazio;1,70 x 2,05;2,00;;"mobile profondo 0,35; piano aperto 0,45";neufert;158;piano aperto tipico
 LETTO-A-SCOMPARSA-ORIZZONTALE;Letto a scomparsa orizzontale 2,00;arredi;letto-salvaspazio;2,10 x 1,25;1,10;;"mobile profondo 0,35; piano aperto 0,45";neufert;158;"profondità dal letto verticale della stessa pagina; piano aperto tipico"
 DIVANO-LETTO;Divano letto 2,00 x 0,90;arredi;divano;2,00 x 1,90;0,85;;"seduta 0,43; braccioli 0,62; letto aperto 0,43";web;https://www.arredamento.it/altezza-divano.asp;braccioli e letto aperto tipici
+ALBERO-4;Albero, chioma 4,00;verde;albero;4,00 x 4,00;5,00;;;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+ALBERO-6;Albero, chioma 6,00;verde;albero;6,00 x 6,00;7,50;;;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+ALBERO-8;Albero, chioma 8,00;verde;albero;8,00 x 8,00;10,00;;;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+ALBERO-10;Albero, chioma 10,00;verde;albero;10,00 x 10,00;12,50;;;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+CONIFERA-4;Conifera, chioma 4,00;verde;conifera;4,00 x 4,00;8,00;;;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+CONIFERA-6;Conifera, chioma 6,00;verde;conifera;6,00 x 6,00;12,00;;;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+PALMA;Palma;verde;;5,00 x 5,00;6,00;;;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+ARBUSTO-100;Arbusto 1,00;verde;arbusto;1,00 x 1,00;1,00;;;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+ARBUSTO-150;Arbusto 1,50;verde;arbusto;1,50 x 1,50;1,50;;;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+ARBUSTO-200;Arbusto 2,00;verde;arbusto;2,00 x 2,00;2,00;;;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+AIUOLA-TONDA;Aiuola tonda 3,00;verde;aiuola;3,00 x 3,00;0,45;;bordo 0,12;tipica;;
+AIUOLA-RETTANGOLARE;Aiuola 4,00 x 1,50;verde;aiuola;4,00 x 1,50;0,45;;bordo 0,12;tipica;;
+FIORIERA;Fioriera 1,20 x 0,45;verde;;1,20 x 0,45;0,70;;vaso 0,45;tipica;;
+STALLO-BICI;Rastrelliera per cinque biciclette;mezzi;stallo;2,80 x 1,80;1,04;;;libreria;;"da BICI-FIANCO; Neufert 387 dà da 1,00 a 1,25"
+AUTO-PICCOLA;Automobile piccola 1,65 x 3,60;mezzi;automobile;1,65 x 3,60;1,42;;;neufert;387;automobile di 3,71 x 1,65
+AUTO;Automobile 1,80 x 4,30;mezzi;automobile;1,80 x 4,30;1,45;;;neufert;387;fra 1,42 e 1,49 per automobili di questa misura
+AUTO-GRANDE;Automobile grande 1,90 x 4,90;mezzi;automobile;1,90 x 4,90;1,45;;;neufert;387;automobile di 4,79 x 1,81
+FURGONE;Furgone 2,05 x 5,50;mezzi;mezzo-pesante;2,05 x 5,50;2,11;;;neufert;397;veicolo di 5,63 x 2,14, 2,105 nella fonte
+AUTOCARRO;Autocarro 2,50 x 8,00;mezzi;mezzo-pesante;2,50 x 8,00;3,02;;;neufert;397;due assi, 8,47 x 2,49
+AUTOBUS;Autobus 2,55 x 12,00;mezzi;mezzo-pesante;2,55 x 12,00;2,95;;;neufert;406;
+AUTOBUS-SNODATO;Autobus snodato 2,55 x 18,00;mezzi;mezzo-pesante;2,55 x 18,00;2,95;;;neufert;406;
+MOTO;Moto;mezzi;due-ruote;0,80 x 2,10;1,10;;;tipica;;Neufert 387 quota 0,95 alla sella
+BICI;Bicicletta;mezzi;due-ruote;0,60 x 1,80;1,04;;;libreria;;"da BICI-FIANCO; Neufert 387 dà da 1,00 a 1,25"
+PANCHINA;Panchina con schienale;urbano;panchina;1,80 x 0,55;0,85;;seduta 0,45;web;https://www.holity.com/scheda-tecnica/panchina-per-arredo-urbano-h287-125.pdf;
+PANCA;Panca senza schienale;urbano;panchina;1,80 x 0,45;0,46;;;web;https://www.holity.com/scheda-tecnica/panca-senza-schienale-per-arredo-urbano-in-ferro-h140176.pdf;
+TAVOLO-PICNIC;Tavolo con panche;urbano;;1,80 x 1,60;0,77;;panche 0,46;web;https://www.holity.com/scheda-tecnica/tavolo-e-panche-pic-nic-a-6-posti-rettangolare-h463-17.pdf;
+LAMPIONE;Lampione;urbano;lampione;1,60 x 0,24;4,00;;;web;https://file.comune.verona.it/opendata/urbanistica/trasparenza-pi/dcc-73-2024/All. 3.2 Progetto illuminazione.pdf;"pali per percorsi pedonali; lungo le strade da 6,00 a 9,00. altezza regolabile pezzo per pezzo, in Proprietà"
+LAMPIONE-DOPPIO;Lampione a due bracci;urbano;lampione;3,00 x 0,24;4,00;;;web;https://file.comune.verona.it/opendata/urbanistica/trasparenza-pi/dcc-73-2024/All. 3.2 Progetto illuminazione.pdf;"pali per percorsi pedonali; lungo le strade da 6,00 a 9,00. altezza regolabile pezzo per pezzo, in Proprietà"
+CESTINO;Cestino;urbano;;0,45 x 0,45;0,75;;;web;https://www.holity.com/scheda-tecnica/cestino-portarifiuti-da-esterno-in-materiale-riciclato-h465-33.pdf;
+CASSONETTO;Cassonetto;urbano;;1,35 x 1,05;1,40;;;tipica;;
+DISSUASORE;Dissuasore;urbano;;0,20 x 0,20;0,77;;;web;https://www.holity.com/scheda-tecnica/dissuasore-in-ghisa-con-anelli-per-arredo-urbano-h950-04.pdf;
+FONTANELLA;Fontanella;urbano;fontana;0,60 x 0,70;1,00;;vasca 0,72;web;https://www.holity.com/scheda-tecnica/fontana-inclusiva-per-spazi-pubblici-h287-327.pdf;
+FONTANA;Fontana, diametro 4,00;urbano;fontana;4,00 x 4,00;1,50;;vasca 0,45;tipica;;
+PENSILINA;Pensilina 4,00 x 1,50;urbano;;4,00 x 1,50;2,40;;;web;https://www.holity.com/scheda-tecnica/pensilina-attesa-autobus-in-policarbonato-h28710.pdf;
+ALTALENA;Altalena a due posti;urbano;gioco;3,40 x 2,00;3,00;;;neufert;190;
+SCIVOLO;Scivolo;urbano;gioco;0,90 x 3,60;2,20;;piano 1,50;neufert;190;
+GIOSTRINA;Giostrina;urbano;gioco;2,00 x 2,00;0,80;;;web;https://www.holity.com/scheda-tecnica/giostrina-girevole-per-parco-giochi-h749-14.pdf;
+GIOCO-A-MOLLA;Gioco a molla;urbano;gioco;0,35 x 0,90;0,82;;;web;https://www.holity.com/scheda-tecnica/gioco-a-molla-per-parco-giochi-h35102.pdf;
+SABBIERA;Sabbiera 3,00 x 3,00;urbano;gioco;3,00 x 3,00;0,40;;;neufert;190;
+PISCINA-8X4;Piscina 8,00 x 4,00;esterni;piscina;8,00 x 4,00;0,05;;bordo 0,05;tipica;;si vedono il bordo e lo specchio d'acqua: la vasca sta nel terreno
+PISCINA-10X5;Piscina 10,00 x 5,00;esterni;piscina;10,00 x 5,00;0,05;;bordo 0,05;tipica;;si vedono il bordo e lo specchio d'acqua: la vasca sta nel terreno
+PISCINA-12X6;Piscina 12,00 x 6,00;esterni;piscina;12,00 x 6,00;0,05;;bordo 0,05;tipica;;si vedono il bordo e lo specchio d'acqua: la vasca sta nel terreno
+IDROMASSAGGIO;Idromassaggio 2,10;esterni;;2,10 x 2,10;0,88;;;web;https://www.decathlon.it/p/mp/idromassaggio-da-esterno-stream-big-con-scaletta-e-copertura-termica/becde4c4-37d7-4851-bfe5-7babb016b526/c93;
+PERGOLA-4X3;Pergola 4,00 x 3,00;esterni;pergola;4,00 x 3,00;2,50;;;web;https://www.onlywood.it/media/pergole-strong-addossate.pdf;pali da 2,50
+PERGOLA-5X3;Pergola 5,00 x 3,00;esterni;pergola;5,00 x 3,00;2,50;;;web;https://www.onlywood.it/media/pergole-strong-addossate.pdf;pali da 2,50
+PERGOLA-6X4;Pergola 6,00 x 4,00;esterni;pergola;6,00 x 4,00;2,50;;;web;https://www.onlywood.it/media/pergole-strong-addossate.pdf;pali da 2,50
+GAZEBO;Gazebo 3,00 x 3,00;esterni;;3,00 x 3,00;2,79;;gronda 1,95;web;https://dancovershop.com/it-it/products/gazebo-san-bruno-con-tende-e-zanzariera-3x3m-nero;
+OMBRELLONE;Ombrellone 3,00;esterni;;3,00 x 3,00;2,50;;;tipica;;
+LETTINO;Lettino da sole;esterni;;0,70 x 1,95;0,80;;piano 0,35;tipica;;
+BARBECUE;Barbecue 1,00 x 0,60;esterni;;1,00 x 0,60;0,90;;;tipica;;
+CANCELLO-PEDONALE;Cancello pedonale 1,00;esterni;cancello;1,80 x 1,20;1,80;;;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+CANCELLO-CARRAIO-3;Cancello carraio 3,00 a due ante;esterni;cancello;3,80 x 1,70;1,80;;;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+CANCELLO-CARRAIO-4;Cancello carraio 4,00 a due ante;esterni;cancello;4,80 x 2,20;1,80;;;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+CANCELLO-SCORREVOLE-4;Cancello scorrevole 4,00;esterni;cancello;8,80 x 0,87;1,80;;;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+PERSONA-IN-PIEDI;Persona in piedi, pianta;persone;persona-pianta;0,50 x 0,31;1,75;;;neufert;28;
+PERSONA-CHE-CAMMINA;Persona che cammina, pianta;persone;persona-pianta;0,54 x 0,75;1,75;;;neufert;28;
+PERSONE-AFFIANCATE;Due persone affiancate, pianta;persone;persona-pianta;1,13 x 0,31;1,75;;;neufert;28;
+PERSONA-SEDUTA;Persona seduta, pianta;persone;persona-pianta;0,56 x 0,87;1,39;;;libreria;;da PERSONA-SEDUTA-FIANCO
+PERSONA-AL-TAVOLO;Persona al tavolo, pianta;persone;persona-pianta;0,80 x 1,23;1,39;;;libreria;;da PERSONA-SEDUTA-FIANCO
+PERSONA-SDRAIATA;Persona sdraiata, pianta;persone;persona-pianta;0,58 x 1,88;0,30;;;libreria;;da PERSONA-SDRAIATA-FIANCO
+CARROZZINA;Carrozzina, pianta;accessibilita;carrozzina;0,66 x 1,07;0,95;;;libreria;;da CARROZZINA-FRONTE
+CARROZZINA-OCCUPATA;Persona in carrozzina, pianta;accessibilita;carrozzina-occupata;0,80 x 1,22;1,41;;;libreria;;da CARROZZINA-OCCUPATA-FIANCO
+SCRIVANIA-ACCESSIBILE;Scrivania accessibile 1,60 x 0,80;accessibilita;;1,60 x 1,54;1,41;;;libreria;;da CARROZZINA-OCCUPATA-FIANCO
+DOCCIA-ACCESSIBILE-150X150;Doccia a pavimento 1,50 x 1,50;accessibilita;doccia-accessibile;1,50 x 1,50;2,10;;sedile 0,48;neufert;364;come le altre docce
+DOCCIA-ACCESSIBILE-120X90;Doccia a pavimento 1,20 x 0,90;accessibilita;doccia-accessibile;1,20 x 0,90;2,10;;sedile 0,48;neufert;364;come le altre docce
+MANIGLIONE-60;Maniglione dritto 0,60;accessibilita;maniglione;0,60 x 0,09;0,05;0,80;;tipica;;
+MANIGLIONE-RIBALTABILE;Maniglione ribaltabile 0,80;accessibilita;maniglione;0,12 x 0,80;0,18;0,66;;tipica;;filo superiore 0,84
+PORTA-A-VENTO-90;Porta a vento 0,90;serramenti;porta-speciale;0,90 x 1,60;2,10;;;regola;PORTE-07;altezza regolabile pezzo per pezzo, in Proprietà
+PORTA-A-VENTO-160;Porta a vento 1,60, due ante;serramenti;porta-speciale;1,60 x 1,50;2,10;;;regola;PORTE-07;altezza regolabile pezzo per pezzo, in Proprietà
+PORTA-A-BILICO-100;Porta a bilico 1,00;serramenti;porta-speciale;1,00 x 0,90;2,10;;;regola;PORTE-07;altezza regolabile pezzo per pezzo, in Proprietà
+PORTA-A-LIBRO-80;Porta a libro 0,80;serramenti;porta-speciale;0,80 x 0,40;2,10;;;regola;PORTE-07;altezza regolabile pezzo per pezzo, in Proprietà
+PORTA-A-LIBRO-160;Porta a libro 1,60, due ante doppie;serramenti;porta-speciale;1,60 x 0,42;2,10;;;regola;PORTE-07;altezza regolabile pezzo per pezzo, in Proprietà
+PORTA-GIREVOLE-2;Porta girevole a due ante 2,20;serramenti;porta-girevole;2,32 x 1,56;2,30;;passaggio 2,10;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+PORTA-GIREVOLE-3;Porta girevole a tre ante 2,20;serramenti;porta-girevole;2,32 x 1,80;2,30;;passaggio 2,10;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+PORTA-GIREVOLE-4;Porta girevole a quattro ante 2,20;serramenti;porta-girevole;2,32 x 1,56;2,30;;passaggio 2,10;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+PARETE-PIEGHEVOLE-300;Parete pieghevole 3,00;serramenti;;3,00 x 0,27;2,10;;;regola;PORTE-07;altezza regolabile pezzo per pezzo, in Proprietà
+FINESTRA-TETTO-55X80;Finestra da tetto 0,55 x 0,80;serramenti;finestra-da-tetto;0,55 x 0,80;0,10;;;tipica;;dal manto del tetto
+FINESTRA-TETTO-80X100;Finestra da tetto 0,80 x 1,00;serramenti;finestra-da-tetto;0,80 x 1,00;0,10;;;tipica;;dal manto del tetto
+FINESTRA-TETTO-80X120;Finestra da tetto 0,80 x 1,20;serramenti;finestra-da-tetto;0,80 x 1,20;0,10;;;tipica;;dal manto del tetto
+FINESTRA-TETTO-115X120;Finestra da tetto 1,15 x 1,20;serramenti;finestra-da-tetto;1,15 x 1,20;0,10;;;tipica;;dal manto del tetto
+PERSIANA-BATTENTE-120;Persiana a battente 1,20;serramenti;persiana;2,40 x 0,93;1,40;0,90;;libreria;;"da PERSIANA-BATTENTE-120-FRONTE; davanzale tipico"
+PERSIANA-SCORREVOLE-120;Persiana scorrevole 1,20;serramenti;persiana;2,46 x 0,48;1,48;0,90;;libreria;;"da PERSIANA-SCORREVOLE-120-FRONTE; davanzale tipico"
+AVVOLGIBILE-120;Avvolgibile 1,20;serramenti;persiana;1,30 x 0,26;1,65;0,90;;libreria;;"da AVVOLGIBILE-120-FRONTE; davanzale tipico"
+PORTONE-BASCULANTE-250;Portone basculante 2,50;esterni;portone;2,66 x 2,10;2,00;;;neufert;116;
+PORTONE-SEZIONALE-250;Portone sezionale 2,50;esterni;portone;2,66 x 2,90;2,25;;;neufert;116;
+PORTONE-SEZIONALE-500;Portone sezionale doppio 5,00;esterni;portone;5,16 x 2,90;2,25;;;neufert;116;
+PORTONE-AVVOLGIBILE-300;Portone avvolgibile 3,00;esterni;portone;3,24 x 0,68;3,35;;luce 3,00;libreria;;"da PORTONE-AVVOLGIBILE-FRONTE; cassonetto 0,35 da Neufert 116"
+PORTONE-SCORREVOLE-300;Portone scorrevole 3,00;esterni;portone;6,10 x 0,72;3,00;;;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+PORTONE-LATERALE-250;Portone sezionale laterale 2,50;esterni;portone;2,73 x 3,21;2,25;;;tipica;;Neufert 116 dà da 2,00 a 3,50
+PORTONE-A-LIBRO-300;Portone a libro 3,00;esterni;portone;3,00 x 1,00;3,00;;;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+PORTABICI-80;Portabici, passo 0,80;mezzi;portabici;3,90 x 1,88;1,04;;;libreria;;"da BICI-FIANCO; Neufert 387 dà da 1,00 a 1,25"
+PORTABICI-ALTERNATO;Portabici a quote alternate, passo 0,50;mezzi;portabici;2,60 x 2,08;1,04;;;libreria;;"da BICI-FIANCO; Neufert 387 dà da 1,00 a 1,25"
+PORTABICI-45;Portabici inclinato a 45 gradi;mezzi;portabici;5,00 x 1,40;1,04;;;libreria;;"da BICI-FIANCO; Neufert 387 dà da 1,00 a 1,25"
+PORTABICI-ARCHI;Archetti per biciclette, passo 1,20;mezzi;portabici;3,60 x 1,80;1,04;;;libreria;;"da BICI-FIANCO; Neufert 387 dà da 1,00 a 1,25"
+PORTABICI-DOPPIO;Portabici doppio, ruote incrociate;mezzi;portabici;3,40 x 3,20;1,04;;;libreria;;"da BICI-FIANCO; Neufert 387 dà da 1,00 a 1,25"
+PORTABICI-CORSIA;Due file di biciclette con corsia 1,80;mezzi;portabici;3,90 x 5,80;1,04;;;libreria;;"da BICI-FIANCO; Neufert 387 dà da 1,00 a 1,25"
+TETTOIA-BICI;Tettoia per cinque biciclette;mezzi;tettoia-bici;4,20 x 2,50;2,33;;;libreria;;da TETTOIA-BICI-FIANCO
+TATAMI-JUDO;Area per il judo 10,00 x 10,00;sport;pedana-da-combattimento;13,00 x 13,00;0,95;;"pedana 0,80; materassi 0,15";neufert;356;
+RING-PUGILATO;Ring da pugilato 5,50 x 5,50;sport;pedana-da-combattimento;7,50 x 7,50;2,30;;"podio 1,00; corda alta 1,30";neufert;356;podio da 0,91 a 1,22
+TAVOLO-PING-PONG;Tavolo da ping pong 2,74 x 1,53;sport;tavolo-da-gioco;2,74 x 1,83;0,91;;"piano 0,76; rete 0,15";neufert;357;
+BILIARDO-310;Biliardo 3,10 x 1,68;sport;tavolo-da-gioco;5,75 x 4,33;0,86;;;neufert;357;
+BILIARDO-245;Biliardo 2,45 x 1,35, con le buche;sport;tavolo-da-gioco;5,10 x 4,00;0,86;;;neufert;357;
+PALESTRA-VOGATORE;Vogatore 1,20 x 1,40;sport;macchina-da-palestra;1,20 x 1,40;0,90;;;tipica;;
+PALESTRA-CYCLETTE;Cyclette 0,45 x 0,90;sport;macchina-da-palestra;0,45 x 0,90;1,35;;;tipica;;
+PALESTRA-TAPIS-ROULANT;Tapis roulant 0,80 x 1,90;sport;macchina-da-palestra;0,80 x 1,90;1,47;;piano di corsa 0,20;web;https://www.netetrade.com/media/technogym-s-p-a-/files/c2509665-5ef0-4bf3-95dc-23dc2e4ed3d7.pdf;
+PALESTRA-PANCA;Panca 0,40 x 1,20;sport;macchina-da-palestra;0,40 x 1,20;0,45;;;tipica;;
+PALESTRA-PANCA-BILANCIERE;Panca con bilanciere 2,00 x 1,20;sport;macchina-da-palestra;2,00 x 1,20;1,25;;;tipica;;
+PALESTRA-LEG-PRESS;Pressa per le gambe 1,20 x 1,60;sport;macchina-da-palestra;1,20 x 1,60;1,60;;;tipica;;
+PALESTRA-CAVI;Ercolina a cavi 1,40 x 1,00;sport;macchina-da-palestra;1,40 x 1,00;2,20;;;tipica;;
+PALESTRA-MULTISTAZIONE;Stazione multipla, diametro 1,45;sport;macchina-da-palestra;1,45 x 1,45;2,20;;;tipica;;
+PALESTRA-PEDANA-PESI;Pedana per i pesi 3,00 x 3,00;sport;macchina-da-palestra;3,00 x 3,00;0,45;;pedana 0,05;tipica;;
+PALESTRA-RASTRELLIERA;Rastrelliera per manubri 1,45 x 0,60;sport;macchina-da-palestra;1,45 x 0,60;0,90;;;tipica;;
+PALESTRA-SPALLIERA;Spalliera svedese 1,00 x 0,15;sport;macchina-da-palestra;1,00 x 0,15;2,40;;;tipica;;
+BARCA-DERIVA;Deriva a vela 4,70 x 1,60;sport;barca;1,60 x 4,70;6,70;;;neufert;333;"altezza dell'albero; lo scafo è indicativo"
+BARCA-CATAMARANO;Catamarano 6,10 x 3,05;sport;barca;3,05 x 6,10;9,00;;;tipica;;
+BARCA-VELA-9;Barca a vela cabinata 9,00 x 3,00;sport;barca;3,00 x 9,00;12,00;;;tipica;;Neufert 333 dà alberi da 9,00 a 15,70
+BARCA-GOMMONE;Gommone 5,00 x 2,50;sport;barca;2,50 x 5,00;1,20;;;tipica;;
+BARCA-MOTORE-7;Barca a motore 7,00 x 2,50;sport;barca;2,50 x 7,00;1,90;;;tipica;;
+BARCA-MOTORE-12;Yacht a motore 12,00 x 4,50;sport;barca;4,50 x 12,00;4,20;;;tipica;;
+BANCO-SCUOLA-2;Banco di scuola a due posti 1,20 x 0,60;pubblici;banco-di-scuola;1,20 x 1,05;0,90;;"piano 0,76; sedia 0,90";web;https://www.holity.com/scheda-tecnica/banco-scuola-biposto-altezza-76-cm-h172-61.pdf;
+BANCO-SCUOLA-1;Banco di scuola a un posto 0,60 x 0,60;pubblici;banco-di-scuola;0,60 x 1,05;0,90;;"piano 0,76; sedia 0,90";web;https://www.holity.com/scheda-tecnica/banco-scuola-biposto-altezza-76-cm-h172-61.pdf;
+LAVAGNA-A-PARETE;Lavagna a parete 3,00;pubblici;;3,00 x 0,15;1,20;0,85;;tipica;;
+CATTEDRA-MULTIMEDIALE;Cattedra multimediale 1,89 x 0,65;pubblici;;1,89 x 0,65;0,82;;;neufert;201;
+POLTRONA-DA-SALA;Poltrona da sala;pubblici;posto-in-sala;0,61 x 0,48;0,88;;seduta 0,45;neufert;201;
+POLTRONE-IN-FILA;Cinque poltrone da sala in fila;pubblici;posto-in-sala;2,81 x 0,48;0,88;;seduta 0,45;neufert;201;
+BANCO-AULA-MAGNA;Fila di cinque posti con piano, 3,00;pubblici;posto-in-sala;3,00 x 0,90;0,88;;seduta 0,45;neufert;201;
+LETTO-DEGENZA;Letto da degenza 1,00 x 2,20;pubblici;letto-di-cura;1,00 x 2,20;0,93;;rete 0,46;web;https://www.holity.com/scheda-tecnica/letto-degenza-per-ospedali-h582-115.pdf;
+LETTINO-DA-VISITA;Lettino da visita 0,65 x 1,95;pubblici;letto-di-cura;0,65 x 1,95;0,70;;;web;https://www.holity.com/scheda-tecnica/lettino-medico-per-trattamenti-h448-73.pdf;regolabile da 0,50 a 0,90
+CASSA-BANCO;Banco cassa 1,70 x 0,60;pubblici;cassa;1,70 x 0,70;0,90;;mensola 0,78;neufert;257;
+CASSA-AD-ANGOLO;Banco cassa ad angolo 1,60 x 1,40;pubblici;cassa;1,60 x 1,50;0,90;;mensola 0,78;neufert;257;
+CASSA-AD-ISOLA;Isola cassa 2,20 x 4,20;pubblici;cassa;2,20 x 4,20;0,90;;mensola 0,78;neufert;257;
+CASSA-SUPERMERCATO;Cassa da supermercato 1,30 x 2,70;pubblici;cassa;1,30 x 2,70;0,90;;mensola 0,78;neufert;257;
+CASSA-SUPERMERCATO-LUNGA;Cassa con due nastri 1,25 x 5,30;pubblici;cassa;1,25 x 5,30;0,90;;mensola 0,78;neufert;257;
+CARRELLO-SPESA;Carrello per la spesa 0,60 x 0,97;pubblici;carrello;0,59 x 0,97;0,97;;;neufert;260;
+CARRELLI-SPESA-FILA;Fila di otto carrelli 0,60 x 2,70;pubblici;carrello;0,59 x 2,71;0,97;;;neufert;260;
+GONDOLA-PARETE-125;Scaffale da negozio a parete 1,25;pubblici;scaffale-da-negozio;1,25 x 0,70;1,80;;;neufert;260;
+GONDOLA-PARETE-375;Scaffali da negozio a parete 3,75;pubblici;scaffale-da-negozio;3,75 x 0,70;1,80;;;neufert;260;
+GONDOLA-ISOLA-125;Scaffale da negozio a isola 1,25;pubblici;scaffale-da-negozio;1,25 x 1,30;1,40;;;neufert;260;
+GONDOLA-ISOLA-620;Isola di scaffali con testate 6,20;pubblici;scaffale-da-negozio;6,20 x 1,30;1,40;;;neufert;260;
+BANCO-FRIGO-ISOLA;Banco frigo a isola 2,60 x 1,46;pubblici;banco-frigo;2,60 x 1,46;0,86;;;neufert;260;
+BANCO-FRIGO-PARETE;Banco frigo a parete 2,60 x 1,17;pubblici;banco-frigo;2,60 x 1,17;1,98;;;neufert;260;
+ARMADIO-FRIGO;Armadio frigo a due ante 1,40 x 0,91;pubblici;banco-frigo;1,40 x 0,91;2,01;;;neufert;260;
+BANCO-FRIGO-SERVITO;Banco frigo servito 2,50 x 1,25;pubblici;banco-frigo;2,50 x 1,25;1,25;;;tipica;;
+SEPARE-4-POSTI;Separé per quattro 2,06 x 1,15;pubblici;ristoro-veloce;2,06 x 1,15;1,10;;piano 0,75;tipica;;
+PANCA-CON-TAVOLINI;Panca a muro con quattro tavolini 2,60;pubblici;ristoro-veloce;2,60 x 1,70;0,90;;piano 0,75;tipica;;
+BANCO-FERRO-DI-CAVALLO;Banco a ferro di cavallo, 13 sgabelli;pubblici;ristoro-veloce;3,29 x 3,95;1,10;;sgabelli 0,80;neufert;153;come il bancone di cucina
+MENSOLA-CON-SGABELLI;Mensola a muro con quattro sgabelli 2,40;pubblici;ristoro-veloce;2,40 x 0,77;1,10;;sgabelli 0,80;neufert;153;come il bancone di cucina
+LINEA-SELF-SERVICE;Linea self service 5,00 x 1,10;pubblici;ristoro-veloce;5,00 x 1,10;1,35;;banco 0,90;tipica;;
+ARMADIO-ARCHIVIO;Armadio per archivio 1,37 x 0,51;pubblici;archivio;1,37 x 0,51;1,95;;;neufert;237;
+SCAFFALI-ARCHIVIO-CORSIA;Scaffali da archivio con corsia 3,00;pubblici;archivio;3,00 x 1,70;1,98;;;neufert;237;
+CLASSIFICATORE;Classificatore con cassetto aperto;pubblici;archivio;0,45 x 1,30;1,32;;;tipica;;
+ARCHIVIO-COMPATTO;Archivio compatto su rotaie 3,00 x 4,15;pubblici;archivio;3,24 x 4,29;2,20;;;tipica;;
+BANCALE;Bancale 1,20 x 0,80;pubblici;bancale;1,20 x 0,80;0,144;;;neufert;269;
+SCAFFALE-MAGAZZINO;Scaffale da magazzino 1,25 x 0,60;pubblici;scaffalatura-da-magazzino;1,25 x 0,60;2,50;;;neufert;269;da 2,50 a 3,00
+PORTA-BANCALI;Scaffalatura porta bancali 5,60 x 1,20;pubblici;scaffalatura-da-magazzino;5,70 x 1,20;5,80;;;libreria;;"da PORTA-BANCALI-FRONTE; Neufert 269 dà fino a 6,00"
+PORTA-BANCALI-DOPPIA;Scaffalatura porta bancali doppia 5,60;pubblici;scaffalatura-da-magazzino;5,70 x 2,50;5,80;;;libreria;;"da PORTA-BANCALI-FRONTE; Neufert 269 dà fino a 6,00"
+MULETTO;Carrello elevatore 1,00 x 3,40;pubblici;carrello-da-magazzino;1,00 x 3,40;2,15;;;libreria;;"da MULETTO-FIANCO; Neufert 269 dà da 2,10 a 2,90"
+TRANSPALLET;Transpallet a mano 0,55 x 1,60;pubblici;carrello-da-magazzino;0,55 x 1,60;1,20;;;tipica;;
+AUTOCARRO-LEGGERO;Autocarro leggero 2,15 x 5,80;mezzi;mezzo-pesante;2,15 x 5,80;2,11;;;neufert;397;5,63 x 2,14, 2,105 nella fonte
+AUTOCARRO-3-ASSI;Autocarro a tre assi 2,50 x 10,10;mezzi;mezzo-pesante;2,50 x 10,10;2,93;;;neufert;397;2,925 nella fonte
+AUTOARTICOLATO;Autoarticolato 2,50 x 16,50;mezzi;mezzo-pesante;2,50 x 16,50;4,00;;;neufert;397;
+AUTOTRENO;Autotreno con rimorchio 2,50 x 18,70;mezzi;mezzo-pesante;2,50 x 18,70;4,00;;;neufert;397;
+AUTOCARRO-RIFIUTI;Autocompattatore 2,50 x 9,90;mezzi;mezzo-pesante;2,50 x 9,90;3,55;;;neufert;397;
+AUTOSCALA;Autoscala 2,50 x 11,50;mezzi;mezzo-pesante;2,50 x 11,50;3,40;;;neufert;397;
+AUTOPOMPA-CALCESTRUZZO;Autopompa per calcestruzzo 2,50 x 11,80;mezzi;mezzo-pesante;2,50 x 11,80;3,92;;;neufert;397;
+AUTOBUS-TURISMO;Autobus da turismo 2,55 x 13,70;mezzi;mezzo-pesante;2,55 x 13,70;3,55;;;neufert;397;
+AUTO-PORTE-APERTE;Automobile con le porte aperte 3,65;mezzi;;3,65 x 4,40;1,45;;;neufert;387;
+CONTENITORE-20;Contenitore da 20 piedi 6,06 x 2,44;mezzi;contenitore;6,06 x 2,44;2,59;;;neufert;413;
+CONTENITORE-40;Contenitore da 40 piedi 12,19 x 2,44;mezzi;contenitore;12,19 x 2,44;2,59;;;neufert;413;
+ROULOTTE;Roulotte 4,70 x 2,00;mezzi;casa-mobile;2,00 x 5,76;2,60;;;tipica;;
+CAMPER;Camper 6,60 x 2,15;mezzi;casa-mobile;2,15 x 6,60;2,90;;;tipica;;
+PASSEGGINO;Passeggino 0,65 x 1,20;mezzi;;0,65 x 1,20;1,05;;;tipica;;
+RIBALTA-DI-CARICO;Ribalta di carico con portale 3,46;mezzi;carico-merci;3,46 x 3,60;4,10;;"piano 1,10; luce 3,10";neufert;462;
+RIBALTA-CON-AUTOCARRO;Ribalta di carico con autocarro;mezzi;carico-merci;3,46 x 8,80;4,10;;"piano 1,10; luce 3,10";neufert;462;
+PIATTAFORMA-DI-CARICO;Piattaforma di carico 3,03 x 1,53;mezzi;carico-merci;3,03 x 1,53;0,80;;;neufert;462;da 0,80 a 1,60: qui la più bassa
+CASETTA-GIOCO;Casetta per giocare 1,10 x 1,10;urbano;gioco;1,10 x 1,10;1,85;;;neufert;190;
+CASETTE-CON-PONTE;Casette con ponte 5,70 x 3,20;urbano;gioco;5,70 x 3,20;2,55;;;neufert;190;
+TORRE-GIOCO;Torre con scivolo 7,30 x 3,80;urbano;gioco;7,30 x 3,40;3,40;;;neufert;190;
+DONDOLO;Dondolo 4,00;urbano;gioco;4,00 x 0,40;0,75;;asse 0,55;tipica;;l'asse è di Neufert 190, le maniglie sono aggiunte
+SBARRE-GIOCO;Sbarre a tre altezze 3,60;urbano;gioco;3,72 x 0,12;1,44;;"1,10; 1,29; 1,44";neufert;190;
+SABBIERA-GRANDE;Sabbiera 6,00 x 5,50;urbano;gioco;6,00 x 5,50;0,40;;;neufert;190;
+BIDONE-RIFIUTI-120;Bidone per rifiuti da 120 l 0,50 x 0,56;urbano;contenitore-per-rifiuti;0,50 x 0,56;0,95;;;neufert;464;
+BIDONE-RIFIUTI-240;Bidone per rifiuti da 240 l 0,60 x 0,75;urbano;contenitore-per-rifiuti;0,60 x 0,75;1,10;;;neufert;464;
+CASSONETTO-660;Cassonetto da 660 l 1,36 x 0,77;urbano;contenitore-per-rifiuti;1,36 x 0,77;1,25;;;neufert;464;
+ISOLA-PER-RIFIUTI;Isola per i rifiuti 3,40 x 3,20;urbano;contenitore-per-rifiuti;3,40 x 3,20;1,80;;;neufert;464;
+TOMBA;Tomba 0,90 x 2,50;urbano;tomba;0,90 x 2,50;1,00;;;neufert;425;
+TOMBE-IN-FILA;Cinque tombe in fila 5,70 x 2,50;urbano;tomba;5,70 x 2,50;1,00;;;neufert;425;
+TOMBA-DOPPIA;Tomba doppia 2,40 x 2,50;urbano;tomba;2,40 x 2,50;1,20;;;neufert;425;
+TOMBA-DI-FAMIGLIA;Tomba di famiglia 5,00 x 2,50;urbano;tomba;5,00 x 2,50;1,20;;;neufert;425;
+TENDA-2-POSTI;Tenda per due 2,50 x 1,40;esterni;tenda;2,50 x 1,40;1,20;;;neufert;187;da 1,20 a 1,80
+TENDA-3-POSTI;Tenda per tre con verande 6,00 x 2,30;esterni;tenda;6,00 x 2,30;1,80;;;neufert;187;
+TENDA-CASA;Tenda a casetta 6,70 x 2,90;esterni;tenda;6,70 x 4,45;2,10;;;neufert;187;
+LUCERNARIO-CUPOLA-100;Lucernario a cupola 1,00 x 1,00;serramenti;lucernario;1,30 x 1,30;0,55;;cordolo 0,30;tipica;;"dal tetto; cordolo di Neufert 103, da 0,15 a 0,30"
+LUCERNARIO-CUPOLA-100X200;Lucernario a cupola 1,00 x 2,00;serramenti;lucernario;2,30 x 1,30;0,55;;cordolo 0,30;tipica;;"dal tetto; cordolo di Neufert 103, da 0,15 a 0,30"
+LUCERNARIO-CUPOLA-150;Lucernario a cupola 1,50 x 1,50;serramenti;lucernario;1,80 x 1,80;0,55;;cordolo 0,30;tipica;;"dal tetto; cordolo di Neufert 103, da 0,15 a 0,30"
+LUCERNARIO-TONDO-120;Lucernario tondo 1,20;serramenti;lucernario;1,50 x 1,50;0,55;;cordolo 0,30;tipica;;"dal tetto; cordolo di Neufert 103, da 0,15 a 0,30"
+LUCERNARIO-PIRAMIDE-150;Lucernario a piramide 1,50 x 1,50;serramenti;lucernario;1,80 x 1,80;0,90;;cordolo 0,30;tipica;;dal tetto
+LUCERNARIO-A-BOTTE;Lucernario a botte 2,00 x 6,00;serramenti;lucernario;6,30 x 2,30;0,80;;cordolo 0,30;tipica;;dal tetto
+LUCERNARIO-A-FALDE;Lucernario a due falde 5,00 x 6,00;serramenti;lucernario;6,30 x 5,30;1,75;;cordolo 0,30;tipica;;dal tetto
+FINESTRA-SALISCENDI-100;Finestra a saliscendi 1,00, pianta;serramenti;finestra-in-pianta;1,00 x 0,14;1,40;0,90;;tipica;;come le finestre del modello
+FINESTRA-SCORREVOLE-180;Finestra scorrevole 1,80, pianta;serramenti;finestra-in-pianta;1,80 x 0,27;1,40;0,90;;tipica;;come le finestre del modello
+ALZANTE-SCORREVOLE-300;Portafinestra alzante scorrevole 3,00;serramenti;finestra-in-pianta;3,00 x 0,33;2,30;;;libreria;;da PORTAFINESTRA-120-FRONTE
+PORTA-AUTOMATICA-200;Porta automatica scorrevole, luce 2,00;serramenti;porta-speciale;4,00 x 2,50;2,30;;passaggio 2,10;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+PORTA-TELESCOPICA-300;Porta telescopica a tre ante 3,00;serramenti;porta-speciale;3,00 x 0,36;2,10;;;regola;PORTE-07;altezza regolabile pezzo per pezzo, in Proprietà
+PARETE-MOBILE-600;Parete mobile a pannelli 6,00;serramenti;porta-speciale;6,80 x 1,15;2,70;;;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+PORTA-GIREVOLE-USCITE;Porta girevole con uscite ai lati 4,60;serramenti;porta-girevole;4,60 x 1,83;2,30;;passaggio 2,10;tipica;;altezza regolabile pezzo per pezzo, in Proprietà
+ASCENSORE-UFFICI-800;Ascensore 800 kg per uffici, porta 0,80;scale;ascensore-pubblico;1,90 x 2,30;2,20;;;tipica;;come gli ascensori di Neufert 130
+ASCENSORE-UFFICI-1000;Ascensore 1000 kg per uffici, porta 1,10;scale;ascensore-pubblico;2,40 x 2,30;2,20;;;tipica;;come gli ascensori di Neufert 130
+ASCENSORE-UFFICI-1600;Ascensore 1600 kg per uffici, porta 1,10;scale;ascensore-pubblico;2,60 x 2,60;2,20;;;tipica;;come gli ascensori di Neufert 130
+MONTALETTIGHE-1600;Montalettighe 1600 kg, porta 1,30;scale;ascensore-pubblico;2,40 x 3,00;2,20;;;tipica;;come gli ascensori di Neufert 130
+MONTALETTIGHE-2000;Montalettighe 2000 kg, porta 1,30;scale;ascensore-pubblico;2,40 x 3,30;2,20;;;tipica;;come gli ascensori di Neufert 130
+MONTALETTIGHE-2500;Montalettighe 2500 kg, porta 1,30;scale;ascensore-pubblico;2,70 x 3,30;2,20;;;tipica;;come gli ascensori di Neufert 130
+ASCENSORE-PANORAMICO;Ascensore panoramico, cabina vetrata;scale;ascensore-pubblico;2,20 x 2,10;2,20;;;tipica;;come gli ascensori di Neufert 130
+ASCENSORE-400-C;Ascensore 400 kg, porta al centro;scale;ascensore;1,60 x 1,60;2,20;;porta 2,00;neufert;130;
+ASCENSORE-400-SX;Ascensore 400 kg, porta a sinistra;scale;ascensore;1,60 x 1,60;2,20;;porta 2,00;neufert;130;
+ASCENSORE-400-DX;Ascensore 400 kg, porta a destra;scale;ascensore;1,60 x 1,60;2,20;;porta 2,00;neufert;130;
+ASCENSORE-630-C;Ascensore 630 kg, porta al centro;scale;ascensore;1,60 x 2,10;2,20;;porta 2,00;neufert;130;
+ASCENSORE-630-SX;Ascensore 630 kg, porta a sinistra;scale;ascensore;1,60 x 2,10;2,20;;porta 2,00;neufert;130;
+ASCENSORE-630-DX;Ascensore 630 kg, porta a destra;scale;ascensore;1,60 x 2,10;2,20;;porta 2,00;neufert;130;
+ASCENSORE-1000-C;Ascensore 1000 kg, porta al centro;scale;ascensore;1,60 x 2,60;2,20;;porta 2,00;neufert;130;
+ASCENSORE-1000-SX;Ascensore 1000 kg, porta a sinistra;scale;ascensore;1,60 x 2,60;2,20;;porta 2,00;neufert;130;
+ASCENSORE-1000-DX;Ascensore 1000 kg, porta a destra;scale;ascensore;1,60 x 2,60;2,20;;porta 2,00;neufert;130;
+MONTACARICHI-1000;Montacarichi 1000 kg, passante;scale;;2,00 x 2,00;2,20;;;neufert;132;
+MONTAVIVANDE-60;Montavivande, cabina 0,60 x 0,60;scale;;0,92 x 0,78;0,80;0,60;;neufert;132;
+PIATTAFORMA-ELEVATRICE;Piattaforma elevatrice per persone;scale;;1,50 x 1,60;1,10;;;tipica;;
+SCALA-PASSI-ALTERNI;Scala a passi alterni;scale;;1,90 x 0,80;2,60;;;libreria;;da SCALA-PASSI-ALTERNI-SEZIONE
+SCALA-A-PIOLI-PIANTA;Scala a pioli con gabbia, in pianta;scale;;0,70 x 0,85;4,10;;;libreria;;da SCALA-A-PIOLI
+SCALA-MOBILE-80;Scala mobile, gradino da 0,80 m;scale;scala-mobile;12,22 x 1,42;5,41;;"dislivello 4,50; corrimano 0,91";neufert;126;il dislivello viene dalla lunghezza, a 30 gradi
+SCALA-MOBILE-100;Scala mobile, gradino da 1,00 m;scale;scala-mobile;12,22 x 1,62;5,41;;"dislivello 4,50; corrimano 0,91";neufert;126;il dislivello viene dalla lunghezza, a 30 gradi

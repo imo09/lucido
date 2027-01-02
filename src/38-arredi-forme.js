@@ -21,6 +21,7 @@ const arrOvale = (x, y, rx, ry, n = 28) => Array.from({ length: n }, (_, i) => {
 function arrMappa(cella, f, ribalta = false) { const facce = cella.facce.map(x => vstFaccia(ribalta ? x.punti.map(f).reverse() : x.punti.map(f))).filter(Boolean); return { ...cella, facce }; }
 // arrTronco: da un rettangolo in basso a uno in alto, con i lati paralleli (la cappa)
 function arrTronco(P, z0, Q, z1) {
+  if (mdlConvesso(P) < 0) { P = P.slice().reverse(); Q = Q.slice().reverse(); }   // le facce guardano in fuori anche se il contorno gira al contrario
   const giu = P.map(p => [...p, z0]), su = Q.map(p => [...p, z1]);
   return { facce: [vstFaccia(su), vstFaccia(giu.slice().reverse()), ...P.map((_, i) => { const j = (i + 1) % P.length; return vstFaccia([giu[i], giu[j], su[j], su[i]]); })].filter(Boolean) };
 }

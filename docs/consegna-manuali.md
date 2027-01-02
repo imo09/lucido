@@ -18,7 +18,7 @@ Serve ai blocchi X (regole come controlli) e Y (oggetti in 3D) di `piattaforma.m
 
 ## C. Altezze: `misure/altezze.csv`
 
-116 voci: 23 sanitari, 27 cucina, 66 arredi. Separatore `;`, misure in metri con virgola e due decimali.
+345 voci: le prime 116 di sanitari, cucina e arredi, poi le altre dieci categorie. Separatore `;`, misure in metri con virgola e due decimali.
 
 1. **altezza**: da terra al punto più alto. Per ciò che è appeso, altezza del pezzo, e **quota da terra** del suo filo inferiore.
 2. **altre misure**: quelle che danno la forma, per esempio "seduta 0,45; schienale 0,85" o "piano 0,75; spessore 0,03". Per le voci composte (tavolo con sedie, bancone con sgabelli) una misura per parte.
@@ -43,7 +43,7 @@ Le 234 regole segnate da verificare, su 448. Stanno su 56 pagine: conviene andar
 
 1. **Blocco X**: le regole di genere `controllo` diventano controlli sulla descrizione dell'edificio, con esito errore, avviso o consiglio, quale regola, dove e quanto manca. Banco di prova: i 195 ambienti tipo.
 2. **Blocco Y**: una forma 3D per famiglia, regolabile; pianta con lo stesso ingombro di oggi. Un tipo entra in viste, 3D e IFC con `vstForma` (`moduli/viste.md`).
-3. Si mostrano all'autore sanitari, cucina e arredi in pianta, prospetto, sezione e 3D. Le altre categorie dopo il suo ok.
+3. Si mostrano all'autore sanitari, cucina e arredi in pianta, prospetto, sezione e 3D. Le altre categorie dopo il suo ok [fatto].
 
 ## F. Stato e scelte
 
@@ -51,4 +51,5 @@ Le 234 regole segnate da verificare, su 448. Stanno su 56 pagine: conviene andar
 2. **Esito delle regole**: 232 confermate, 2 corrette. ACCESSIBILITA-03 univa la carrozzina aperta e quella chiusa; ACCESSIBILITA-04 è la larghezza per due carrozzine, non per una.
 3. **[deciso] Doccia**: piatto e soffione, senza cabina.
 4. **[deciso] Accessibilità**: per ora valgono le misure di Neufert; poi si sostituiscono con quelle della norma italiana. È un'eccezione a B3, solo per questo argomento.
-5. **Altezze tipiche**, senza una fonte: 7 voci, segnate `tipica`. Anche fra le altre misure alcune sono tipiche: lo dice la nota.
+5. **Altezze tipiche**, senza una fonte: 7 voci fra le prime 116, segnate `tipica`. Anche fra le altre misure alcune sono tipiche: lo dice la nota.
+6. [fatto] Altre dieci categorie: 229 altezze, di cui 85 tipiche. Le tipiche sono soprattutto verde, palestra, barche, cancelli e porte speciali.

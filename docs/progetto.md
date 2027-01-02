@@ -84,7 +84,8 @@ Il lavoro è diviso in blocchi, con le scelte e l'ordine in `piano.md`. Le versi
 | 0.13 | sezioni, prospetti, assonometrie, IFC, vista 3D con cubo di navigazione | W |
 | 0.14 | regole di progetto come controlli: comando CT, pannello, esiti nel terminale | X |
 | 0.15 | sanitari, cucina e arredi in tre dimensioni: viste, 3D, IFC | Y |
-| 0.14 e oltre | regole, oggetti in 3D, computi e costi, tempi (`piattaforma.md`, sezione M) | X, Y, Z, N |
+| 0.16 | tutti gli altri oggetti in tre dimensioni, altezza regolabile, lucernari sul tetto | Y |
+| 0.17 e oltre | computi e costi, tempi (`piattaforma.md`, sezione M) | Z, N |
 | 1.0 | dopo la prova fisica su computer, tablet e telefono e la revisione indipendente prevista dal Metodo di fabbrica | - |
 
 ## F. Punti aperti
@@ -140,4 +141,4 @@ I blocchi di `piano.md` le riprendono, tranne la 23 (più schede), che per ora r
 37. **Seconda fase della libreria, che cosa resta fuori**: piante riconoscibili di architetti, profili e sistemi di un produttore, particolari poco usati in Italia, tabelle con dati termici (punto 34). Misure spesso indicative, dichiarate nella nota di ogni voce; campi sportivi, scuole, sanità, strade, fuoco e strutture sono da verificare.
 38. **Versioni di prima e tipologie**: la 0.7 e quelle prima aprono un disegno con tipologie di porte, finestre e pilastri e lo disegnano, ma se lo salvano quelle tipologie si perdono; i pezzi restano con le loro misure.
 39. **Altezze tipiche senza fonte**: finestra 1,40 m e davanzale 0,90 m, usate nel modello quando il disegno non le dice. Ogni volta l'app dichiara quante sono; da confermare con una fonte (`moduli/modello.md`, C7).
-40. **Viste, che cosa manca**: arredi, parapetti, strati e tratteggi nelle sezioni; linee di taglio sfalsate; nessun IFC aperto in un programma BIM (`moduli/viste.md`, F).
+40. **Viste, che cosa manca**: parapetti, strati e tratteggi nelle sezioni; linee di taglio sfalsate; nessun IFC aperto in un programma BIM (`moduli/viste.md`, F).
