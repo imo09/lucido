@@ -82,6 +82,7 @@ Licenza: GPL-3.0 (file `LICENSE`). La scelta viene dal formato DWG, che l'app le
 | `src/37-libreria-*.js` `37-tipologie.js` `37-dettagli.js` `37-scale.js` | modulo 6, libreria arricchita: fonti, materiali, stratigrafie, nodi, ambienti tipo, persone, simboli, regole; strati dei muri; scale e rampe (`docs/moduli/libreria.md`, sezione G) |
 | `src/67-tipologie-comandi.js` `67-scale-comandi.js` `67-libreria-consulta.js` | TIPOLOGIA, SCALAGRADINI, RAMPA, LIBRERIA, REGOLE |
 | `src/67-edilizia-comandi.js` `67-libreria-pannello.js` | modulo 6: MURO, PORTA, FINESTRA, APRIMURO, VANI, INSERISCI, BLOCCO; pannello Libreria |
+| `src/37-controlli-*.js` `67-controlli-*.js` | regole di progetto come controlli sulla pianta: comando CT e pannello (`docs/moduli/controlli.md`) |
 | `src/37-modello-*.js` `67-modello-*.js` | modello dell'edificio: piani, solai, tetti, travi, vani, descrizione (`docs/moduli/modello.md`) |
 | `src/37-viste-*.js` `67-viste-*.js` | sezioni, prospetti, assonometrie, cubo di navigazione, vista 3D, IFC (`docs/moduli/viste.md`) |
 | `src/68-assistente.js` | modulo 5: pannello, allegati, sezione delle Impostazioni con la chiave |
@@ -134,6 +135,7 @@ La mappa degli intervalli è in `docs/contratti.md`, sezione B, con i moduli ven
 | `libreria.test.mjs` `libreria-schermo.test.mjs` | modulo 6: muri, aperture, vani, blocchi, pannello Libreria |
 | `riferimenti.test.mjs` `riferimenti-schermo.test.mjs` | modulo 7: immagini, PDF veri letti con il lettore, disegni collegati, pacco con allegati (`riferimenti-pdf.mjs` scrive il PDF di prova) |
 | `libreria-indice.test.mjs` `tipologie.test.mjs` `scale.test.mjs` | fonti, filtri e regole; strati dei muri; scale e rampe |
+| `controlli.test.mjs` `controlli-schermo.test.mjs` | regole provate su ambienti tipo, piante con difetti e casa d'esempio; pannello Controlli |
 | `icone-schermo.test.mjs` | un'icona per ogni comando e voce di menu; nessuna scheda sopra un menu aperto |
 | `motore-terminale.test.mjs` | il motore da terminale e il pacchetto della skill |
 | `insieme.test.mjs` | i moduli insieme, senza browser: andata e ritorno in DXF di muri, porta, quota, tratteggio e blocco di libreria; il DXF collegato come riferimento; nessuna parola di due comandi; strumenti per l'assistente da tutti i moduli |

@@ -47,7 +47,7 @@ Le 234 regole segnate da verificare, su 448. Stanno su 56 pagine: conviene andar
 
 ## F. Stato e scelte
 
-1. [fatto] Edizioni controllate: sono quelle di A2. Le due tabelle sono compilate per intero: 116 altezze, 234 regole controllate sulle pagine e 16 nuove.
+1. [fatto] Edizioni controllate: sono quelle di A2. Le due tabelle sono compilate per intero: 116 altezze, 234 regole controllate sulle pagine e 18 nuove, 252 in tutto.
 2. **Esito delle regole**: 232 confermate, 2 corrette. ACCESSIBILITA-03 univa la carrozzina aperta e quella chiusa; ACCESSIBILITA-04 è la larghezza per due carrozzine, non per una.
 3. **[deciso] Doccia**: piatto e soffione, senza cabina.
 4. **[deciso] Accessibilità**: per ora valgono le misure di Neufert; poi si sostituiscono con quelle della norma italiana. È un'eccezione a B3, solo per questo argomento.

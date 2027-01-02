@@ -49,9 +49,10 @@ async function scrivi(doc, { cartella = '.', formati = 'lucido,dwg,png' }) {
 function descrivi(doc) {
   const misura = m('misura'), r = m('docIngombro')(doc), tipi = new Map(), lucidi = new Map(doc.lucidi.map(l => [l.id, l.nome]));
   for (const o of doc.oggetti) { const k = o.tipo + ' su ' + lucidi.get(o.lucido); tipi.set(k, (tipi.get(k) || 0) + 1); }
-  const vani = m('comandoEsegui')(m('lavoroNuovo')(doc), 'vani', {});
+  const vani = m('comandoEsegui')(m('lavoroNuovo')(doc), 'vani', {}), prova = m('ctlProva')(doc), righe = prova.esiti.slice(0, 30).map(e => '- ' + e.esito + ': ' + m('ctlTesto')(e));
   return [`Disegno "${doc.nome}", 1:${doc.scala}, ${m('docRiassunto')(doc)}`, ...(m('rqEVuoto')(r) ? [] : [`Ingombro: ${misura(r.x2 - r.x1)} x ${misura(r.y2 - r.y1)} m, da ${misura(r.x1)}; ${misura(r.y1)}`]),
-    ...(tipi.size ? ['Oggetti: ' + [...tipi].map(([k, n]) => n + ' ' + k).join(', ')] : []), ...(vani.ok && vani.esito.vani.length ? ['Vani, superficie netta ' + misura(vani.esito.totale) + ' m²:', ...vani.esito.vani.map(v => '- ' + m('edilVanoTesto')(v) + ', centro ' + m('coppia')(v.centro))] : ['Vani: nessuno chiuso dai muri']), ...(m('mdlPiani')(doc).length ? ['Edificio: ' + m('comandoEsegui')(m('lavoroNuovo')(doc), 'edificio', {}).messaggio] : [])].join('\n');
+    ...(tipi.size ? ['Oggetti: ' + [...tipi].map(([k, n]) => n + ' ' + k).join(', ')] : []), ...(vani.ok && vani.esito.vani.length ? ['Vani, superficie netta ' + misura(vani.esito.totale) + ' m²:', ...vani.esito.vani.map(v => '- ' + m('edilVanoTesto')(v) + ', centro ' + m('coppia')(v.centro))] : ['Vani: nessuno chiuso dai muri']), ...(m('mdlPiani')(doc).length ? ['Edificio: ' + m('comandoEsegui')(m('lavoroNuovo')(doc), 'edificio', {}).messaggio] : []),
+    ...(prova.controllate ? ['Controlli: ' + m('ctlRiassunto')(prova) + (righe.length ? ':' : '.'), ...righe, ...(prova.esiti.length > 30 ? ['- altri ' + (prova.esiti.length - 30)] : []), ...prova.avvisi.map(a => 'Nota: ' + a)] : [])].join('\n');
 }
 
 // ---------- verbi ----------

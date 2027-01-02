@@ -233,19 +233,21 @@ ARIA-10;aria;Sottotetto ventilato, dislivello fra aperture basse e alte;91,40 cm
 VETRI-01;vetri;Vetro di sicurezza accanto a una porta, distanza entro cui serve;61,00 cm;allen;135;"se il bordo basso è a meno di 152,40 cm dal pavimento; regole americane, da confrontare con la UNI 7697";confermata;;;consiglio;
 VETRI-02;vetri;Vetro di sicurezza, lastre grandi vicine al pavimento;oltre 0,84 m², con il bordo basso a 45,70 cm o meno;allen;135;regole americane, da confrontare con la UNI 7697;confermata;;;consiglio;
 VETRI-03;vetri;Vetro sopra la testa;Lucernari e vetrate inclinate oltre 15,00° dalla verticale: vetro stratificato, che rotto resta in sede;allen;135;regole americane, da confrontare con la UNI 7697;confermata;;;consiglio;
-;porte;Passaggio a piedi, luce netta minima;55,00 cm;neufert;113;;confermata;;;controllo;regola nuova
-;corridoi;Larghezza che lascia incrociare due persone;100,00 cm;neufert;148;;confermata;;;controllo;regola nuova
-;bagno;Distanza fra due sanitari affiancati, o da un sanitario alla parete;20,00 cm;neufert;161;;confermata;;;controllo;"regola nuova; letta in più piante della pagina"
-;bagno;Spazio libero davanti alla vasca;55,00 cm;neufert;161;;confermata;;;controllo;"regola nuova; minimo"
-;bagno;Spazio libero fra il vaso e il pezzo di fronte;75,00 cm;neufert;161;;confermata;;;controllo;"regola nuova; minimo, misurato dal bordo del vaso"
-;bagno;WC con lavabo, stanza minima;100,00 x 210,00 cm;neufert;161;;confermata;;;predefinita;regola nuova
-;bagno;Bagno con doccia, vaso e lavabo, stanza minima;160,00 x 200,00 cm;neufert;161;;confermata;;;predefinita;regola nuova
-;bagno;Bagno con vasca, vaso e lavabo, stanza minima;235,00 x 170,00 cm;neufert;161;;confermata;;;predefinita;regola nuova
-;bagno;Soffione della doccia, altezza;210,00 cm;neufert;364;;confermata;;;predefinita;"regola nuova; circa; comando a 110,00 cm"
-;cucina;Altezza libera;240,00 cm;neufert;149;;confermata;;;controllo;"regola nuova; regola edilizia tedesca; in Italia 270,00 cm di norma, da verificare"
-;cucina;Superficie della finestra rispetto al pavimento;1/8;neufert;149;;confermata;;;controllo;"regola nuova; regola edilizia tedesca, riferita al vano murario"
-;cucina;Cappa, distanza dai fuochi;75,00 cm;neufert;153;;confermata;;;predefinita;regola nuova
-;cucina;Zoccolo, altezza;10,00 cm;neufert;153;;confermata;;;predefinita;"regola nuova; minimo"
-;pranzo;Distanza fra tavolo e parete;75,00 cm;neufert;174;;confermata;;;controllo;"regola nuova; 100,00 cm se lo spazio è anche un passaggio"
-;camera;Armadio isolato, altezza;da 150,00 a 200,00 cm;neufert;159;;confermata;;;predefinita;"regola nuova; 250,00 cm se arriva al soffitto"
-;ripostiglio;Superficie minima in un alloggio;1,00 m²;neufert;162;;confermata;;;controllo;"regola nuova; larghezza netta 75,00 cm; negli alloggi grandi il 2,00 % della superficie"
+PORTE-17;porte;Passaggio a piedi, luce netta minima;55,00 cm;neufert;113;;confermata;;;controllo;regola nuova
+CORRIDOI-06;corridoi;Larghezza che lascia incrociare due persone;100,00 cm;neufert;148;;confermata;;;controllo;regola nuova
+BAGNO-12;bagno;Distanza fra due sanitari affiancati, o da un sanitario alla parete;20,00 cm;neufert;161;;confermata;;;controllo;"regola nuova; letta in più piante della pagina"
+BAGNO-13;bagno;Spazio libero davanti alla vasca;55,00 cm;neufert;161;;confermata;;;controllo;"regola nuova; minimo"
+BAGNO-14;bagno;Spazio libero fra il vaso e il pezzo di fronte;75,00 cm;neufert;161;;confermata;;;controllo;"regola nuova; minimo, misurato dal bordo del vaso"
+BAGNO-15;bagno;WC con lavabo, stanza minima;100,00 x 210,00 cm;neufert;161;;confermata;;;predefinita;regola nuova
+BAGNO-16;bagno;Bagno con doccia, vaso e lavabo, stanza minima;160,00 x 200,00 cm;neufert;161;;confermata;;;predefinita;regola nuova
+BAGNO-17;bagno;Bagno con vasca, vaso e lavabo, stanza minima;235,00 x 170,00 cm;neufert;161;;confermata;;;predefinita;regola nuova
+BAGNO-18;bagno;Soffione della doccia, altezza;210,00 cm;neufert;364;;confermata;;;predefinita;"regola nuova; circa; comando a 110,00 cm"
+CUCINA-16;cucina;Altezza libera;240,00 cm;neufert;149;;confermata;;;controllo;"regola nuova; regola edilizia tedesca; in Italia 270,00 cm di norma, da verificare"
+CUCINA-17;cucina;Superficie della finestra rispetto al pavimento;1/8;neufert;149;;confermata;;;controllo;"regola nuova; regola edilizia tedesca, riferita al vano murario"
+CUCINA-18;cucina;Cappa, distanza dai fuochi;75,00 cm;neufert;153;;confermata;;;predefinita;regola nuova
+CUCINA-19;cucina;Zoccolo, altezza;10,00 cm;neufert;153;;confermata;;;predefinita;"regola nuova; minimo"
+PRANZO-05;pranzo;Distanza fra tavolo e parete;75,00 cm;neufert;174;;confermata;;;controllo;"regola nuova; 100,00 cm se lo spazio è anche un passaggio"
+STANZE-05;stanze;Armadio isolato, altezza;da 150,00 a 200,00 cm;neufert;159;;confermata;;;predefinita;"regola nuova; 250,00 cm se arriva al soffitto"
+STANZE-06;stanze;Ripostiglio di un alloggio, superficie minima;1,00 m²;neufert;162;;confermata;;;controllo;"regola nuova; larghezza netta 75,00 cm; negli alloggi grandi il 2,00 % della superficie"
+SCALE-30;scale;Due alzate più una pedata, campo ammesso;da 59,00 a 65,00 cm;neufert;121;;confermata;;;controllo;"regola nuova; il valore di riferimento è 62,50"
+STANZE-07;stanze;Camera piccola a due letti singoli, lati minimi;310,00 x 350,00 cm;neufert;157;;confermata;;;controllo;"regola nuova; STANZE-01 e STANZE-02, dalla stessa pagina, valgono per la camera matrimoniale"

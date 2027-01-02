@@ -357,3 +357,28 @@ Versione 0.13.1. Documento: `moduli/assistente.md`, D7 e D8; contratto: D1, punt
 
 1. I punti della voce "Blocco W": manuali, blocco X, blocco Y.
 2. **Da provare con la chiave vera**: una richiesta che usa un tetto o una tavola; che la ricerca parta, e la spesa prima e dopo.
+
+## Manuali e blocco X: le regole come controlli
+
+Versione 0.14.0. Documento: `moduli/controlli.md`; contratto: P. Tabelle: `misure/`, istruzioni in `consegna-manuali.md`.
+
+### Fatto
+
+1. [fatto] **Tabelle dei manuali**: 116 altezze con la loro fonte, 234 regole controllate sulla pagina (due corrette: ACCESSIBILITA-03 e 04) e 18 nuove.
+2. [fatto] **Regole in libreria** allineate alla tabella: 46 non sono più da verificare.
+3. [fatto] **Controlli**: comando CT, pannello Controlli, voce nella Guida, esiti nella descrizione che dà il terminale.
+4. [fatto] **Banco di prova**: 178 ambienti tipo senza errori; otto avvisi spiegati in `moduli/controlli.md`, D.
+
+### Scelte
+
+1. **Tre esiti**: errore se non si può usare, avviso sotto il minimo, consiglio se si può fare meglio. L'anta che si apre solo in parte ma lascia passare è un consiglio.
+2. **Nessuna misura nel codice dei controlli**: si leggono dal testo della regola.
+3. **Altezze presunte fuori dai controlli**: l'app dice quali sono.
+4. **Regola corretta dal banco**: STANZE-01 e 02 valgono per il letto matrimoniale; per due letti singoli c'è STANZE-07, dalla stessa pagina.
+5. **Accessibilità solo a richiesta**, con le misure di Neufert segnate da verificare: andranno cambiate con quelle della norma italiana.
+6. **File di altri moduli toccati**: `37-libreria-regole.js` (regole), `45b-guida-indice.js` (una voce), `motore/lucido.mjs` e `motore/istruzioni.js` (esiti dei controlli), `prove/disposizione-schermo.test.mjs` (l'elenco dei pannelli è più lungo di una riga: la prova ora scorre fino alla voce).
+
+### Da dove riprendere
+
+1. **Blocco Y**: sanitari, cucina e arredi in tre dimensioni, con le altezze di `misure/altezze.csv`. Le altre categorie dopo l'ok dell'autore.
+2. Regole che ancora non si provano: `moduli/controlli.md`, C.
