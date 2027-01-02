@@ -85,7 +85,8 @@ Il lavoro è diviso in blocchi, con le scelte e l'ordine in `piano.md`. Le versi
 | 0.14 | regole di progetto come controlli: comando CT, pannello, esiti nel terminale | X |
 | 0.15 | sanitari, cucina e arredi in tre dimensioni: viste, 3D, IFC | Y |
 | 0.16 | tutti gli altri oggetti in tre dimensioni, altezza regolabile, lucernari sul tetto | Y |
-| 0.17 e oltre | computi e costi, tempi (`piattaforma.md`, sezione M) | Z, N |
+| 0.17 | lato da muro: i pezzi da parete restano contro il muro quando si inseriscono e si spostano | - |
+| 0.18 e oltre | computi e costi, tempi (`piattaforma.md`, sezione M) | Z, N |
 | 1.0 | dopo la prova fisica su computer, tablet e telefono e la revisione indipendente prevista dal Metodo di fabbrica | - |
 
 ## F. Punti aperti

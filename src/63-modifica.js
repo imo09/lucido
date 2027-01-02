@@ -55,25 +55,34 @@ comando({
   parametri: {
     oggetti: { tipo: 'oggetti', descrizione: 'Gli oggetti da spostare', invito: 'Seleziona gli oggetti da spostare' },
     da: { tipo: 'punto', descrizione: 'Il punto base' },
-    a: { tipo: 'punto', descrizione: 'Dove deve finire il punto base' }
+    a: { tipo: 'punto', descrizione: 'Dove deve finire il punto base' },
+    aggancia: { tipo: 'booleano', predefinito: false, descrizione: 'true: i pezzi da parete appoggiati a un muro restano appoggiati, al muro più vicino all\'arrivo, e si girano di conseguenza. Senza, lo spostamento è quello esatto' }
   },
   aiuto: {
     breve: 'Sposta gli oggetti selezionati da un punto a un altro.',
     passi: ['Seleziona gli oggetti e premi Invio.', 'Indica il punto base: un punto qualsiasi da cui misurare lo spostamento.', 'Indica il punto di arrivo, con un clic o con le coordinate relative, per esempio @1,50;0.'],
+    opzioni: 'Un pezzo appoggiato a un muro, per esempio un wc, resta contro un muro: il più vicino all\'arrivo. Una fila di pezzi sulla stessa parete resta in fila. Libero li stacca, Muro li riattacca. Le coordinate scritte valgono come sono.',
     esempio: 'M tutto Invio 0;0 @1,50;0',
     attenzione: 'Se ci sono già oggetti selezionati il comando lavora su quelli. Gli oggetti dei lucidi bloccati restano dove sono.'
   },
-  esegui(ctx, { oggetti, da, a }) {
+  esegui(ctx, { oggetti, da, a, aggancia }) {
     if (pUguali(da, a)) throw erroreUtente('Sposta: punto base e punto di arrivo coincidono');
     const { buoni, coda } = modUsabili(ctx, oggetti, 'spostare');
-    const cambiati = modApplica(ctx, buoni, matTrasla(a[0] - da[0], a[1] - da[1]));
-    return { cambiati, messaggio: conta(cambiati.length, 'oggetto spostato', 'oggetti spostati') + ' di ' + misura(pDist(da, a)) + ' m' + coda };
+    const parete = aggancia ? edilLungoParete(ctx.doc, buoni, da, a) : null, cambiati = modApplica(ctx, buoni, parete || matTrasla(a[0] - da[0], a[1] - da[1]));
+    return { cambiati, messaggio: conta(cambiati.length, 'oggetto spostato', 'oggetti spostati') + (parete ? ' contro il muro' : ' di ' + misura(pDist(da, a)) + ' m') + coda };
   },
   *guida(ctx) {
     const oggetti = yield* modScelta(ctx, 'Seleziona gli oggetti da spostare');
     const da = yield chiedi.punto('Punto base');
-    const a = yield chiedi.punto('Punto di arrivo', { da, anteprima: p => [{ tipo: 'linea', da, a: p }, ...modFantasmi(ctx, oggetti, matTrasla(p[0] - da[0], p[1] - da[1]))] });
-    ctx.esegui({ oggetti, da, a });
+    const pezzi = oggetti.map(id => docOggetto(ctx.doc, id)).filter(o => lucidoUsabile(ctx.doc, o)), appoggiati = pezzi.length > 0 && !!edilLungoParete(ctx.doc, pezzi, da, da);
+    for (let muro = appoggiati; ;) {
+      const dove = p => (muro && edilLungoParete(ctx.doc, pezzi, da, p)) || matTrasla(p[0] - da[0], p[1] - da[1]);
+      const a = yield chiedi.punto('Punto di arrivo', { da, ...(appoggiati ? { opzioni: [muro ? 'Libero' : 'Muro'] } : {}), anteprima: p => [{ tipo: 'linea', da, a: p }, ...modFantasmi(ctx, oggetti, dove(p))] });
+      if (a.opzione) { muro = a.opzione === 'Muro'; continue; }
+      if (ctx.esatto) muro = false;
+      if (muro && !pUguali(da, a) && pUguali(matPunto(dove(a), pezzi[0].pos), pezzi[0].pos)) return void ctx.di('I pezzi sono rimasti dov\'erano: per staccarli dal muro scegli Libero');
+      return void ctx.esegui({ oggetti, da, a, ...(muro ? { aggancia: true } : {}) });
+    }
   }
 });
 

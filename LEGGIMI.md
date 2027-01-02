@@ -133,6 +133,7 @@ La mappa degli intervalli è in `docs/contratti.md`, sezione B, con i moduli ven
 | `formati.test.mjs` `formati-schermo.test.mjs` | modulo 3: DXF letto e scritto, DWG con LibreDWG, SVG, PNG, stampa; file di esempio in `prove/esempi/` |
 | `guida.test.mjs` `guida-schermo.test.mjs` | modulo 4: capitoli, ricerca, catalogo, suggerimenti, scorciatoie |
 | `assistente.test.mjs` `assistente-schermo.test.mjs` | modulo 5, con il servizio finto di `assistente-banco.mjs`: richiesta, flusso, strumenti, proposta, chiave, allegati, tablet e telefono |
+| `libreria-parete.test.mjs` `libreria-parete-schermo.test.mjs` | lato da muro: inserire, spostare e trascinare i pezzi da parete |
 | `libreria.test.mjs` `libreria-schermo.test.mjs` | modulo 6: muri, aperture, vani, blocchi, pannello Libreria |
 | `riferimenti.test.mjs` `riferimenti-schermo.test.mjs` | modulo 7: immagini, PDF veri letti con il lettore, disegni collegati, pacco con allegati (`riferimenti-pdf.mjs` scrive il PDF di prova) |
 | `libreria-indice.test.mjs` `tipologie.test.mjs` `scale.test.mjs` | fonti, filtri e regole; strati dei muri; scale e rampe |

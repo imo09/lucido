@@ -220,12 +220,35 @@ function edilMuroVicino(doc, p, tolleranza = 0.5) {
 // con cui un blocco "da parete" ci si appoggia (il suo asse Y esce dal muro); oppure null
 function edilAggancioMuro(doc, p, tolleranza = 0.5) {
   let scelto = null, minima = tolleranza;
-  for (const m of edilQuadro(doc).muri) {
-    if (!lucidoUsabile(doc, m.o, true)) continue;
-    const [s, d] = edilLungo(m, p), lato = d >= m.c ? 'hi' : 'lo', lungo = Math.max(0, Math.min(m.L, s)), pos = edilPunto(m, lungo, m[lato]), dista = pDist(p, pos);
-    if (dista <= minima) { minima = dista; scelto = { pos, angolo: aNorma(edilAngoloIn(m, lungo) + (lato === 'hi' ? 0 : 180)), muro: m.id }; }
-  }
+  for (const x of edilFacce(doc, p)) if (x.dista <= minima) { minima = x.dista; scelto = { pos: x.pos, angolo: x.angolo, muro: x.muro }; }
   return scelto;
+}
+// edilFacce(doc, punto) -> per ogni muro che si vede, la faccia dalla parte del punto: { pos, angolo, muro, lato, dista }
+const edilFacce = (doc, p) => edilQuadro(doc).muri.filter(m => lucidoUsabile(doc, m.o, true)).map(m => {
+  const [s, d] = edilLungo(m, p), lato = d >= m.c ? 'hi' : 'lo', lungo = Math.max(0, Math.min(m.L, s)), pos = edilPunto(m, lungo, m[lato]);
+  return { pos, angolo: aNorma(edilAngoloIn(m, lungo) + (lato === 'hi' ? 0 : 180)), muro: m.id, lato, dista: pDist(p, pos) };
+});
+
+// ---------- pezzi da parete ----------
+// Il lato da muro di un pezzo è il suo asse X: chi lo ha (muro: true) in un edificio sta sempre contro una parete, a qualsiasi distanza
+// sia il cursore. Panchine, cassonetti e gli altri pezzi di fuori si appoggiano solo se il muro è vicino.
+const EDIL_VICINO = 0.5;
+const edilEntro = b => (['urbano', 'esterni'].includes(b.categoria) ? EDIL_VICINO : Infinity);
+// edilAttacco(doc, oggetto) -> { muro, lato, giro } se è un pezzo da parete appoggiato a un muro, altrimenti null. giro: quanto è girato rispetto alla parete
+function edilAttacco(doc, o) {
+  const b = o.tipo === 'inserimento' && libDi(doc, o.blocco);
+  if (!b || !b.muro) return null;
+  const storto = x => { const g = aNorma(o.angolo - x.angolo); return Math.min(g, 360 - g); };   // in un angolo della stanza il suo muro è quello a cui dà le spalle
+  const suoi = edilFacce(doc, o.pos).filter(x => x.dista < 0.02).sort((x, y) => storto(x) - storto(y));
+  return suoi.length ? { muro: suoi[0].muro, lato: suoi[0].lato, giro: aNorma(o.angolo - suoi[0].angolo), entro: edilEntro(b) } : null;
+}
+// edilLungoParete(doc, oggetti, da, a) -> la matrice che porta i pezzi da un punto a un altro restando contro un muro, il più vicino all'arrivo;
+// null se non sono tutti sulla stessa parete, o se non c'è un muro. Una fila di pezzi resta in fila: conta quello preso, il più vicino a "da"
+function edilLungoParete(doc, oggetti, da, a) {
+  const attacchi = oggetti.map(o => edilAttacco(doc, o)), primo = attacchi[0];
+  if (!primo || attacchi.some(x => !x || x.muro !== primo.muro || x.lato !== primo.lato)) return null;
+  const i = oggetti.reduce((m, o, k) => (pDist(o.pos, da) < pDist(oggetti[m].pos, da) ? k : m), 0), o = oggetti[i], posto = edilAggancioMuro(doc, pSomma(o.pos, pMeno(a, da)), attacchi[i].entro);
+  return posto && matComponi(matTrasla(-o.pos[0], -o.pos[1]), matRuota(posto.angolo + attacchi[i].giro - o.angolo), matTrasla(...posto.pos));
 }
 
 // ---------- vani ----------

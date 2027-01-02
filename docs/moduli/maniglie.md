@@ -23,6 +23,7 @@ Note del modulo: che cosa fa, dove sta, che cosa non fa. Il patto fra i pezzi re
 3. Estremi, vertici, medi, centri, quadranti, punti di mezzo degli archi, linea di quota, testo delle quote, larghezza e posizione di porte e finestre, semiassi. Un tondino ruota testi, blocchi, ellissi e rette.
 4. Ctrl e trascinamento di un punto medio aggiunge un vertice; Ctrl e clic su un vertice lo toglie. Lo stesso con `VE`.
 5. Oggetti scelti con una maniglia nello stesso punto si muovono insieme. Una maniglia passa davanti ai riquadri di selezione solo se il cursore ci è sopra.
+6. Un pezzo della libreria appoggiato a un muro resta contro un muro, il più vicino al cursore; Libero lo stacca.
 
 ## Comandi
 

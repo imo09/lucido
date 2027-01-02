@@ -295,10 +295,9 @@ comando({
 });
 
 // ---------- INSERISCI: un blocco della libreria o del disegno ----------
-// libPosa(doc, punto, { angolo, muro, zoom }) -> { pos, angolo }: dove va il blocco. Un blocco da parete vicino a un muro ci si appoggia.
-const libRaggio = zoom => Math.min(1, Math.max(0.3, 30 / zoom));   // entro quanti metri un blocco da parete sente il muro
-function libPosa(doc, punto, { angolo = 0, muro = false, zoom = 60 } = {}) {
-  const preso = muro ? edilAggancioMuro(doc, punto, libRaggio(zoom)) : null;
+// libPosa(doc, punto, { angolo, muro, entro }) -> { pos, angolo }: dove va il blocco. Con muro: true si appoggia al muro più vicino, entro quella distanza.
+function libPosa(doc, punto, { angolo = 0, muro = false, entro = EDIL_VICINO } = {}) {
+  const preso = muro ? edilAggancioMuro(doc, punto, entro) : null;
   return preso ? { pos: preso.pos, angolo: aNorma(preso.angolo + angolo), muro: preso.muro } : { pos: punto, angolo: aNorma(angolo), muro: null };
 }
 // libInVano(doc, blocco, nomeVano, parete) -> { pos, angolo }: al centro del vano, oppure a metà di una sua parete per i blocchi da parete
@@ -325,8 +324,8 @@ comando({
   },
   aiuto: {
     breve: 'Inserisce nel disegno un blocco della libreria (sanitari, cucina, arredi, impianti, verde, strade, spazi esterni, simboli) o un blocco salvato nel disegno.',
-    passi: ['Scrivi il nome del blocco, oppure sceglilo dal pannello Libreria.', 'Indica il punto d\'inserimento: un blocco da parete vicino a un muro ci si appoggia e si gira da solo.'],
-    opzioni: 'Ruota: gira il blocco di 90 gradi. Specchia: lo ribalta da destra a sinistra. Angolo: una rotazione qualsiasi. Fattore: un fattore di scala, 1 lascia le misure reali. Libero o Muro: spegne o accende l\'appoggio al muro.',
+    passi: ['Scrivi il nome del blocco, oppure sceglilo dal pannello Libreria.', 'Indica il punto d\'inserimento: un blocco da parete, come un wc o un armadio, sta già contro il muro più vicino al cursore, girato nel verso giusto: basta un clic.'],
+    opzioni: 'Ruota: gira il blocco di 90 gradi. Specchia: lo ribalta da destra a sinistra. Angolo: una rotazione qualsiasi. Fattore: un fattore di scala, 1 lascia le misure reali. Libero o Muro: stacca il blocco dal muro o ce lo riattacca. Panchine, cassonetti e gli altri pezzi di fuori si appoggiano solo entro 0,50 m da un muro; lo stesso vale per un punto scritto come coordinate.',
     esempio: 'I LETTO-MATRIMONIALE 2;3 Invio',
     attenzione: 'Il dettaglio del blocco segue la scala del disegno (comando SD): più è lontana e più il blocco è semplice, fino a diventare un segno o a sparire. I simboli degli impianti hanno una misura fissa sulla carta.'
   },
@@ -334,8 +333,8 @@ comando({
     const b = libTrova(ctx.doc, blocco);
     if (!b) throw erroreUtente('Il blocco ' + blocco + ' non c\'è, oppure il nome ne indica più di uno. L\'elenco lo dà il comando LIBRERIA', 'argomento');
     if (!punto && !vano) throw erroreUtente('Serve il punto d\'inserimento, oppure il nome di un vano', 'argomento');
-    const posto = punto ? libPosa(ctx.doc, punto, { angolo, muro: aggancia && !!b.muro, zoom: 60 }) : libInVano(ctx.doc, b, vano, parete);
-    if (punto && aggancia && b.muro && !posto.muro) throw erroreUtente('Nessun muro entro ' + misura(libRaggio(60)) + ' m da ' + coppia(punto) + ': avvicina il punto alla faccia del muro, oppure togli aggancia', 'argomento');
+    const posto = punto ? libPosa(ctx.doc, punto, { angolo, muro: aggancia && !!b.muro }) : libInVano(ctx.doc, b, vano, parete);
+    if (punto && aggancia && b.muro && !posto.muro) throw erroreUtente('Nessun muro entro ' + misura(EDIL_VICINO) + ' m da ' + coppia(punto) + ': avvicina il punto alla faccia del muro, oppure togli aggancia', 'argomento');
     if (!punto) posto.angolo = aNorma(posto.angolo + angolo);
     libMetti(ctx, b);
     const id = ctx.t.aggiungi({ tipo: 'inserimento', blocco: b.nome, pos: posto.pos, angolo: posto.angolo, scala, ...(specchio ? { specchio: true } : {}), ...libSulLucido(ctx, lucido, b.lucido) });
@@ -348,7 +347,8 @@ comando({
     if (!b) throw erroreUtente('Il blocco ' + nome + ' non c\'è, oppure il nome ne indica più di uno. L\'elenco lo dà il comando LIBRERIA');
     let angolo = 0, specchio = false, scala = 1, muro = !!b.muro;
     for (;;) {
-      const posa = p => libPosa(ctx.doc, p, { angolo, muro, zoom: ctx.vista.zoom });
+      // un punto scritto vale com'è, salvo che sia già vicino a un muro
+      const posa = (p, entro = edilEntro(b)) => libPosa(ctx.doc, p, { angolo, muro, entro });
       const r = yield chiedi.punto('Punto d\'inserimento di ' + b.nome, { opzioni: ['Ruota', 'Specchia', 'Angolo', 'Fattore', ...(b.muro ? [muro ? 'Libero' : 'Muro'] : [])],
         anteprima: p => { const posto = posa(p); return [{ tipo: 'inserimento', blocco: b.nome, pos: posto.pos, angolo: posto.angolo, scala, specchio }]; } });
       if (r.opzione === 'Ruota') angolo = aNorma(angolo + 90);
@@ -357,7 +357,7 @@ comando({
       else if (r.opzione === 'Fattore') scala = yield chiedi.distanza('Fattore di scala', { predefinito: scala });
       else if (r.opzione === 'Libero') muro = false;
       else if (r.opzione === 'Muro') muro = true;
-      else { const posto = posa(r); return void ctx.esegui({ blocco: b.nome, punto: posto.pos, angolo: posto.angolo, scala, specchio }); }
+      else { const posto = posa(r, ctx.esatto ? EDIL_VICINO : undefined); return void ctx.esegui({ blocco: b.nome, punto: posto.pos, angolo: posto.angolo, scala, specchio }); }
     }
   }
 });

@@ -162,6 +162,8 @@ function edilManiglie(doc, o, { tutto, campo, gira }) {
     const punti = edilPilastroPunti(o), lati = punti.map((p, i) => ['profondita', 'larghezza'].map(nome => ({ nome, titolo: nome === 'larghezza' ? 'Larghezza' : 'Profondità', p: pMedio(p, punti[(i + 1) % 4]), muovi: sulla[nome] }))[i % 2]);
     return [tutto('pos', 'Centro', o.pos), ...punti.map(p => ({ nome: 'spigolo', titolo: 'Larghezza e profondità', p, muovi: q => ({ ...sulla.larghezza(q), ...sulla.profondita(q) }) })), ...lati, ...gira(o.pos)];
   }
+  // un pezzo appoggiato a un muro: "parete" lo fa scorrere da un muro all'altro, senza staccarlo
+  if (o.tipo === 'inserimento' && edilAttacco(doc, o)) return [{ ...tutto('pos', 'Punto di inserimento', o.pos), parete: q => { const n = oggettoTrasformato(doc, o, edilLungoParete(doc, [o], o.pos, q) || matTrasla(q[0] - o.pos[0], q[1] - o.pos[1])); return { pos: n.pos, angolo: n.angolo }; } }, ...gira(o.pos)];
   const m = EDIL_APERTURE.includes(o.tipo) ? edilOspite(doc, o).muro : null;
   if (!m || !m.curva) return null;
   const [a, b] = edilEstremi(o), [sa, sb] = [a, b].map(p => edilLungo(m, p)[0]), avanti = sb >= sa ? 1 : -1, luce = edilLuce(m, o.larghezza), mezzo = pMedio(a, b);

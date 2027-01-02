@@ -219,6 +219,7 @@ function comandoEsegui(lavoro, nome, argomenti = {}, { fonte = 'codice', propost
 //   anteprima     p => [oggetti]  ciò che si disegnerebbe con il cursore in p: si vede mentre il mouse si muove, non entra nel disegno
 // Risposte: punto [x,y]; distanza, numero e angolo un numero; testo un testo; opzione la parola scelta;
 //           selezione un elenco di id; oggetto { id, punto } (punto è null se l'id è stato scritto).
+// ctx.esatto: true se l'ultimo punto è stato scritto come coordinate. Chi corregge i punti (il lato da muro) in quel caso li lascia come sono.
 const chiedi = {
   punto: (messaggio, opz = {}) => ({ tipo: 'punto', messaggio, ...opz }),
   distanza: (messaggio, opz = {}) => ({ tipo: 'distanza', messaggio, ...opz }),
@@ -359,7 +360,7 @@ function sessioneNuova(lavoro) {
       const f = cima();
       if (!f) return false;
       const q = f.richiesta;
-      if (q.tipo === 'punto') { s.scrivi('risposta', scriviPunto(p)); rispondi(f, p); }
+      if (q.tipo === 'punto') { f.ctx.esatto = false; s.scrivi('risposta', scriviPunto(p)); rispondi(f, p); }
       else if (q.tipo === 'distanza' && q.da) rispondiNumero(f, pDist(q.da, p));
       else if (q.tipo === 'angolo' && q.da) rispondiNumero(f, pAngolo(q.da, p));
       else if (q.tipo === 'oggetto') { if (idOggetto) rispondi(f, { id: idOggetto, punto: p }); else s.scrivi('errore', 'Nessun oggetto in quel punto'); }
@@ -393,6 +394,7 @@ function sessioneNuova(lavoro) {
     if (scelta) return void s.opzione(scelta);
     if (q.tipo === 'punto') {
       const base = q.da || f.ultimoPunto, p = leggiPunto(parola, base), passo = leggiMisura(parola);
+      f.ctx.esatto = !!p;
       if (p) { s.scrivi('risposta', parola); return void rispondi(f, p); }
       // una misura sola, con un punto di partenza: quel tanto nella direzione del cursore
       if (passo > 0 && base && s.cursore && !pUguali(base, s.cursore)) { s.scrivi('risposta', parola); return void rispondi(f, pPolare(base, passo, pAngolo(base, s.cursore))); }
