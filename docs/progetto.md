@@ -82,6 +82,7 @@ Il lavoro è diviso in blocchi, con le scelte e l'ordine in `piano.md`. Le versi
 | 0.11 | icone in tutti i menu | U |
 | 0.12 | modello dell'edificio: piani, solai, tetti, travi, vani, descrizione | V |
 | 0.13 | sezioni, prospetti, assonometrie, IFC, vista 3D con cubo di navigazione | W |
+| 0.14 | regole di progetto come controlli: comando CT, pannello, esiti nel terminale | X |
 | 0.14 e oltre | regole, oggetti in 3D, computi e costi, tempi (`piattaforma.md`, sezione M) | X, Y, Z, N |
 | 1.0 | dopo la prova fisica su computer, tablet e telefono e la revisione indipendente prevista dal Metodo di fabbrica | - |
 

@@ -56,7 +56,7 @@ function motEdificio() {
     ...Object.entries(parti).map(([k, titolo]) => '## ' + titolo + '\n' + Object.entries(MDL_FORMA[k]).map(([c, cosa]) => '- ' + c + (cosa ? ': ' + cosa : '')).join('\n')),
     '## Esempio', '```json\n' + JSON.stringify(MDL_ESEMPIO) + '\n```',
     '## Da sapere', ['1. Un muro interno va disegnato fino al filo esterno o all\'asse dei muri che tocca: il programma lo ferma da solo alla faccia giusta, e la misura "a" delle sue aperture resta quella scritta.', '2. Ogni vano va nominato con un punto al suo interno: se non è chiuso dai muri il programma lo dice.', '3. Scrivi altezze e davanzali: senza, valgono misure comuni, e il programma dice quante sono. Ciò che decidi da te va detto a chi lo ha chiesto.',
-      '4. Arredi, quote e il resto si aggiungono in arredi e in comandi di ogni piano.', '5. Prospetti e sezioni si ricavano dal modello: non si disegnano a mano. Con --formati ifc l\'edificio esce anche come modello in tre dimensioni per altri programmi.', '6. Per correggere cambia la descrizione e rifai tutto.'].join('\n')].join('\n\n') + '\n';
+      '4. Arredi, quote e il resto si aggiungono in arredi e in comandi di ogni piano.', '5. Prospetti e sezioni si ricavano dal modello: non si disegnano a mano. Con --formati ifc l\'edificio esce anche come modello in tre dimensioni per altri programmi.', '6. Il programma prova la pianta con le regole di progetto e scrive i controlli: togli gli errori e gli avvisi, e di\' quali consigli hai lasciato e perché.', '7. Per correggere cambia la descrizione e rifai tutto.'].join('\n')].join('\n\n') + '\n';
 }
 
 // una voce per riga: nome, misure (i simboli non ne hanno: sulla carta restano sempre uguali), titolo, se va a parete, fonte

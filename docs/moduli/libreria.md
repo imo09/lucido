@@ -102,7 +102,7 @@ In `prove/nucleo.test.mjs`: la prova delle descrizioni elencava per esteso i com
 
 ## G. Libreria arricchita (blocco R)
 
-Il patto è in `contratti.md`, sezione M. Le voci del catalogo sono 1407, più 147 texture e 448 regole e misure.
+Il patto è in `contratti.md`, sezione M. Le voci del catalogo sono 1407, più 147 texture e 466 regole e misure.
 
 | File | Contenuto |
 |---|---|

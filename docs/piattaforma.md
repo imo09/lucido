@@ -108,10 +108,10 @@ Si comincia da sanitari, cucina e arredi (116 voci): servono anche al design di 
 
 ## F. Regole di progetto
 
-1. **[deciso] Solo buone prassi**, dai testi già citati in libreria: Neufert e Allen. Niente regolamenti, leggi o preferenze personali.
-2. **Da testi a controlli**: le 448 regole di oggi si leggono soltanto. Vanno divise in controlli automatici, misure predefinite e consigli da leggere. Circa 311 hanno una misura semplice da interpretare, 234 sono segnate da verificare.
-3. **Tre esiti [proposto]**: errore (porta bloccata), avviso (passaggio stretto), consiglio (disposizione migliorabile). Un esito dice quale regola, dove e quanto manca.
-4. **Banco di prova [proposto]**: i 195 ambienti tipo, 192 dei quali citano Neufert. Se una regola boccia un buon esempio, prima si sospetta della regola.
+1. **[deciso] Solo buone prassi**, dai testi già citati in libreria: Neufert e Allen. Niente regolamenti, leggi o preferenze personali. Una sola eccezione **[deciso]**: l'accessibilità, che ora usa le misure di Neufert e poi prenderà quelle della norma italiana.
+2. **Da testi a controlli** [fatto, `moduli/controlli.md`]: le regole con una misura sono divise in controlli automatici, misure predefinite e consigli da leggere (`misure/regole.csv`).
+3. **Tre esiti** [fatto]: errore (porta bloccata), avviso (passaggio stretto), consiglio (disposizione migliorabile). Un esito dice quale regola, dove e quanto manca.
+4. **Banco di prova** [fatto]: i 178 ambienti tipo fatti di muri e pezzi. Se una regola boccia un buon esempio, prima si sospetta della regola.
 5. **I manuali** sono nell'archivio in rete dell'autore e si trovano per titolo ("Neufert Architects Data", "Architectural Detailing"). **Non entrano nella repo**, che è pubblica: se ne prendono misure e criteri, con parole e disegni propri, citando la pagina, come già si fa.
 6. Le regole evitano gli errori che conoscono; non garantiscono un buon progetto. Chi firma decide.
 
@@ -159,7 +159,7 @@ Un blocco è una sessione, come in `piano.md`. L'ordine è **[deciso]**, tranne 
 | 2 | U [fatto] | icone per tutte le voci, difetto della scheda sui menu | - |
 | 3 | V [fatto] | modello dell'edificio: piani, solai, tetti, vani; descrizione nei contratti | - |
 | 4 | W [fatto] | sezioni, prospetti, IFC; vista 3D con three.js e cubo di navigazione | V |
-| 5 | X | regole come controlli, provate sugli ambienti tipo | V, `consegna-manuali.md` |
+| 5 | X [fatto] | regole come controlli, provate sugli ambienti tipo | V, `consegna-manuali.md` |
 | 6 | Y | oggetti in 3D: prima sanitari, cucina e arredi, poi tutte le altre categorie | W |
 | 7 | Z | strutture e impianti di massima | W, X |
 | 8 | N | computo e costi | V, Y |

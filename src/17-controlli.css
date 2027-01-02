@@ -1,0 +1,7 @@
+/* CONTROLLI: il pannello con gli esiti */
+.ctl-testa { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 10px 6px; }
+.ctl-esito { display: grid; gap: 2px; width: 100%; padding: 6px 8px 6px 10px; text-align: left; border: 0; border-left: 3px solid var(--linea); background: none; color: var(--testo); font: inherit; cursor: pointer; }
+.ctl-esito:hover { background: var(--rialzo); }
+.ctl-esito[data-esito="errore"] { border-left-color: var(--no); }
+.ctl-esito[data-esito="avviso"] { border-left-color: var(--accento-testo); }
+.ctl-esito small { color: var(--testo-2); }

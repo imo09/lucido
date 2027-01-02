@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pagina, riga, finche, composta, senzaAvvio } from './banco.mjs';
 
-const centro = async (p, sel, dx = 0.5, dy = 0.5) => { const r = await p.locator(sel).first().boundingBox(); return [r.x + r.width * dx, r.y + r.height * dy]; };
+const centro = async (p, sel, dx = 0.5, dy = 0.5) => { const n = p.locator(sel).first(); await n.scrollIntoViewIfNeeded(); const r = await n.boundingBox(); return [r.x + r.width * dx, r.y + r.height * dy]; };
 async function trascina(p, da, a, { lascia = true } = {}) {
   await p.mouse.move(...da); await p.mouse.down();
   await p.mouse.move(da[0] + 8, da[1] + 8, { steps: 2 }); await p.mouse.move(...a, { steps: 6 });
